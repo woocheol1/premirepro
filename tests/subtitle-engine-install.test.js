@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const repoRoot = path.resolve(__dirname, "..");
+const installScript = path.join(repoRoot, "install-whisperx.ps1");
+
+test("subtitle installer script is saved without a UTF-8 BOM", () => {
+  const bytes = fs.readFileSync(installScript);
+  const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+
+  assert.equal(hasBom, false, "install-whisperx.ps1 starts with a UTF-8 BOM");
+});
+
+test("subtitle installer provisions WhisperX in a managed environment", () => {
+  const text = fs.readFileSync(installScript, "utf8");
+
+  assert.match(text, /WhisperX/);
+  assert.match(text, /whisperx/);
+  assert.match(text, /\(3,10\) <= sys\.version_info\[:2\] < \(3,14\)/);
+  assert.match(text, /PYTHONUTF8/);
+  assert.match(text, /PYTHONIOENCODING/);
+  assert.match(text, /HF_HUB_DISABLE_SYMLINKS_WARNING/);
+  assert.match(text, /TFAgent\\tools\\subtitle/);
+  assert.match(text, /\$toolsRoot = Join-Path \$appRoot "tools"/);
+  assert.match(text, /\$pythonToolRoot = Join-ChildPath \$toolsRoot @\("python"\)/);
+  assert.match(text, /\.venv/);
+  assert.match(text, /Test-WhisperXInstalled/);
+  assert.match(text, /Write-Runner/);
+  assert.match(text, /pip",\s*"install"[\s\S]*"whisperx"/);
+  assert.doesNotMatch(text, /faster-whisper/);
+  assert.doesNotMatch(text, /faster_whisper/);
+});
+
+test("subtitle installer handles FFmpeg without forcing the system PATH", () => {
+  const text = fs.readFileSync(installScript, "utf8");
+
+  assert.match(text, /Test-FfmpegAvailable/);
+  assert.match(text, /Install-FfmpegWindows/);
+  assert.match(text, /https:\/\/www\.gyan\.dev\/ffmpeg\/builds\//);
+  assert.match(text, /brew install ffmpeg/);
+  assert.match(text, /ffmpeg -version/);
+  assert.doesNotMatch(text, /\[Environment\]::SetEnvironmentVariable\("Path"/);
+});
+
+test("subtitle installer requires CUDA PyTorch and does not fall back to CPU", () => {
+  const text = fs.readFileSync(installScript, "utf8");
+
+  assert.match(text, /Test-NvidiaGpu/);
+  assert.match(text, /torch torchvision torchaudio/);
+  assert.match(text, /https:\/\/download\.pytorch\.org\/whl\/cu126/);
+  assert.match(text, /GPU is required/);
+  assert.doesNotMatch(text, /CPU fallback/);
+  assert.doesNotMatch(text, /Installing CPU PyTorch wheels/);
+});
+
+test("subtitle installer repairs CUDA Torch after WhisperX dependency resolution", () => {
+  const text = fs.readFileSync(installScript, "utf8");
+  const whisperInstallIndex = text.indexOf('Write-Step "Installing WhisperX"');
+  const verifyIndex = text.indexOf('Write-Step "Installation verification"', whisperInstallIndex);
+  const repairIndex = text.indexOf('Ensure-CudaPyTorchForWhisperX', whisperInstallIndex);
+
+  assert.ok(whisperInstallIndex >= 0, "WhisperX install step is missing");
+  assert.ok(repairIndex > whisperInstallIndex, "CUDA Torch repair must run after WhisperX install");
+  assert.ok(verifyIndex > repairIndex, "CUDA Torch repair must run before final verification");
+  assert.match(text, /"torch==2\.8\.0\+cu126"/);
+  assert.match(text, /"torchaudio==2\.8\.0\+cu126"/);
+  assert.match(text, /"torchvision==0\.23\.0\+cu126"/);
+});

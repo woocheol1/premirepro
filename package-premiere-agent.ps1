@@ -1,0 +1,185 @@
+[CmdletBinding()]
+param(
+  [string] $OutputRoot = "dist",
+  [string] $Version = "",
+  [switch] $NoZip,
+  [switch] $SkipVerify
+)
+
+$ErrorActionPreference = "Stop"
+
+$sourceRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$sourceRoot = [System.IO.Path]::GetFullPath($sourceRoot)
+$outputRootPath = if ([System.IO.Path]::IsPathRooted($OutputRoot)) {
+  [System.IO.Path]::GetFullPath($OutputRoot)
+} else {
+  [System.IO.Path]::GetFullPath((Join-Path $sourceRoot $OutputRoot))
+}
+
+$requiredEntries = @(
+  "CSXS\manifest.xml",
+  "after-effects",
+  "client",
+  "host\index.jsx",
+  "install-premiere-agent.cmd",
+  "install-premiere-agent.ps1",
+  "install-whisperx.ps1",
+  "install-supertone3-tts.ps1",
+  "verify-premiere-agent-package.ps1",
+  "README.md",
+  "docs\DISTRIBUTION_GUIDE.md"
+)
+
+$excludedEntries = @(
+  ".git",
+  "node_modules",
+  "after-effects-backup",
+  "bridge",
+  "tests",
+  "harnesses",
+  "dist"
+)
+
+function Write-Step {
+  param([string] $Message)
+  Write-Host "[TF agent package] $Message"
+}
+
+function Resolve-FullPath {
+  param([string] $Path)
+  return [System.IO.Path]::GetFullPath($Path)
+}
+
+function Test-IsPathInside {
+  param(
+    [string] $Path,
+    [string] $Root
+  )
+
+  $resolvedPath = (Resolve-FullPath $Path).TrimEnd("\", "/")
+  $resolvedRoot = (Resolve-FullPath $Root).TrimEnd("\", "/")
+  return $resolvedPath.Equals($resolvedRoot, [System.StringComparison]::OrdinalIgnoreCase) -or
+    $resolvedPath.StartsWith($resolvedRoot + "\", [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+function Assert-RequiredEntries {
+  foreach ($entry in $requiredEntries) {
+    $fullPath = Join-Path $sourceRoot $entry
+    if (!(Test-Path -LiteralPath $fullPath)) {
+      throw "Required package entry is missing: $entry"
+    }
+  }
+}
+
+function Read-ManifestVersion {
+  $manifestPath = Join-Path $sourceRoot "CSXS\manifest.xml"
+  $manifestText = Get-Content -LiteralPath $manifestPath -Raw
+  $match = [regex]::Match($manifestText, 'ExtensionBundleVersion="([^"]+)"')
+  if ($match.Success -and $match.Groups[1].Value) {
+    return $match.Groups[1].Value
+  }
+  return "0.0.0"
+}
+
+function New-PackageName {
+  $baseVersion = if ($Version) { $Version } else { Read-ManifestVersion }
+  $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+  return "TF-agent-$baseVersion-$stamp"
+}
+
+function Copy-PackageEntry {
+  param(
+    [string] $Entry,
+    [string] $PackageRoot
+  )
+
+  $sourcePath = Join-Path $sourceRoot $Entry
+  $destinationPath = Join-Path $PackageRoot $Entry
+  $destinationParent = Split-Path -Parent $destinationPath
+  if ($destinationParent -and !(Test-Path -LiteralPath $destinationParent)) {
+    New-Item -ItemType Directory -Force -Path $destinationParent | Out-Null
+  }
+  Copy-Item -LiteralPath $sourcePath -Destination $destinationPath -Recurse -Force
+}
+
+function Assert-ExcludedEntriesAbsent {
+  param([string] $PackageRoot)
+
+  foreach ($entry in $excludedEntries) {
+    $blockedPath = Join-Path $PackageRoot $entry
+    if (Test-Path -LiteralPath $blockedPath) {
+      throw "Development-only entry was copied into the package: $entry"
+    }
+  }
+}
+
+function Get-PowerShellRunner {
+  $windowsPowerShell = Get-Command "powershell.exe" -ErrorAction SilentlyContinue
+  if ($windowsPowerShell) {
+    return $windowsPowerShell.Source
+  }
+
+  $powerShellCore = Get-Command "pwsh" -ErrorAction SilentlyContinue
+  if ($powerShellCore) {
+    return $powerShellCore.Source
+  }
+
+  throw "PowerShell runner was not found. Install Windows PowerShell or PowerShell 7."
+}
+
+Assert-RequiredEntries
+
+if (!(Test-IsPathInside -Path $outputRootPath -Root $sourceRoot)) {
+  throw "OutputRoot must be inside the TF agent workspace: $outputRootPath"
+}
+
+New-Item -ItemType Directory -Force -Path $outputRootPath | Out-Null
+$packageName = New-PackageName
+$packageRoot = Join-Path $outputRootPath $packageName
+
+if (Test-Path -LiteralPath $packageRoot) {
+  if (!(Test-IsPathInside -Path $packageRoot -Root $outputRootPath)) {
+    throw "Refusing to remove unexpected package path: $packageRoot"
+  }
+  Remove-Item -LiteralPath $packageRoot -Recurse -Force
+}
+
+New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
+
+foreach ($entry in $requiredEntries) {
+  Copy-PackageEntry -Entry $entry -PackageRoot $packageRoot
+}
+
+Assert-ExcludedEntriesAbsent -PackageRoot $packageRoot
+
+$verifyScript = Join-Path $sourceRoot "verify-premiere-agent-package.ps1"
+if (!$SkipVerify) {
+  Write-Step "Verifying package folder."
+  $powershellRunner = Get-PowerShellRunner
+  & $powershellRunner -NoProfile -ExecutionPolicy Bypass -File $verifyScript -PackagePath $packageRoot
+  if ($LASTEXITCODE -ne 0) {
+    throw "Package folder verification failed with exit code $LASTEXITCODE"
+  }
+}
+
+$zipPath = ""
+if (!$NoZip) {
+  $zipPath = Join-Path $outputRootPath ($packageName + ".zip")
+  if (Test-Path -LiteralPath $zipPath) {
+    Remove-Item -LiteralPath $zipPath -Force
+  }
+  Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -Force
+  if (!$SkipVerify) {
+    Write-Step "Verifying package zip."
+    $powershellRunner = Get-PowerShellRunner
+    & $powershellRunner -NoProfile -ExecutionPolicy Bypass -File $verifyScript -PackagePath $zipPath
+    if ($LASTEXITCODE -ne 0) {
+      throw "Package zip verification failed with exit code $LASTEXITCODE"
+    }
+  }
+}
+
+Write-Step "Package folder: $packageRoot"
+if ($zipPath) {
+  Write-Step "Package zip: $zipPath"
+}

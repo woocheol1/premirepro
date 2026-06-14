@@ -1,0 +1,234 @@
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory = $true)]
+  [string] $PackagePath
+)
+
+$ErrorActionPreference = "Stop"
+
+$requiredFiles = @(
+  "CSXS\manifest.xml",
+  "client\index.html",
+  "client\index.js",
+  "client\styles.css",
+  "client\lib\CSInterface.js",
+  "client\audio-tool-model.js",
+  "client\media-search-model.js",
+  "client\silence-ui-model.js",
+  "client\subtitle-codex-model.js",
+  "client\subtitle-ng-model.js",
+  "client\tts-text-model.js",
+  "host\index.jsx",
+  "install-premiere-agent.cmd",
+  "install-premiere-agent.ps1",
+  "install-whisperx.ps1",
+  "install-supertone3-tts.ps1",
+  "verify-premiere-agent-package.ps1",
+  "README.md",
+  "docs\DISTRIBUTION_GUIDE.md"
+)
+
+$forbiddenPackageEntries = @(
+  ".git",
+  "node_modules",
+  "after-effects-backup",
+  "bridge",
+  "tests",
+  "harnesses",
+  "dist",
+  "uninstall-premiere-agent.cmd",
+  "uninstall-premiere-agent.ps1"
+)
+
+$powershellFiles = @(
+  "install-premiere-agent.ps1",
+  "install-whisperx.ps1",
+  "install-supertone3-tts.ps1",
+  "verify-premiere-agent-package.ps1"
+)
+
+$javascriptCheckFiles = @(
+  "client\index.js",
+  "client\audio-tool-model.js",
+  "client\media-search-model.js",
+  "client\silence-ui-model.js",
+  "client\subtitle-codex-model.js",
+  "client\subtitle-ng-model.js",
+  "client\tts-text-model.js"
+)
+
+$tempRoot = ""
+
+function Write-Check {
+  param([string] $Message)
+  Write-Host "[TF agent verify] $Message"
+}
+
+function Fail {
+  param([string] $Message)
+  throw $Message
+}
+
+function Resolve-PackageRoot {
+  param([string] $Path)
+
+  $resolved = [System.IO.Path]::GetFullPath($Path)
+  if (Test-Path -LiteralPath $resolved -PathType Container) {
+    return $resolved
+  }
+  if (!(Test-Path -LiteralPath $resolved -PathType Leaf)) {
+    Fail "Package path does not exist: $resolved"
+  }
+  if ([System.IO.Path]::GetExtension($resolved).ToLowerInvariant() -ne ".zip") {
+    Fail "Package path must be a folder or .zip file: $resolved"
+  }
+
+  $script:tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("tf-agent-package-verify-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Force -Path $script:tempRoot | Out-Null
+  Expand-Archive -LiteralPath $resolved -DestinationPath $script:tempRoot -Force
+
+  if (Test-Path -LiteralPath (Join-Path $script:tempRoot "CSXS\manifest.xml")) {
+    return $script:tempRoot
+  }
+
+  $children = Get-ChildItem -LiteralPath $script:tempRoot -Directory -Force -ErrorAction SilentlyContinue
+  if ($children.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $children[0].FullName "CSXS\manifest.xml"))) {
+    return $children[0].FullName
+  }
+
+  Fail "Zip does not contain a TF agent package root with CSXS\manifest.xml."
+}
+
+function Assert-NoBom {
+  param([string] $Path)
+
+  $bytes = [System.IO.File]::ReadAllBytes($Path)
+  if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xef -and $bytes[1] -eq 0xbb -and $bytes[2] -eq 0xbf) {
+    Fail "UTF-8 BOM found: $Path"
+  }
+}
+
+function Assert-TextContains {
+  param(
+    [string] $Text,
+    [string] $Needle,
+    [string] $Label
+  )
+
+  if ($Text.IndexOf($Needle, [System.StringComparison]::Ordinal) -lt 0) {
+    Fail "$Label is missing: $Needle"
+  }
+}
+
+function Assert-RequiredFiles {
+  param([string] $Root)
+
+  foreach ($relativePath in $requiredFiles) {
+    $fullPath = Join-Path $Root $relativePath
+    if (!(Test-Path -LiteralPath $fullPath -PathType Leaf)) {
+      Fail "Required file is missing: $relativePath"
+    }
+  }
+}
+
+function Assert-ForbiddenEntriesAbsent {
+  param([string] $Root)
+
+  foreach ($entry in $forbiddenPackageEntries) {
+    if (Test-Path -LiteralPath (Join-Path $Root $entry)) {
+      Fail "Forbidden package entry exists: $entry"
+    }
+  }
+}
+
+function Assert-Manifest {
+  param([string] $Root)
+
+  $manifestPath = Join-Path $Root "CSXS\manifest.xml"
+  $manifest = Get-Content -LiteralPath $manifestPath -Raw
+  Assert-TextContains -Text $manifest -Needle 'ExtensionBundleId="com.dnal.premiereagent"' -Label "Manifest extension bundle id"
+  Assert-TextContains -Text $manifest -Needle 'Host Name="PPRO"' -Label "Manifest Premiere host"
+  Assert-TextContains -Text $manifest -Needle '<Menu>TF agent</Menu>' -Label "Manifest menu"
+}
+
+function Assert-InstallerPolicy {
+  param([string] $Root)
+
+  $installerPath = Join-Path $Root "install-premiere-agent.ps1"
+  $installer = Get-Content -LiteralPath $installerPath -Raw
+  Assert-TextContains -Text $installer -Needle 'sourceRoot = Split-Path -Parent $MyInvocation.MyCommand.Path' -Label "Installer source root policy"
+  Assert-TextContains -Text $installer -Needle 'Existing TF agent install detected. Removing it before fresh install.' -Label "Installer reinstall policy"
+  Assert-TextContains -Text $installer -Needle 'No existing TF agent install found. Installing directly.' -Label "Installer fresh install policy"
+  Assert-TextContains -Text $installer -Needle 'Remove-StaleExtensionInstalls' -Label "Installer cleanup function"
+  Assert-TextContains -Text $installer -Needle 'Saved panel settings are preserved' -Label "Installer storage preservation message"
+
+  if ($installer -match '["'']cep_cache["'']') {
+    Fail "Installer must not delete CEP browser storage token cep_cache."
+  }
+  if ($installer -match 'C:\\Users\\') {
+    Fail "Installer contains a user-specific absolute path."
+  }
+}
+
+function Assert-PowerShellParses {
+  param([string] $Root)
+
+  foreach ($relativePath in $powershellFiles) {
+    $fullPath = Join-Path $Root $relativePath
+    $tokens = $null
+    $errors = $null
+    $null = [System.Management.Automation.Language.Parser]::ParseFile($fullPath, [ref]$tokens, [ref]$errors)
+    if ($errors -and $errors.Count) {
+      Fail "PowerShell parse failed for $relativePath : $($errors[0].Message)"
+    }
+  }
+}
+
+function Assert-JavaScriptParsesIfNodeExists {
+  param([string] $Root)
+
+  $nodeCommand = Get-Command "node" -ErrorAction SilentlyContinue
+  if (!$nodeCommand) {
+    Write-Check "node was not found. Skipping node --check validation."
+    return
+  }
+
+  foreach ($relativePath in $javascriptCheckFiles) {
+    $fullPath = Join-Path $Root $relativePath
+    & node --check $fullPath
+    if ($LASTEXITCODE -ne 0) {
+      Fail "node --check failed for $relativePath"
+    }
+  }
+}
+
+function Assert-NoBomInTextFiles {
+  param([string] $Root)
+
+  Get-ChildItem -LiteralPath $Root -Recurse -File -Force | Where-Object {
+    $_.Extension -in @(".ps1", ".cmd", ".js", ".jsx", ".html", ".css", ".xml", ".md")
+  } | ForEach-Object {
+    Assert-NoBom -Path $_.FullName
+  }
+}
+
+try {
+  $packageRoot = Resolve-PackageRoot -Path $PackagePath
+  Write-Check "Package root: $packageRoot"
+  Assert-RequiredFiles -Root $packageRoot
+  Assert-ForbiddenEntriesAbsent -Root $packageRoot
+  Assert-NoBomInTextFiles -Root $packageRoot
+  Assert-Manifest -Root $packageRoot
+  Assert-InstallerPolicy -Root $packageRoot
+  Assert-PowerShellParses -Root $packageRoot
+  Assert-JavaScriptParsesIfNodeExists -Root $packageRoot
+  Write-Check "Package verification passed."
+  exit 0
+} catch {
+  Write-Error $_.Exception.Message
+  exit 1
+} finally {
+  if ($tempRoot -and (Test-Path -LiteralPath $tempRoot)) {
+    Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}

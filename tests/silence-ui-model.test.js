@@ -1,0 +1,114 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const silenceUi = require("../client/silence-ui-model.js");
+
+test("uses requested silence removal defaults", () => {
+  assert.equal(silenceUi.DEFAULTS.silenceDb, -35);
+  assert.equal(silenceUi.DEFAULTS.minSilence, 0.5);
+  assert.equal(silenceUi.DEFAULTS.silencePadding, 0.3);
+});
+
+test("summarizes keep and remove counts from silence range check state", () => {
+  const summary = silenceUi.summarizeRanges([
+    { id: "r1", checked: false, timelineStart: 10, timelineEnd: 11.25 },
+    { id: "r2", checked: true, timelineStart: 20, timelineEnd: 22 },
+    { id: "r3", checked: false, timelineStart: 30, timelineEnd: 33.5 }
+  ]);
+
+  assert.deepEqual(summary, {
+    detectedCount: 3,
+    keepCount: 1,
+    removeCount: 2,
+    removeDuration: 4.75
+  });
+});
+
+test("groups silence ranges by target clip for review list rendering", () => {
+  const groups = silenceUi.groupRangesByTarget([
+    { id: "r1", targetIds: ["t1"], sourceClips: ["Main"], checked: false, timelineStart: 10, timelineEnd: 11 },
+    { id: "r2", targetIds: ["t2"], sourceClips: ["Mic"], checked: true, timelineStart: 20, timelineEnd: 21 },
+    { id: "r3", targetIds: ["t1", "t2"], sourceClips: ["Main", "Mic"], checked: false, timelineStart: 30, timelineEnd: 31.5 }
+  ], [
+    { id: "t1", clipName: "Main", fileName: "main.wav" },
+    { id: "t2", clipName: "Mic", fileName: "mic.wav" }
+  ]);
+
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].target.id, "t1");
+  assert.deepEqual(groups[0].ranges.map((range) => range.id), ["r1", "r3"]);
+  assert.equal(groups[0].summary.detectedCount, 2);
+  assert.equal(groups[0].summary.keepCount, 0);
+  assert.equal(groups[0].summary.removeCount, 2);
+  assert.equal(groups[1].target.id, "t2");
+  assert.deepEqual(groups[1].ranges.map((range) => range.id), ["r2", "r3"]);
+  assert.equal(groups[1].summary.detectedCount, 2);
+  assert.equal(groups[1].summary.keepCount, 1);
+  assert.equal(groups[1].summary.removeCount, 1);
+});
+
+test("groups split audio target fragments into one source row and disables scanning", () => {
+  const grouped = silenceUi.groupSilenceTargetsBySource([
+    {
+      id: "a0-c1-s10000-e15000",
+      clipName: "Narration",
+      fileName: "narration.wav",
+      audioTrackIndex: 0,
+      timelineStart: 10,
+      timelineEnd: 15,
+      sourceIn: 0,
+      sourceOut: 5,
+      duration: 5,
+      selected: true
+    },
+    {
+      id: "a0-c2-s15000-e22000",
+      clipName: "Narration",
+      fileName: "narration.wav",
+      audioTrackIndex: 0,
+      timelineStart: 15,
+      timelineEnd: 22,
+      sourceIn: 8,
+      sourceOut: 15,
+      duration: 7
+    },
+    {
+      id: "a0-c3-s30000-e36000",
+      clipName: "Room Tone",
+      fileName: "room-tone.wav",
+      audioTrackIndex: 0,
+      timelineStart: 30,
+      timelineEnd: 36,
+      sourceIn: 0,
+      sourceOut: 6,
+      duration: 6
+    }
+  ]);
+
+  assert.equal(grouped.length, 2);
+  assert.equal(grouped[0].id, "a0-c1-s10000-e15000");
+  assert.equal(grouped[0].splitCount, 2);
+  assert.equal(grouped[0].splitClip, true);
+  assert.equal(grouped[0].scanDisabledReason, "splitGroup");
+  assert.equal(grouped[0].timelineStart, 10);
+  assert.equal(grouped[0].timelineEnd, 22);
+  assert.equal(grouped[0].duration, 12);
+  assert.equal(grouped[0].selected, true);
+  assert.deepEqual(grouped[0].parts.map((part) => part.id), ["a0-c1-s10000-e15000", "a0-c2-s15000-e22000"]);
+  assert.equal(grouped[1].splitCount, 1);
+  assert.equal(grouped[1].scanDisabledReason, "");
+});
+
+test("range grouping matches target ids inside a grouped split source row", () => {
+  const targets = silenceUi.groupSilenceTargetsBySource([
+    { id: "p1", clipName: "Voice", fileName: "voice.wav", audioTrackIndex: 0, timelineStart: 1, timelineEnd: 3, sourceIn: 0, sourceOut: 2 },
+    { id: "p2", clipName: "Voice", fileName: "voice.wav", audioTrackIndex: 0, timelineStart: 5, timelineEnd: 7, sourceIn: 3, sourceOut: 5 }
+  ]);
+  const groups = silenceUi.groupRangesByTarget([
+    { id: "r1", targetIds: ["p2"], checked: false, timelineStart: 5.2, timelineEnd: 5.8 }
+  ], targets);
+
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].target.id, "p1");
+  assert.deepEqual(groups[0].ranges.map((range) => range.id), ["r1"]);
+});

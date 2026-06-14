@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Action Console V4</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101213;
+      --chrome: #181b1c;
+      --panel: #1f2425;
+      --panel-2: #262c2e;
+      --line: #343b3e;
+      --line-strong: #4a5357;
+      --text: #f2f0ea;
+      --muted: #a7aaa5;
+      --muted-2: #747b7d;
+      --accent: #ffb03a;
+      --blue: #56c7d8;
+      --danger: #f06a62;
+      --ok: #70c48f;
+      font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(255, 176, 58, .07), transparent 280px),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 26px;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .intro p {
+      max-width: 780px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+
+    .note {
+      display: grid;
+      gap: 6px;
+      min-width: 292px;
+      padding: 12px;
+      border: 1px solid rgba(112, 196, 143, .35);
+      border-radius: 8px;
+      background: rgba(112, 196, 143, .08);
+    }
+
+    .note strong {
+      color: var(--ok);
+      font-size: 12px;
+    }
+
+    .note span {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .mock-shell {
+      display: grid;
+      grid-template-rows: 54px minmax(0, 1fr) 52px;
+      height: min(780px, calc(100vh - 142px));
+      min-height: 690px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: #141718;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .34);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #1d2122;
+    }
+
+    .brand {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .brand strong,
+    .brand span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand strong {
+      font-size: 15px;
+      line-height: 1.1;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .top-button {
+      display: grid;
+      place-items: center;
+      min-width: 38px;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .status-ok {
+      border-color: rgba(112, 196, 143, .35);
+      color: var(--ok);
+    }
+
+    .body {
+      display: grid;
+      grid-template-columns: 144px minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      min-width: 0;
+      border-right: 1px solid var(--line);
+      background: #181a1b;
+    }
+
+    .sidebar-head {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sidebar-head strong,
+    .sidebar-head span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-head strong {
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    .sidebar-head span {
+      color: var(--muted-2);
+      font-size: 10px;
+    }
+
+    .tool-list {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      min-width: 0;
+      padding: 10px;
+      overflow-y: auto;
+    }
+
+    .tool-button {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 7px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .tool-button.active {
+      border-color: rgba(255, 176, 58, .58);
+      background: rgba(255, 176, 58, .1);
+      color: var(--text);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .tool-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: rgba(86, 199, 216, .13);
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .tool-button.active .tool-icon {
+      background: rgba(255, 176, 58, .18);
+      color: var(--accent);
+    }
+
+    .tool-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tool-copy strong,
+    .tool-copy small {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tool-copy strong {
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .tool-copy small {
+      color: var(--muted-2);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .sidebar-foot {
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .collapse-button {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #202425;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(86, 199, 216, .05), transparent 210px),
+        #141718;
+    }
+
+    .feature-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 9px;
+      align-items: start;
+    }
+
+    .feature-title {
+      min-width: 0;
+    }
+
+    .feature-title h2 {
+      margin: 0 0 5px;
+      font-size: 21px;
+      line-height: 1.15;
+    }
+
+    .feature-title p {
+      overflow: hidden;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mini-button {
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .mini-button.accent {
+      border-color: rgba(255, 176, 58, .45);
+      background: rgba(255, 176, 58, .12);
+      color: var(--accent);
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .step {
+      display: grid;
+      place-items: center;
+      min-height: 32px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #16191a;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .step.active {
+      border-color: rgba(255, 176, 58, .68);
+      background: rgba(255, 176, 58, .1);
+      color: var(--accent);
+    }
+
+    .work-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, .72fr) minmax(460px, 1.28fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .block {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      min-height: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(31, 36, 37, .78);
+    }
+
+    .block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .block-head strong {
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .block-head span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .rows,
+    .range-groups {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 50px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, .06);
+      border-radius: 7px;
+      background: #171a1b;
+    }
+
+    .row.active {
+      border-color: rgba(255, 176, 58, .56);
+      background: rgba(255, 176, 58, .08);
+    }
+
+    .check {
+      display: grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: #111314;
+      color: #211100;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .check.on {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .row-main {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .row-main strong,
+    .row-main span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-main strong {
+      font-size: 12px;
+      line-height: 1.2;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 176, 58, .42);
+      text-underline-offset: 3px;
+    }
+
+    .row-main span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .tag {
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(86, 199, 216, .12);
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .tag.warn {
+      background: rgba(255, 176, 58, .12);
+      color: var(--accent);
+    }
+
+    .tag.danger {
+      background: rgba(240, 106, 98, .14);
+      color: #ffb7b1;
+    }
+
+    .range-list-shell {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .list-toolbar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #151718;
+    }
+
+    .metric small {
+      overflow: hidden;
+      color: var(--muted-2);
+      font-size: 10px;
+      font-weight: 900;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .metric strong {
+      overflow: hidden;
+      font-size: 13px;
+      line-height: 1.2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .range-group {
+      display: grid;
+      gap: 8px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #151718;
+    }
+
+    .range-group h3 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .range-group h3 span {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 46px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, .06);
+      border-radius: 7px;
+      background: #171a1b;
+      cursor: pointer;
+    }
+
+    .range-row.active {
+      border-color: rgba(86, 199, 216, .56);
+      background: rgba(86, 199, 216, .08);
+    }
+
+    .range-main {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .range-main strong,
+    .range-main span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .range-main strong {
+      font-size: 12px;
+    }
+
+    .range-main span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 9px;
+      align-items: center;
+      padding: 9px 10px;
+      border-top: 1px solid var(--line);
+      background: #1d2122;
+    }
+
+    .bottom-status {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .bottom-status strong,
+    .bottom-status span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bottom-status strong {
+      font-size: 12px;
+    }
+
+    .bottom-status span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .secondary-action,
+    .primary-action {
+      min-height: 36px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .secondary-action {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .primary-action {
+      background: var(--accent);
+      color: #211100;
+    }
+
+    @media (max-width: 880px) {
+      .intro,
+      .feature-header,
+      .bottom {
+        grid-template-columns: 1fr;
+      }
+
+      .mock-shell {
+        height: auto;
+        min-height: 720px;
+      }
+
+      .body {
+        grid-template-columns: 56px minmax(0, 1fr);
+      }
+
+      .sidebar-head,
+      .tool-copy,
+      .sidebar-foot {
+        display: none;
+      }
+
+      .tool-list {
+        padding: 8px 6px;
+      }
+
+      .tool-button {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        padding: 7px 5px;
+      }
+
+      .work-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .step-row,
+      .list-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro">
+      <div>
+        <h1>Action Console V4</h1>
+        <p>타임라인 위치 섹션을 제거하고 무음 구간 리스트에 세로 공간을 더 준 버전입니다. 구간 클릭은 실제 Premiere 타임라인 재생헤드 이동 동작으로 처리하고, 패널에는 이동 가능한 행 상태만 표시합니다.</p>
+      </div>
+      <aside class="note">
+        <strong>변경점</strong>
+        <span>타임라인 미리보기 제거 · 무음 구간 리스트 확장 · 클릭 시 Premiere 타임라인 위치 이동</span>
+      </aside>
+    </section>
+
+    <section class="mock-shell">
+      <header class="topbar">
+        <div class="brand">
+          <strong>Premiere Agent</strong>
+          <span>Scan complete · 2 clips · 9 silence ranges · estimated cut 01:18</span>
+        </div>
+        <div class="top-button status-ok">연결</div>
+        <div class="top-button">기본값</div>
+        <div class="top-button">설정</div>
+      </header>
+
+      <div class="body">
+        <aside class="sidebar" aria-label="기능 목록">
+          <div class="sidebar-head">
+            <strong>기능</strong>
+            <span>Quick edit tools</span>
+          </div>
+
+          <nav class="tool-list">
+            <button class="tool-button active" type="button">
+              <span class="tool-icon">dB</span>
+              <span class="tool-copy">
+                <strong>무음 제거</strong>
+                <small>Silence Cut</small>
+              </span>
+            </button>
+            <button class="tool-button" type="button">
+              <span class="tool-icon">NG</span>
+              <span class="tool-copy">
+                <strong>NG 제거</strong>
+                <small>Bad Take Cut</small>
+              </span>
+            </button>
+          </nav>
+
+          <div class="sidebar-foot">
+            <button class="collapse-button" type="button">접기</button>
+          </div>
+        </aside>
+
+        <section class="workspace" aria-label="무음 제거 검토면">
+          <div class="feature-header">
+            <div class="feature-title">
+              <h2>무음 구간 검토</h2>
+              <p>-35 dB · 앞뒤 0.8초 유지 · 제거 예정 7개 · 유지 2개</p>
+            </div>
+            <button class="mini-button" type="button">다시 스캔</button>
+            <button class="mini-button accent" type="button">전체 제거로 표시</button>
+          </div>
+
+          <div class="step-row">
+            <div class="step">클립 선택</div>
+            <div class="step">스캔</div>
+            <div class="step active">검토</div>
+            <div class="step">적용</div>
+          </div>
+
+          <div class="work-grid">
+            <section class="block">
+              <div class="block-head">
+                <strong>스캔된 클립</strong>
+                <span>체크 2 / 전체 2</span>
+              </div>
+              <div class="rows">
+                <div class="row active">
+                  <span class="check on">✓</span>
+                  <button class="row-main" type="button">
+                    <strong>A001_Main.wav</strong>
+                    <span>무음 6개 · 제거 예정 5개 · 00:54</span>
+                  </button>
+                  <span class="tag">열림</span>
+                </div>
+                <div class="row">
+                  <span class="check on">✓</span>
+                  <button class="row-main" type="button">
+                    <strong>A002_Mic.wav</strong>
+                    <span>무음 3개 · 제거 예정 2개 · 00:24</span>
+                  </button>
+                  <span class="tag">접힘</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="block">
+              <div class="block-head">
+                <strong>클립별 무음 구간</strong>
+                <span>구간 클릭 시 Premiere 타임라인 이동</span>
+              </div>
+
+              <div class="range-list-shell">
+                <div class="list-toolbar">
+                  <div class="metric"><small>총 후보</small><strong>9개</strong></div>
+                  <div class="metric"><small>제거 예정</small><strong>7개</strong></div>
+                  <div class="metric"><small>유지</small><strong>2개</strong></div>
+                  <div class="metric"><small>예상 제거</small><strong>01:18</strong></div>
+                </div>
+
+                <div class="range-groups">
+                  <div class="range-group">
+                    <h3>A001_Main.wav <span>6개 후보 · 5개 제거 예정</span></h3>
+                    <div class="range-row">
+                      <span class="check on">✓</span>
+                      <span class="range-main">
+                        <strong>00:01:14 - 00:01:22</strong>
+                        <span>0.8초 · 앞뒤 0.8초 유지 후 제거 · 클릭하면 타임라인 이동</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag danger">제거</span>
+                    </div>
+                    <div class="range-row active">
+                      <span class="check on">✓</span>
+                      <span class="range-main">
+                        <strong>00:06:42 - 00:07:01</strong>
+                        <span>1.9초 · 현재 선택된 구간 · Premiere 타임라인 이동 완료</span>
+                      </span>
+                      <span class="tag">이동됨</span>
+                      <span class="tag danger">제거</span>
+                    </div>
+                    <div class="range-row">
+                      <span class="check on">✓</span>
+                      <span class="range-main">
+                        <strong>00:07:44 - 00:08:03</strong>
+                        <span>1.9초 · 배경 소음 이하 · 제거 예정</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag danger">제거</span>
+                    </div>
+                    <div class="range-row">
+                      <span class="check"></span>
+                      <span class="range-main">
+                        <strong>00:09:18 - 00:09:27</strong>
+                        <span>0.9초 · 말 사이 호흡으로 유지</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag warn">유지</span>
+                    </div>
+                    <div class="range-row">
+                      <span class="check on">✓</span>
+                      <span class="range-main">
+                        <strong>00:10:36 - 00:10:49</strong>
+                        <span>1.3초 · 제거 예정</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag danger">제거</span>
+                    </div>
+                  </div>
+
+                  <div class="range-group">
+                    <h3>A002_Mic.wav <span>3개 후보 · 2개 제거 예정</span></h3>
+                    <div class="range-row">
+                      <span class="check on">✓</span>
+                      <span class="range-main">
+                        <strong>00:03:11 - 00:03:29</strong>
+                        <span>1.8초 · 제거 예정</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag danger">제거</span>
+                    </div>
+                    <div class="range-row">
+                      <span class="check on">✓</span>
+                      <span class="range-main">
+                        <strong>00:05:52 - 00:06:04</strong>
+                        <span>1.2초 · 제거 예정</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag danger">제거</span>
+                    </div>
+                    <div class="range-row">
+                      <span class="check"></span>
+                      <span class="range-main">
+                        <strong>00:08:02 - 00:08:11</strong>
+                        <span>0.9초 · 유지 표시</span>
+                      </span>
+                      <span class="tag">이동</span>
+                      <span class="tag warn">유지</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+
+      <footer class="bottom">
+        <div class="bottom-status">
+          <strong>제거 예정 7개, 유지 2개</strong>
+          <span>적용 버튼을 누르면 체크된 무음 구간만 앞뒤 0.8초를 남기고 제거합니다.</span>
+        </div>
+        <button class="secondary-action" type="button">이전 단계</button>
+        <button class="primary-action" type="button">검토한 구간 제거</button>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

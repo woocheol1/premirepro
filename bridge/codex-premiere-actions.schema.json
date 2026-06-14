@@ -1,0 +1,113 @@
+﻿{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TF agent Safe Actions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reply", "warnings", "actions"],
+  "properties": {
+    "reply": {
+      "type": "string",
+      "description": "A concise Korean user-facing explanation of the edit plan or result."
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "actions": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Host-approved Premiere Pro CEP actions. Return an empty array for unsupported edit requests.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["type", "time"],
+            "properties": {
+              "type": { "const": "addSequenceMarker" },
+              "time": { "type": "number", "minimum": 0 },
+              "name": { "type": "string", "maxLength": 120 },
+              "comments": { "type": "string", "maxLength": 1000 },
+              "duration": { "type": "number", "minimum": 0 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["type", "trackIndex", "muted"],
+            "properties": {
+              "type": { "const": "setTrackMute" },
+              "mediaType": { "enum": ["audio", "video"] },
+              "trackIndex": { "type": "integer", "minimum": 0 },
+              "muted": { "type": "boolean" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["type", "mediaType", "trackIndex", "clipIndex"],
+            "properties": {
+              "type": { "const": "selectClip" },
+              "mediaType": { "enum": ["audio", "video"] },
+              "trackIndex": { "type": "integer", "minimum": 0 },
+              "clipIndex": { "type": "integer", "minimum": 0 },
+              "selected": { "type": "boolean" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["type"],
+            "properties": {
+              "type": { "enum": ["importMedia", "insertProjectItem", "overwriteProjectItem", "importMogrt", "createColorMatte", "setClipDisabled", "moveClip", "removeClip", "renameClip", "createCaptionTrack", "setSequenceInOut", "setWorkArea", "performSceneEditDetection", "createSequenceFromProjectSelection", "organizeProjectLibrary"] },
+              "paths": { "type": "array", "items": { "type": "string" } },
+              "path": { "type": "string" },
+              "projectItemName": { "type": "string" },
+              "color": { "type": "string" },
+              "colorHex": { "type": "string" },
+              "projectItemIndex": { "type": "integer", "minimum": 0 },
+              "useFirstProjectItem": { "type": "boolean" },
+              "mediaType": { "enum": ["audio", "video"] },
+              "trackIndex": { "type": "integer", "minimum": 0 },
+              "videoTrackIndex": { "type": "integer", "minimum": 0 },
+              "audioTrackIndex": { "type": "integer", "minimum": 0 },
+              "clipIndex": { "type": "integer", "minimum": 0 },
+              "time": { "type": "number", "minimum": 0 },
+              "duration": { "type": "number", "minimum": 0 },
+              "deltaSeconds": { "type": "number" },
+              "disabled": { "type": "boolean" },
+              "ripple": { "type": "boolean" },
+              "name": { "type": "string" },
+              "captions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["start", "text"],
+                  "properties": {
+                    "start": { "type": "number", "minimum": 0 },
+                    "end": { "type": "number", "minimum": 0 },
+                    "duration": { "type": "number", "minimum": 0 },
+                    "text": { "type": "string" }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "start": { "type": "number", "minimum": 0 },
+              "end": { "type": "number", "minimum": 0 },
+              "inPoint": { "type": "number", "minimum": 0 },
+              "outPoint": { "type": "number", "minimum": 0 },
+              "enabled": { "type": "boolean" },
+              "mode": { "enum": ["ApplyCuts", "CreateMarkers"] },
+              "sensitivity": { "enum": ["LowSensitivity", "MediumSensitivity", "HighSensitivity"] },
+              "groupBy": { "enum": ["sourceFolder", "mediaType", "type", "extension", "ext"] },
+              "rootBinName": { "type": "string" },
+              "scope": { "enum": ["all", "selected", "selection"] },
+              "includeSequences": { "type": "boolean" },
+              "dryRun": { "type": "boolean" }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

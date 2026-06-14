@@ -1,0 +1,34 @@
+# Project Harnesses
+
+This directory stores project-local portable automation harnesses.
+
+## Active Harnesses
+
+- `premiere-extension-docs-ops`: documentation operations for the Adobe official-docs research folder.
+- `premiere-agent-runtime-qa`: runtime, installer, bridge, and UI regression QA for the Premiere Pro CEP extension.
+
+## Contract
+
+- Harness Contract Version: 0.2.0
+- Keep core harness files tool-agnostic.
+- Put tool-specific execution notes in `adapters/`.
+- Put one-time execution output in `runs/`.
+- Put durable workflow rules in `rules/`, `workflow.md`, or other stable harness files.
+
+## Standard Structure
+
+```text
+harnesses/<harness-name>/
+  README.md
+  manifest.md
+  intake.md
+  workflow.md
+  agents/
+  rules/
+  templates/
+  qa/
+  runs/
+  improvements/
+  adapters/
+  maintenance/
+```

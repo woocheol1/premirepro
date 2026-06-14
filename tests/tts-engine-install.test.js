@@ -1,0 +1,97 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const repoRoot = path.resolve(__dirname, "..");
+const scriptPath = path.join(repoRoot, "install-supertone3-tts.ps1");
+
+test("TTS installer script is saved without a UTF-8 BOM", () => {
+  const bytes = fs.readFileSync(scriptPath);
+  const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+
+  assert.equal(hasBom, false, "install-supertone3-tts.ps1 starts with a UTF-8 BOM");
+});
+
+test("TTS installer uses a managed venv and installs GPU TTS dependencies", () => {
+  const text = fs.readFileSync(scriptPath, "utf8");
+
+  assert.match(text, /PythonVersion = "3\.11"/);
+  assert.match(text, /\(3,10\) <= sys\.version_info\[:2\] < \(3,14\)/);
+  assert.match(text, /TFAgent[\\\/]tools[\\\/]python/);
+  assert.match(text, /\.venv/);
+  assert.match(text, /supertonic/);
+  assert.match(text, /onnxruntime-gpu/);
+  assert.match(text, /torch/);
+  assert.match(text, /https:\/\/download\.pytorch\.org\/whl\/cu126/);
+  assert.match(text, /PYTHONUTF8/);
+  assert.match(text, /PYTHONIOENCODING/);
+  assert.match(text, /ORT_LOG_SEVERITY_LEVEL/);
+  assert.match(text, /HF_HUB_DISABLE_SYMLINKS_WARNING/);
+  assert.match(text, /"supertonic", "numpy", "soundfile", "hf-xet", "onnxruntime"/);
+  assert.doesNotMatch(text, /pip uninstall -y onnxruntime/);
+  assert.match(text, /--force-reinstall", "onnxruntime-gpu"/);
+  assert.match(text, /verify-tts-engine\.py/);
+  assert.match(text, /TTS\(model="supertonic-3"\)/);
+  assert.match(text, /set_default_logger_severity\(3\)/);
+  assert.match(text, /CUDAExecutionProvider/);
+  assert.match(text, /nvidia-smi/);
+  assert.match(text, /python\.exe/);
+  assert.doesNotMatch(text, /TFAgent[\\\/]tts-engine/);
+  assert.doesNotMatch(text, /--user/);
+  assert.doesNotMatch(text, /site-packages/i);
+});
+
+test("TTS installer preserves the shared WhisperX-compatible CUDA Torch build", () => {
+  const text = fs.readFileSync(scriptPath, "utf8");
+
+  assert.match(text, /"torch==2\.8\.0\+cu126"/);
+  assert.match(text, /"torchaudio==2\.8\.0\+cu126"/);
+  assert.match(text, /"torchvision==0\.23\.0\+cu126"/);
+  assert.match(text, /"protobuf<7"/);
+  assert.match(text, /https:\/\/download\.pytorch\.org\/whl\/cu126/);
+  assert.doesNotMatch(text, /"pip",\s*"install",\s*"--upgrade",\s*"torch",\s*"--index-url"/);
+});
+
+test("TTS installer skips repeated automatic setup when engine and samples are ready", () => {
+  const text = fs.readFileSync(scriptPath, "utf8");
+
+  assert.match(text, /function Test-TtsEngineReady/);
+  assert.match(text, /function Test-TtsSamplesReady/);
+  assert.match(text, /test-tts-engine-ready\.py/);
+  assert.doesNotMatch(text, /& \$venvPython -c \$readyCode/);
+  assert.match(text, /TTS engine already ready\. Skipping automatic setup\./);
+  assert.match(text, /if \(\$engineReady -and \$samplesReady\)/);
+  assert.match(text, /Fixed Korean TTS voice samples already exist\. Reusing them\./);
+});
+
+test("TTS installer prepares fixed Korean voice samples at natural phrase length", () => {
+  const text = fs.readFileSync(scriptPath, "utf8");
+
+  assert.match(text, /prepare-tts-samples\.py/);
+  assert.match(text, /7JWI64WV7ZWY7IS47JqULiDsg5jtlIwg7J2M7ISx7J6F64uI64ukLg==/);
+  assert.match(text, /sample_text = "\\uc548\\ub155\\ud558\\uc138\\uc694\. \\uc0d8\\ud50c \\uc74c\\uc131\\uc785\\ub2c8\\ub2e4\."/);
+  assert.match(text, /samples-manifest\.json/);
+  assert.match(text, /sampleMode/);
+  assert.match(text, /natural/);
+  assert.match(text, /sample-\{voice_id\}\.wav/);
+  assert.match(text, /voice_ids = \["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"\]/);
+  assert.match(text, /for voice_id in voice_ids:/);
+  assert.match(text, /tts\.synthesize/);
+  assert.match(text, /speed=1\.0/);
+  assert.match(text, /total_steps=8/);
+  assert.doesNotMatch(text, /TARGET_SAMPLE_SECONDS/);
+  assert.doesNotMatch(text, /np\.pad/);
+  assert.doesNotMatch(text, /targetSeconds/);
+  assert.match(text, /tts\.save_audio/);
+});
+
+test("Premiere installer runs TTS automatic setup without making extension install fail", () => {
+  const text = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
+
+  assert.match(text, /SkipTtsSetup/);
+  assert.match(text, /function Install-TtsEngineIfAvailable/);
+  assert.match(text, /install-supertone3-tts\.ps1/);
+  assert.match(text, /TTS automatic setup did not complete/);
+  assert.match(text, /Install-TtsEngineIfAvailable/);
+});

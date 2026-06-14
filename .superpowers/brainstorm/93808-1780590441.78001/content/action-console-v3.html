@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Action Console V3</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101213;
+      --chrome: #181b1c;
+      --panel: #1f2425;
+      --panel-2: #262c2e;
+      --panel-3: #303638;
+      --line: #343b3e;
+      --line-strong: #4a5357;
+      --text: #f2f0ea;
+      --muted: #a7aaa5;
+      --muted-2: #747b7d;
+      --accent: #ffb03a;
+      --blue: #56c7d8;
+      --danger: #f06a62;
+      --ok: #70c48f;
+      font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(255, 176, 58, .07), transparent 280px),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 26px;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .intro p {
+      max-width: 780px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      word-break: keep-all;
+    }
+
+    .note {
+      display: grid;
+      gap: 6px;
+      min-width: 292px;
+      padding: 12px;
+      border: 1px solid rgba(112, 196, 143, .35);
+      border-radius: 8px;
+      background: rgba(112, 196, 143, .08);
+    }
+
+    .note strong {
+      color: var(--ok);
+      font-size: 12px;
+    }
+
+    .note span {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .screens {
+      display: grid;
+      gap: 18px;
+    }
+
+    .screen-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .screen-title h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.25;
+    }
+
+    .screen-title span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .mock-shell {
+      display: grid;
+      grid-template-rows: 54px minmax(0, 1fr) 52px;
+      height: 690px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: #141718;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, .34);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #1d2122;
+    }
+
+    .brand {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .brand strong {
+      overflow: hidden;
+      font-size: 15px;
+      line-height: 1.1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .top-button {
+      display: grid;
+      place-items: center;
+      min-width: 38px;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .top-button.status-ok {
+      border-color: rgba(112, 196, 143, .35);
+      color: var(--ok);
+    }
+
+    .body {
+      display: grid;
+      grid-template-columns: 144px minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      min-width: 0;
+      border-right: 1px solid var(--line);
+      background: #181a1b;
+    }
+
+    .sidebar-head {
+      display: grid;
+      gap: 4px;
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sidebar-head strong,
+    .sidebar-head span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-head strong {
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    .sidebar-head span {
+      color: var(--muted-2);
+      font-size: 10px;
+    }
+
+    .tool-list {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      min-width: 0;
+      padding: 10px;
+      overflow-y: auto;
+    }
+
+    .tool-button {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 7px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .tool-button.active {
+      border-color: rgba(255, 176, 58, .58);
+      background: rgba(255, 176, 58, .1);
+      color: var(--text);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .tool-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: rgba(86, 199, 216, .13);
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .tool-button.active .tool-icon {
+      background: rgba(255, 176, 58, .18);
+      color: var(--accent);
+    }
+
+    .tool-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tool-copy strong,
+    .tool-copy small {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tool-copy strong {
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .tool-copy small {
+      color: var(--muted-2);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .sidebar-foot {
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .collapse-button {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #202425;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(86, 199, 216, .05), transparent 210px),
+        #141718;
+    }
+
+    .feature-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 9px;
+      align-items: start;
+    }
+
+    .feature-title {
+      min-width: 0;
+    }
+
+    .feature-title h3 {
+      margin: 0 0 5px;
+      font-size: 21px;
+      line-height: 1.15;
+    }
+
+    .feature-title p {
+      overflow: hidden;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mini-button {
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .mini-button.accent {
+      border-color: rgba(255, 176, 58, .45);
+      background: rgba(255, 176, 58, .12);
+      color: var(--accent);
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .step {
+      display: grid;
+      place-items: center;
+      min-height: 32px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #16191a;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .step.active {
+      border-color: rgba(255, 176, 58, .68);
+      background: rgba(255, 176, 58, .1);
+      color: var(--accent);
+    }
+
+    .work-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, .78fr) minmax(420px, 1.22fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .block {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      min-height: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(31, 36, 37, .78);
+    }
+
+    .block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .block-head strong {
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .block-head span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .rows,
+    .range-groups {
+      display: grid;
+      align-content: start;
+      gap: 7px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 50px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, .06);
+      border-radius: 7px;
+      background: #171a1b;
+    }
+
+    .row.active {
+      border-color: rgba(255, 176, 58, .56);
+      background: rgba(255, 176, 58, .08);
+    }
+
+    .check {
+      display: grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: #111314;
+      color: #211100;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .check.on {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .row-main {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .row-main strong,
+    .row-main span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-main strong {
+      font-size: 12px;
+      line-height: 1.2;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 176, 58, .42);
+      text-underline-offset: 3px;
+    }
+
+    .row-main span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .tag {
+      padding: 4px 7px;
+      border-radius: 6px;
+      background: rgba(86, 199, 216, .12);
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .tag.warn {
+      background: rgba(255, 176, 58, .12);
+      color: var(--accent);
+    }
+
+    .tag.danger {
+      background: rgba(240, 106, 98, .14);
+      color: #ffb7b1;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .settings-card,
+    .clip-card,
+    .timeline-card {
+      display: grid;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #151718;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field label {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .field-value {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 5px;
+      align-items: center;
+      min-height: 32px;
+      padding: 6px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: #101213;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .field-value span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .slider {
+      position: relative;
+      height: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background:
+        linear-gradient(90deg, #1a1d1e 0%, #263235 40%, rgba(255, 176, 58, .45) 58%, rgba(240, 106, 98, .62) 100%);
+    }
+
+    .slider::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: 53%;
+      width: 3px;
+      border-radius: 3px;
+      background: #f2f0ea;
+      box-shadow: 0 0 0 3px rgba(242, 240, 234, .14);
+    }
+
+    .clip-card h4,
+    .settings-card h4,
+    .timeline-card h4,
+    .range-group h4 {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .clip-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .meta-item {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid rgba(255, 255, 255, .06);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, .025);
+    }
+
+    .meta-item small {
+      color: var(--muted-2);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .meta-item strong {
+      overflow: hidden;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lane {
+      display: grid;
+      gap: 5px;
+    }
+
+    .lane-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .bar {
+      position: relative;
+      height: 19px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 10%),
+        #101213;
+    }
+
+    .seg {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      min-width: 2px;
+      border-radius: 5px;
+      background: var(--accent);
+    }
+
+    .seg.keep {
+      background: var(--line-strong);
+    }
+
+    .playhead {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: 49%;
+      width: 2px;
+      background: var(--blue);
+      box-shadow: 0 0 0 3px rgba(86, 199, 216, .12);
+    }
+
+    .range-group {
+      display: grid;
+      gap: 8px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #151718;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      min-height: 42px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, .06);
+      border-radius: 7px;
+      background: #171a1b;
+      cursor: pointer;
+    }
+
+    .range-row.active {
+      border-color: rgba(86, 199, 216, .56);
+      background: rgba(86, 199, 216, .08);
+    }
+
+    .range-main {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .range-main strong,
+    .range-main span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .range-main strong {
+      font-size: 12px;
+    }
+
+    .range-main span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 9px;
+      align-items: center;
+      padding: 9px 10px;
+      border-top: 1px solid var(--line);
+      background: #1d2122;
+    }
+
+    .bottom-status {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .bottom-status strong,
+    .bottom-status span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bottom-status strong {
+      font-size: 12px;
+    }
+
+    .bottom-status span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .secondary-action,
+    .primary-action {
+      min-height: 36px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .secondary-action {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .primary-action {
+      background: var(--accent);
+      color: #211100;
+    }
+
+    @media (max-width: 880px) {
+      .intro {
+        grid-template-columns: 1fr;
+      }
+
+      .mock-shell {
+        height: auto;
+        min-height: 720px;
+      }
+
+      .body {
+        grid-template-columns: 56px minmax(0, 1fr);
+      }
+
+      .sidebar-head,
+      .tool-copy,
+      .sidebar-foot {
+        display: none;
+      }
+
+      .tool-list {
+        padding: 8px 6px;
+      }
+
+      .tool-button {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        padding: 7px 5px;
+      }
+
+      .work-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-header,
+      .bottom {
+        grid-template-columns: 1fr;
+      }
+
+      .step-row,
+      .settings-grid,
+      .clip-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro">
+      <div>
+        <h1>Action Console V3</h1>
+        <p>대상 클립 다중 선택, 클립 정보 패널, 스캔 후 클립별 무음 구간 리스트, 구간 클릭 시 타임라인 이동 흐름을 반영한 실제 기능용 화면 설계입니다.</p>
+      </div>
+      <aside class="note">
+        <strong>무음 제거 기본값</strong>
+        <span>무음 기준 -35 dB · 앞뒤 유지 0.8초 · 대상 클립은 단일 또는 다중 체크 선택</span>
+      </aside>
+    </section>
+
+    <div class="screens">
+      <section>
+        <div class="screen-title">
+          <h2>1. 스캔 전: 대상 선택과 세팅 조절</h2>
+          <span>클립명을 누르면 우측에 해당 클립 정보가 표시됩니다.</span>
+        </div>
+        <div class="mock-shell">
+          <header class="topbar">
+            <div class="brand">
+              <strong>Premiere Agent</strong>
+              <span>Project connected · Active sequence 00:13:22 · Bridge ready</span>
+            </div>
+            <div class="top-button status-ok">연결</div>
+            <div class="top-button">기본값</div>
+            <div class="top-button">설정</div>
+          </header>
+
+          <div class="body">
+            <aside class="sidebar" aria-label="기능 목록">
+              <div class="sidebar-head">
+                <strong>기능</strong>
+                <span>Quick edit tools</span>
+              </div>
+
+              <nav class="tool-list">
+                <button class="tool-button active" type="button">
+                  <span class="tool-icon">dB</span>
+                  <span class="tool-copy">
+                    <strong>무음 제거</strong>
+                    <small>Silence Cut</small>
+                  </span>
+                </button>
+                <button class="tool-button" type="button">
+                  <span class="tool-icon">NG</span>
+                  <span class="tool-copy">
+                    <strong>NG 제거</strong>
+                    <small>Bad Take Cut</small>
+                  </span>
+                </button>
+              </nav>
+
+              <div class="sidebar-foot">
+                <button class="collapse-button" type="button">접기</button>
+              </div>
+            </aside>
+
+            <section class="workspace" aria-label="무음 제거 작업면">
+              <div class="feature-header">
+                <div class="feature-title">
+                  <h3>무음 제거</h3>
+                  <p>-35 dB · 앞뒤 0.8초 유지 · 리플 삭제 켜짐 · 선택 클립 2개</p>
+                </div>
+                <button class="mini-button accent" type="button">세팅 저장</button>
+                <button class="mini-button" type="button">대상 새로고침</button>
+              </div>
+
+              <div class="step-row">
+                <div class="step active">클립 선택</div>
+                <div class="step">스캔</div>
+                <div class="step">검토</div>
+                <div class="step">적용</div>
+              </div>
+
+              <div class="work-grid">
+                <section class="block">
+                  <div class="block-head">
+                    <strong>오디오 클립</strong>
+                    <span>체크 2 / 전체 3</span>
+                  </div>
+                  <div class="rows">
+                    <div class="row active">
+                      <span class="check on">✓</span>
+                      <button class="row-main" type="button">
+                        <strong>A001_Main.wav</strong>
+                        <span>Vlog_Main_Sequence · A1 · 12:42</span>
+                      </button>
+                      <span class="tag">정보 표시</span>
+                    </div>
+                    <div class="row">
+                      <span class="check on">✓</span>
+                      <button class="row-main" type="button">
+                        <strong>A002_Mic.wav</strong>
+                        <span>Vlog_Main_Sequence · A2 · 08:10</span>
+                      </button>
+                      <span class="tag">선택됨</span>
+                    </div>
+                    <div class="row">
+                      <span class="check"></span>
+                      <button class="row-main" type="button">
+                        <strong>Broll_Audio.wav</strong>
+                        <span>B-roll sync track · A3 · 04:03</span>
+                      </button>
+                      <span class="tag warn">제외</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="block">
+                  <div class="block-head">
+                    <strong>클립 정보와 무음 세팅</strong>
+                    <span>A001_Main.wav</span>
+                  </div>
+                  <div class="detail-grid">
+                    <div class="settings-card">
+                      <h4>무음 감지 기준</h4>
+                      <div class="settings-grid">
+                        <div class="field">
+                          <label>무음 기준</label>
+                          <div class="field-value"><span>-35</span><span>dB</span></div>
+                          <div class="slider"></div>
+                        </div>
+                        <div class="field">
+                          <label>최소 무음 길이</label>
+                          <div class="field-value"><span>0.5</span><span>초</span></div>
+                        </div>
+                        <div class="field">
+                          <label>앞뒤 유지</label>
+                          <div class="field-value"><span>0.8</span><span>초</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="clip-card">
+                      <h4>선택 클립 정보</h4>
+                      <div class="clip-meta">
+                        <div class="meta-item"><small>트랙</small><strong>A1</strong></div>
+                        <div class="meta-item"><small>길이</small><strong>12:42</strong></div>
+                        <div class="meta-item"><small>시작 위치</small><strong>00:00:12:08</strong></div>
+                        <div class="meta-item"><small>소스</small><strong>D:\Footage\A001_Main.wav</strong></div>
+                      </div>
+                    </div>
+
+                    <div class="timeline-card">
+                      <h4>타임라인 위치 미리보기</h4>
+                      <div class="lane">
+                        <div class="lane-title"><span>A1 Main</span><span>클립 전체 범위</span></div>
+                        <div class="bar">
+                          <span class="seg keep" style="left: 2%; width: 94%;"></span>
+                          <span class="playhead"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </section>
+          </div>
+
+          <footer class="bottom">
+            <div class="bottom-status">
+              <strong>선택 클립 2개를 스캔할 준비가 됨</strong>
+              <span>스캔 후 검토 단계로 이동하고 우측에 클립별 무음 구간이 표시됩니다.</span>
+            </div>
+            <button class="secondary-action" type="button">선택 초기화</button>
+            <button class="primary-action" type="button">선택 클립 스캔</button>
+          </footer>
+        </div>
+      </section>
+
+      <section>
+        <div class="screen-title">
+          <h2>2. 스캔 후: 클립별 무음 구간 검토</h2>
+          <span>구간 행을 누르면 Premiere 타임라인 재생헤드가 해당 위치로 이동합니다.</span>
+        </div>
+        <div class="mock-shell">
+          <header class="topbar">
+            <div class="brand">
+              <strong>Premiere Agent</strong>
+              <span>Scan complete · 2 clips · 9 silence ranges · estimated cut 01:18</span>
+            </div>
+            <div class="top-button status-ok">연결</div>
+            <div class="top-button">기본값</div>
+            <div class="top-button">설정</div>
+          </header>
+
+          <div class="body">
+            <aside class="sidebar" aria-label="기능 목록">
+              <div class="sidebar-head">
+                <strong>기능</strong>
+                <span>Quick edit tools</span>
+              </div>
+
+              <nav class="tool-list">
+                <button class="tool-button active" type="button">
+                  <span class="tool-icon">dB</span>
+                  <span class="tool-copy">
+                    <strong>무음 제거</strong>
+                    <small>Silence Cut</small>
+                  </span>
+                </button>
+                <button class="tool-button" type="button">
+                  <span class="tool-icon">NG</span>
+                  <span class="tool-copy">
+                    <strong>NG 제거</strong>
+                    <small>Bad Take Cut</small>
+                  </span>
+                </button>
+              </nav>
+
+              <div class="sidebar-foot">
+                <button class="collapse-button" type="button">접기</button>
+              </div>
+            </aside>
+
+            <section class="workspace" aria-label="무음 제거 검토면">
+              <div class="feature-header">
+                <div class="feature-title">
+                  <h3>무음 구간 검토</h3>
+                  <p>-35 dB · 앞뒤 0.8초 유지 · 제거 예정 7개 · 유지 2개</p>
+                </div>
+                <button class="mini-button" type="button">다시 스캔</button>
+                <button class="mini-button accent" type="button">전체 제거로 표시</button>
+              </div>
+
+              <div class="step-row">
+                <div class="step">클립 선택</div>
+                <div class="step">스캔</div>
+                <div class="step active">검토</div>
+                <div class="step">적용</div>
+              </div>
+
+              <div class="work-grid">
+                <section class="block">
+                  <div class="block-head">
+                    <strong>스캔된 클립</strong>
+                    <span>2개</span>
+                  </div>
+                  <div class="rows">
+                    <div class="row active">
+                      <span class="check on">✓</span>
+                      <button class="row-main" type="button">
+                        <strong>A001_Main.wav</strong>
+                        <span>무음 6개 · 제거 예정 5개 · 00:54</span>
+                      </button>
+                      <span class="tag">열림</span>
+                    </div>
+                    <div class="row">
+                      <span class="check on">✓</span>
+                      <button class="row-main" type="button">
+                        <strong>A002_Mic.wav</strong>
+                        <span>무음 3개 · 제거 예정 2개 · 00:24</span>
+                      </button>
+                      <span class="tag">접힘</span>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="block">
+                  <div class="block-head">
+                    <strong>클립별 무음 구간</strong>
+                    <span>행 클릭 시 타임라인 이동</span>
+                  </div>
+                  <div class="range-groups">
+                    <div class="timeline-card">
+                      <h4>타임라인 위치</h4>
+                      <div class="lane">
+                        <div class="lane-title"><span>A001_Main.wav</span><span>현재 선택 00:06:42</span></div>
+                        <div class="bar">
+                          <span class="seg" style="left: 7%; width: 15%;"></span>
+                          <span class="seg keep" style="left: 29%; width: 11%;"></span>
+                          <span class="seg" style="left: 49%; width: 8%;"></span>
+                          <span class="seg" style="left: 63%; width: 17%;"></span>
+                          <span class="playhead"></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="range-group">
+                      <h4>A001_Main.wav</h4>
+                      <div class="range-row">
+                        <span class="check on">✓</span>
+                        <span class="range-main">
+                          <strong>00:01:14 - 00:01:22</strong>
+                          <span>0.8초 · 앞뒤 유지 적용 후 제거</span>
+                        </span>
+                        <span class="tag">이동</span>
+                        <span class="tag danger">제거</span>
+                      </div>
+                      <div class="range-row active">
+                        <span class="check on">✓</span>
+                        <span class="range-main">
+                          <strong>00:06:42 - 00:07:01</strong>
+                          <span>1.9초 · 클릭됨 · 타임라인 이동 완료</span>
+                        </span>
+                        <span class="tag">이동</span>
+                        <span class="tag danger">제거</span>
+                      </div>
+                      <div class="range-row">
+                        <span class="check"></span>
+                        <span class="range-main">
+                          <strong>00:09:18 - 00:09:27</strong>
+                          <span>0.9초 · 말 사이 호흡으로 유지</span>
+                        </span>
+                        <span class="tag">이동</span>
+                        <span class="tag warn">유지</span>
+                      </div>
+                    </div>
+
+                    <div class="range-group">
+                      <h4>A002_Mic.wav</h4>
+                      <div class="range-row">
+                        <span class="check on">✓</span>
+                        <span class="range-main">
+                          <strong>00:03:11 - 00:03:29</strong>
+                          <span>1.8초 · 제거 예정</span>
+                        </span>
+                        <span class="tag">이동</span>
+                        <span class="tag danger">제거</span>
+                      </div>
+                      <div class="range-row">
+                        <span class="check"></span>
+                        <span class="range-main">
+                          <strong>00:08:02 - 00:08:11</strong>
+                          <span>0.9초 · 유지 표시</span>
+                        </span>
+                        <span class="tag">이동</span>
+                        <span class="tag warn">유지</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </section>
+          </div>
+
+          <footer class="bottom">
+            <div class="bottom-status">
+              <strong>제거 예정 7개, 유지 2개</strong>
+              <span>적용 버튼을 누르면 체크된 무음 구간만 앞뒤 0.8초를 남기고 제거합니다.</span>
+            </div>
+            <button class="secondary-action" type="button">이전 단계</button>
+            <button class="primary-action" type="button">검토한 구간 제거</button>
+          </footer>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

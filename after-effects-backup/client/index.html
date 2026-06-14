@@ -1,0 +1,425 @@
+﻿<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AE Agent</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./lib/CSInterface.js"></script>
+    <script defer src="./index.js"></script>
+  </head>
+  <body>
+    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">
+      <div class="boot-card">
+        <strong id="bootFallbackTitle">AE Agent 로딩 중</strong>
+        <span id="bootFallbackMessage">패널 UI를 초기화하고 있습니다.</span>
+      </div>
+    </div>
+
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div class="product">AE Agent</div>
+          <div id="bridgeStatus" class="status-line">브릿지 연결 중...</div>
+        </div>
+        <div class="top-actions">
+          <label class="sr-only" for="conversationSelect">이전 대화</label>
+          <select id="conversationSelect" class="history-select" title="이전 대화" aria-label="이전 대화"></select>
+          <button id="newChatButton" class="icon-button" type="button" title="새 대화" aria-label="새 대화">+</button>
+          <button id="deleteChatButton" class="icon-button danger-button" type="button" title="대화 삭제" aria-label="대화 삭제">&#128465;</button>
+          <button id="skillsButton" class="icon-button" type="button" title="스킬" aria-label="스킬">/</button>
+          <button id="settingsButton" class="icon-button settings-trigger" type="button" title="설정" aria-label="설정">&#9881;</button>
+        </div>
+      </header>
+
+      <nav class="workspace-tabs" role="tablist" aria-label="작업 영역">
+        <button id="startTabButton" class="workspace-tab active" type="button" role="tab" aria-selected="true" aria-controls="startView">시작</button>
+        <button id="toolsTabButton" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="toolsView">기능</button>
+        <button id="chatTabButton" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="chatView">대화</button>
+        <button id="statusTabButton" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="statusView">연결</button>
+      </nav>
+
+      <section id="startView" class="workspace-view start-view active" role="tabpanel" aria-labelledby="startTabButton">
+        <section class="start-hero" aria-label="시작 화면">
+          <p class="eyebrow">Step workflow</p>
+          <h1>필요한 작업을 고르고 세부 설정으로 들어가세요</h1>
+          <div class="step-track" aria-label="작업 흐름">
+            <div class="step-node active">
+              <span>1</span>
+              <strong>카테고리 선택</strong>
+            </div>
+            <div class="step-node">
+              <span>2</span>
+              <strong>세부값 조정</strong>
+            </div>
+            <div class="step-node">
+              <span>3</span>
+              <strong>AE에 적용</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="category-grid" aria-label="기능 카테고리">
+          <button id="startSilenceButton" class="category-card primary-category" type="button">
+            <span class="category-index">01</span>
+            <span class="category-icon" aria-hidden="true">dB</span>
+            <strong>자동 편집</strong>
+            <small>무음 구간 제거부터 시작합니다.</small>
+            <em>세부 기능 보기</em>
+          </button>
+          <button id="startBrandButton" class="category-card" type="button">
+            <span class="category-index">02</span>
+            <span class="category-icon" aria-hidden="true">Aa</span>
+            <strong>프로젝트 정리</strong>
+            <small>폰트, 컬러, 로고를 한 번에 정리합니다.</small>
+            <em>브랜드 교체 보기</em>
+          </button>
+          <button id="startChatButton" class="category-card" type="button">
+            <span class="category-index">03</span>
+            <span class="category-icon" aria-hidden="true">&gt;</span>
+            <strong>AI 작업</strong>
+            <small>현재 컴포지션을 묻거나 안전 액션을 생성합니다.</small>
+            <em>대화 열기</em>
+          </button>
+          <button id="startSettingsButton" class="category-card" type="button">
+            <span class="category-index">04</span>
+            <span class="category-icon" aria-hidden="true">&#9881;</span>
+            <strong>환경 설정</strong>
+            <small>연결, 모델, 기능 기본값을 관리합니다.</small>
+            <em>설정 열기</em>
+          </button>
+        </section>
+      </section>
+
+      <section id="toolsView" class="workspace-view tools-view" role="tabpanel" aria-labelledby="toolsTabButton" hidden>
+        <aside class="tool-sidebar" aria-label="기능 목록">
+          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true">
+            <span class="tool-nav-icon" aria-hidden="true">dB</span>
+            <span class="tool-nav-copy">
+              <strong>무음 제거</strong>
+              <small>첫 기능</small>
+            </span>
+          </button>
+          <button id="brandToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+            <span class="tool-nav-icon" aria-hidden="true">Aa</span>
+            <span class="tool-nav-copy">
+              <strong>브랜드</strong>
+              <small>교체</small>
+            </span>
+          </button>
+          <button id="skillsToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+            <span class="tool-nav-icon" aria-hidden="true">/</span>
+            <span class="tool-nav-copy">
+              <strong>스킬</strong>
+              <small>명령</small>
+            </span>
+          </button>
+        </aside>
+
+        <section class="detail-panel" aria-label="세부 설정">
+          <div id="silenceDetail" class="tool-detail active">
+            <div class="detail-header">
+              <div>
+                <p class="eyebrow">Audio cleanup</p>
+                <h1>무음 구간 제거</h1>
+                <p>선택한 오디오 레이어 또는 활성 컴포지션의 첫 오디오 레이어를 기준으로 조용한 구간을 찾아 타임라인을 앞으로 당깁니다.</p>
+              </div>
+              <div class="signal-badge" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+
+            <div class="detail-steps" aria-label="무음 제거 단계">
+              <div class="detail-step active">
+                <span>1</span>
+                <strong>오디오 선택</strong>
+                <small>레이어를 선택하거나 첫 오디오를 사용</small>
+              </div>
+              <div class="detail-step">
+                <span>2</span>
+                <strong>dB 기준 조절</strong>
+                <small>조용함의 기준값 설정</small>
+              </div>
+              <div class="detail-step">
+                <span>3</span>
+                <strong>타임라인 정리</strong>
+                <small>뒤쪽 레이어를 앞으로 당김</small>
+              </div>
+            </div>
+
+            <div class="control-grid">
+              <label class="field db-field">
+                <span>무음 기준 데시벨</span>
+                <strong id="silenceDbLabel">-35 dB</strong>
+                <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-35" />
+              </label>
+
+              <label class="field">
+                <span>dB 직접 입력</span>
+                <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
+              </label>
+
+              <label class="field">
+                <span>분석 대상</span>
+                <select id="silenceScopeInput">
+                  <option value="selectedOrFirst">선택 오디오 우선</option>
+                  <option value="selectedOnly">선택 오디오만</option>
+                  <option value="firstAudio">첫 오디오 레이어</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>최소 무음 길이(초)</span>
+                <input id="silenceMinDurationInput" type="number" min="0.05" max="10" step="0.05" value="0.35" />
+              </label>
+
+              <label class="field">
+                <span>앞뒤 여유(초)</span>
+                <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.08" />
+              </label>
+            </div>
+
+            <div class="toggle-stack">
+              <label class="checkbox-field">
+                <input id="silenceRippleCheck" type="checkbox" checked />
+                <span>무음 구간 삭제 후 뒤쪽 레이어 당기기</span>
+              </label>
+              <label class="checkbox-field">
+                <input id="silenceCleanupCheck" type="checkbox" checked />
+                <span>분석용 Audio Amplitude 레이어 자동 삭제</span>
+              </label>
+            </div>
+
+            <div class="action-row">
+              <button id="applySilenceButton" class="primary-action" type="button">무음 구간 제거 실행</button>
+              <button id="openSettingsFromSilenceButton" type="button">기본값 설정</button>
+            </div>
+            <p id="silenceStatus" class="panel-status">활성 컴포지션에서 오디오 레이어를 선택하면 더 정확합니다.</p>
+          </div>
+
+          <div id="brandDetail" class="tool-detail">
+            <div class="detail-header compact">
+              <div>
+                <p class="eyebrow">Batch replace</p>
+                <h1>브랜드 요소 교체</h1>
+                <p>폰트, 컬러, 로고 소스를 프로젝트 범위로 교체하는 기존 원터치 기능입니다.</p>
+              </div>
+            </div>
+            <div class="mini-dashboard">
+              <button id="openBrandPanelButton" class="tool-launch-button" type="button">
+                <span>Aa</span>
+                <strong>전역 브랜드 교체 열기</strong>
+                <small>세부 사이드 패널에서 대상 범위와 교체 값을 지정합니다.</small>
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="chatView" class="workspace-view chat-view" role="tabpanel" aria-labelledby="chatTabButton" hidden>
+        <section class="provider-strip" aria-label="Provider">
+          <button class="provider-tab active" data-provider="codex" type="button">
+            <span>Codex</span>
+            <small id="codexPill">확인중</small>
+          </button>
+          <button class="provider-tab disabled" data-provider="claude" type="button" title="준비 중">
+            <span>Claude</span>
+            <small>준비중</small>
+          </button>
+          <button class="provider-tab disabled" data-provider="gemini" type="button" title="준비 중">
+            <span>Gemini</span>
+            <small>준비중</small>
+          </button>
+        </section>
+
+        <section id="messages" class="messages" aria-live="polite">
+          <div class="welcome">
+            <div class="bubble-mark">PR</div>
+            <h1>AE Agent</h1>
+            <p>프로젝트를 물어보거나 에이전트 모드에서 편집 작업을 안전하게 생성하세요.</p>
+          </div>
+        </section>
+
+        <footer class="composer">
+          <div class="mode-toggle" role="tablist" aria-label="Mode">
+            <button id="chatModeButton" class="mode-button active" data-mode="chat" type="button">대화</button>
+            <button id="agentModeButton" class="mode-button" data-mode="agent" type="button">에이전트</button>
+          </div>
+          <div class="input-row">
+            <textarea id="promptInput" rows="2" placeholder="현재 프로젝트의 모든 컴포지션, 레이어, 효과에 대해 물어보세요"></textarea>
+            <button id="stopButton" class="send-button secondary hidden" type="button" title="중지">중지</button>
+            <button id="sendButton" class="send-button" type="button" title="보내기">&gt;</button>
+          </div>
+        </footer>
+      </section>
+
+      <section id="statusView" class="workspace-view status-view" role="tabpanel" aria-labelledby="statusTabButton" hidden>
+        <section class="status-board">
+          <div class="status-card">
+            <span class="status-kicker">Provider</span>
+            <strong>Codex</strong>
+            <small>채팅과 안전 액션 실행에 사용됩니다.</small>
+          </div>
+          <div class="status-card">
+            <span class="status-kicker">Local bridge</span>
+            <strong>127.0.0.1:17456</strong>
+            <small>패널 내부에서 자동으로 시작합니다.</small>
+          </div>
+          <button id="refreshAgentsFromStatusButton" class="status-action" type="button">상태 새로고침</button>
+        </section>
+      </section>
+    </main>
+
+    <aside id="skillsPanel" class="side-panel skills-panel" aria-label="스킬">
+      <div class="settings-header">
+        <div>
+          <h2>스킬</h2>
+          <p>스킬을 선택하면 입력창에 /커맨드가 들어갑니다. /skills 를 입력해도 목록을 볼 수 있습니다.</p>
+        </div>
+        <button id="closeSkillsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">&lt;</button>
+      </div>
+      <div id="skillList" class="skill-list"></div>
+    </aside>
+
+    <aside id="brandReplacePanel" class="side-panel brand-panel" aria-label="전역 브랜드 교체">
+      <div class="settings-header">
+        <div>
+          <h2>전역 브랜드 교체</h2>
+          <p>AI 없이 현재 프로젝트를 직접 순회해서 텍스트 폰트, 컬러, 로고 소스를 교체합니다.</p>
+        </div>
+        <button id="closeBrandReplaceButton" class="icon-button" type="button" title="닫기" aria-label="닫기">&lt;</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>교체 값</h3>
+        <label class="field">
+          <span>폰트 PostScript 이름</span>
+          <input id="brandFontInput" type="text" placeholder="예: Pretendard-Regular" />
+        </label>
+        <label class="field">
+          <span>전역 컬러</span>
+          <span class="brand-color-row">
+            <input id="brandColorInput" type="color" value="#ffffff" />
+            <input id="brandColorHexInput" type="text" value="#ffffff" maxlength="7" />
+          </span>
+        </label>
+        <label class="field">
+          <span>새 로고 파일</span>
+          <input id="brandLogoPathInput" type="text" placeholder="PNG, AI, PSD 등" readonly />
+        </label>
+        <div class="button-row">
+          <button id="browseBrandLogoButton" type="button">파일 선택</button>
+          <button id="clearBrandLogoButton" type="button">비우기</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>적용 범위</h3>
+        <label class="field">
+          <span>대상</span>
+          <select id="brandScopeInput">
+            <option value="project">프로젝트 전체</option>
+            <option value="activeComp">현재 시퀀스</option>
+            <option value="selectedLayers">선택 레이어만</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>로고 레이어 이름 키워드</span>
+          <input id="brandLogoKeywordsInput" type="text" value="logo, 로고" />
+        </label>
+        <label class="checkbox-field">
+          <input id="brandReplaceFontCheck" type="checkbox" checked />
+          <span>텍스트 폰트 교체</span>
+        </label>
+        <label class="checkbox-field">
+          <input id="brandReplaceTextColorCheck" type="checkbox" checked />
+          <span>텍스트 컬러 교체</span>
+        </label>
+        <label class="checkbox-field">
+          <input id="brandReplaceShapeColorCheck" type="checkbox" checked />
+          <span>쉐이프 Fill/Stroke 컬러 교체</span>
+        </label>
+        <label class="checkbox-field">
+          <input id="brandReplaceLogoCheck" type="checkbox" checked />
+          <span>로고 소스 교체</span>
+        </label>
+        <button id="applyBrandReplaceButton" class="primary-action" type="button">전역 교체 실행</button>
+        <p id="brandReplaceStatus" class="panel-status">실행 전입니다.</p>
+      </div>
+    </aside>
+
+    <aside id="settingsPanel" class="side-panel settings-panel" aria-label="설정">
+      <div class="settings-header">
+        <div>
+          <h2>설정</h2>
+          <p>연결, 모델, 자동 편집 기능 기본값을 한 화면에서 관리합니다.</p>
+        </div>
+        <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">&lt;</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>Codex 상태</h3>
+        <dl class="status-grid">
+          <div><dt>CLI</dt><dd id="codexPath">확인 중</dd></div>
+          <div><dt>버전</dt><dd id="codexVersion">확인 중</dd></div>
+          <div><dt>로그인</dt><dd id="codexAuth">확인 중</dd></div>
+        </dl>
+        <div class="button-row">
+          <button id="refreshAgentsButton" type="button">상태 새로고침</button>
+          <button id="chatgptLoginButton" type="button">ChatGPT 로그인</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>무음 제거 기본값</h3>
+        <label class="field">
+          <span>기본 무음 기준 dB</span>
+          <input id="defaultSilenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
+        </label>
+        <label class="field">
+          <span>기본 최소 무음 길이(초)</span>
+          <input id="defaultMinSilenceInput" type="number" min="0.05" max="10" step="0.05" value="0.35" />
+        </label>
+        <div class="button-row">
+          <button id="saveFeatureDefaultsButton" type="button">기본값 저장</button>
+          <button id="resetFeatureDefaultsButton" type="button">초기화</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>모델 / API 키</h3>
+        <label class="field">
+          <span>모델</span>
+          <input id="modelInput" type="text" placeholder="비워두면 Codex 기본값 사용" />
+        </label>
+        <label class="field">
+          <span>OpenAI API 키 로그인</span>
+          <input id="apiKeyInput" type="password" placeholder="키는 Codex stdin으로만 전달됩니다" autocomplete="off" />
+        </label>
+        <div class="button-row">
+          <button id="saveSettingsButton" type="button">저장</button>
+          <button id="apiKeyLoginButton" type="button">API 키로 로그인</button>
+        </div>
+      </div>
+
+      <details class="settings-section advanced-section">
+        <summary>고급 설정</summary>
+        <label class="field">
+          <span>Codex CLI 경로 직접 지정</span>
+          <input id="binaryOverrideInput" type="text" placeholder="예: C:\Users\User\AppData\Roaming\npm\codex.cmd" />
+        </label>
+        <label class="field">
+          <span>Sandbox</span>
+          <select id="sandboxInput">
+            <option value="read-only">read-only</option>
+            <option value="workspace-write">workspace-write</option>
+            <option value="danger-full-access">danger-full-access</option>
+          </select>
+        </label>
+      </details>
+    </aside>
+  </body>
+</html>
+
