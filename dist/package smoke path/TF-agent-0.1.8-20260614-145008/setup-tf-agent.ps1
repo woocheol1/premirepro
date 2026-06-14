@@ -1,0 +1,383 @@
+[CmdletBinding()]
+param(
+  [ValidateSet("Menu", "Status", "InstallPanel", "SetupRequired", "Links")]
+  [string] $Mode = "Menu",
+
+  [switch] $NoInstall
+)
+
+$ErrorActionPreference = "Stop"
+
+$scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptRoot = [System.IO.Path]::GetFullPath($scriptRoot)
+
+function Write-Setup {
+  param([string] $Message)
+  Write-Host "[TF agent setup] $Message"
+}
+
+function Test-CommandExists {
+  param([string] $Name)
+  return [bool](Get-Command $Name -ErrorAction SilentlyContinue)
+}
+
+function Get-CommandSource {
+  param([string[]] $Names)
+  foreach ($name in $Names) {
+    $command = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($command) {
+      return $command.Source
+    }
+  }
+  return ""
+}
+
+function Invoke-Capture {
+  param(
+    [string] $FilePath,
+    [string[]] $Arguments = @()
+  )
+
+  try {
+    $output = & $FilePath @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      return ""
+    }
+    return (($output | Select-Object -First 1) -join "").Trim()
+  } catch {
+    return ""
+  }
+}
+
+function Get-FirstExistingFile {
+  param([string[]] $Paths)
+
+  foreach ($path in $Paths) {
+    if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) {
+      return $path
+    }
+  }
+  return ""
+}
+
+function Get-CodexCommonCandidate {
+  $candidates = @()
+  if ($env:APPDATA) {
+    $npmRoot = Join-Path $env:APPDATA "npm"
+    $candidates += Join-Path $npmRoot "codex.cmd"
+    $candidates += Join-Path $npmRoot "codex.ps1"
+  }
+  if ($env:LOCALAPPDATA) {
+    $standaloneRoot = Join-Path $env:LOCALAPPDATA "Programs\OpenAI\Codex\bin"
+    $candidates += Join-Path $standaloneRoot "codex.exe"
+    $candidates += Join-Path $standaloneRoot "codex.cmd"
+    $candidates += Join-Path $standaloneRoot "codex.ps1"
+  }
+  return Get-FirstExistingFile -Paths $candidates
+}
+
+function Get-CodexConfiguredCandidate {
+  $settingsPaths = @()
+  if ($env:APPDATA) {
+    $settingsPaths += Join-Path $env:APPDATA "TFAgent\settings.json"
+    $settingsPaths += Join-Path $env:APPDATA "PremiereAgent\settings.json"
+  }
+  if ($env:LOCALAPPDATA) {
+    $settingsPaths += Join-Path $env:LOCALAPPDATA "TFAgent\settings.json"
+  }
+
+  foreach ($settingsPath in $settingsPaths) {
+    if (!(Test-Path -LiteralPath $settingsPath -PathType Leaf)) {
+      continue
+    }
+    try {
+      $settings = Get-Content -Raw -LiteralPath $settingsPath | ConvertFrom-Json
+      foreach ($key in @("codexPath", "codexBin", "codexBinary", "codexCliPath")) {
+        $value = $settings.$key
+        if ($value -and (Test-Path -LiteralPath $value -PathType Leaf)) {
+          return $value
+        }
+      }
+    } catch {
+      continue
+    }
+  }
+  return ""
+}
+
+function Get-PremiereStatus {
+  $programFiles = [Environment]::GetFolderPath("ProgramFiles")
+  $adobeRoot = if ($programFiles) { Join-Path $programFiles "Adobe" } else { "" }
+  if ($adobeRoot -and (Test-Path -LiteralPath $adobeRoot)) {
+    $premiere = Get-ChildItem -LiteralPath $adobeRoot -Directory -Filter "Adobe Premiere Pro*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($premiere) {
+      return @{ Ready = $true; Detail = $premiere.FullName }
+    }
+  }
+  return @{ Ready = $false; Detail = "Install Adobe Premiere Pro first." }
+}
+
+function Get-CodexStatus {
+  $source = ""
+  $envWarning = ""
+  if ($env:CODEX_BIN) {
+    if (Test-Path -LiteralPath $env:CODEX_BIN -PathType Leaf) {
+      $source = $env:CODEX_BIN
+    } else {
+      $envWarning = "CODEX_BIN points to a missing file: $env:CODEX_BIN"
+    }
+  }
+  if (!$source) {
+    $source = Get-CommandSource @("codex", "codex.cmd", "codex.exe", "codex.ps1")
+  }
+  if (!$source) {
+    $source = Get-CodexCommonCandidate
+  }
+  if (!$source) {
+    $source = Get-CodexConfiguredCandidate
+  }
+  if (!$source -and $env:CODEX_BIN -and (Test-Path -LiteralPath $env:CODEX_BIN)) {
+    $source = $env:CODEX_BIN
+  }
+  if (!$source) {
+    $detail = "Not found. Use menu item 2 or set CODEX_BIN."
+    if ($envWarning) {
+      $detail = "$envWarning. $detail"
+    }
+    return @{ Ready = $false; Detail = $detail }
+  }
+  $version = Invoke-Capture -FilePath $source -Arguments @("--version")
+  return @{ Ready = $true; Detail = if ($version) { "$source ($version)" } else { $source } }
+}
+
+function Get-PythonStatus {
+  $py = Get-CommandSource @("py")
+  if ($py) {
+    $version = Invoke-Capture -FilePath $py -Arguments @("-3", "--version")
+    if ($version) {
+      return @{ Ready = $true; Detail = "py -3: $version" }
+    }
+  }
+  $python = Get-CommandSource @("python", "python3", "python.exe")
+  if ($python) {
+    $version = Invoke-Capture -FilePath $python -Arguments @("--version")
+    return @{ Ready = $true; Detail = if ($version) { "$python ($version)" } else { $python } }
+  }
+  return @{ Ready = $false; Detail = "Not found. Use menu item 3." }
+}
+
+function Get-NvidiaStatus {
+  $smi = Get-CommandSource @("nvidia-smi")
+  if (!$smi) {
+    return @{ Ready = $false; Detail = "nvidia-smi not found. WhisperX/TTS GPU features need NVIDIA driver/CUDA." }
+  }
+  $version = Invoke-Capture -FilePath $smi
+  return @{ Ready = $true; Detail = if ($version) { $version } else { $smi } }
+}
+
+function Get-NodeStatus {
+  $node = Get-CommandSource @("node")
+  if (!$node) {
+    return @{ Ready = $false; Detail = "Optional. Needed for npm Codex install and developer verification." }
+  }
+  $version = Invoke-Capture -FilePath $node -Arguments @("--version")
+  return @{ Ready = $true; Detail = if ($version) { "$node ($version)" } else { $node } }
+}
+
+function Get-PanelStatus {
+  $installPath = Join-Path $env:APPDATA "Adobe\CEP\extensions\com.dnal.premiereagent"
+  $manifest = Join-Path $installPath "CSXS\manifest.xml"
+  if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+    return @{ Ready = $true; Detail = $installPath }
+  }
+  return @{ Ready = $false; Detail = "Not installed. Use menu item 1." }
+}
+
+function Get-SetupStatus {
+  return [ordered]@{
+    "Premiere Pro" = Get-PremiereStatus
+    "TF agent panel" = Get-PanelStatus
+    "Codex CLI" = Get-CodexStatus
+    "Python 3" = Get-PythonStatus
+    "NVIDIA GPU" = Get-NvidiaStatus
+    "Node.js" = Get-NodeStatus
+  }
+}
+
+function Show-StatusTable {
+  $status = Get-SetupStatus
+  Write-Host ""
+  Write-Host "TF agent setup center"
+  Write-Host "====================="
+  foreach ($name in $status.Keys) {
+    $item = $status[$name]
+    $mark = if ($item.Ready) { "OK" } else { "NEEDS SETUP" }
+    Write-Host ("{0,-16} {1,-12} {2}" -f $name, $mark, $item.Detail)
+  }
+  Write-Host ""
+}
+
+function Confirm-Step {
+  param([string] $Question)
+  if ($NoInstall) {
+    Write-Setup "NoInstall mode: $Question"
+    return $false
+  }
+  $answer = Read-Host "$Question [y/N]"
+  return $answer -match "^(y|yes)$"
+}
+
+function Invoke-InstallerScript {
+  param(
+    [string] $ScriptName,
+    [string[]] $Arguments = @()
+  )
+
+  $scriptPath = Join-Path $scriptRoot $ScriptName
+  if (!(Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
+    throw "Required setup script is missing: $scriptPath"
+  }
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath @Arguments
+  if ($LASTEXITCODE -ne 0) {
+    throw "$ScriptName failed with exit code $LASTEXITCODE"
+  }
+}
+
+function Install-Panel {
+  if (!(Confirm-Step "Install the TF agent Premiere panel now?")) {
+    return
+  }
+  Invoke-InstallerScript -ScriptName "install-premiere-agent.ps1" -Arguments @("-Mode", "Copy", "-SkipTtsSetup")
+}
+
+function Install-CodexCli {
+  if ((Get-CodexStatus).Ready) {
+    Write-Setup "Codex CLI already found."
+    return
+  }
+  if (!(Confirm-Step "Install Codex CLI using the official OpenAI Windows installer?")) {
+    Open-SetupLinks
+    return
+  }
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://chatgpt.com/codex/install.ps1 | iex"
+  if ($LASTEXITCODE -ne 0) {
+    throw "Codex CLI installer failed. See https://developers.openai.com/codex/cli"
+  }
+  Write-Setup "Run 'codex' once in PowerShell to sign in if the panel reports login required."
+}
+
+function Install-WithWinget {
+  param(
+    [string] $Id,
+    [string] $Label
+  )
+
+  if (!(Test-CommandExists "winget")) {
+    Write-Setup "winget was not found. Opening setup links instead."
+    Open-SetupLinks
+    return
+  }
+  if (!(Confirm-Step "Install $Label with winget package '$Id'?")) {
+    return
+  }
+  & winget install --id $Id -e
+  if ($LASTEXITCODE -ne 0) {
+    throw "winget install failed for $Id"
+  }
+}
+
+function Install-PythonRuntime {
+  if ((Get-PythonStatus).Ready) {
+    Write-Setup "Python already found."
+    return
+  }
+  Install-WithWinget -Id "Python.Python.3.11" -Label "Python 3.11"
+}
+
+function Install-NodeRuntime {
+  if ((Get-NodeStatus).Ready) {
+    Write-Setup "Node.js already found."
+    return
+  }
+  Install-WithWinget -Id "OpenJS.NodeJS.LTS" -Label "Node.js LTS"
+}
+
+function Install-WhisperXEngine {
+  if (!(Confirm-Step "Install or repair the WhisperX subtitle engine now? This can take several minutes.")) {
+    return
+  }
+  Invoke-InstallerScript -ScriptName "install-whisperx.ps1"
+}
+
+function Install-TtsEngine {
+  if (!(Confirm-Step "Install or repair the TTS engine now? This can download large GPU packages.")) {
+    return
+  }
+  Invoke-InstallerScript -ScriptName "install-supertone3-tts.ps1"
+}
+
+function Open-Url {
+  param([string] $Url)
+  try {
+    Start-Process $Url | Out-Null
+  } catch {
+    Write-Setup $Url
+  }
+}
+
+function Open-SetupLinks {
+  Write-Setup "Opening setup links for manual install."
+  Open-Url "https://developers.openai.com/codex/cli"
+  Open-Url "https://www.python.org/downloads/windows/"
+  Open-Url "https://nodejs.org/en/download"
+  Open-Url "https://www.nvidia.com/Download/index.aspx"
+}
+
+function Invoke-RequiredSetup {
+  Show-StatusTable
+  Install-Panel
+  if (!(Get-CodexStatus).Ready) {
+    Install-CodexCli
+  }
+  if (!(Get-PythonStatus).Ready) {
+    Install-PythonRuntime
+  }
+  Show-StatusTable
+  Write-Setup "Optional next steps: menu item 4 for Node.js, 5 for WhisperX, 6 for TTS."
+}
+
+function Show-SetupMenu {
+  while ($true) {
+    Show-StatusTable
+    Write-Host "1. Install TF agent panel"
+    Write-Host "2. Install Codex CLI"
+    Write-Host "3. Install Python 3.11"
+    Write-Host "4. Install Node.js LTS"
+    Write-Host "5. Install/repair WhisperX subtitles"
+    Write-Host "6. Install/repair TTS engine"
+    Write-Host "7. Open official setup links"
+    Write-Host "8. Run required setup sequence"
+    Write-Host "0. Exit"
+    $choice = Read-Host "Select"
+    switch ($choice) {
+      "1" { Install-Panel }
+      "2" { Install-CodexCli }
+      "3" { Install-PythonRuntime }
+      "4" { Install-NodeRuntime }
+      "5" { Install-WhisperXEngine }
+      "6" { Install-TtsEngine }
+      "7" { Open-SetupLinks }
+      "8" { Invoke-RequiredSetup }
+      "0" { return }
+      default { Write-Setup "Unknown selection: $choice" }
+    }
+  }
+}
+
+switch ($Mode) {
+  "Status" { Show-StatusTable }
+  "InstallPanel" { Install-Panel }
+  "SetupRequired" { Invoke-RequiredSetup }
+  "Links" { Open-SetupLinks }
+  default { Show-SetupMenu }
+}

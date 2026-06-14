@@ -18,6 +18,7 @@ $requiredFiles = @(
   "client\effect-palette.js",
   "client\effect-palette-overlay.ps1",
   "client\lib\CSInterface.js",
+  "client\codex-adapter.js",
   "client\audio-tool-model.js",
   "client\media-search-model.js",
   "client\multicam-model.js",
@@ -28,6 +29,8 @@ $requiredFiles = @(
   "host\index.jsx",
   "install-premiere-agent.cmd",
   "install-premiere-agent.ps1",
+  "setup-tf-agent.cmd",
+  "setup-tf-agent.ps1",
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
   "verify-premiere-agent-package.ps1",
@@ -49,6 +52,7 @@ $forbiddenPackageEntries = @(
 
 $powershellFiles = @(
   "install-premiere-agent.ps1",
+  "setup-tf-agent.ps1",
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
   "client\effect-palette-overlay.ps1",
@@ -57,6 +61,7 @@ $powershellFiles = @(
 
 $javascriptCheckFiles = @(
   "client\index.js",
+  "client\codex-adapter.js",
   "client\effect-palette.js",
   "client\audio-tool-model.js",
   "client\media-search-model.js",

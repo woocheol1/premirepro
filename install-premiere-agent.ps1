@@ -36,6 +36,7 @@ $requiredFiles = @(
   "client\effect-palette.js",
   "client\effect-palette-overlay.ps1",
   "client\lib\CSInterface.js",
+  "client\codex-adapter.js",
   "client\audio-tool-model.js",
   "client\media-search-model.js",
   "client\multicam-model.js",

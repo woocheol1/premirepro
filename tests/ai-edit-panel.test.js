@@ -1390,6 +1390,63 @@ test("Codex adapter keeps actionable failure details", () => {
   assert.match(message, /additionalProperties/);
 });
 
+test("Codex adapter discovers CLI by env, PATH, common locations, then config file", () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const envPath = "C:\\Tools With Space\\codex-env.cmd";
+  const pathPath = "C:\\Program Files\\Codex\\codex.cmd";
+  const appDataPath = "C:\\Users\\Fixture\\AppData\\Roaming\\npm\\codex.cmd";
+  const configPath = "D:\\Portable Tools\\codex.cmd";
+  const settingsPath = "C:\\Users\\Fixture\\AppData\\Roaming\\TFAgent\\settings.json";
+
+  function runner(options = {}) {
+    const existing = new Set(options.existing || []);
+    return adapter.findCodexRunner({
+      process: {
+        env: {
+          CODEX_BIN: options.envValue || "",
+          APPDATA: "C:\\Users\\Fixture\\AppData\\Roaming",
+          LOCALAPPDATA: "C:\\Users\\Fixture\\AppData\\Local"
+        }
+      },
+      path: path.win32,
+      fs: {
+        existsSync(filePath) {
+          return existing.has(filePath);
+        },
+        readFileSync(filePath, encoding) {
+          assert.equal(encoding, "utf8");
+          assert.equal(filePath, settingsPath);
+          return JSON.stringify({ codexPath: configPath });
+        }
+      },
+      firstCommandPath() {
+        return options.pathValue || "";
+      }
+    });
+  }
+
+  assert.equal(runner({
+    envValue: envPath,
+    pathValue: pathPath,
+    existing: [envPath, pathPath, appDataPath, settingsPath, configPath]
+  }).command, envPath);
+
+  assert.equal(runner({
+    envValue: envPath,
+    pathValue: pathPath,
+    existing: [pathPath, appDataPath, settingsPath, configPath]
+  }).command, pathPath);
+
+  assert.equal(runner({
+    pathValue: pathPath,
+    existing: [appDataPath, settingsPath, configPath]
+  }).command, appDataPath);
+
+  assert.equal(runner({
+    existing: [settingsPath, configPath]
+  }).command, configPath);
+});
+
 test("Frame AI imagegen keeps slow machines alive past the soft timeout while polling output", () => {
   const js = read("client/index.js");
   const generateMatch = js.match(/async function generateFrameAiImage\(\) \{([\s\S]*?)\n  async function addFrameAiImageToTimeline\([^)]*\)/);

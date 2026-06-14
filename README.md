@@ -27,7 +27,15 @@ Buildless Adobe Premiere Pro CEP panel for talking to local agent CLIs and build
 
 ## Install
 
-Run the installer from this folder:
+For a new machine or a distributed zip, start with the setup center:
+
+```powershell
+.\setup-tf-agent.cmd
+```
+
+The setup center is the single first-run entry point. Press `Enter` or choose `1` on the first screen for the recommended required setup. It automatically checks and installs missing required items: TF agent panel, Codex CLI, and Python 3.11. Choose `2` for full automatic setup, which also checks and installs Node.js LTS, WhisperX, and TTS. If an item fails, the setup center prints the failing step and the error message before exiting. The `.cmd` launcher runs the PowerShell script with `ExecutionPolicy Bypass`, so a default Windows policy does not block the first run.
+
+If you only need to install the Premiere panel and skip dependency checks, run:
 
 ```powershell
 .\install-premiere-agent.cmd
@@ -40,12 +48,15 @@ The installer:
 - removes the previous root install at `com.dnal.aeagent` to avoid duplicate Premiere panels
 - installs in copy mode by default so the backup folder is not copied into the live CEP extension
 - enables CEP debug mode in `HKCU\Software\Adobe\CSXS.*`
-- checks for Premiere Pro and runs TTS setup when available
+- checks for Premiere Pro and can run TTS setup when requested
 
 PowerShell options are also available:
 
 ```powershell
 .\install-premiere-agent.ps1 -Mode Copy
+.\setup-tf-agent.ps1 -Mode Status
+.\setup-tf-agent.ps1 -Mode SetupRequired
+.\setup-tf-agent.ps1 -Mode SetupAll
 ```
 
 There is no separate uninstall script. Run the installer again to remove the previous copy and install the current version.
@@ -60,7 +71,15 @@ Create a verified distribution package from the repository root:
 .\package-premiere-agent.ps1
 ```
 
-The package is written to `dist/TF-agent-<version>-<timestamp>/` with a matching zip file. It includes the CEP runtime files, the single installer, engine setup scripts, the package verifier, and distribution docs. It excludes development folders such as `.git`, `node_modules`, `tests`, `harnesses`, `bridge`, `after-effects-backup`, and `dist`.
+The package is written to `dist/TF-agent-<version>-<timestamp>/` with a matching zip file. It includes the CEP runtime files, the setup center `.cmd`/PowerShell pair, the panel installer, engine setup scripts, the package verifier, and distribution docs. It excludes development folders such as `.git`, `node_modules`, `tests`, `harnesses`, `bridge`, `after-effects-backup`, and `dist`.
+
+Create a Windows setup executable with:
+
+```powershell
+.\build-windows-installer.ps1
+```
+
+The executable installs the panel and offers to open the setup center after installation.
 
 Verify an existing package folder or zip:
 

@@ -66,22 +66,87 @@
     ].join("\n");
   }
 
+  function firstStringField(object, fields) {
+    var i;
+    var value;
+    for (i = 0; i < fields.length; i += 1) {
+      value = object && object[fields[i]];
+      if (typeof value === "string" && value.trim()) {
+        return value.trim();
+      }
+    }
+    return "";
+  }
+
+  function readConfiguredCodexPath(deps) {
+    var fsRef = deps && deps.fs;
+    var pathRef = deps && deps.path;
+    var processRef = deps && deps.process ? deps.process : (typeof process !== "undefined" ? process : null);
+    var env = processRef && processRef.env ? processRef.env : {};
+    var configPaths = [];
+    var fields = ["codexPath", "codexBin", "codexBinary", "codexCliPath"];
+    var i;
+    var filePath;
+    var parsed;
+    var value;
+
+    if (!fsRef || !fsRef.existsSync || !fsRef.readFileSync || !pathRef || !pathRef.join) {
+      return "";
+    }
+    if (env.TFAGENT_CODEX_CONFIG) {
+      configPaths.push(env.TFAGENT_CODEX_CONFIG);
+    }
+    if (env.APPDATA) {
+      configPaths.push(pathRef.join(env.APPDATA, "TFAgent", "settings.json"));
+      configPaths.push(pathRef.join(env.APPDATA, "PremiereAgent", "settings.json"));
+    }
+    if (env.LOCALAPPDATA) {
+      configPaths.push(pathRef.join(env.LOCALAPPDATA, "TFAgent", "settings.json"));
+    }
+
+    for (i = 0; i < configPaths.length; i += 1) {
+      filePath = configPaths[i];
+      if (!filePath || !fsRef.existsSync(filePath)) {
+        continue;
+      }
+      try {
+        parsed = JSON.parse(fsRef.readFileSync(filePath, "utf8"));
+        value = firstStringField(parsed, fields);
+        if (value) {
+          return value;
+        }
+      } catch (_) {}
+    }
+    return "";
+  }
+
   function candidatePaths(deps) {
     var processRef = deps && deps.process ? deps.process : (typeof process !== "undefined" ? process : null);
     var pathRef = deps && deps.path;
     var firstCommandPath = deps && deps.firstCommandPath;
     var env = processRef && processRef.env ? processRef.env : {};
     var candidates = [];
-    var found = typeof firstCommandPath === "function" ? firstCommandPath("codex") : "";
+    var found = "";
+    var configured = readConfiguredCodexPath(deps || {});
     if (env.CODEX_BIN) {
       candidates.push(env.CODEX_BIN);
+    }
+    found = typeof firstCommandPath === "function" ? firstCommandPath("codex") : "";
+    if (found) {
+      candidates.push(found);
     }
     if (env.APPDATA && pathRef && pathRef.join) {
       candidates.push(pathRef.join(env.APPDATA, "npm", "codex.cmd"));
       candidates.push(pathRef.join(env.APPDATA, "npm", "codex.CMD"));
     }
-    if (found) {
-      candidates.push(found);
+    if (env.LOCALAPPDATA && pathRef && pathRef.join) {
+      candidates.push(pathRef.join(env.LOCALAPPDATA, "Programs", "codex", "codex.cmd"));
+    }
+    if (env.ProgramFiles && pathRef && pathRef.join) {
+      candidates.push(pathRef.join(env.ProgramFiles, "nodejs", "codex.cmd"));
+    }
+    if (configured) {
+      candidates.push(configured);
     }
     candidates.push("codex");
     return candidates.filter(function (item, index) {

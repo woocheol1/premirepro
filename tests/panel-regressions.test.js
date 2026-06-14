@@ -84,159 +84,47 @@ test("audio tool is moved into utility subtabs and exposes speed pitch controls"
   assert.match(css, /\.audio-speed-grid/);
 });
 
-test("utility anchor point subtab exposes selection, placement payload, and host actions", () => {
+test("utility tab does not expose the removed anchor point subtab", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const audioIndex = html.indexOf('id="utilityAudioTabButton"');
-  const anchorIndex = html.indexOf('id="utilityAnchorTabButton"');
-  const anchorPanelStart = html.indexOf('<section id="utilityAnchorPanel"');
-  const mediaDetailIndex = html.indexOf('id="mediaDetail"');
-  const payloadMatch = js.match(/function utilityAnchorPayload\(\) \{([\s\S]*?)\n  async function applyUtilityAnchorPoint/);
-  const inspectMatch = host.match(/function inspectUtilityAnchorSelection\(payload\) \{([\s\S]*?)\n  function applyUtilityAnchorPoint/);
-  const applyMatch = host.match(/function applyUtilityAnchorPoint\(payload\) \{([\s\S]*?)\n  function ensurePitchEffect/);
-  const positions = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
 
-  assert.ok(anchorIndex > audioIndex, "anchor point subtab should live after the utility audio subtab");
-  assert.ok(anchorPanelStart > anchorIndex, "anchor point panel should live inside utility detail");
-  assert.ok(mediaDetailIndex > anchorPanelStart, "media detail should follow the utility anchor panel");
-  assert.match(html, /id="utilityAnchorTabButton"[\s\S]*?>\s*앵커 포인트\s*</);
-  assert.match(html, /id="utilityAnchorPanel"[\s\S]*aria-label="앵커 포인트"/);
-  positions.forEach((position) => {
-    assert.match(html, new RegExp('data-utility-anchor-position="' + position + '"'));
-  });
-  assert.match(html, /id="refreshUtilityAnchorSelectionButton"[\s\S]*?>\s*선택 클립 읽기\s*</);
-  assert.match(html, /id="applyUtilityAnchorButton"[\s\S]*?>\s*앵커 적용\s*</);
-  assert.match(html, /id="saveUtilityAnchorPresetButton"[\s\S]*?>\s*현재 위치 저장\s*</);
-  assert.match(html, /id="applyUtilityAnchorPresetButton"[\s\S]*?>\s*저장 위치 적용\s*</);
-  assert.doesNotMatch(html, /id="utilityAnchorReferenceInput"/);
-  assert.match(html, /utility-anchor-main/);
-  assert.match(html, /utility-anchor-pad-zone/);
-  assert.match(html, /utility-anchor-settings-zone/);
-  assert.match(html, /시퀀스 프레임 기준/);
-  assert.doesNotMatch(html, /id="utilityAnchorApplyTargetInput"/);
-  assert.match(html, /Motion Anchor Point/);
-  assert.match(html, /id="utilityAnchorPreservePositionCheck"[^>]*checked/);
-  assert.match(html, /도형이 사라지지 않게/);
-  assert.match(html, /Transform 효과[\s\S]*현재 확인 필요/);
-  assert.doesNotMatch(html, /<option[^>]*value="vector"[\s\S]*Vector Motion[\s\S]*<\/option>/);
-  assert.match(html, /id="utilityAnchorOffsetXInput"/);
-  assert.match(html, /id="utilityAnchorOffsetYInput"/);
-  assert.match(html, /id="utilityAnchorAlphaModeCheck"/);
-  assert.match(html, /id="utilityAnchorAlphaThresholdInput"/);
-  assert.match(html, /현재 호스트 API에서 확인 필요/);
-  assert.match(js, /"utilityAnchorTabButton"/);
-  assert.match(js, /on\(els\.utilityAnchorTabButton,\s*"click",\s*function \(\) \{ setUtilitySubtab\("anchor"\); \}\)/);
-  assert.match(js, /on\(els\.refreshUtilityAnchorSelectionButton,\s*"click",\s*refreshUtilityAnchorSelection\)/);
-  assert.match(js, /on\(els\.applyUtilityAnchorButton,\s*"click",\s*applyUtilityAnchorPoint\)/);
-  assert.match(js, /on\(els\.saveUtilityAnchorPresetButton,\s*"click",\s*saveUtilityAnchorPreset\)/);
-  assert.match(js, /on\(els\.applyUtilityAnchorPresetButton,\s*"click",\s*applyUtilityAnchorPreset\)/);
-  assert.ok(payloadMatch, "utility anchor payload helper is missing");
-  assert.match(payloadMatch[1], /anchorPosition/);
-  assert.match(payloadMatch[1], /referenceMode:\s*"sequence"/);
-  assert.doesNotMatch(payloadMatch[1], /utilityAnchorReferenceInput/);
-  assert.match(payloadMatch[1], /applyTarget:\s*"motion"/);
-  assert.match(payloadMatch[1], /offsetX/);
-  assert.match(payloadMatch[1], /offsetY/);
-  assert.match(payloadMatch[1], /alphaMode/);
-  assert.match(payloadMatch[1], /preserveVisualPosition/);
-  assert.doesNotMatch(js, /utilityAnchorApplyTargetInput/);
-  assert.match(js, /hostJsonCall\("inspectUtilityAnchorSelection"/);
-  assert.match(js, /hostJsonCall\("applyUtilityAnchorPoint"/);
-  assert.match(css, /\.utility-anchor-panel/);
-  assert.match(css, /\.utility-anchor-position-pad/);
-  assert.match(css, /\.utility-anchor-position-button\.active/);
-  assert.ok(inspectMatch, "host anchor selection inspector is missing");
-  assert.ok(applyMatch, "host anchor apply helper is missing");
-  assert.match(host, /inspectUtilityAnchorSelection:\s*function/);
-  assert.match(host, /applyUtilityAnchorPoint:\s*function/);
-  assert.match(inspectMatch[1], /selectedTimelineClips\(sequence\)/);
-  assert.match(applyMatch[1], /findUtilityAnchorComponent/);
-  assert.match(applyMatch[1], /findUtilityAnchorProperty/);
-  assert.match(applyMatch[1], /setUtilityAnchorPropertyValue/);
-  assert.match(applyMatch[1], /선택된 비디오 클립이 필요합니다/);
-  assert.match(applyMatch[1], /현재 Premiere 호스트 API에서 확인 필요/);
-  assert.match(applyMatch[1], /newAnchor/);
-  assert.match(applyMatch[1], /oldAnchor/);
-  assert.doesNotMatch(applyMatch[1], /클립 기준 bounds 계산|선택 영역 기준 bounds 계산/);
-  assert.doesNotMatch(inspectMatch[1], /클립 기준 bounds 계산|선택 영역 기준 bounds 계산/);
-});
+  assert.doesNotMatch(html, /id="utilityAnchorTabButton"/);
+  assert.doesNotMatch(html, /id="utilityAnchorPanel"/);
+  assert.doesNotMatch(html, /data-utility-anchor-position/);
+  assert.doesNotMatch(html, /앵커 포인트/);
+  assert.doesNotMatch(js, /utilityAnchor|UtilityAnchor|setUtilitySubtab\("anchor"\)|hostJsonCall\("inspectUtilityAnchorSelection"|hostJsonCall\("applyUtilityAnchorPoint"/);
+  assert.doesNotMatch(css, /utility-anchor/);
+  assert.doesNotMatch(host, /utilityAnchor|UtilityAnchor|inspectUtilityAnchorSelection|applyUtilityAnchorPoint/);
 
-test("utility anchor point verifies actual Motion anchor changes before reporting success", () => {
-  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const payloadMatch = js.match(/function utilityAnchorPayload\(\) \{([\s\S]*?)\n  async function applyUtilityAnchorPoint/);
-  const renderMatch = js.match(/function renderUtilityAnchorResult\(result\) \{([\s\S]*?)\n  function utilityOrganizationPayload/);
-  const applyMatch = host.match(/function applyUtilityAnchorPoint\(payload\) \{([\s\S]*?)\n  function ensurePitchEffect/);
-
-  assert.ok(payloadMatch, "utility anchor payload helper is missing");
-  assert.ok(renderMatch, "anchor result renderer is missing");
-  assert.ok(applyMatch, "host anchor apply helper is missing");
-  assert.match(payloadMatch[1], /applyTarget:\s*"motion"/);
-  assert.match(payloadMatch[1], /preserveVisualPosition:[\s\S]*:\s*true/);
-  assert.match(host, /function utilityAnchorPointsClose\(left,\s*right/);
-  assert.match(applyMatch[1], /preservePosition\s*=\s*booleanValue\(payload && payload\.preserveVisualPosition,\s*true\)/);
-  assert.match(applyMatch[1], /preservePosition && \(!positionProperty \|\| !oldPosition\)/);
-  assert.match(applyMatch[1], /newAnchor\s*=\s*utilityAnchorPointFromValue\(getUtilityAnchorPropertyValue\(anchorProperty\)\)/);
-  assert.match(applyMatch[1], /utilityAnchorPointsClose\(oldAnchor,\s*newAnchor/);
-  assert.match(applyMatch[1], /setUtilityAnchorPropertyValue\(anchorProperty,\s*oldAnchor\)/);
-  assert.match(applyMatch[1], /setUtilityAnchorPropertyValue\(positionProperty,\s*oldPosition\)/);
-  assert.match(applyMatch[1], /앵커 값이 변경되지 않았습니다/);
-  assert.match(applyMatch[1], /oldAnchor:\s*oldAnchor/);
-  assert.match(applyMatch[1], /newAnchor:\s*newAnchor/);
-  assert.doesNotMatch(applyMatch[1], /anchor:\s*anchorResult\.value/);
-  assert.match(renderMatch[1], /item\.oldAnchor/);
-  assert.match(renderMatch[1], /item\.newAnchor/);
-});
-
-test("utility anchor point coerces stale reference modes instead of failing apply", () => {
-  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const payloadMatch = js.match(/function utilityAnchorPayload\(\) \{([\s\S]*?)\n  async function applyUtilityAnchorPoint/);
-  const presetApplyMatch = js.match(/async function applyUtilityAnchorPreset\(\) \{([\s\S]*?)\n  function renderUtilityAnchorSelection/);
-  const normalizeMatch = host.match(/function normalizeUtilityAnchorReferenceMode\(value\) \{([\s\S]*?)\n  function normalizeUtilityAnchorApplyTarget/);
-  const applyMatch = host.match(/function applyUtilityAnchorPoint\(payload\) \{([\s\S]*?)\n  function ensurePitchEffect/);
-
-  assert.ok(payloadMatch, "utility anchor payload helper is missing");
-  assert.ok(presetApplyMatch, "anchor preset apply helper is missing");
-  assert.ok(normalizeMatch, "host anchor reference normalizer is missing");
-  assert.ok(applyMatch, "host anchor apply helper is missing");
-  assert.doesNotMatch(js, /utilityAnchorReferenceInput/);
-  assert.match(payloadMatch[1], /referenceMode:\s*"sequence"/);
-  assert.doesNotMatch(presetApplyMatch[1], /preset\.referenceMode|preset\.applyTarget|utilityAnchorReferenceInput|utilityAnchorApplyTargetInput/);
-  assert.match(normalizeMatch[1], /return\s+"sequence"/);
-  assert.doesNotMatch(normalizeMatch[1], /return\s+mode/);
-  assert.doesNotMatch(applyMatch[1], /referenceMode\s*===\s*"clip"|referenceMode\s*===\s*"selection"/);
-  assert.doesNotMatch(applyMatch[1], /클립 기준 bounds 계산|선택 영역 기준 bounds 계산/);
-});
-
-test("utility anchor point apply is not blocked by stale selection cards", () => {
-  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
-  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const anchorPanelStart = html.indexOf('<section id="utilityAnchorPanel"');
-  const anchorPanelEnd = html.indexOf('<div id="libraryDetail"', anchorPanelStart);
-  const anchorPanel = html.slice(anchorPanelStart, anchorPanelEnd);
-  const availabilityMatch = js.match(/function refreshUtilityActionAvailability\(\) \{([\s\S]*?)\n  function utilityAnchorPositionDefinitions/);
-  const applyClientMatch = js.match(/async function applyUtilityAnchorPoint\(\) \{([\s\S]*?)\n  async function refreshUtilityAnchorSelection/);
-  const positionClickMatch = js.match(/function handleUtilityAnchorPositionClick\(event\) \{([\s\S]*?)\n  function utilityAnchorPayload/);
   const visualSelectionMatch = host.match(/function selectedClipLooksVideo\(selectedClip\) \{([\s\S]*?)\n  function selectedTimelineClipsFromSequenceSelection/);
-
-  assert.ok(anchorPanelStart >= 0, "anchor panel is missing");
-  assert.ok(anchorPanelEnd > anchorPanelStart, "anchor panel end was not found");
-  assert.doesNotMatch(anchorPanel, /utility-status-grid/, "anchor panel should not show the top status card grid");
-  assert.doesNotMatch(anchorPanel, /utilityAnchorSelectedCount|utilityAnchorSequenceStatus|utilityAnchorApiStatus/);
-  assert.doesNotMatch(anchorPanel, /id="applyUtilityAnchorButton"[^>]*disabled/, "anchor apply should be clickable before an explicit selection scan");
-  assert.ok(availabilityMatch, "utility availability helper is missing");
-  assert.match(availabilityMatch[1], /els\.applyUtilityAnchorButton\.disabled\s*=\s*state\.utilityBusy;/);
-  assert.ok(applyClientMatch, "client anchor apply helper is missing");
-  assert.doesNotMatch(applyClientMatch[1], /if \(!utilityAnchorSelectedCount\(\)\) \{[\s\S]*?return;\s*\}/);
-  assert.ok(positionClickMatch, "anchor position click handler is missing");
-  assert.match(positionClickMatch[1], /setUtilityAnchorStatus\(utilityAnchorPositionInfo\(position\)\.label \+ " 위치 선택됨/);
   assert.ok(visualSelectionMatch, "visual selection helper is missing");
   assert.match(visualSelectionMatch[1], /projectItem/);
   assert.match(visualSelectionMatch[1], /getMGTComponent|graphic|graphics|mgt/i);
+});
+
+test("subtitle Codex runner uses the shared portable CLI discovery policy", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const candidatesMatch = js.match(/function codexRunnerCandidatePaths\(\) \{([\s\S]*?)\n  function findCodexRunner/);
+
+  assert.ok(candidatesMatch, "codexRunnerCandidatePaths is missing");
+  assert.match(candidatesMatch[1], /CODEX_BIN/);
+  assert.match(candidatesMatch[1], /firstCommandPath\("codex"\)/);
+  assert.match(candidatesMatch[1], /APPDATA[\s\S]*npm[\s\S]*codex\.cmd/);
+  assert.match(candidatesMatch[1], /readConfiguredCodexPath/);
+  assert.ok(
+    candidatesMatch[1].indexOf("CODEX_BIN") < candidatesMatch[1].indexOf("firstCommandPath(\"codex\")"),
+    "environment override should be checked before PATH"
+  );
+  assert.ok(
+    candidatesMatch[1].indexOf("firstCommandPath(\"codex\")") < candidatesMatch[1].indexOf("APPDATA"),
+    "PATH should be checked before common npm shim paths"
+  );
+  assert.ok(
+    candidatesMatch[1].indexOf("APPDATA") < candidatesMatch[1].indexOf("readConfiguredCodexPath"),
+    "settings file fallback should be checked after common install paths"
+  );
 });
 
 test("multicam tool tab exposes speaker mapping, analysis review, and apply workflow", () => {

@@ -1,0 +1,1264 @@
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.TFAgentSubtitleNgModel = api;
+  }
+})(typeof window !== "undefined" ? window : (typeof globalThis !== "undefined" ? globalThis : this), function () {
+  "use strict";
+
+  var SPLIT_MODES = ["semantic", "sentence", "punctuation", "maxChars"];
+  var SENTENCE_PUNCTUATION = [".", "?", "!", "。", "？", "！"];
+  var DEFAULT_PUNCTUATION = [".", "?", "!", ",", "。", "？", "！", "，"];
+  var DEFAULT_SPLIT_SETTINGS = {
+    mode: "semantic",
+    maxChars: 42,
+    punctuation: DEFAULT_PUNCTUATION.slice(),
+    timingStartPadding: 0.1,
+    timingEndPadding: 0.2,
+    fillGaps: false
+  };
+  var MIN_MAX_CHARS = 8;
+  var MAX_MAX_CHARS = 120;
+
+  function trimText(value) {
+    return String(value || "").replace(/^\s+|\s+$/g, "");
+  }
+
+  function has(list, value) {
+    return list.indexOf(value) >= 0;
+  }
+
+  function normalizeSubtitleSplitSettings(settings) {
+    var source = settings && typeof settings === "object" ? settings : {};
+    var mode = has(SPLIT_MODES, source.mode) ? source.mode : DEFAULT_SPLIT_SETTINGS.mode;
+    var maxChars = Number(source.maxChars);
+    var punctuation = Array.isArray(source.punctuation) ? source.punctuation : DEFAULT_SPLIT_SETTINGS.punctuation;
+    var timingStartPadding = Number(source.timingStartPadding);
+    var timingEndPadding = Number(source.timingEndPadding);
+    var fillGaps = source.fillGaps === true;
+    var cleaned = [];
+    var i;
+    var char;
+    if (!isFinite(maxChars) || maxChars < MIN_MAX_CHARS || maxChars > MAX_MAX_CHARS) {
+      maxChars = DEFAULT_SPLIT_SETTINGS.maxChars;
+    }
+    for (i = 0; i < punctuation.length; i += 1) {
+      char = String(punctuation[i] || "");
+      if (has(DEFAULT_PUNCTUATION, char) && !has(cleaned, char)) {
+        cleaned.push(char);
+      }
+    }
+    if (!cleaned.length) {
+      cleaned = DEFAULT_SPLIT_SETTINGS.punctuation.slice();
+    }
+    if (!isFinite(timingStartPadding) || timingStartPadding < 0 || timingStartPadding > 1) {
+      timingStartPadding = DEFAULT_SPLIT_SETTINGS.timingStartPadding;
+    }
+    if (!isFinite(timingEndPadding) || timingEndPadding < 0 || timingEndPadding > 1) {
+      timingEndPadding = DEFAULT_SPLIT_SETTINGS.timingEndPadding;
+    }
+    return {
+      mode: mode,
+      maxChars: Math.round(maxChars),
+      punctuation: cleaned,
+      timingStartPadding: Math.round(timingStartPadding * 1000) / 1000,
+      timingEndPadding: Math.round(timingEndPadding * 1000) / 1000,
+      fillGaps: fillGaps
+    };
+  }
+
+  function srtTimeToSeconds(value) {
+    var match = String(value || "").match(/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/);
+    if (!match) {
+      return 0;
+    }
+    return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000;
+  }
+
+  function pad2(value) {
+    return value < 10 ? "0" + value : String(value);
+  }
+
+  function pad3(value) {
+    if (value < 10) {
+      return "00" + value;
+    }
+    if (value < 100) {
+      return "0" + value;
+    }
+    return String(value);
+  }
+
+  function secondsToSrtTime(value) {
+    var totalMs = Math.max(0, Math.round(Number(value || 0) * 1000));
+    var hours = Math.floor(totalMs / 3600000);
+    var minutes = Math.floor((totalMs % 3600000) / 60000);
+    var seconds = Math.floor((totalMs % 60000) / 1000);
+    var ms = totalMs % 1000;
+    return pad2(hours) + ":" + pad2(minutes) + ":" + pad2(seconds) + "," + pad3(ms);
+  }
+
+  function parseSrtEntries(text) {
+    var blocks = String(text || "").replace(/\r\n/g, "\n").split(/\n\s*\n/);
+    var entries = [];
+    var i;
+    var lines;
+    var timeLineIndex;
+    var match;
+    var body;
+    for (i = 0; i < blocks.length; i += 1) {
+      lines = blocks[i].split("\n").filter(function (line) {
+        return trimText(line);
+      });
+      if (lines.length < 2) {
+        continue;
+      }
+      timeLineIndex = lines[0].indexOf("-->") >= 0 ? 0 : 1;
+      match = String(lines[timeLineIndex] || "").match(/(\d{2}:\d{2}:\d{2}[,.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,.]\d{3})/);
+      if (!match) {
+        continue;
+      }
+      body = lines.slice(timeLineIndex + 1).join(" ");
+      entries.push({
+        index: entries.length + 1,
+        start: srtTimeToSeconds(match[1]),
+        end: srtTimeToSeconds(match[2]),
+        text: trimText(body)
+      });
+    }
+    return entries;
+  }
+
+  function escapeRegexChar(char) {
+    return String(char).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  }
+
+  function splitByPunctuation(text, punctuation) {
+    var value = trimText(text);
+    var chars = punctuation && punctuation.length ? punctuation : DEFAULT_PUNCTUATION;
+    var charClass = chars.map(escapeRegexChar).join("");
+    var pattern = new RegExp("[^" + charClass + "]+[" + charClass + "]?|[" + charClass + "]+", "g");
+    var matches = value.match(pattern) || [value];
+    var chunks = [];
+    var i;
+    for (i = 0; i < matches.length; i += 1) {
+      if (trimText(matches[i])) {
+        chunks.push(trimText(matches[i]));
+      }
+    }
+    return chunks.length ? chunks : (value ? [value] : []);
+  }
+
+  function splitByMaxChars(text, maxChars) {
+    var limit = Math.max(MIN_MAX_CHARS, Math.min(MAX_MAX_CHARS, Number(maxChars) || DEFAULT_SPLIT_SETTINGS.maxChars));
+    var words = trimText(text).split(/\s+/).filter(Boolean);
+    var chunks = [];
+    var current = "";
+    var i;
+    var word;
+    for (i = 0; i < words.length; i += 1) {
+      word = words[i];
+      if (word.length > limit) {
+        if (current) {
+          chunks.push(current);
+          current = "";
+        }
+        while (word.length > limit) {
+          chunks.push(word.slice(0, limit));
+          word = word.slice(limit);
+        }
+        current = word;
+      } else if (!current) {
+        current = word;
+      } else if ((current + " " + word).length <= limit) {
+        current += " " + word;
+      } else {
+        chunks.push(current);
+        current = word;
+      }
+    }
+    if (current) {
+      chunks.push(current);
+    }
+    return chunks;
+  }
+
+  function partLength(parts) {
+    return trimText((parts || []).join(" ").replace(/\s+/g, " ")).length;
+  }
+
+  function splitLongToken(token, maxChars) {
+    var value = trimText(token);
+    var limit = Math.max(MIN_MAX_CHARS, Math.min(MAX_MAX_CHARS, Number(maxChars) || DEFAULT_SPLIT_SETTINGS.maxChars));
+    var chunks = [];
+    while (value.length > limit) {
+      chunks.push(value.slice(0, limit));
+      value = value.slice(limit);
+    }
+    if (value) {
+      chunks.push(value);
+    }
+    return chunks;
+  }
+
+  function isSemanticBreakText(text) {
+    var value = trimText(text);
+    if (!value) {
+      return false;
+    }
+    if (/[.?!,;:。？！、，；：]$/.test(value)) {
+      return true;
+    }
+    if (/(고|며|면서|지만|는데|니까|라서|해서|다면|도록)$/.test(value)) {
+      return true;
+    }
+    return false;
+  }
+
+  function pushSemanticTextChunk(chunks, parts) {
+    var text = trimText((parts || []).join(" ").replace(/\s+/g, " "));
+    if (text) {
+      chunks.push(text);
+    }
+  }
+
+  function splitBySemantic(text, maxChars) {
+    var value = trimText(text);
+    var limit = Math.max(MIN_MAX_CHARS, Math.min(MAX_MAX_CHARS, Number(maxChars) || DEFAULT_SPLIT_SETTINGS.maxChars));
+    var tokens = value.split(/\s+/).filter(Boolean);
+    var chunks = [];
+    var current = [];
+    var breakIndex = -1;
+    var token;
+    var nextLength;
+    var remainder;
+    var pieces;
+    var i;
+    var j;
+    if (!value) {
+      return [];
+    }
+    if (!tokens.length) {
+      return splitLongToken(value, limit);
+    }
+    for (i = 0; i < tokens.length; i += 1) {
+      token = tokens[i];
+      if (token.length > limit) {
+        if (current.length) {
+          pushSemanticTextChunk(chunks, current);
+          current = [];
+          breakIndex = -1;
+        }
+        pieces = splitLongToken(token, limit);
+        for (j = 0; j < pieces.length; j += 1) {
+          chunks.push(pieces[j]);
+        }
+        continue;
+      }
+      nextLength = partLength(current.concat([token]));
+      if (current.length && nextLength > limit) {
+        if (breakIndex >= 0 && breakIndex < current.length - 1) {
+          pushSemanticTextChunk(chunks, current.slice(0, breakIndex + 1));
+          remainder = current.slice(breakIndex + 1);
+          current = remainder;
+          breakIndex = -1;
+          for (j = 0; j < current.length; j += 1) {
+            if (isSemanticBreakText(current[j])) {
+              breakIndex = j;
+            }
+          }
+          if (current.length && partLength(current.concat([token])) > limit) {
+            pushSemanticTextChunk(chunks, current);
+            current = [];
+            breakIndex = -1;
+          }
+        } else {
+          pushSemanticTextChunk(chunks, current);
+          current = [];
+          breakIndex = -1;
+        }
+      }
+      current.push(token);
+      if (isSemanticBreakText(token)) {
+        breakIndex = current.length - 1;
+      }
+    }
+    if (current.length) {
+      pushSemanticTextChunk(chunks, current);
+    }
+    return chunks.length ? chunks : splitByMaxChars(value, limit);
+  }
+
+  function wordText(word) {
+    if (!word || typeof word !== "object") {
+      return "";
+    }
+    return trimText(word.word !== undefined ? word.word : word.text);
+  }
+
+  function normalizedWord(word) {
+    var text = wordText(word);
+    var start = Number(word && word.start !== undefined ? word.start : NaN);
+    var end = Number(word && word.end !== undefined ? word.end : NaN);
+    if (!text || !isFinite(start) || !isFinite(end) || end <= start) {
+      return null;
+    }
+    return {
+      text: text,
+      start: Number(start.toFixed(3)),
+      end: Number(end.toFixed(3))
+    };
+  }
+
+  function normalizeWordList(words) {
+    var result = [];
+    var item;
+    var i;
+    if (!Array.isArray(words)) {
+      return result;
+    }
+    for (i = 0; i < words.length; i += 1) {
+      item = normalizedWord(words[i]);
+      if (item) {
+        result.push(item);
+      }
+    }
+    result.sort(function (a, b) {
+      return a.start - b.start;
+    });
+    return result;
+  }
+
+  function composeWordText(words) {
+    var parts = [];
+    var i;
+    for (i = 0; i < (words || []).length; i += 1) {
+      if (words[i] && words[i].text) {
+        parts.push(words[i].text);
+      }
+    }
+    return trimText(parts.join(" ").replace(/\s+/g, " "));
+  }
+
+  function wordEndsWithPunctuation(word, punctuation) {
+    var text = word && word.text ? word.text : "";
+    var chars = punctuation && punctuation.length ? punctuation : DEFAULT_PUNCTUATION;
+    var i;
+    for (i = 0; i < chars.length; i += 1) {
+      if (chars[i] && text.slice(-String(chars[i]).length) === String(chars[i])) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function wordListLength(words) {
+    return composeWordText(words).length;
+  }
+
+  function splitLongTimedWord(word, maxChars) {
+    var value = word && word.text ? word.text : "";
+    var limit = Math.max(MIN_MAX_CHARS, Math.min(MAX_MAX_CHARS, Number(maxChars) || DEFAULT_SPLIT_SETTINGS.maxChars));
+    var duration = Math.max(0.001, Number(word.end || 0) - Number(word.start || 0));
+    var result = [];
+    var offset = 0;
+    var part;
+    var start;
+    var end;
+    if (value.length <= limit) {
+      return [word];
+    }
+    while (offset < value.length) {
+      part = value.slice(offset, offset + limit);
+      start = Number((word.start + duration * (offset / value.length)).toFixed(3));
+      end = Number((word.start + duration * ((offset + part.length) / value.length)).toFixed(3));
+      result.push({
+        text: part,
+        start: start,
+        end: Math.max(start + 0.001, end)
+      });
+      offset += limit;
+    }
+    return result;
+  }
+
+  function expandLongTimedWords(words, maxChars) {
+    var result = [];
+    var pieces;
+    var i;
+    var j;
+    for (i = 0; i < (words || []).length; i += 1) {
+      pieces = splitLongTimedWord(words[i], maxChars);
+      for (j = 0; j < pieces.length; j += 1) {
+        result.push(pieces[j]);
+      }
+    }
+    return result;
+  }
+
+  function entryFromWordChunk(sourceEntry, words, index) {
+    var first = words && words.length ? words[0] : null;
+    var last = words && words.length ? words[words.length - 1] : null;
+    var start = first ? first.start : Number(sourceEntry.start || 0);
+    var end = last ? last.end : Number(sourceEntry.end || start + 0.001);
+    return {
+      index: index || 1,
+      sourceIndex: sourceEntry.sourceIndex || sourceEntry.index,
+      start: Number(start.toFixed(3)),
+      end: Number(Math.max(start + 0.001, end).toFixed(3)),
+      text: composeWordText(words) || trimText(sourceEntry.text)
+    };
+  }
+
+  function semanticWordChunksForEntry(entry, words, settings) {
+    var normalized = normalizeSubtitleSplitSettings(settings);
+    var limit = normalized.maxChars;
+    var sourceWords = expandLongTimedWords(words, limit);
+    var chunks = [];
+    var current = [];
+    var breakIndex = -1;
+    var nextLength;
+    var word;
+    var remainder;
+    var i;
+    var j;
+    for (i = 0; i < sourceWords.length; i += 1) {
+      word = sourceWords[i];
+      nextLength = wordListLength(current.concat([word]));
+      if (current.length && nextLength > limit) {
+        if (breakIndex >= 0 && breakIndex < current.length - 1) {
+          chunks.push(entryFromWordChunk(entry, current.slice(0, breakIndex + 1), chunks.length + 1));
+          remainder = current.slice(breakIndex + 1);
+          current = remainder;
+          breakIndex = -1;
+          for (j = 0; j < current.length; j += 1) {
+            if (isSemanticBreakText(current[j].text)) {
+              breakIndex = j;
+            }
+          }
+          if (current.length && wordListLength(current.concat([word])) > limit) {
+            chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+            current = [];
+            breakIndex = -1;
+          }
+        } else {
+          chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+          current = [];
+          breakIndex = -1;
+        }
+      }
+      current.push(word);
+      if (isSemanticBreakText(word.text)) {
+        breakIndex = current.length - 1;
+      }
+    }
+    if (current.length) {
+      chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+    }
+    return chunks.length ? chunks : [entryFromWordChunk(entry, sourceWords, 1)];
+  }
+
+  function timedWordChunksForEntry(entry, settings) {
+    var words = normalizeWordList(entry && entry.words);
+    var normalized = normalizeSubtitleSplitSettings(settings);
+    var punctuation = normalized.mode === "sentence" ? SENTENCE_PUNCTUATION : normalized.punctuation;
+    var chunks = [];
+    var current = [];
+    var currentLength = 0;
+    var nextLength;
+    var word;
+    var i;
+    if (!words.length) {
+      return timedChunksForEntry(entry, settings);
+    }
+    if (normalized.mode === "semantic") {
+      return semanticWordChunksForEntry(entry, words, normalized);
+    }
+    for (i = 0; i < words.length; i += 1) {
+      word = words[i];
+      nextLength = currentLength + (currentLength ? 1 : 0) + word.text.length;
+      if (normalized.mode === "maxChars" && current.length && nextLength > normalized.maxChars) {
+        chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+        current = [];
+        currentLength = 0;
+      }
+      current.push(word);
+      currentLength += (currentLength ? 1 : 0) + word.text.length;
+      if ((normalized.mode === "sentence" || normalized.mode === "punctuation") && wordEndsWithPunctuation(word, punctuation)) {
+        chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+        current = [];
+        currentLength = 0;
+      }
+    }
+    if (current.length) {
+      chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+    }
+    return chunks.length ? chunks : [entryFromWordChunk(entry, words, 1)];
+  }
+
+  function splitEntryText(text, settings) {
+    var normalized = normalizeSubtitleSplitSettings(settings);
+    var chunks;
+    if (normalized.mode === "semantic") {
+      chunks = splitBySemantic(text, normalized.maxChars);
+    } else if (normalized.mode === "sentence") {
+      chunks = splitByPunctuation(text, SENTENCE_PUNCTUATION);
+    } else if (normalized.mode === "punctuation") {
+      chunks = splitByPunctuation(text, normalized.punctuation);
+    } else {
+      chunks = splitByMaxChars(text, normalized.maxChars);
+    }
+    chunks = chunks.filter(Boolean);
+    if (normalized.mode === "sentence" || normalized.mode === "punctuation") {
+      chunks = chunks.reduce(function (result, chunk) {
+        if (chunk.length > normalized.maxChars) {
+          return result.concat(splitByMaxChars(chunk, normalized.maxChars));
+        }
+        result.push(chunk);
+        return result;
+      }, []);
+    }
+    return chunks.length ? chunks : [trimText(text)];
+  }
+
+  function timedChunksForEntry(entry, settings) {
+    var chunks = splitEntryText(entry.text, settings);
+    var totalChars = chunks.reduce(function (sum, chunk) {
+      return sum + Math.max(1, chunk.length);
+    }, 0);
+    var duration = Math.max(0.001, Number(entry.end || 0) - Number(entry.start || 0));
+    var gap = chunks.length > 1 ? 0.001 : 0;
+    var usableDuration = Math.max(0.001, duration - gap * (chunks.length - 1));
+    var cursor = Number(entry.start || 0);
+    var result = [];
+    var i;
+    var end;
+    for (i = 0; i < chunks.length; i += 1) {
+      end = i === chunks.length - 1
+        ? Number(entry.end || cursor + 0.001)
+        : cursor + usableDuration * (Math.max(1, chunks[i].length) / totalChars);
+      result.push({
+        index: result.length + 1,
+        sourceIndex: entry.sourceIndex || entry.index,
+        start: Number(cursor.toFixed(3)),
+        end: Number(Math.max(cursor + 0.001, end).toFixed(3)),
+        text: chunks[i]
+      });
+      cursor = end + gap;
+    }
+    return result;
+  }
+
+  function reflowSubtitleEntries(entries, settings) {
+    var result = [];
+    var i;
+    var parts;
+    var j;
+    for (i = 0; i < (entries || []).length; i += 1) {
+      parts = entries[i] && entries[i].words && entries[i].words.length
+        ? timedWordChunksForEntry(entries[i], settings)
+        : timedChunksForEntry(entries[i], settings);
+      for (j = 0; j < parts.length; j += 1) {
+        parts[j].index = result.length + 1;
+        result.push(parts[j]);
+      }
+    }
+    return result;
+  }
+
+  function roundedSeconds(value) {
+    return Number(Number(value || 0).toFixed(3));
+  }
+
+  function numericBound(value, fallback) {
+    var parsed = Number(value);
+    return isFinite(parsed) ? parsed : fallback;
+  }
+
+  function applySubtitleDisplayTiming(entries, settings, bounds) {
+    var normalized = normalizeSubtitleSplitSettings(settings);
+    var lower = numericBound(bounds && bounds.start, 0);
+    var upper = numericBound(bounds && bounds.end, Infinity);
+    var result = [];
+    var i;
+    var entry;
+    var rawStart;
+    var rawEnd;
+    if (!isFinite(upper) || upper <= lower) {
+      upper = Infinity;
+    }
+    for (i = 0; i < (entries || []).length; i += 1) {
+      entry = entries[i] || {};
+      rawStart = numericBound(entry.start, 0);
+      rawEnd = numericBound(entry.end, rawStart + 0.001);
+      if (rawEnd <= rawStart) {
+        rawEnd = rawStart + 0.001;
+      }
+      result.push(Object.assign({}, entry, {
+        sourceStart: entry.sourceStart !== undefined ? entry.sourceStart : roundedSeconds(rawStart),
+        sourceEnd: entry.sourceEnd !== undefined ? entry.sourceEnd : roundedSeconds(rawEnd),
+        start: Math.max(lower, roundedSeconds(rawStart - normalized.timingStartPadding)),
+        end: Math.min(upper, roundedSeconds(rawEnd + normalized.timingEndPadding))
+      }));
+    }
+    for (i = 1; i < result.length; i += 1) {
+      if (result[i].start < result[i - 1].start) {
+        result[i].start = roundedSeconds(result[i - 1].start + 0.001);
+      }
+    }
+    for (i = 0; i < result.length; i += 1) {
+      if (i < result.length - 1 && result[i].end > result[i + 1].start) {
+        result[i].end = result[i + 1].start;
+      }
+      if (result[i].end <= result[i].start) {
+        result[i].end = Math.min(upper, roundedSeconds(result[i].start + 0.001));
+      }
+      result[i].start = roundedSeconds(result[i].start);
+      result[i].end = roundedSeconds(result[i].end);
+    }
+    if (normalized.fillGaps) {
+      for (i = 0; i < result.length - 1; i += 1) {
+        if (result[i].end < result[i + 1].start) {
+          result[i].end = roundedSeconds(result[i + 1].start);
+        }
+      }
+    }
+    return result;
+  }
+
+  function parseWhisperxJsonText(text) {
+    var data;
+    var segments;
+    var entries = [];
+    var segment;
+    var words;
+    var start;
+    var end;
+    var i;
+    try {
+      data = typeof text === "string" ? JSON.parse(text || "{}") : text;
+    } catch (_) {
+      data = {};
+    }
+    segments = data && Array.isArray(data.segments) ? data.segments : [];
+    for (i = 0; i < segments.length; i += 1) {
+      segment = segments[i] || {};
+      words = normalizeWordList(segment.words);
+      start = Number(segment.start !== undefined ? segment.start : (words.length ? words[0].start : 0));
+      end = Number(segment.end !== undefined ? segment.end : (words.length ? words[words.length - 1].end : start + 0.001));
+      if (!isFinite(start)) {
+        start = words.length ? words[0].start : 0;
+      }
+      if (!isFinite(end) || end <= start) {
+        end = words.length ? words[words.length - 1].end : start + 0.001;
+      }
+      entries.push({
+        index: entries.length + 1,
+        start: Number(start.toFixed(3)),
+        end: Number(end.toFixed(3)),
+        text: trimText(segment.text || composeWordText(words)),
+        words: words
+      });
+    }
+    return entries;
+  }
+
+  function reflowWhisperxJsonText(text, settings) {
+    var normalized = normalizeSubtitleSplitSettings(settings);
+    var sourceEntries = parseWhisperxJsonText(text);
+    var entries = reflowSubtitleEntries(sourceEntries, normalized);
+    return {
+      settings: normalized,
+      sourceEntries: sourceEntries,
+      entries: entries,
+      srt: formatSrtEntries(entries)
+    };
+  }
+
+  function formatSrtEntries(entries) {
+    var lines = [];
+    var i;
+    var entry;
+    for (i = 0; i < (entries || []).length; i += 1) {
+      entry = entries[i];
+      lines.push(String(i + 1));
+      lines.push(secondsToSrtTime(entry.start) + " --> " + secondsToSrtTime(entry.end));
+      lines.push(trimText(entry.text));
+      lines.push("");
+    }
+    return lines.join("\n");
+  }
+
+  function roundSubtitleTime(value) {
+    return Math.round(Number(value || 0) * 1000) / 1000;
+  }
+
+  function cloneSubtitleEditEntry(entry, index, start, end, text) {
+    var source = entry || {};
+    var next = {};
+    var key;
+    for (key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) {
+        next[key] = source[key];
+      }
+    }
+    next.index = index;
+    next.start = roundSubtitleTime(start);
+    next.end = roundSubtitleTime(end);
+    next.text = trimText(text);
+    delete next.words;
+    return next;
+  }
+
+  function normalizeSubtitleEditEntries(entries) {
+    var result = [];
+    var i;
+    var entry;
+    for (i = 0; i < (entries || []).length; i += 1) {
+      entry = entries[i] || {};
+      result.push(cloneSubtitleEditEntry(entry, result.length + 1, entry.start, entry.end, entry.text));
+    }
+    return result;
+  }
+
+  function subtitleEditFailure(entries, error) {
+    return {
+      ok: false,
+      error: error,
+      entries: normalizeSubtitleEditEntries(entries)
+    };
+  }
+
+  function splitSubtitleEntryAtOffset(entries, index, offset, options) {
+    var source = normalizeSubtitleEditEntries(entries);
+    var item = source[Number(index) || 0];
+    var text;
+    var caret;
+    var leftText;
+    var rightText;
+    var start;
+    var end;
+    var duration;
+    var minDuration;
+    var ratio;
+    var splitTime;
+    var result = [];
+    var i;
+    if (!item) {
+      return subtitleEditFailure(source, "분할할 자막을 찾을 수 없습니다.");
+    }
+    text = String(item.text || "");
+    caret = Math.max(0, Math.min(text.length, Math.round(Number(offset) || 0)));
+    leftText = trimText(text.slice(0, caret));
+    rightText = trimText(text.slice(caret));
+    if (!leftText || !rightText) {
+      return subtitleEditFailure(source, "자막을 분할하려면 커서 앞뒤에 텍스트가 있어야 합니다.");
+    }
+    start = Number(item.start);
+    end = Number(item.end);
+    if (!isFinite(start) || !isFinite(end) || end <= start) {
+      return subtitleEditFailure(source, "시간 정보가 없는 자막은 분할할 수 없습니다.");
+    }
+    minDuration = options && Number(options.minDuration) > 0 ? Number(options.minDuration) : 0.2;
+    duration = end - start;
+    if (duration <= minDuration * 2) {
+      return subtitleEditFailure(source, "자막 길이가 너무 짧아 안전하게 분할할 수 없습니다.");
+    }
+    ratio = leftText.length / Math.max(1, leftText.length + rightText.length);
+    splitTime = start + duration * ratio;
+    splitTime = Math.max(start + minDuration, Math.min(end - minDuration, splitTime));
+    splitTime = roundSubtitleTime(splitTime);
+    for (i = 0; i < source.length; i += 1) {
+      if (i === (Number(index) || 0)) {
+        result.push(cloneSubtitleEditEntry(item, result.length + 1, start, splitTime, leftText));
+        result.push(cloneSubtitleEditEntry(item, result.length + 1, splitTime, end, rightText));
+      } else {
+        result.push(cloneSubtitleEditEntry(source[i], result.length + 1, source[i].start, source[i].end, source[i].text));
+      }
+    }
+    return {
+      ok: true,
+      entries: result,
+      splitTime: splitTime
+    };
+  }
+
+  function isCjkSubtitleMergeChar(char) {
+    return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u3040-\u30FF\u3400-\u9FFF]/.test(String(char || ""));
+  }
+
+  function shouldInsertSubtitleMergeSpace(leftText, rightText) {
+    var left = String(leftText || "").slice(-1);
+    var right = String(rightText || "").charAt(0);
+    if (!left || !right) {
+      return false;
+    }
+    if (isCjkSubtitleMergeChar(left) || isCjkSubtitleMergeChar(right)) {
+      return false;
+    }
+    if (/^[,.;:!?%)\]}]/.test(right) || /[(\[{]$/.test(left)) {
+      return false;
+    }
+    return /[A-Za-z0-9.!?,;:]$/.test(left) && /^[A-Za-z0-9]/.test(right);
+  }
+
+  function mergeSubtitlePreviewText(left, right) {
+    var leftText = trimText(left);
+    var rightText = trimText(right);
+    if (!leftText) {
+      return rightText;
+    }
+    if (!rightText) {
+      return leftText;
+    }
+    return leftText + (shouldInsertSubtitleMergeSpace(leftText, rightText) ? " " : "") + rightText;
+  }
+
+  function mergeSubtitleEntryWithNext(entries, index) {
+    var source = normalizeSubtitleEditEntries(entries);
+    var currentIndex = Number(index) || 0;
+    var current = source[currentIndex];
+    var next = source[currentIndex + 1];
+    var mergedText;
+    var result = [];
+    var i;
+    if (!current) {
+      return subtitleEditFailure(source, "병합할 자막을 찾을 수 없습니다.");
+    }
+    if (!next) {
+      return subtitleEditFailure(source, "다음 자막이 없어 병합할 수 없습니다.");
+    }
+    mergedText = mergeSubtitlePreviewText(current.text, next.text);
+    for (i = 0; i < source.length; i += 1) {
+      if (i === currentIndex) {
+        result.push(cloneSubtitleEditEntry(current, result.length + 1, current.start, next.end, mergedText));
+        i += 1;
+      } else {
+        result.push(cloneSubtitleEditEntry(source[i], result.length + 1, source[i].start, source[i].end, source[i].text));
+      }
+    }
+    return {
+      ok: true,
+      entries: result
+    };
+  }
+
+  function reflowSrtText(text, settings) {
+    var normalized = normalizeSubtitleSplitSettings(settings);
+    var sourceEntries = parseSrtEntries(text);
+    var entries = reflowSubtitleEntries(sourceEntries, normalized);
+    return {
+      settings: normalized,
+      sourceEntries: sourceEntries,
+      entries: entries,
+      srt: formatSrtEntries(entries)
+    };
+  }
+
+  function comparableSpeechText(text) {
+    return trimText(String(text || "").toLowerCase().replace(/[^\w가-힣]+/g, " "));
+  }
+
+  function speechSimilarity(a, b) {
+    var left = comparableSpeechText(a);
+    var right = comparableSpeechText(b);
+    var shorter;
+    if (!left || !right) {
+      return 0;
+    }
+    if (left === right) {
+      return 1;
+    }
+    shorter = left.length < right.length ? left : right;
+    if (left.indexOf(shorter) >= 0 || right.indexOf(shorter) >= 0) {
+      return shorter.length / Math.max(left.length, right.length);
+    }
+    return 0;
+  }
+
+  var NG_RETRY_PATTERN = /(아니|다시|잠깐|이게 아니라|죄송|정정|실수|잠시만|처음부터|한 번 더)/;
+  var NG_FILLER_PATTERN = /(^|[\s,.!?。？！，])(어|음|아|저|그)(?=$|[\s,.!?。？！，])/;
+
+  function entryDuration(entry) {
+    return Math.max(0, Number(entry && entry.end || 0) - Number(entry && entry.start || 0));
+  }
+
+  function entryGap(left, right) {
+    return Number(right && right.start || 0) - Number(left && left.end || 0);
+  }
+
+  function hasRetrySignal(text) {
+    return NG_RETRY_PATTERN.test(String(text || ""));
+  }
+
+  function hasFillerSignal(entry) {
+    return NG_FILLER_PATTERN.test(String(entry && entry.text || "")) && entryDuration(entry) < 1.4;
+  }
+
+  function cleanSpeechForRepeat(text) {
+    return trimText(comparableSpeechText(text)
+      .replace(/(아니|다시|잠깐|이게 아니라|죄송|정정|실수|잠시만|처음부터|한 번 더)/g, " ")
+      .replace(/(^|[\s,.!?。？！，])(어|음|아|저|그)(?=$|[\s,.!?。？！，])/g, " ")
+      .replace(/\s+/g, " "));
+  }
+
+  function repeatSpeechSimilarity(a, b) {
+    var left = cleanSpeechForRepeat(a);
+    var right = cleanSpeechForRepeat(b);
+    var shorter;
+    var longer;
+    if (!left || !right || left.length < 6 || right.length < 6) {
+      return 0;
+    }
+    if (left === right) {
+      return 1;
+    }
+    shorter = left.length < right.length ? left : right;
+    longer = left.length < right.length ? right : left;
+    if (shorter.length >= 8 && longer.indexOf(shorter) >= 0) {
+      return shorter.length / longer.length;
+    }
+    return speechSimilarity(left, right);
+  }
+
+  function entryLooksCutOff(entry) {
+    var text = trimText(entry && entry.text);
+    var clean = cleanSpeechForRepeat(text);
+    if (!clean) {
+      return false;
+    }
+    if (entryDuration(entry) < 1.15) {
+      return true;
+    }
+    return clean.length < 8 && !/[.!?。？！]$/.test(text);
+  }
+
+  function repeatContext(entries, currentIndex, nextIndex) {
+    var current = entries[currentIndex];
+    var previous = entries[currentIndex - 1];
+    var item;
+    var i;
+    var context = {
+      retryCurrent: hasRetrySignal(current && current.text),
+      retryPrevious: false,
+      retryBetween: false,
+      fillerBetween: false,
+      cutOff: entryLooksCutOff(current)
+    };
+    if (previous && entryGap(previous, current) >= 0 && entryGap(previous, current) < 1.8 && hasRetrySignal(previous.text)) {
+      context.retryPrevious = true;
+    }
+    for (i = currentIndex + 1; i < nextIndex; i += 1) {
+      item = entries[i];
+      if (item && hasRetrySignal(item.text)) {
+        context.retryBetween = true;
+      }
+      if (hasFillerSignal(item)) {
+        context.fillerBetween = true;
+      }
+    }
+    context.disposable = context.retryCurrent || context.retryPrevious || context.retryBetween || context.fillerBetween || context.cutOff;
+    return context;
+  }
+
+  function repeatReason(context, gap, similarity) {
+    var percent = Math.round(similarity * 100);
+    var seconds = Math.round(Math.max(0, gap) * 10) / 10;
+    if (context.retryCurrent) {
+      return "재시도 신호가 있는 발화가 " + seconds + "초 뒤 정정본과 " + percent + "% 유사함";
+    }
+    if (context.retryPrevious) {
+      return "직전 재시도 신호 뒤 같은 발화가 " + seconds + "초 뒤 반복됨";
+    }
+    if (context.retryBetween) {
+      return "중간 재시도 신호 뒤 같은 발화를 다시 말함";
+    }
+    if (context.fillerBetween) {
+      return "중간 머뭇거림 뒤 같은 발화를 다시 말함";
+    }
+    return "짧게 끊긴 발화가 " + seconds + "초 뒤 다시 이어짐";
+  }
+
+  function repeatScore(context, similarity) {
+    var score = 0.64 + Math.min(0.24, similarity * 0.2);
+    if (context.retryCurrent || context.retryPrevious || context.retryBetween) {
+      score += 0.05;
+    }
+    if (context.fillerBetween || context.cutOff) {
+      score += 0.03;
+    }
+    return Math.min(0.93, Math.round(score * 100) / 100);
+  }
+
+  var NG_KEYWORDS = [
+    "다시 할게", "다시 하겠습니다", "다시", "아니", "잠깐", "실수", "처음부터",
+    "어", "음", "sorry", "again", "restart", "mistake", "hold on", "wait"
+  ];
+
+  function normalizeNgKeywordText(text) {
+    return String(text || "").toLowerCase().replace(/[^\w가-힣]+/g, " ").replace(/\s+/g, " ");
+  }
+
+  function exactNgTokenPattern(keyword) {
+    return new RegExp("(^|\\s)" + String(keyword).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&") + "(?=$|\\s)");
+  }
+
+  function ngKeywordInText(text) {
+    var normalized = normalizeNgKeywordText(text);
+    var keyword;
+    var i;
+    for (i = 0; i < NG_KEYWORDS.length; i += 1) {
+      keyword = NG_KEYWORDS[i];
+      if (keyword.length <= 1) {
+        if (exactNgTokenPattern(keyword).test(normalized)) {
+          return keyword;
+        }
+      } else if (normalized.indexOf(keyword) >= 0) {
+        return keyword;
+      }
+    }
+    return "";
+  }
+
+  function severityFromScore(score) {
+    var value = Number(score || 0);
+    if (value >= 0.78) {
+      return "high";
+    }
+    if (value >= 0.62) {
+      return "medium";
+    }
+    return "low";
+  }
+
+  function candidateContextEntry(entry) {
+    return {
+      index: entry && entry.index !== undefined ? entry.index : 0,
+      start: entry && entry.start !== undefined ? entry.start : 0,
+      end: entry && entry.end !== undefined ? entry.end : 0,
+      text: entry && entry.text ? entry.text : ""
+    };
+  }
+
+  function candidateContext(entries, centerIndex, direction) {
+    var result = [];
+    var index = centerIndex + direction;
+    while (index >= 0 && index < (entries || []).length && result.length < 3) {
+      result.push(candidateContextEntry(entries[index]));
+      index += direction;
+    }
+    if (direction < 0) {
+      result.reverse();
+    }
+    return result;
+  }
+
+  function candidateKeyword(entry, type, fallback) {
+    var text = entry && entry.text ? entry.text : "";
+    var keyword = fallback || "";
+    if (!keyword && type === "repeat") {
+      keyword = cleanSpeechForRepeat(text) || trimText(text);
+    }
+    if (!keyword) {
+      keyword = ngKeywordInText(text);
+    }
+    if (!keyword && type) {
+      keyword = type;
+    }
+    return trimText(keyword);
+  }
+
+  function detectNgCandidates(entries) {
+    var candidates = [];
+    var i;
+    var current;
+    var next;
+    var similarity;
+    var lookahead;
+    var gap;
+    var context;
+    function add(entry, type, reason, score, keyword, centerIndex) {
+      var captionIndex = entry && entry.index !== undefined ? entry.index : (centerIndex + 1);
+      var sourceOffset = isFinite(centerIndex) ? centerIndex : Math.max(0, captionIndex - 1);
+      var confidence = Math.max(0, Math.min(1, Math.round(Number(score || 0) * 100) / 100));
+      candidates.push({
+        id: "ng-" + entry.index + "-" + candidates.length,
+        sourceIndex: entry.sourceIndex || entry.index,
+        captionIndex: captionIndex,
+        start: entry.start,
+        end: entry.end,
+        type: type,
+        reason: reason,
+        keyword: candidateKeyword(entry, type, keyword),
+        score: confidence,
+        confidence: confidence,
+        severity: severityFromScore(confidence),
+        text: entry.text,
+        contextBefore: candidateContext(entries, sourceOffset, -1),
+        contextAfter: candidateContext(entries, sourceOffset, 1),
+        excluded: false
+      });
+    }
+    for (i = 0; i < (entries || []).length; i += 1) {
+      current = entries[i];
+      next = entries[i + 1];
+      if (!current || !trimText(current.text)) {
+        continue;
+      }
+      if (hasRetrySignal(current.text)) {
+        add(current, "retry", "재시도 표현(다시/아니/잠깐 등)이 포함됨", 0.78);
+      } else if (ngKeywordInText(current.text)) {
+        add(current, "retry", "NG 문맥 단어가 포함된 자막입니다.", 0.7, ngKeywordInText(current.text), i);
+      } else if (hasFillerSignal(current)) {
+        add(current, "filler", "1.4초 미만의 짧은 머뭇거림 표현이 포함됨", 0.58);
+      }
+      if (entryDuration(current) < 0.9 && next && entryGap(current, next) >= 0 && entryGap(current, next) < 1.6) {
+        add(current, "interruption", "0.9초 미만으로 끊긴 뒤 1.6초 안에 다음 발화가 이어짐", 0.62);
+      }
+      for (lookahead = i + 1; lookahead < (entries || []).length && lookahead <= i + 3; lookahead += 1) {
+        next = entries[lookahead];
+        gap = entryGap(current, next);
+        if (!next || gap >= 4) {
+          break;
+        }
+        if (gap < 0) {
+          continue;
+        }
+        similarity = repeatSpeechSimilarity(current.text, next.text);
+        if (similarity >= 0.82) {
+          context = repeatContext(entries, i, lookahead);
+          if (!context.disposable) {
+            continue;
+          }
+          add(current, "repeat", repeatReason(context, gap, similarity), repeatScore(context, similarity));
+          break;
+        }
+      }
+    }
+    return candidates;
+  }
+
+  function setNgCandidateExcluded(candidates, id, excluded) {
+    return (candidates || []).map(function (candidate) {
+      var next = {};
+      var key;
+      for (key in candidate) {
+        if (Object.prototype.hasOwnProperty.call(candidate, key)) {
+          next[key] = candidate[key];
+        }
+      }
+      if (String(candidate.id) === String(id)) {
+        next.excluded = !!excluded;
+      }
+      return next;
+    });
+  }
+
+  function ngCandidatesForPayload(candidates) {
+    return (candidates || []).filter(function (candidate) {
+      return !!candidate.excluded;
+    }).map(function (candidate) {
+      return {
+        id: candidate.id,
+        sourceIndex: candidate.sourceIndex,
+        start: candidate.start,
+        end: candidate.end,
+        type: candidate.type,
+        reason: candidate.reason,
+        text: candidate.text
+      };
+    });
+  }
+
+  function wordListSourceText(source) {
+    var entries;
+    var text;
+    var i;
+    if (Array.isArray(source)) {
+      entries = source;
+    } else if (source && typeof source === "object") {
+      if (Array.isArray(source.processedEntries) && source.processedEntries.length) {
+        entries = source.processedEntries;
+      } else if (Array.isArray(source.sourceEntries) && source.sourceEntries.length) {
+        entries = source.sourceEntries;
+      } else {
+        text = source.processedSrt || source.rawSrtText || "";
+      }
+    } else {
+      text = String(source || "");
+    }
+    if (!entries && text && text.indexOf("-->") >= 0) {
+      entries = parseSrtEntries(text);
+    }
+    if (entries) {
+      return entries.map(function (entry) {
+        return entry && entry.text ? String(entry.text) : "";
+      }).join(" ");
+    }
+    return String(text || "");
+  }
+
+  function cleanWordToken(token) {
+    return trimText(String(token || "")
+      .replace(/^[^A-Za-z0-9가-힣]+|[^A-Za-z0-9가-힣]+$/g, "")
+      .toLowerCase());
+  }
+
+  function buildSubtitleWordList(source, query) {
+    var text = wordListSourceText(source);
+    var tokens = String(text || "").split(/\s+/);
+    var counts = {};
+    var result = [];
+    var token;
+    var key;
+    var normalizedQuery = cleanWordToken(query);
+    var i;
+    for (i = 0; i < tokens.length; i += 1) {
+      token = cleanWordToken(tokens[i]);
+      if (!token || token === "-->" || /^\d{2}:\d{2}:\d{2}/.test(token)) {
+        continue;
+      }
+      counts[token] = (counts[token] || 0) + 1;
+    }
+    for (key in counts) {
+      if (Object.prototype.hasOwnProperty.call(counts, key)) {
+        if (normalizedQuery && key.indexOf(normalizedQuery) < 0) {
+          continue;
+        }
+        result.push({ word: key, count: counts[key] });
+      }
+    }
+    result.sort(function (a, b) {
+      if (b.count !== a.count) {
+        return b.count - a.count;
+      }
+      return a.word.localeCompare(b.word, "ko", { numeric: true, sensitivity: "base" });
+    });
+    return result;
+  }
+
+  return {
+    SPLIT_MODES: SPLIT_MODES,
+    DEFAULT_SPLIT_SETTINGS: DEFAULT_SPLIT_SETTINGS,
+    DEFAULT_PUNCTUATION: DEFAULT_PUNCTUATION,
+    normalizeSubtitleSplitSettings: normalizeSubtitleSplitSettings,
+    parseSrtEntries: parseSrtEntries,
+    parseWhisperxJsonText: parseWhisperxJsonText,
+    formatSrtEntries: formatSrtEntries,
+    applySubtitleDisplayTiming: applySubtitleDisplayTiming,
+    reflowSubtitleEntries: reflowSubtitleEntries,
+    reflowSrtText: reflowSrtText,
+    reflowWhisperxJsonText: reflowWhisperxJsonText,
+    splitSubtitleEntryAtOffset: splitSubtitleEntryAtOffset,
+    mergeSubtitleEntryWithNext: mergeSubtitleEntryWithNext,
+    detectNgCandidates: detectNgCandidates,
+    setNgCandidateExcluded: setNgCandidateExcluded,
+    ngCandidatesForPayload: ngCandidatesForPayload,
+    buildSubtitleWordList: buildSubtitleWordList,
+    srtTimeToSeconds: srtTimeToSeconds,
+    secondsToSrtTime: secondsToSrtTime
+  };
+});

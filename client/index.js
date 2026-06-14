@@ -10,7 +10,6 @@
   var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";
   var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";
   var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";
-  var UTILITY_ANCHOR_PRESET_STORAGE_KEY = "premiereAgent.utilityAnchorPreset";
   var MEDIA_CACHE_DIR_NAME = "media-cache";
   var PASTE_IMAGE_DIR_NAME = "paste-images";
   var LIBRARY_SVG_PROXY_DIR_NAME = "library-proxies/svg";
@@ -209,10 +208,6 @@
     utilitySubtitleRemovalResults: [],
     utilitySubtitleRemovalLastResult: null,
     utilitySubtitleRemovalProgressStage: "idle",
-    utilityAnchorSelection: null,
-    utilityAnchorLastResult: null,
-    utilityAnchorPosition: "center",
-    utilityAnchorPreset: null,
     mediaBusy: false,
     mediaView: "search",
     mediaType: "photo",
@@ -344,9 +339,6 @@
       revealStoredTtsResultsOnce();
       syncAudioSpeedControls("init");
       renderAudioResult(null);
-      loadUtilityAnchorPreset();
-      renderUtilityAnchorSelection();
-      renderUtilityAnchorResult(null);
       renderMulticamTracks();
       renderMulticamSpeakerMappings();
       renderMulticamSegments();
@@ -914,12 +906,10 @@
       "utilityChapterTabButton",
       "utilitySubtitleRemovalTabButton",
       "utilityAudioTabButton",
-      "utilityAnchorTabButton",
       "utilityFolderPanel",
       "utilityChapterPanel",
       "utilitySubtitleRemovalPanel",
       "utilityAudioPanel",
-      "utilityAnchorPanel",
       "utilityOrganizeModeInput",
       "utilityRootBinNameInput",
       "utilityReuseBinsCheck",
@@ -975,20 +965,6 @@
       "utilitySubtitleHeightInput",
       "utilitySubtitleShowAreaCheck",
       "utilitySubtitlePreviewOnlyCheck",
-      "refreshUtilityAnchorSelectionButton",
-      "utilityAnchorSelectionSummary",
-      "utilityAnchorPositionPad",
-      "utilityAnchorOffsetXInput",
-      "utilityAnchorOffsetYInput",
-      "utilityAnchorPreservePositionCheck",
-      "utilityAnchorAlphaModeCheck",
-      "utilityAnchorIgnoreShadowCheck",
-      "utilityAnchorAlphaThresholdInput",
-      "applyUtilityAnchorButton",
-      "saveUtilityAnchorPresetButton",
-      "applyUtilityAnchorPresetButton",
-      "utilityAnchorStatus",
-      "utilityAnchorResultList",
       "librarySidebarResizer",
       "libraryFolderList",
       "libraryFolderSummary",
@@ -1282,7 +1258,6 @@
     on(els.utilityChapterTabButton, "click", function () { setUtilitySubtab("chapter"); });
     on(els.utilitySubtitleRemovalTabButton, "click", function () { setUtilitySubtab("subtitleRemoval"); });
     on(els.utilityAudioTabButton, "click", function () { setUtilitySubtab("audio"); });
-    on(els.utilityAnchorTabButton, "click", function () { setUtilitySubtab("anchor"); });
     on(els.scanUtilityProjectButton, "click", scanUtilityProjectLibrary);
     on(els.scanUtilityCaptionMarkersButton, "click", scanUtilityCaptionMarkers);
     on(els.analyzeUtilityChapterMarkersButton, "click", analyzeUtilityChapterMarkers);
@@ -1308,14 +1283,6 @@
     on(els.utilitySubtitleHeightInput, "input", handleUtilitySubtitleDefaultAreaChange);
     on(els.utilitySubtitleShowAreaCheck, "change", handleUtilitySubtitleOptionChange);
     on(els.utilitySubtitlePreviewOnlyCheck, "change", refreshUtilityActionAvailability);
-    on(els.utilityAnchorPositionPad, "click", handleUtilityAnchorPositionClick);
-    on(els.refreshUtilityAnchorSelectionButton, "click", refreshUtilityAnchorSelection);
-    on(els.applyUtilityAnchorButton, "click", applyUtilityAnchorPoint);
-    on(els.saveUtilityAnchorPresetButton, "click", saveUtilityAnchorPreset);
-    on(els.applyUtilityAnchorPresetButton, "click", applyUtilityAnchorPreset);
-    on(els.utilityAnchorOffsetXInput, "input", refreshUtilityActionAvailability);
-    on(els.utilityAnchorOffsetYInput, "input", refreshUtilityActionAvailability);
-    on(els.utilityAnchorPreservePositionCheck, "change", refreshUtilityActionAvailability);
     on(els.utilityOrganizeModeInput, "change", function () {
       state.utilityPreview = null;
       renderUtilityOrganizationPreview();
@@ -8458,7 +8425,7 @@
   }
 
   function setUtilitySubtab(tab) {
-    state.activeUtilitySubtab = tab === "chapter" ? "chapter" : (tab === "subtitleRemoval" ? "subtitleRemoval" : (tab === "audio" ? "audio" : (tab === "anchor" ? "anchor" : "folder")));
+    state.activeUtilitySubtab = tab === "chapter" ? "chapter" : (tab === "subtitleRemoval" ? "subtitleRemoval" : (tab === "audio" ? "audio" : "folder"));
     if (els.utilityFolderTabButton) {
       els.utilityFolderTabButton.classList.toggle("active", state.activeUtilitySubtab === "folder");
       els.utilityFolderTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "folder" ? "true" : "false");
@@ -8475,10 +8442,6 @@
       els.utilityAudioTabButton.classList.toggle("active", state.activeUtilitySubtab === "audio");
       els.utilityAudioTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "audio" ? "true" : "false");
     }
-    if (els.utilityAnchorTabButton) {
-      els.utilityAnchorTabButton.classList.toggle("active", state.activeUtilitySubtab === "anchor");
-      els.utilityAnchorTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "anchor" ? "true" : "false");
-    }
     if (els.utilityFolderPanel) {
       els.utilityFolderPanel.style.display = state.activeUtilitySubtab === "folder" ? "" : "none";
     }
@@ -8491,9 +8454,6 @@
     if (els.utilityAudioPanel) {
       els.utilityAudioPanel.style.display = state.activeUtilitySubtab === "audio" ? "" : "none";
     }
-    if (els.utilityAnchorPanel) {
-      els.utilityAnchorPanel.style.display = state.activeUtilitySubtab === "anchor" ? "" : "none";
-    }
     if (state.activeUtilitySubtab === "chapter") {
       updateUtilityChapterStatusCards();
       renderUtilityChapterMarkers();
@@ -8504,9 +8464,6 @@
     } else if (state.activeUtilitySubtab === "audio") {
       syncAudioSpeedControls("init");
       renderAudioResult(state.audioLastResult);
-    } else if (state.activeUtilitySubtab === "anchor") {
-      renderUtilityAnchorSelection();
-      renderUtilityAnchorResult(state.utilityAnchorLastResult);
     }
   }
 
@@ -8566,14 +8523,7 @@
       els.utilitySubtitleWidthInput,
       els.utilitySubtitleHeightInput,
       els.utilitySubtitleShowAreaCheck,
-      els.utilitySubtitlePreviewOnlyCheck,
-      els.refreshUtilityAnchorSelectionButton,
-      els.utilityAnchorOffsetXInput,
-      els.utilityAnchorOffsetYInput,
-      els.utilityAnchorPreservePositionCheck,
-      els.applyUtilityAnchorButton,
-      els.saveUtilityAnchorPresetButton,
-      els.applyUtilityAnchorPresetButton
+      els.utilitySubtitlePreviewOnlyCheck
     ].forEach(function (element) {
       if (element) {
         element.disabled = state.utilityBusy;
@@ -8612,263 +8562,6 @@
     }
     if (els.applyUtilitySubtitleManualAreaButton) {
       els.applyUtilitySubtitleManualAreaButton.disabled = state.utilityBusy || !utilitySubtitleRemovalSelectedClips().length;
-    }
-    if (els.refreshUtilityAnchorSelectionButton) {
-      els.refreshUtilityAnchorSelectionButton.disabled = state.utilityBusy;
-    }
-    if (els.applyUtilityAnchorButton) {
-      els.applyUtilityAnchorButton.disabled = state.utilityBusy;
-    }
-    if (els.saveUtilityAnchorPresetButton) {
-      els.saveUtilityAnchorPresetButton.disabled = state.utilityBusy;
-    }
-    if (els.applyUtilityAnchorPresetButton) {
-      els.applyUtilityAnchorPresetButton.disabled = state.utilityBusy || !state.utilityAnchorPreset;
-    }
-  }
-
-  function utilityAnchorPositionDefinitions() {
-    return {
-      "top-left": { x: 0, y: 0, label: "좌상" },
-      top: { x: 0.5, y: 0, label: "상" },
-      "top-right": { x: 1, y: 0, label: "우상" },
-      left: { x: 0, y: 0.5, label: "좌" },
-      center: { x: 0.5, y: 0.5, label: "중앙" },
-      right: { x: 1, y: 0.5, label: "우" },
-      "bottom-left": { x: 0, y: 1, label: "좌하" },
-      bottom: { x: 0.5, y: 1, label: "하" },
-      "bottom-right": { x: 1, y: 1, label: "우하" }
-    };
-  }
-
-  function utilityAnchorPositionInfo(position) {
-    var map = utilityAnchorPositionDefinitions();
-    return map[position] || map.center;
-  }
-
-  function setUtilityAnchorStatus(message, isError) {
-    if (els.utilityAnchorStatus) {
-      els.utilityAnchorStatus.textContent = message || "";
-      els.utilityAnchorStatus.classList.toggle("error", !!isError);
-    }
-  }
-
-  function setUtilityAnchorPosition(position) {
-    var buttons;
-    var i;
-    state.utilityAnchorPosition = utilityAnchorPositionDefinitions()[position] ? position : "center";
-    if (!els.utilityAnchorPositionPad) {
-      return;
-    }
-    buttons = els.utilityAnchorPositionPad.querySelectorAll("[data-utility-anchor-position]");
-    for (i = 0; i < buttons.length; i += 1) {
-      buttons[i].classList.toggle("active", buttons[i].getAttribute("data-utility-anchor-position") === state.utilityAnchorPosition);
-    }
-  }
-
-  function handleUtilityAnchorPositionClick(event) {
-    var node = event && event.target ? event.target : null;
-    var position = "";
-    while (node && node !== els.utilityAnchorPositionPad) {
-      if (node.getAttribute && node.getAttribute("data-utility-anchor-position")) {
-        position = node.getAttribute("data-utility-anchor-position");
-        break;
-      }
-      node = node.parentNode;
-    }
-    if (!position) {
-      return;
-    }
-    setUtilityAnchorPosition(position);
-    setUtilityAnchorStatus(utilityAnchorPositionInfo(position).label + " 위치 선택됨. 앵커 적용을 누르면 선택한 클립에 반영합니다.");
-    refreshUtilityActionAvailability();
-  }
-
-  function utilityAnchorPayload() {
-    var position = state.utilityAnchorPosition || "center";
-    var point = utilityAnchorPositionInfo(position);
-    return {
-      host: "premiere",
-      anchorPosition: position,
-      normalizedX: point.x,
-      normalizedY: point.y,
-      referenceMode: "sequence",
-      applyTarget: "motion",
-      offsetX: clampNumberValue(els.utilityAnchorOffsetXInput ? els.utilityAnchorOffsetXInput.value : 0, 0, -100000, 100000),
-      offsetY: clampNumberValue(els.utilityAnchorOffsetYInput ? els.utilityAnchorOffsetYInput.value : 0, 0, -100000, 100000),
-      alphaMode: els.utilityAnchorAlphaModeCheck ? !!els.utilityAnchorAlphaModeCheck.checked : false,
-      alphaThreshold: clampNumberValue(els.utilityAnchorAlphaThresholdInput ? els.utilityAnchorAlphaThresholdInput.value : 60, 60, 0, 100),
-      ignoreDropShadow: els.utilityAnchorIgnoreShadowCheck ? !!els.utilityAnchorIgnoreShadowCheck.checked : false,
-      preserveVisualPosition: els.utilityAnchorPreservePositionCheck ? !!els.utilityAnchorPreservePositionCheck.checked : true
-    };
-  }
-
-  async function applyUtilityAnchorPoint() {
-    var raw;
-    var parsed;
-    var data;
-    if (state.hostPremiere === false) {
-      setUtilityAnchorStatus("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
-      return;
-    }
-    if (state.utilityBusy) {
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilityAnchorStatus("선택 클립에 앵커 포인트를 적용하는 중입니다.");
-    try {
-      raw = await hostJsonCall("applyUtilityAnchorPoint", utilityAnchorPayload(), HOST_ACTION_TIMEOUT_MS);
-      parsed = parseHostResult(raw);
-      if (!parsed || !parsed.ok) {
-        throw new Error(parsed && parsed.error ? parsed.error : "Adobe 호스트 응답이 올바르지 않습니다.");
-      }
-      data = parsed.data || {};
-      state.utilityAnchorLastResult = data;
-      renderUtilityAnchorResult(data);
-      setUtilityAnchorStatus("앵커 적용 완료: " + String(data.applied || 0) + "개 적용" + (data.skipped ? ", " + String(data.skipped) + "개 건너뜀" : ""), !data.applied);
-    } catch (error) {
-      setUtilityAnchorStatus("앵커 적용 실패: " + errorMessage(error), true);
-      state.utilityAnchorLastResult = {
-        results: [{ ok: false, clipName: "선택 클립", error: errorMessage(error) }]
-      };
-      renderUtilityAnchorResult(state.utilityAnchorLastResult);
-    } finally {
-      setUtilityBusy(false);
-    }
-  }
-
-  async function refreshUtilityAnchorSelection() {
-    var raw;
-    var parsed;
-    var data;
-    if (state.hostPremiere === false) {
-      setUtilityAnchorStatus("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
-      return;
-    }
-    if (state.utilityBusy) {
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilityAnchorStatus("선택된 비디오 클립을 확인하는 중입니다.");
-    try {
-      raw = await hostJsonCall("inspectUtilityAnchorSelection", utilityAnchorPayload(), HOST_ACTION_TIMEOUT_MS);
-      parsed = parseHostResult(raw);
-      if (!parsed || !parsed.ok) {
-        throw new Error(parsed && parsed.error ? parsed.error : "Adobe 호스트 응답이 올바르지 않습니다.");
-      }
-      data = parsed.data || {};
-      state.utilityAnchorSelection = data;
-      renderUtilityAnchorSelection();
-      setUtilityAnchorStatus(data.selectedCount ? "선택 확인 완료: " + String(data.selectedCount) + "개" : "선택된 비디오 클립이 필요합니다.", !data.selectedCount);
-    } catch (error) {
-      state.utilityAnchorSelection = null;
-      renderUtilityAnchorSelection();
-      setUtilityAnchorStatus("선택 확인 실패: " + errorMessage(error), true);
-    } finally {
-      setUtilityBusy(false);
-    }
-  }
-
-  function saveUtilityAnchorPreset() {
-    var payload = utilityAnchorPayload();
-    state.utilityAnchorPreset = {
-      anchorPosition: payload.anchorPosition,
-      normalizedX: payload.normalizedX,
-      normalizedY: payload.normalizedY,
-      offsetX: payload.offsetX,
-      offsetY: payload.offsetY,
-      preserveVisualPosition: payload.preserveVisualPosition,
-      savedAt: Date.now()
-    };
-    try {
-      localStorage.setItem(UTILITY_ANCHOR_PRESET_STORAGE_KEY, JSON.stringify(state.utilityAnchorPreset));
-    } catch (_) {}
-    renderUtilityAnchorSelection();
-    setUtilityAnchorStatus("현재 앵커 위치 설정을 저장했습니다.");
-    refreshUtilityActionAvailability();
-  }
-
-  function loadUtilityAnchorPreset() {
-    var stored;
-    try {
-      stored = JSON.parse(localStorage.getItem(UTILITY_ANCHOR_PRESET_STORAGE_KEY) || "null");
-    } catch (_) {
-      stored = null;
-    }
-    if (stored && stored.anchorPosition) {
-      state.utilityAnchorPreset = stored;
-    }
-    setUtilityAnchorPosition(state.utilityAnchorPosition || "center");
-  }
-
-  async function applyUtilityAnchorPreset() {
-    var preset = state.utilityAnchorPreset;
-    if (!preset) {
-      setUtilityAnchorStatus("저장된 앵커 위치가 없습니다.", true);
-      return;
-    }
-    setUtilityAnchorPosition(preset.anchorPosition || "center");
-    if (els.utilityAnchorOffsetXInput) {
-      els.utilityAnchorOffsetXInput.value = String(preset.offsetX || 0);
-    }
-    if (els.utilityAnchorOffsetYInput) {
-      els.utilityAnchorOffsetYInput.value = String(preset.offsetY || 0);
-    }
-    if (els.utilityAnchorPreservePositionCheck) {
-      els.utilityAnchorPreservePositionCheck.checked = preset.preserveVisualPosition !== false;
-    }
-    await applyUtilityAnchorPoint();
-  }
-
-  function renderUtilityAnchorSelection() {
-    var data = state.utilityAnchorSelection || {};
-    var selectedCount = Number(data.selectedCount || 0);
-    if (els.utilityAnchorSelectionSummary) {
-      els.utilityAnchorSelectionSummary.textContent = selectedCount
-        ? "선택 확인 완료. 앵커 적용을 누르면 현재 설정을 반영합니다."
-        : "위치를 고르고 앵커 적용을 누르세요. 선택 상태는 적용 시 Premiere에서 확인합니다.";
-    }
-    refreshUtilityActionAvailability();
-  }
-
-  function formatUtilityAnchorPoint(point) {
-    if (!point || point.length < 2) {
-      return "확인 안 됨";
-    }
-    return String(Math.round(Number(point[0]) * 100) / 100) + "," + String(Math.round(Number(point[1]) * 100) / 100);
-  }
-
-  function renderUtilityAnchorResult(result) {
-    var list = els.utilityAnchorResultList;
-    var items = result && result.results ? result.results : [];
-    var i;
-    var item;
-    var row;
-    var title;
-    var meta;
-    if (!list) {
-      return;
-    }
-    list.innerHTML = "";
-    if (!items.length) {
-      list.className = "utility-anchor-result-list empty";
-      list.textContent = "아직 적용한 결과가 없습니다.";
-      return;
-    }
-    list.className = "utility-anchor-result-list";
-    for (i = 0; i < items.length; i += 1) {
-      item = items[i] || {};
-      row = document.createElement("div");
-      row.className = "utility-anchor-result-item" + (item.ok ? " ok" : " failed");
-      title = document.createElement("strong");
-      title.textContent = item.clipName || ("비디오 클립 " + String(i + 1));
-      meta = document.createElement("span");
-      meta.textContent = item.ok
-        ? "변경 확인 · " + (item.componentName || item.applyTarget || "Motion") + " · " + formatUtilityAnchorPoint(item.oldAnchor) + " → " + formatUtilityAnchorPoint(item.newAnchor)
-        : (item.error || "적용하지 못했습니다.");
-      row.appendChild(title);
-      row.appendChild(meta);
-      list.appendChild(row);
     }
   }
 
@@ -17261,22 +16954,78 @@
     return [command].concat(args || []).map(quoteWindowsCmdArg).join(" ");
   }
 
+  function readConfiguredCodexPath() {
+    var configPaths = [];
+    var fields = ["codexPath", "codexBin", "codexBinary", "codexCliPath"];
+    var env = typeof process !== "undefined" && process.env ? process.env : {};
+    var i;
+    var j;
+    var filePath;
+    var parsed;
+    var value;
+
+    if (!node.available || !node.fs || !node.path) {
+      return "";
+    }
+    if (env.TFAGENT_CODEX_CONFIG) {
+      configPaths.push(env.TFAGENT_CODEX_CONFIG);
+    }
+    if (env.APPDATA) {
+      configPaths.push(node.path.join(env.APPDATA, "TFAgent", "settings.json"));
+      configPaths.push(node.path.join(env.APPDATA, "PremiereAgent", "settings.json"));
+    }
+    if (env.LOCALAPPDATA) {
+      configPaths.push(node.path.join(env.LOCALAPPDATA, "TFAgent", "settings.json"));
+    }
+    for (i = 0; i < configPaths.length; i += 1) {
+      filePath = configPaths[i];
+      if (!filePath || !node.fs.existsSync(filePath)) {
+        continue;
+      }
+      try {
+        parsed = JSON.parse(node.fs.readFileSync(filePath, "utf8"));
+      } catch (_) {
+        parsed = null;
+      }
+      for (j = 0; j < fields.length; j += 1) {
+        value = parsed && parsed[fields[j]];
+        if (typeof value === "string" && value.trim()) {
+          return value.trim();
+        }
+      }
+    }
+    return "";
+  }
+
   function codexRunnerCandidatePaths() {
     var candidates = [];
-    var found = firstCommandPath("codex");
+    var found = "";
     var appData;
+    var localAppData;
+    var configured;
     if (typeof process !== "undefined" && process.env) {
       if (process.env.CODEX_BIN) {
         candidates.push(process.env.CODEX_BIN);
       }
+    }
+    found = firstCommandPath("codex");
+    if (found) {
+      candidates.push(found);
+    }
+    if (typeof process !== "undefined" && process.env) {
       appData = process.env.APPDATA || "";
       if (appData && node.available && node.path) {
         candidates.push(node.path.join(appData, "npm", "codex.cmd"));
         candidates.push(node.path.join(appData, "npm", "codex.CMD"));
       }
+      localAppData = process.env.LOCALAPPDATA || "";
+      if (localAppData && node.available && node.path) {
+        candidates.push(node.path.join(localAppData, "Programs", "codex", "codex.cmd"));
+      }
     }
-    if (found) {
-      candidates.push(found);
+    configured = readConfiguredCodexPath();
+    if (configured) {
+      candidates.push(configured);
     }
     candidates.push("codex");
     return candidates.filter(function (item, index) {
