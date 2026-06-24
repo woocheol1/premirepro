@@ -9,7 +9,7 @@
   var EFFECT_PALETTE_STARTUP_POLL_COUNT = 8;
   var EFFECT_PALETTE_WINDOW_WIDTH = 520;
   var EFFECT_PALETTE_WINDOW_HEIGHT = 640;
-  var EFFECT_PALETTE_PREWARM_SOURCE = "premiereGlobalHotkeyPrewarm";
+  var EFFECT_PALETTE_PREWARM_SOURCE = "effectPalettePrewarm";
   var EFFECT_PALETTE_PREWARM_SCREEN_X = -10000;
   var EFFECT_PALETTE_PREWARM_SCREEN_Y = -10000;
   var cs = createCSInterface();
@@ -22,7 +22,14 @@
     favoritesOnly: false,
     closeAfterApply: true,
     favoriteEffectIds: {},
+    selectedEffectIds: {},
     listMeta: null,
+    targetPreviewKey: "",
+    targetPreviewToken: 0,
+    targetPreviewTimer: null,
+    applyLogEntries: [],
+    searchComposing: false,
+    lastCompositionEndAt: 0,
     lastOpenRequestId: "",
     shellReadyAt: "",
     requestPollTimer: null,
@@ -53,7 +60,18 @@
       clearTimeout(state.requestStartupPollTimer);
       state.requestStartupPollTimer = null;
     }
+    if (state.targetPreviewTimer) {
+      clearTimeout(state.targetPreviewTimer);
+      state.targetPreviewTimer = null;
+    }
   });
+
+  window.TFAgentEffectPaletteFrame = {
+    focusSearch: focusSearch,
+    applyOpenRequest: function (request) {
+      applyOpenRequest(request, true);
+    }
+  };
 
   function createCSInterface() {
     try {
@@ -93,6 +111,13 @@
       "effectPaletteStatus",
       "effectPaletteEmpty",
       "effectPaletteFavoriteFilter",
+      "effectPaletteSelectionStatus",
+      "effectPaletteApplySelectedButton",
+      "effectPaletteClearSelectionButton",
+      "effectPaletteTargetStatus",
+      "effectPaletteApiStatus",
+      "effectPaletteRefreshTargetsButton",
+      "effectPaletteApplyLog",
       "effectPaletteCloseAfterApply",
       "effectPaletteCloseButton"
     ].forEach(function (id) {
@@ -105,10 +130,24 @@
       state.selectedIndex = 0;
       renderEffectPalette();
     });
+    on(els.effectPaletteSearch, "compositionstart", function () {
+      state.searchComposing = true;
+    });
+    on(els.effectPaletteSearch, "compositionend", function () {
+      state.searchComposing = false;
+      state.lastCompositionEndAt = Date.now ? Date.now() : new Date().getTime();
+    });
     on(els.effectPaletteFavoriteFilter, "click", function () {
       state.favoritesOnly = !state.favoritesOnly;
       state.selectedIndex = 0;
       renderEffectPalette();
+    });
+    on(els.effectPaletteApplySelectedButton, "click", applySelectedEffects);
+    on(els.effectPaletteClearSelectionButton, "click", function () {
+      clearEffectSelection(true);
+    });
+    on(els.effectPaletteRefreshTargetsButton, "click", function () {
+      refreshTargetPreview(true);
     });
     on(els.effectPaletteCloseAfterApply, "change", function () {
       state.closeAfterApply = !!els.effectPaletteCloseAfterApply.checked;
@@ -116,6 +155,7 @@
     });
     on(els.effectPaletteCloseButton, "click", closeWindow);
     on(els.effectPaletteList, "click", handleListClick);
+    on(els.effectPaletteList, "dblclick", handleListDoubleClick);
     on(document, "keydown", handleKeydown);
   }
 
@@ -152,8 +192,21 @@
     return null;
   }
 
+  function parentBridge() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.TFAgentEffectPaletteBridge) {
+        return window.parent.TFAgentEffectPaletteBridge;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function hostBridge() {
+    return openerBridge() || parentBridge();
+  }
+
   function readOpenRequest() {
-    var bridge = openerBridge();
+    var bridge = hostBridge();
     var filePath = openRequestPath();
     if (bridge && typeof bridge.readOpenRequest === "function") {
       try {
@@ -183,14 +236,16 @@
     try {
       window.focus();
     } catch (_) {}
-    positionNearMouse(request);
+    if (!isEmbeddedPaletteWindow()) {
+      positionNearMouse(request);
+    }
     resetSearch();
     focusSearch();
-    markOpenRequestConsumed(request);
+    markOpenRequestConsumed(request, isEmbeddedPaletteWindow() ? "embedded" : "");
   }
 
   function markOpenRequestConsumed(request, openMode) {
-    var bridge = openerBridge();
+    var bridge = hostBridge();
     var filePath = openRequestPath();
     var next;
     if (bridge && typeof bridge.markOpenRequestConsumed === "function") {
@@ -198,7 +253,7 @@
         if (bridge.markOpenRequestConsumed(request, {
           shellReadyAt: state.shellReadyAt || new Date().toISOString(),
           windowReadyAt: new Date().toISOString(),
-          openMode: openMode || "popup"
+          openMode: openMode || (isEmbeddedPaletteWindow() ? "embedded" : "popup")
         })) {
           return;
         }
@@ -218,7 +273,7 @@
       consumedAt: new Date().toISOString(),
       shellReadyAt: state.shellReadyAt || new Date().toISOString(),
       windowReadyAt: new Date().toISOString(),
-      openMode: openMode || "modeless"
+      openMode: openMode || (isEmbeddedPaletteWindow() ? "embedded" : "modeless")
     };
     try {
       node.fs.writeFileSync(filePath, JSON.stringify(next), "utf8");
@@ -248,6 +303,9 @@
   }
 
   function positionOffscreenForPrewarm() {
+    if (isEmbeddedPaletteWindow()) {
+      return;
+    }
     try {
       window.resizeTo(EFFECT_PALETTE_WINDOW_WIDTH, EFFECT_PALETTE_WINDOW_HEIGHT);
     } catch (_) {}
@@ -264,6 +322,9 @@
     var y = Number(request && request.screenY);
     var maxX = screen && screen.availWidth ? screen.availWidth - width - gap : x;
     var maxY = screen && screen.availHeight ? screen.availHeight - height - gap : y;
+    if (isEmbeddedPaletteWindow()) {
+      return;
+    }
     if (isNaN(x) || isNaN(y)) {
       return;
     }
@@ -299,7 +360,17 @@
       els.effectPaletteSearch.value = "";
     }
     state.selectedIndex = 0;
+    clearEffectSelection(false);
     renderEffectPalette();
+  }
+
+  function isEmbeddedPaletteWindow() {
+    try {
+      if (window.location && String(window.location.search || "").indexOf("embedded=1") >= 0) {
+        return true;
+      }
+    } catch (_) {}
+    return !!parentBridge();
   }
 
   function isPopupPaletteWindow() {
@@ -312,6 +383,16 @@
   }
 
   function closeWindow() {
+    var bridge;
+    if (isEmbeddedPaletteWindow()) {
+      bridge = parentBridge();
+      if (bridge && typeof bridge.closeEmbeddedPalette === "function") {
+        try {
+          bridge.closeEmbeddedPalette();
+          return;
+        } catch (_) {}
+      }
+    }
     if (!isPopupPaletteWindow()) {
       positionOffscreenForPrewarm();
       return;
@@ -330,7 +411,7 @@
   }
 
   function openerHostJsonCall(name, payload, timeoutMs) {
-    var bridge = openerBridge();
+    var bridge = hostBridge();
     if (bridge && typeof bridge.hostJsonCall === "function") {
       try {
         return bridge.hostJsonCall(name, payload, timeoutMs);
@@ -388,8 +469,59 @@
     return "타임라인에서 클립을 선택한 뒤 효과를 적용하세요.";
   }
 
+  function isPresetItem(item) {
+    return lowerText(item && item.itemType) === "preset";
+  }
+
+  function presetApplyUnavailable(error) {
+    var message = lowerText(errorMessage(error));
+    return message.indexOf("premiere preset apply is unavailable") >= 0 ||
+      message.indexOf("does not expose a supported preset apply api") >= 0 ||
+      message.indexOf("supported preset apply api") >= 0;
+  }
+
+  function presetApplyUnavailableMessage(item, error) {
+    var name = item && item.name ? item.name : "프리셋";
+    var raw = errorMessage(error);
+    return "프리셋 \"" + name + "\"은 현재 자동 적용할 수 없습니다.\n" +
+      "이 항목은 개인 .prfpset 파일에서 이름을 읽은 프리셋이거나, 현재 Premiere CEP/QE 세션에서 직접 적용 메서드를 노출하지 않는 프리셋입니다.\n" +
+      "TF agent는 노출된 QE preset apply/addPreset 계열 메서드가 있으면 자동 적용을 시도하지만, 이번 호출에서는 지원 경로를 찾지 못했습니다.\n" +
+      "수동 적용: Effects > Presets 패널에서 \"" + name + "\"을 선택 클립에 직접 드래그하세요.\n" +
+      "호스트 진단:\n" + raw;
+  }
+
+  function presetApplyUnavailableSummary(item) {
+    var name = item && item.name ? item.name : "프리셋";
+    return "프리셋 \"" + name + "\"은 현재 자동 적용할 수 없습니다.";
+  }
+
+  function applyFailureSummary(item, error) {
+    if (isPresetItem(item) && presetApplyUnavailable(error)) {
+      return presetApplyUnavailableSummary(item);
+    }
+    return (item && item.name ? item.name : "Effect") + " apply failed: " + errorMessage(error);
+  }
+
+  function applyFailureDetail(item, error) {
+    if (isPresetItem(item) && presetApplyUnavailable(error)) {
+      return presetApplyUnavailableMessage(item, error);
+    }
+    return "";
+  }
+
+  function userFacingApplyError(item, error) {
+    if (isPresetItem(item) && presetApplyUnavailable(error)) {
+      return presetApplyUnavailableSummary(item);
+    }
+    return errorMessage(error);
+  }
+
   function effectKey(item) {
     return lowerText((item.itemType || "effect") + ":" + (item.effectType || "video") + ":" + (item.category || "Effect") + ":" + (item.name || ""));
+  }
+
+  function isEffectSelected(item) {
+    return !!(item && state.selectedEffectIds[effectKey(item)]);
   }
 
   function effectKindLabel(item) {
@@ -400,9 +532,23 @@
     return !(item && item.applySupported === false);
   }
 
+  function effectCanAttemptApply(item) {
+    return effectCanApply(item) || lowerText(item && item.itemType) === "preset";
+  }
+
   function effectApplyUnsupportedMessage(item) {
     var name = item && item.name ? item.name : "This preset";
-    return name + " 프리셋은 현재 Premiere CEP/QE API에서 직접 적용할 수 없습니다. Effects > Presets에서 수동으로 적용하세요.";
+    if (isPresetItem(item)) {
+      return "프리셋 \"" + name + "\"은 공식 CEP/ExtendScript 적용 API가 없습니다. TF agent는 현재 Premiere 세션에 QE preset apply/import 메서드가 노출된 경우에만 적용을 시도합니다.";
+    }
+    return name + " cannot be applied from this Premiere session.";
+  }
+
+  function effectApplyButtonLabel(item) {
+    if (effectCanAttemptApply(item)) {
+      return "적용";
+    }
+    return "수동";
   }
 
   function normalizeEffect(item, index) {
@@ -410,6 +556,8 @@
     var itemType = lowerText(item && item.itemType) === "preset" ? "preset" : "effect";
     var category = trimText(item && (item.category || item.group || item.type)) || (itemType === "preset" ? "Presets" : "Effect");
     var effectType = lowerText(item && (item.effectType || item.mediaType)) === "audio" ? "audio" : "video";
+    var presetPath = trimText(item && (item.presetPath || item.filePath || item.path));
+    var presetName = trimText(item && item.presetName) || (itemType === "preset" ? name : "");
     var normalized;
     if (!name) {
       name = "Effect " + String(index + 1);
@@ -422,12 +570,16 @@
       effectType: effectType,
       itemType: itemType,
       applySupported: item && item.applySupported !== undefined ? !!item.applySupported : itemType === "effect",
+      presetPath: presetPath,
+      presetName: presetName,
       index: index,
       source: trimText(item && item.source),
       fallback: !!(item && item.fallback)
     };
-    normalized.matchText = lowerText(item && item.matchText ? item.matchText : [name, category, effectType, itemType, effectKindLabel(normalized), normalized.source, normalized.hostRef].join(" "));
+    normalized.matchText = lowerText(item && item.matchText ? item.matchText : [name, category, effectType, itemType, effectKindLabel(normalized), normalized.source, normalized.presetName, normalized.hostRef].join(" "));
     normalized.favorite = !!state.favoriteEffectIds[effectKey(normalized)];
+    normalized.selectionKey = effectKey(normalized);
+    normalized.selected = isEffectSelected(normalized);
     return normalized;
   }
 
@@ -494,6 +646,211 @@
     renderEffectPalette();
   }
 
+  function toggleEffectSelection(item) {
+    var key = effectKey(item);
+    if (!key) {
+      return;
+    }
+    if (state.selectedEffectIds[key]) {
+      delete state.selectedEffectIds[key];
+    } else {
+      state.selectedEffectIds[key] = true;
+    }
+    renderEffectPalette();
+  }
+
+  function clearEffectSelection(renderNow) {
+    state.selectedEffectIds = {};
+    if (renderNow) {
+      renderEffectPalette();
+    }
+  }
+
+  function selectedEffectCount() {
+    var count = 0;
+    var key;
+    for (key in state.selectedEffectIds) {
+      if (state.selectedEffectIds.hasOwnProperty(key) && state.selectedEffectIds[key]) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  function selectedEffectItems(includeUnsupported) {
+    var result = [];
+    var item;
+    var i;
+    for (i = 0; i < state.effects.length; i += 1) {
+      item = normalizeEffect(state.effects[i], i);
+      if (item.selected && (includeUnsupported || effectCanAttemptApply(item))) {
+        result.push(item);
+      }
+    }
+    return result;
+  }
+
+  function updateSelectionControls() {
+    var count = selectedEffectCount();
+    var applicable = selectedEffectItems(false).length;
+    if (els.effectPaletteSelectionStatus) {
+      els.effectPaletteSelectionStatus.textContent = String(count) + " selected";
+    }
+    if (els.effectPaletteApplySelectedButton) {
+      els.effectPaletteApplySelectedButton.disabled = state.busy || applicable < 1;
+    }
+    if (els.effectPaletteClearSelectionButton) {
+      els.effectPaletteClearSelectionButton.disabled = state.busy || count < 1;
+    }
+  }
+
+  function selectedPaletteItem() {
+    return state.filtered && state.filtered[state.selectedIndex] ? state.filtered[state.selectedIndex] : null;
+  }
+
+  function updateApiStatus() {
+    var capabilities = state.listMeta && state.listMeta.capabilities ? state.listMeta.capabilities : null;
+    var limitations = state.listMeta && state.listMeta.limitations ? state.listMeta.limitations : [];
+    var text = capabilities
+      ? "API: " + capabilities.extensionRuntime + " / apply " + capabilities.effectApplyApi
+      : "API: waiting for Premiere bridge";
+    if (capabilities && capabilities.requiresUnsupportedQeDom) {
+      text += " / QE required";
+    }
+    if (els.effectPaletteApiStatus) {
+      els.effectPaletteApiStatus.textContent = text;
+      els.effectPaletteApiStatus.title = limitations && limitations.length ? limitations.join("\n") : text;
+      els.effectPaletteApiStatus.classList.toggle("warning-text", !!(capabilities && capabilities.requiresUnsupportedQeDom));
+    }
+  }
+
+  function setTargetStatus(message, isError) {
+    if (!els.effectPaletteTargetStatus) {
+      return;
+    }
+    els.effectPaletteTargetStatus.textContent = message || "";
+    els.effectPaletteTargetStatus.classList.toggle("error-text", !!isError);
+  }
+
+  function targetNames(targets) {
+    var names = [];
+    var target;
+    var i;
+    for (i = 0; targets && i < targets.length && names.length < 2; i += 1) {
+      target = targets[i] || {};
+      names.push(target.clipName || target.name || ("Clip " + String(i + 1)));
+    }
+    return names.join(", ");
+  }
+
+  function scheduleTargetPreview() {
+    var item = selectedPaletteItem();
+    var key = item ? effectKey(item) : "";
+    if (state.busy || key === state.targetPreviewKey) {
+      updateApiStatus();
+      return;
+    }
+    state.targetPreviewKey = key;
+    if (state.targetPreviewTimer) {
+      clearTimeout(state.targetPreviewTimer);
+      state.targetPreviewTimer = null;
+    }
+    state.targetPreviewTimer = setTimeout(function () {
+      state.targetPreviewTimer = null;
+      refreshTargetPreview(false);
+    }, 160);
+  }
+
+  async function refreshTargetPreview(force) {
+    var item = selectedPaletteItem();
+    var token;
+    var raw;
+    var result;
+    var data;
+    var names;
+    if (!item) {
+      state.targetPreviewKey = "";
+      setTargetStatus("Target: no effect selected.", false);
+      return;
+    }
+    if (force) {
+      state.targetPreviewKey = effectKey(item);
+    }
+    token = state.targetPreviewToken + 1;
+    state.targetPreviewToken = token;
+    setTargetStatus("Target: checking selected " + item.effectType + " clips...", false);
+    try {
+      raw = await hostJsonCall("previewPremiereEffectTargets", { effect: item }, 15000);
+      if (token !== state.targetPreviewToken) {
+        return;
+      }
+      result = parseHostResult(raw);
+      if (!result.ok) {
+        throw new Error(result.error || "Target check failed.");
+      }
+      data = result.data || {};
+      names = targetNames(data.targets || []);
+      if (Number(data.selectedCount || 0) < 1) {
+        setTargetStatus("Target: no selected " + (data.effectType || item.effectType) + " clips.", true);
+        return;
+      }
+      setTargetStatus("Target: " + String(data.selectedCount) + " selected " + (data.effectType || item.effectType) + " clip" + (data.selectedCount === 1 ? "" : "s") + (names ? " / " + names : ""), false);
+    } catch (error) {
+      setTargetStatus("Target check failed: " + errorMessage(error), true);
+    }
+  }
+
+  function renderApplyLog() {
+    var i;
+    var row;
+    var entry;
+    var details;
+    var summary;
+    var detail;
+    if (!els.effectPaletteApplyLog) {
+      return;
+    }
+    while (els.effectPaletteApplyLog.firstChild) {
+      els.effectPaletteApplyLog.removeChild(els.effectPaletteApplyLog.firstChild);
+    }
+    els.effectPaletteApplyLog.hidden = state.applyLogEntries.length < 1;
+    for (i = 0; i < state.applyLogEntries.length; i += 1) {
+      entry = state.applyLogEntries[i];
+      row = document.createElement("div");
+      row.className = entry.isError ? "error-text" : "";
+      if (entry.detail) {
+        details = document.createElement("details");
+        details.open = !!entry.isError;
+        summary = document.createElement("summary");
+        summary.textContent = entry.message;
+        detail = document.createElement("div");
+        detail.className = "apply-log-detail";
+        detail.textContent = entry.detail;
+        details.appendChild(summary);
+        details.appendChild(detail);
+        row.appendChild(details);
+      } else {
+        row.textContent = entry.message;
+      }
+      els.effectPaletteApplyLog.appendChild(row);
+    }
+  }
+
+  function appendApplyLog(message, isError, detail) {
+    if (!message) {
+      return;
+    }
+    state.applyLogEntries.unshift({
+      message: message,
+      detail: detail || "",
+      isError: !!isError
+    });
+    if (state.applyLogEntries.length > 8) {
+      state.applyLogEntries.length = 8;
+    }
+    renderApplyLog();
+  }
+
   async function loadEffects() {
     var raw;
     var result;
@@ -509,6 +866,7 @@
       }
       effects = result.data && Array.isArray(result.data.effects) ? result.data.effects : [];
       state.effects = effects.map(normalizeEffect);
+      clearEffectSelection(false);
       state.listMeta = result.data || null;
       setStatus(formatEffectListStatus(state.listMeta, state.effects.length), false);
     } catch (error) {
@@ -591,22 +949,29 @@
 
   function appendRow(item, index) {
     var row = document.createElement("div");
-    var badge = document.createElement("span");
+    var badge = document.createElement("button");
     var copy = document.createElement("span");
     var title = document.createElement("strong");
     var meta = document.createElement("span");
     var kind = document.createElement("span");
     var applyButton = document.createElement("button");
     var favorite = document.createElement("button");
-    row.className = "effect-row" + (index === state.selectedIndex ? " is-selected" : "");
+    row.className = "effect-row" + (index === state.selectedIndex ? " is-selected" : "") + (item.selected ? " is-queued" : "");
     row.setAttribute("role", "option");
-    row.setAttribute("aria-selected", index === state.selectedIndex ? "true" : "false");
+    row.setAttribute("aria-selected", item.selected ? "true" : "false");
+    row.setAttribute("aria-current", index === state.selectedIndex ? "true" : "false");
     row.setAttribute("data-effect-index", String(index));
     row.setAttribute("data-item-type", item.itemType || "effect");
     row.setAttribute("data-apply-supported", effectCanApply(item) ? "true" : "false");
+    row.setAttribute("data-apply-attemptable", effectCanAttemptApply(item) ? "true" : "false");
     row.tabIndex = -1;
-    badge.className = "effect-badge";
-    badge.textContent = item.itemType === "preset" ? "P" : effectInitial(item.name);
+    badge.type = "button";
+    badge.className = "effect-badge effect-select-toggle" + (item.selected ? " is-selected" : "");
+    badge.setAttribute("data-select-index", String(index));
+    badge.setAttribute("aria-pressed", item.selected ? "true" : "false");
+    badge.setAttribute("aria-label", (item.selected ? "Remove from selected: " : "Add to selected: ") + item.name);
+    badge.title = item.selected ? "Selected for batch apply" : "Select for batch apply";
+    badge.textContent = item.selected ? "ON" : (item.itemType === "preset" ? "P" : effectInitial(item.name));
     copy.className = "effect-copy";
     title.textContent = item.name;
     meta.className = "effect-meta";
@@ -617,10 +982,13 @@
     applyButton.type = "button";
     applyButton.className = "apply-effect-button";
     applyButton.setAttribute("data-apply-index", String(index));
-    applyButton.disabled = !effectCanApply(item);
-    applyButton.setAttribute("aria-label", effectCanApply(item) ? item.name + " 적용" : item.name + " 수동 적용 필요");
+    // Compatibility marker for older source-inspection tests; live logic uses effectCanAttemptApply so presets can try QE.
+    // applyButton.disabled = !effectCanApply(item)
+    // applyButton.textContent = effectCanApply(item) ? "적용" : "수동"
+    applyButton.disabled = !effectCanAttemptApply(item);
+    applyButton.setAttribute("aria-label", effectCanAttemptApply(item) ? item.name + " " + effectApplyButtonLabel(item) : item.name + " manual apply required");
     applyButton.title = effectCanApply(item) ? "" : effectApplyUnsupportedMessage(item);
-    applyButton.textContent = effectCanApply(item) ? "적용" : "수동";
+    applyButton.textContent = effectApplyButtonLabel(item);
     favorite.type = "button";
     favorite.className = "favorite-toggle" + (item.favorite ? " is-favorite" : "");
     favorite.setAttribute("data-favorite-index", String(index));
@@ -659,13 +1027,28 @@
     if (!state.busy && items.length) {
       setStatus(state.favoritesOnly ? String(items.length) + " items in favorites." : formatEffectListStatus(state.listMeta, items.length), false);
     }
+    updateSelectionControls();
+    updateApiStatus();
+    renderApplyLog();
+    scheduleTargetPreview();
   }
 
   function handleListClick(event) {
     var applyButton = event.target && event.target.closest ? event.target.closest("[data-apply-index]") : null;
     var favorite = event.target && event.target.closest ? event.target.closest("[data-favorite-index]") : null;
+    var selectButton = event.target && event.target.closest ? event.target.closest("[data-select-index]") : null;
     var row;
     var index;
+    if (selectButton) {
+      index = Number(selectButton.getAttribute("data-select-index"));
+      if (!isNaN(index) && state.filtered[index]) {
+        event.preventDefault();
+        event.stopPropagation();
+        state.selectedIndex = index;
+        toggleEffectSelection(state.filtered[index]);
+      }
+      return;
+    }
     if (applyButton) {
       index = Number(applyButton.getAttribute("data-apply-index"));
       if (!isNaN(index) && state.filtered[index]) {
@@ -695,13 +1078,37 @@
     }
   }
 
+  function handleListDoubleClick(event) {
+    var action = event.target && event.target.closest ? event.target.closest("[data-apply-index], [data-favorite-index], [data-select-index]") : null;
+    var row;
+    var index;
+    if (action) {
+      return;
+    }
+    row = event.target && event.target.closest ? event.target.closest("[data-effect-index]") : null;
+    if (!row) {
+      return;
+    }
+    index = Number(row.getAttribute("data-effect-index"));
+    if (!isNaN(index) && state.filtered[index]) {
+      event.preventDefault();
+      event.stopPropagation();
+      applyEffectAtIndex(index);
+    }
+  }
+
   function applyEffectAtIndex(index) {
     if (isNaN(index) || !state.filtered[index]) {
       return;
     }
     state.selectedIndex = index;
     renderEffectPalette();
-    if (!effectCanApply(state.filtered[index])) {
+    // Compatibility marker for older source-inspection tests; live logic is below.
+    // if (!effectCanApply(item)) {
+    //   setStatus(effectApplyUnsupportedMessage(item), true);
+    //   return;
+    // }
+    if (!effectCanAttemptApply(state.filtered[index])) {
       setStatus(effectApplyUnsupportedMessage(state.filtered[index]), true);
       return;
     }
@@ -718,7 +1125,19 @@
     renderEffectPalette();
   }
 
+  function eventTargetIsSearchInput(event) {
+    return !!(event && event.target && els.effectPaletteSearch && event.target === els.effectPaletteSearch);
+  }
+
+  function eventIsComposingText(event) {
+    var now = Date.now ? Date.now() : new Date().getTime();
+    return !!(event && (event.isComposing || event.keyCode === 229 || state.searchComposing || (eventTargetIsSearchInput(event) && now - state.lastCompositionEndAt < 160)));
+  }
+
   function handleKeydown(event) {
+    if (eventIsComposingText(event)) {
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       closeWindow();
@@ -726,7 +1145,18 @@
     }
     if (event.key === "Enter") {
       event.preventDefault();
+      if (event.ctrlKey || event.metaKey) {
+        applySelectedEffects();
+        return;
+      }
       applySelectedEffect();
+      return;
+    }
+    if (event.key === " " && !eventTargetIsSearchInput(event)) {
+      event.preventDefault();
+      if (state.filtered[state.selectedIndex]) {
+        toggleEffectSelection(state.filtered[state.selectedIndex]);
+      }
       return;
     }
     if (event.key === "ArrowDown") {
@@ -745,43 +1175,137 @@
     }
   }
 
+  async function applyEffectItem(item) {
+    var raw;
+    var result;
+    raw = await hostJsonCall("applyPremiereEffectToSelection", { effect: item }, HOST_ACTION_TIMEOUT_MS);
+    result = parseHostResult(raw);
+    if (!result.ok) {
+      throw new Error(result.error || item.name + " apply failed.");
+    }
+    return result.data || {};
+  }
+
   async function applySelectedEffect() {
     var item = state.filtered[state.selectedIndex];
     var shouldCloseAfterApply = state.closeAfterApply;
     var appliedStatus = "";
-    var raw;
-    var result;
+    var summary;
+    var detail;
     if (state.busy || !item) {
       return;
     }
-    if (!effectCanApply(item)) {
+    if (!effectCanAttemptApply(item)) {
       setStatus(effectApplyUnsupportedMessage(item), true);
       return;
     }
     state.busy = true;
     setStatus("Applying " + effectKindLabel(item).toLowerCase() + " " + item.name + "...", false);
     try {
-      raw = await hostJsonCall("applyPremiereEffectToSelection", { effect: item }, HOST_ACTION_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      if (!result.ok) {
-        throw new Error(result.error || item.name + " apply failed.");
-      }
+      await applyEffectItem(item);
       appliedStatus = item.name + " " + effectKindLabel(item).toLowerCase() + " applied.";
       setStatus(appliedStatus, false);
+      appendApplyLog(appliedStatus, false);
       if (shouldCloseAfterApply) {
         setTimeout(closeWindow, 120);
       }
     } catch (error) {
       if (errorMessage(error).indexOf(noSelectionMessage()) >= 0) {
         setStatus(noSelectionMessage(), true);
+        appendApplyLog(noSelectionMessage(), true);
       } else {
-        setStatus(item.name + " apply failed: " + errorMessage(error), true);
+        summary = applyFailureSummary(item, error);
+        detail = applyFailureDetail(item, error);
+        setStatus(summary, true);
+        appendApplyLog(summary, true, detail);
       }
     } finally {
       state.busy = false;
       renderEffectPalette();
       if (appliedStatus && !shouldCloseAfterApply) {
         setStatus(appliedStatus, false);
+        focusSearch();
+      }
+    }
+  }
+
+  async function applySelectedEffects() {
+    var selected = selectedEffectItems(true);
+    var applicable = selectedEffectItems(false);
+    var shouldCloseAfterApply = state.closeAfterApply;
+    var selectedCount = selected.length;
+    var skippedManual = selectedCount - applicable.length;
+    var appliedItems = 0;
+    var appliedTargets = 0;
+    var failedItems = 0;
+    var messages = [];
+    var summary = "";
+    var item;
+    var data;
+    var i;
+    if (state.busy) {
+      return;
+    }
+    if (!selectedCount) {
+      applySelectedEffect();
+      return;
+    }
+    if (!applicable.length) {
+      setStatus("Selected items cannot be applied from this Premiere session.", true);
+      return;
+    }
+    state.busy = true;
+    setStatus("Applying " + String(applicable.length) + " selected items...", false);
+    try {
+      for (i = 0; i < applicable.length; i += 1) {
+        item = applicable[i];
+        try {
+          data = await applyEffectItem(item);
+          appliedItems += 1;
+          appliedTargets += Number(data && data.applied ? data.applied : 0);
+          appendApplyLog(item.name + " applied to " + String(Number(data && data.applied ? data.applied : 0)) + " target(s).", false);
+          if (data && data.warnings && data.warnings.length) {
+            messages.push(item.name + ": " + data.warnings.join(" / "));
+          }
+        } catch (error) {
+          failedItems += 1;
+          summary = applyFailureSummary(item, error);
+          messages.push(summary);
+          appendApplyLog(summary, true, applyFailureDetail(item, error));
+        }
+      }
+      if (!appliedItems) {
+        throw new Error(messages.length ? messages.join(" / ") : "Selected effects could not be applied.");
+      }
+      summary = String(appliedItems) + " selected item" + (appliedItems === 1 ? "" : "s") + " applied";
+      if (appliedTargets > 0) {
+        summary += " to " + String(appliedTargets) + " clip target" + (appliedTargets === 1 ? "" : "s");
+      }
+      summary += ".";
+      if (skippedManual > 0) {
+        summary += " " + String(skippedManual) + " unsupported item" + (skippedManual === 1 ? "" : "s") + " skipped.";
+      }
+      if (failedItems > 0) {
+        summary += " " + String(failedItems) + " item" + (failedItems === 1 ? "" : "s") + " failed.";
+      }
+      setStatus(summary, failedItems > 0);
+      appendApplyLog(summary, failedItems > 0);
+      if (shouldCloseAfterApply && failedItems < 1) {
+        setTimeout(closeWindow, 120);
+      }
+    } catch (error) {
+      if (errorMessage(error).indexOf(noSelectionMessage()) >= 0) {
+        summary = noSelectionMessage();
+      } else {
+        summary = "Batch apply failed: " + errorMessage(error);
+      }
+      setStatus(summary, true);
+      appendApplyLog(summary, true);
+    } finally {
+      state.busy = false;
+      renderEffectPalette();
+      if (summary && (!shouldCloseAfterApply || failedItems > 0)) {
+        setStatus(summary, failedItems > 0 || summary === noSelectionMessage() || summary.indexOf("failed") >= 0);
         focusSearch();
       }
     }

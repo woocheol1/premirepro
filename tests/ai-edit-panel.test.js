@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const { EventEmitter } = require("node:events");
 
 const repoRoot = path.resolve(__dirname, "..");
+const codexAdapter = require("../client/codex-adapter.js");
 
 function read(filePath) {
   return fs.readFileSync(path.join(repoRoot, filePath), "utf8");
@@ -117,6 +118,135 @@ function createFrameCaptureHostSandbox(options = {}) {
 
   vm.runInNewContext(host, sandbox);
   return { sandbox, files, exportCalls, outputPath };
+}
+
+function parsePremiereAgentResult(text) {
+  const parsed = JSON.parse(text);
+  if (!parsed.ok) {
+    throw new Error(parsed.error || "PremiereAgent call failed");
+  }
+  return parsed.data;
+}
+
+function createSubtitleHostSandbox(options = {}) {
+  const host = read("host/index.jsx");
+  const nestedProjectItem = options.projectItem || {
+    name: "Nested Timeline",
+    nodeId: "project-nested-1",
+    type: 4,
+    getMediaPath() {
+      return "";
+    },
+    isSequence() {
+      return true;
+    }
+  };
+  const selectedClip = Object.assign({
+    name: "Nested Clip",
+    mediaType: "Video",
+    nodeId: "clip-nested-1",
+    start: { seconds: 10 },
+    end: { seconds: 22 },
+    inPoint: { seconds: 0 },
+    outPoint: { seconds: 12 },
+    projectItem: nestedProjectItem
+  }, options.selectedClip || {});
+  const selectedItems = Object.prototype.hasOwnProperty.call(options, "selectedItems")
+    ? options.selectedItems
+    : [selectedClip];
+  const audioClip = Object.assign({
+    name: "Nested Audio",
+    mediaType: "Audio",
+    nodeId: "audio-nested-1",
+    start: { seconds: 10 },
+    end: { seconds: 22 },
+    inPoint: { seconds: 0 },
+    outPoint: { seconds: 12 },
+    projectItem: {
+      name: "nested-audio.wav",
+      getMediaPath() {
+        return "C:\\Fixture\\nested-audio.wav";
+      },
+      isSequence() {
+        return false;
+      }
+    }
+  }, options.audioClip || {});
+  const captionItems = Object.prototype.hasOwnProperty.call(options, "captionItems")
+    ? options.captionItems
+    : [];
+  const captionTracks = captionItems.length ? [{ items: captionItems }] : [];
+  const sequence = {
+    name: "Subtitle Harness Sequence",
+    sequenceID: "seq-subtitle",
+    timebase: 30,
+    zeroPoint: { seconds: 0 },
+    end: { seconds: 60 },
+    getSelection() {
+      return selectedItems;
+    },
+    videoTracks: {
+      numTracks: 1,
+      0: {
+        name: "V1",
+        clips: {
+          numItems: 1,
+          0: selectedClip
+        }
+      }
+    },
+    audioTracks: {
+      numTracks: 1,
+      0: {
+        name: "A1",
+        clips: {
+          numItems: 1,
+          0: audioClip
+        }
+      }
+    },
+    getCaptionTrackCount() {
+      return captionTracks.length;
+    },
+    getCaptionTrack(index) {
+      return captionTracks[index] || null;
+    }
+  };
+  const sandbox = {
+    console,
+    JSON,
+    Math,
+    Date,
+    String,
+    Number,
+    Boolean,
+    Object,
+    Array,
+    isNaN,
+    parseInt,
+    parseFloat,
+    isFinite,
+    app: {
+      project: {
+        name: "Subtitle Harness Project",
+        path: "C:\\Fixture\\subtitle-harness.prproj",
+        rootItem: { children: { numItems: 0 } },
+        activeSequence: sequence
+      }
+    },
+    Time: function TimeMock() {},
+    File: function FileMock(filePath) {
+      this.fsName = String(filePath || "");
+      this.exists = false;
+    },
+    Folder: function FolderMock(folderPath) {
+      this.fsName = String(folderPath || "");
+      this.exists = false;
+    }
+  };
+
+  vm.runInNewContext(host, sandbox);
+  return { sandbox, sequence, selectedClip };
 }
 
 function createPremiereEffectHostSandbox(options = {}) {
@@ -477,7 +607,101 @@ test("current frame AI image screen exposes simplified controls, previews, and s
   assert.match(html, /not overwrite/i);
 });
 
-test("Premiere effect quick palette is a modeless external CEP window with searchable favorites UI", () => {
+test("Frame AI thumbnail request combines YouTube reference and latest subtitle insight", () => {
+  const request = codexAdapter.buildThumbnailUserRequest({
+    referenceUrl: "https://www.youtube.com/watch?v=abc123xyz00",
+    referenceVideoId: "abc123xyz00",
+    referenceThumbnailUrl: "https://i.ytimg.com/vi/abc123xyz00/maxresdefault.jpg",
+    referenceThumbnailPath: "C:\\TFAgent\\frame-ai\\reference\\abc123xyz00.jpg",
+    referenceThumbnailCandidates: [
+      "https://i.ytimg.com/vi/abc123xyz00/maxresdefault.jpg",
+      "https://i.ytimg.com/vi/abc123xyz00/hqdefault.jpg"
+    ],
+    userRequest: "강한 대비와 큰 인물 표정 중심",
+    subtitleInsight: {
+      recommendedTitles: ["프리미어 자동화 핵심"],
+      descriptionSummary: "활성 시퀀스 자막에서 자동화와 작업 시간 절감을 설명합니다.",
+      keywords: ["프리미어", "자동화"],
+      keyPoints: ["초반 문제 제기", "후반 해결책"]
+    }
+  });
+  const imagegenPrompt = codexAdapter.buildImagegen2Prompt({
+    sourceFramePath: "C:\\TFAgent\\frame-ai\\source\\frame.png",
+    outputPath: "C:\\TFAgent\\frame-ai\\generated\\thumb.png",
+    userRequest: request,
+    referenceThumbnailUrl: "https://i.ytimg.com/vi/abc123xyz00/maxresdefault.jpg",
+    referenceThumbnailPath: "C:\\TFAgent\\frame-ai\\reference\\abc123xyz00.jpg"
+  });
+
+  assert.match(request, /thumbnail generation/i);
+  assert.match(request, /https:\/\/www\.youtube\.com\/watch\?v=abc123xyz00/);
+  assert.match(request, /https:\/\/i\.ytimg\.com\/vi\/abc123xyz00\/maxresdefault\.jpg/);
+  assert.match(request, /C:\\TFAgent\\frame-ai\\reference\\abc123xyz00\.jpg/);
+  assert.match(request, /reference thumbnail structure/i);
+  assert.match(request, /composition/i);
+  assert.match(request, /text placement/i);
+  assert.match(request, /color contrast/i);
+  assert.match(request, /Reference text style checklist/i);
+  assert.match(request, /font shape/i);
+  assert.match(request, /size hierarchy/i);
+  assert.match(request, /color palette/i);
+  assert.match(request, /stroke/i);
+  assert.match(request, /shadow/i);
+  assert.match(request, /exact position/i);
+  assert.match(request, /Do not reuse or imitate the exact reference thumbnail wording/i);
+  assert.match(request, /Replace the thumbnail text with content from the user request/i);
+  assert.match(request, /floating text or callout blocks/i);
+  assert.match(imagegenPrompt, /Analyze the reference text treatment as style only/i);
+  assert.match(imagegenPrompt, /font shape/i);
+  assert.match(imagegenPrompt, /Do not copy the exact words from the reference thumbnail/i);
+  assert.match(imagegenPrompt, /Replace all thumbnail text with copy derived from payload\.userRequest/i);
+  assert.match(request, /강한 대비와 큰 인물 표정 중심/);
+  assert.match(request, /프리미어 자동화 핵심/);
+  assert.match(request, /활성 시퀀스 자막/);
+  assert.match(request, /초반 문제 제기/);
+});
+
+test("subtitle target discovery prioritizes selected nested timeline clips with metadata", () => {
+  const { sandbox } = createSubtitleHostSandbox();
+  const data = parsePremiereAgentResult(sandbox.PremiereAgent.listSubtitleRanges("{}"));
+  const first = data.targets[0];
+
+  assert.equal(first.mode, "selected");
+  assert.equal(data.defaultTargetIds[0], first.id);
+  assert.equal(first.timelineStart, 10);
+  assert.equal(first.timelineEnd, 22);
+  assert.equal(first.selectedClipName, "Nested Clip");
+  assert.equal(first.sourceProjectItemName, "Nested Timeline");
+  assert.equal(first.sourceKind, "nestedSequence");
+  assert.equal(first.nestedSequence, true);
+  assert.match(first.title, /Nested Clip/);
+  assert.match(first.modeLabel, /선택/);
+});
+
+test("sequence caption recognition reads only captions inside the selected subtitle target", () => {
+  const { sandbox } = createSubtitleHostSandbox({
+    captionItems: [
+      { text: "before", start: { seconds: 1 }, end: { seconds: 3 } },
+      { text: "inside", start: { seconds: 11 }, end: { seconds: 13 } },
+      { text: "overlap", start: { seconds: 21 }, end: { seconds: 24 } },
+      { text: "after", start: { seconds: 30 }, end: { seconds: 31 } }
+    ]
+  });
+  const ranges = parsePremiereAgentResult(sandbox.PremiereAgent.listSubtitleRanges("{}"));
+  const selected = ranges.targets[0];
+  const data = parsePremiereAgentResult(sandbox.PremiereAgent.readSequenceCaptions(JSON.stringify({
+    target: selected
+  })));
+
+  assert.equal(data.filteredByTarget, true);
+  assert.equal(data.target.mode, "selected");
+  assert.equal(data.target.timelineStart, 10);
+  assert.equal(data.target.timelineEnd, 22);
+  assert.deepEqual(data.captions.map((caption) => caption.text), ["inside", "overlap"]);
+  assert.equal(data.captionCount, 2);
+});
+
+test("Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
@@ -490,6 +714,12 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
   assert.doesNotMatch(html, /id="effectQuickPalette"/);
   assert.doesNotMatch(css, /\.effect-quick-palette-overlay/);
   assert.doesNotMatch(css, /\.effect-quick-palette/);
+  assert.match(html, /id="effectPaletteHostOverlay"/);
+  assert.match(html, /id="effectPaletteFrame"/);
+  assert.match(html, /effect-palette\.html\?embedded=1/);
+  assert.match(css, /\.effect-palette-host-overlay/);
+  assert.match(css, /\.effect-palette-host-shell/);
+  assert.match(css, /\.effect-palette-frame/);
   assert.match(manifest, /Extension Id="com\.dnal\.premiereagent\.effectPalette"/);
   assert.match(manifest, /<MainPath>\.\/client\/effect-palette\.html<\/MainPath>/);
   assert.match(manifest, /<Type>Modeless<\/Type>/);
@@ -497,6 +727,11 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
   assert.match(csInterface, /requestOpenExtension/);
   assert.match(js, /EFFECT_QUICK_PALETTE_EXTENSION_ID/);
   assert.match(js, /function openEffectQuickPaletteWindow/);
+  assert.match(js, /function openEffectQuickEmbeddedPalette/);
+  assert.match(js, /function closeEffectQuickEmbeddedPalette/);
+  assert.match(js, /function focusEffectQuickEmbeddedPalette/);
+  assert.match(js, /closeEmbeddedPalette:\s*closeEffectQuickEmbeddedPalette/);
+  assert.match(js, /focusEmbeddedPalette:\s*focusEffectQuickEmbeddedPalette/);
   assert.match(js, /function writeEffectQuickOpenRequest/);
   assert.match(js, /requestOpenExtension/);
   assert.match(js, /EFFECT_QUICK_OPEN_RETRY_DELAYS_MS/);
@@ -508,9 +743,9 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
   assert.match(js, /openSequence/);
   assert.match(js, /consumedAt/);
   assert.match(js, /effect-palette-open-request\.json/);
-  assert.match(js, /SetWindowsHookEx/);
-  assert.match(js, /GetForegroundWindow/);
-  assert.match(js, /Adobe Premiere Pro/);
+  assert.doesNotMatch(js, /SetWindowsHookEx/);
+  assert.doesNotMatch(js, /GetForegroundWindow/);
+  assert.doesNotMatch(js, /TF_AGENT_EFFECT_QUICK_HOTKEY/);
   assert.doesNotMatch(js, /function positionEffectQuickPalette/);
   assert.doesNotMatch(js, /function effectQuickPanelPointFromScreen/);
 
@@ -520,12 +755,16 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
     "effectPaletteStatus",
     "effectPaletteEmpty",
     "effectPaletteFavoriteFilter",
+    "effectPaletteTargetStatus",
+    "effectPaletteApiStatus",
+    "effectPaletteRefreshTargetsButton",
+    "effectPaletteApplyLog",
     "effectPaletteCloseButton"
   ]) {
     assert.match(paletteHtml, new RegExp(`id="${id}"`), `${id} is missing`);
   }
 
-  assert.match(paletteHtml, /ALT \+ ENTER/);
+  assert.doesNotMatch(paletteHtml, /ALT \+ ENTER|Alt\+Enter/);
   assert.match(paletteHtml, /Navigate/);
   assert.match(paletteHtml, /Apply/);
   assert.match(paletteHtml, /Favorites/);
@@ -538,6 +777,10 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
   assert.match(paletteJs, /EFFECT_PALETTE_STARTUP_POLL_COUNT/);
   assert.match(paletteJs, /function startOpenRequestPolling/);
   assert.match(paletteJs, /function markOpenRequestConsumed/);
+  assert.match(paletteJs, /function parentBridge/);
+  assert.match(paletteJs, /window\.parent\.TFAgentEffectPaletteBridge/);
+  assert.match(paletteJs, /function isEmbeddedPaletteWindow/);
+  assert.match(paletteJs, /TFAgentEffectPaletteFrame/);
   assert.match(paletteJs, /shellReadyAt/);
   assert.match(paletteJs, /windowReadyAt/);
   assert.match(paletteJs, /window\.focus\(\)/);
@@ -548,6 +791,7 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
   assert.match(paletteJs, /function effectKindLabel/);
   assert.match(paletteJs, /data-item-type/);
   assert.match(paletteJs, /hostJsonCall\("listPremiereEffects"/);
+  assert.match(paletteJs, /hostJsonCall\("previewPremiereEffectTargets"/);
   assert.match(paletteJs, /hostJsonCall\("applyPremiereEffectToSelection"/);
   assert.match(paletteJs, /event\.key === "Escape"/);
   assert.match(paletteJs, /event\.key === "ArrowDown"/);
@@ -560,6 +804,49 @@ test("Premiere effect quick palette is a modeless external CEP window with searc
   assert.match(paletteCss, /\.favorite-toggle/);
   assert.match(paletteCss, /\.effect-kind/);
   assert.match(paletteCss, /\[data-item-type="preset"\]/);
+});
+
+test("Premiere effect quick palette keeps the explicit FX button open path", () => {
+  const html = read("client/index.html");
+  const js = read("client/index.js");
+  const css = read("client/styles.css");
+
+  assert.match(html, /id="effectPaletteButton"/);
+  assert.match(html, /title="Open effects palette"/);
+  assert.doesNotMatch(html, /Alt\+Enter|ALT \+ ENTER/);
+  assert.match(js, /"effectPaletteButton"/);
+  assert.match(js, /on\(els\.effectPaletteButton,\s*"click",\s*function \(\) \{ openEffectQuickPalette\(\{ source: "panelButton" \}\); \}\)/);
+  assert.match(css, /\.effect-palette-trigger/);
+});
+
+test("Premiere effect quick palette does not register Alt+Enter shortcuts", () => {
+  const js = read("client/index.js");
+  const html = read("client/index.html");
+  const paletteHtml = read("client/effect-palette.html");
+  const paletteJs = read("client/effect-palette.js");
+  const overlayPs = read("client/effect-palette-overlay.ps1");
+  const hostJsx = read("host/index.jsx");
+  const openStart = js.indexOf("function openEffectQuickPaletteWindow");
+  const openEnd = js.indexOf("function openEffectQuickPalette(options)", openStart);
+  const openFunction = openStart >= 0 && openEnd > openStart ? js.slice(openStart, openEnd) : "";
+
+  assert.match(html, /id="effectPaletteHostOverlay"/);
+  assert.match(html, /id="effectPaletteFrame"/);
+  assert.match(js, /"effectPaletteHostOverlay"/);
+  assert.match(js, /"effectPaletteFrame"/);
+  assert.doesNotMatch(js, /on\(document,\s*"keydown",\s*handleEffectQuickKeydown\)/);
+  assert.doesNotMatch(js, /if \(event\.altKey && event\.key === "Enter"\)/);
+  assert.doesNotMatch(js, /function handleEffectQuickKeydown/);
+  assert.doesNotMatch(js, /Alt\+Enter|ALT \+ ENTER|premiereGlobalHotkey|effectQuickHotkey|global hotkey/i);
+  assert.doesNotMatch(paletteHtml, /Alt\+Enter|ALT \+ ENTER/);
+  assert.doesNotMatch(paletteJs, /Alt\+Enter|premiereGlobalHotkey|panel activation/i);
+  assert.doesNotMatch(overlayPs, /Alt\+Enter|ALT \+ ENTER/);
+  assert.doesNotMatch(hostJsx, /Alt\+Enter|global hotkey/i);
+  assert.match(openFunction, /openEffectQuickEmbeddedPalette\(request\)/);
+  assert.match(openFunction, /return;/);
+  assert.doesNotMatch(openFunction, /requestEffectQuickPanelActivation/);
+  assert.match(js, /overlay\.hidden = false/);
+  assert.match(js, /focusEffectQuickEmbeddedPalette\(\)/);
 });
 
 test("Premiere effect palette has a dark first-paint shell before JavaScript or host data", () => {
@@ -645,57 +932,56 @@ test("Premiere effect quick palette prefers a panel-owned popup before cold CEP 
   assert.match(paletteJs, /openerHostJsonCall\(name, payload, timeoutMs\)/);
 });
 
-test("Premiere effect quick palette repeats the global hotkey open once after 500ms", () => {
+test("Premiere effect quick palette removes global hotkey auto-repeat", () => {
   const panelJs = read("client/index.js");
   const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function prewarmEffectQuickPaletteWindow", openStart);
+  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
   const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
 
   assert.ok(openFunction, "quick palette open function is missing");
-  assert.match(panelJs, /EFFECT_QUICK_AUTO_REPEAT_DELAY_MS = 500/);
-  assert.match(panelJs, /function scheduleEffectQuickAutoRepeat/);
-  assert.match(panelJs, /source:\s*"premiereGlobalHotkeyAutoRepeat"/);
-  assert.match(panelJs, /autoRepeat:\s*true/);
-  assert.match(panelJs, /setTimeout\(function \(\) \{[\s\S]*openEffectQuickPaletteWindow\(\{[\s\S]*autoRepeat:\s*true/);
-  assert.match(panelJs, /if \(requestOptions\.source === "premiereGlobalHotkey" && !requestOptions\.autoRepeat\)/);
-  assert.ok(
-    openFunction.indexOf("scheduleEffectQuickAutoRepeat(requestOptions)") >= 0,
-    "HTML palette path should still schedule the requested 500ms repeat"
-  );
-  assert.ok(
-    openFunction.indexOf("scheduleEffectQuickAutoRepeat(requestOptions)") < openFunction.indexOf("writeEffectQuickOpenRequest(requestOptions)"),
-    "auto repeat must be scheduled before writing the CEP HTML open request"
-  );
+  assert.doesNotMatch(panelJs, /EFFECT_QUICK_AUTO_REPEAT_DELAY_MS/);
+  assert.doesNotMatch(panelJs, /function scheduleEffectQuickAutoRepeat/);
+  assert.doesNotMatch(panelJs, /premiereGlobalHotkeyAutoRepeat|autoRepeat/);
+  assert.doesNotMatch(openFunction, /premiereGlobalHotkey|scheduleEffectQuickAutoRepeat/);
 });
 
-test("Premiere effect quick global hotkey accepts Premiere and CEP foreground windows", () => {
+test("Premiere effect quick palette does not include the Windows global hotkey helper", () => {
   const panelJs = read("client/index.js");
-  const scriptStart = panelJs.indexOf("function effectQuickGlobalHotkeyScript");
-  const scriptEnd = panelJs.indexOf("function handleEffectQuickGlobalHotkeyLine", scriptStart);
-  const hotkeyScript = scriptStart >= 0 && scriptEnd > scriptStart ? panelJs.slice(scriptStart, scriptEnd) : "";
 
-  assert.ok(hotkeyScript, "global hotkey script is missing");
-  assert.match(hotkeyScript, /PremiereOrCepIsForeground/);
-  assert.match(hotkeyScript, /Adobe Premiere Pro/);
-  assert.match(hotkeyScript, /CEPHtmlEngine/);
-  assert.match(hotkeyScript, /String\.Equals\(name, \\"CEPHtmlEngine\\", StringComparison\.OrdinalIgnoreCase\)/);
-  assert.match(hotkeyScript, /return \(IntPtr\)1;/);
+  assert.doesNotMatch(panelJs, /function effectQuickGlobalHotkeyScript/);
+  assert.doesNotMatch(panelJs, /function handleEffectQuickGlobalHotkeyLine/);
+  assert.doesNotMatch(panelJs, /function handleEffectQuickGlobalHotkeyOutput/);
+  assert.doesNotMatch(panelJs, /function startEffectQuickGlobalHotkey/);
+  assert.doesNotMatch(panelJs, /SetWindowsHookEx|GetAsyncKeyState|GetForegroundWindow|TF_AGENT_EFFECT_QUICK_HOTKEY/);
+  assert.doesNotMatch(panelJs, /Adobe Premiere Pro[\s\S]*CEPHtmlEngine/);
 });
 
-test("Premiere effect quick global hotkey writes diagnostics for stale hook debugging", () => {
+test("Premiere effect quick palette removes hotkey diagnostics and panel activation logs", () => {
   const panelJs = read("client/index.js");
+  const paletteJs = read("client/effect-palette.js");
 
-  assert.match(panelJs, /EFFECT_QUICK_HOTKEY_DIAGNOSTICS_FILE_NAME = "effect-palette-hotkey-diagnostics\.json"/);
-  assert.match(panelJs, /EFFECT_QUICK_HOTKEY_SCRIPT_FILE_NAME = "effect-palette-hotkey\.ps1"/);
-  assert.match(panelJs, /function writeEffectQuickHotkeyDiagnostics/);
-  assert.match(panelJs, /function effectQuickHotkeyScriptPath/);
-  assert.match(panelJs, /"-File",\s*scriptPath/);
-  assert.doesNotMatch(panelJs, /"-EncodedCommand",\s*encoded/);
-  assert.match(panelJs, /status:\s*"started"/);
-  assert.match(panelJs, /status:\s*"stdout"/);
-  assert.match(panelJs, /status:\s*"stderr"/);
-  assert.match(panelJs, /status:\s*"exited"/);
-  assert.match(panelJs, /status:\s*"spawn-error"/);
+  assert.doesNotMatch(panelJs, /EFFECT_QUICK_HOTKEY_DIAGNOSTICS_FILE_NAME/);
+  assert.doesNotMatch(panelJs, /EFFECT_QUICK_HOTKEY_SCRIPT_FILE_NAME/);
+  assert.doesNotMatch(panelJs, /function writeEffectQuickHotkeyDiagnostics/);
+  assert.doesNotMatch(panelJs, /function effectQuickHotkeyScriptPath/);
+  assert.doesNotMatch(panelJs, /panel-activation-|activationRequested|activationStatus|activationMethod|activationNote/);
+  assert.doesNotMatch(paletteJs, /appendPanelActivationLog|패널 활성화|Alt\+Enter/);
+});
+
+test("Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing", () => {
+  const panelJs = read("client/index.js");
+  const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
+  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
+  const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
+
+  assert.ok(openFunction, "quick palette open function is missing");
+  assert.match(openFunction, /request = createEffectQuickOpenRequest\(requestOptions\)/);
+  assert.doesNotMatch(openFunction, /requestEffectQuickPanelActivation|panelActivation/);
+  assert.match(openFunction, /writeEffectQuickOpenRequest\(requestOptions, request\) \|\| request/);
+  assert.ok(
+    openFunction.indexOf("openEffectQuickEmbeddedPalette(request)") < openFunction.indexOf("requestEffectQuickPaletteExtension(request)"),
+    "external/modeless extension must remain a last fallback after embedded palette open"
+  );
 });
 
 test("Premiere effect palette rows expose separate apply and favorite text buttons", () => {
@@ -705,8 +991,13 @@ test("Premiere effect palette rows expose separate apply and favorite text butto
   assert.match(paletteJs, /function applyEffectAtIndex/);
   assert.match(paletteJs, /data-apply-index/);
   assert.match(paletteJs, /applyButton\.textContent = effectCanApply\(item\) \? "적용" : "수동"/);
+  assert.doesNotMatch(paletteJs, /return "시도"/);
+  assert.match(paletteJs, /if \(effectCanAttemptApply\(item\)\) \{[\s\S]*return "적용";/);
   assert.match(paletteJs, /favorite\.textContent = item\.favorite \? "해제" : "즐겨찾기"/);
   assert.match(paletteJs, /event\.target\.closest\("\[data-apply-index\]"\)/);
+  assert.match(paletteJs, /on\(els\.effectPaletteList,\s*"dblclick",\s*handleListDoubleClick\)/);
+  assert.match(paletteJs, /function handleListDoubleClick/);
+  assert.match(paletteJs, /handleListDoubleClick[\s\S]*applyEffectAtIndex\(index\)/);
   assert.match(paletteJs, /var row = document\.createElement\("div"\)/);
   assert.doesNotMatch(paletteJs, /var row = document\.createElement\("button"\)/);
   assert.doesNotMatch(
@@ -717,6 +1008,48 @@ test("Premiere effect palette rows expose separate apply and favorite text butto
   assert.match(paletteCss, /\.apply-effect-button/);
   assert.match(paletteCss, /\.effect-row\s*\{[\s\S]*grid-template-columns:\s*36px minmax\(0, 1fr\) auto auto/);
   assert.match(paletteCss, /\.favorite-toggle\s*\{[\s\S]*min-width:/);
+});
+
+test("Premiere effect palette supports multi-select batch apply controls", () => {
+  const paletteHtml = read("client/effect-palette.html");
+  const paletteJs = read("client/effect-palette.js");
+  const paletteCss = read("client/effect-palette.css");
+
+  assert.match(paletteHtml, /id="effectPaletteApplySelectedButton"/);
+  assert.match(paletteHtml, /id="effectPaletteClearSelectionButton"/);
+  assert.match(paletteHtml, /id="effectPaletteSelectionStatus"/);
+  assert.match(paletteHtml, /id="effectPaletteApplyLog"/);
+  assert.match(paletteHtml, /aria-multiselectable="true"/);
+  assert.match(paletteHtml, /Ctrl\+Enter/);
+  assert.match(paletteJs, /selectedEffectIds:\s*\{\}/);
+  assert.match(paletteJs, /function toggleEffectSelection/);
+  assert.match(paletteJs, /function selectedEffectItems/);
+  assert.match(paletteJs, /function applySelectedEffects/);
+  assert.match(paletteJs, /function refreshTargetPreview/);
+  assert.match(paletteJs, /function appendApplyLog/);
+  assert.match(paletteJs, /data-select-index/);
+  assert.match(paletteJs, /effectPaletteApplySelectedButton/);
+  assert.match(paletteJs, /event\.ctrlKey \|\| event\.metaKey/);
+  assert.match(paletteJs, /await applyEffectItem\(item\)/);
+  assert.match(paletteCss, /\.palette-batch-actions/);
+  assert.match(paletteCss, /\.palette-context/);
+  assert.match(paletteCss, /\.palette-apply-log/);
+  assert.match(paletteCss, /\.effect-row\.is-queued/);
+  assert.match(paletteCss, /\.effect-select-toggle/);
+});
+
+test("Premiere effect palette preserves Korean IME composition in the search input", () => {
+  const paletteHtml = read("client/effect-palette.html");
+  const paletteJs = read("client/effect-palette.js");
+
+  assert.match(paletteHtml, /id="effectPaletteSearch" type="text" inputmode="search"/);
+  assert.match(paletteJs, /searchComposing:\s*false/);
+  assert.match(paletteJs, /compositionstart/);
+  assert.match(paletteJs, /compositionend/);
+  assert.match(paletteJs, /event\.isComposing/);
+  assert.match(paletteJs, /event\.keyCode === 229/);
+  assert.match(paletteJs, /function eventTargetIsSearchInput/);
+  assert.match(paletteJs, /event\.key === " " && !eventTargetIsSearchInput\(event\)/);
 });
 
 test("Premiere effect palette uses restrained readable neutral styling", () => {
@@ -749,14 +1082,28 @@ test("Premiere native effect overlay remains styled only as a packaged fallback"
   assert.match(overlayPs, /FromArgb\(124, 199, 255\)/);
 });
 
-test("Premiere effect palette disables direct apply for file-scanned presets", () => {
+test("Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy", () => {
   const paletteJs = read("client/effect-palette.js");
   const panelJs = read("client/index.js");
   const overlayPs = read("client/effect-palette-overlay.ps1");
 
   assert.match(paletteJs, /function effectCanApply/);
+  assert.match(paletteJs, /function effectCanAttemptApply/);
+  assert.match(paletteJs, /function effectApplyButtonLabel/);
   assert.match(paletteJs, /function effectApplyUnsupportedMessage/);
+  assert.match(paletteJs, /function presetApplyUnavailableMessage/);
+  assert.match(paletteJs, /function presetApplyUnavailableSummary/);
+  assert.match(paletteJs, /function applyFailureSummary/);
+  assert.match(paletteJs, /function applyFailureDetail/);
+  assert.match(paletteJs, /function userFacingApplyError/);
   assert.match(paletteJs, /data-apply-supported/);
+  assert.match(paletteJs, /data-apply-attemptable/);
+  assert.match(paletteJs, /effectCanApply\(item\) \|\| lowerText\(item && item\.itemType\) === "preset"/);
+  assert.match(paletteJs, /applyButton\.disabled = !effectCanAttemptApply\(item\)/);
+  assert.match(paletteJs, /applyButton\.textContent = effectApplyButtonLabel\(item\)/);
+  assert.match(paletteJs, /QE preset apply\/addPreset/);
+  assert.match(paletteJs, /호스트 진단/);
+  assert.match(paletteJs, /Effects > Presets/);
   assert.match(paletteJs, /applyButton\.disabled = !effectCanApply\(item\)/);
   assert.match(paletteJs, /applyButton\.textContent = effectCanApply\(item\) \? "적용" : "수동"/);
   assert.match(paletteJs, /if \(!effectCanApply\(item\)\) \{[\s\S]*setStatus\(effectApplyUnsupportedMessage\(item\), true\);[\s\S]*return;/);
@@ -768,13 +1115,33 @@ test("Premiere effect palette disables direct apply for file-scanned presets", (
   assert.doesNotMatch(panelJs, /applyPremiereEffectToSelection[\s\S]{0,220}applySupported === false/);
 });
 
+test("Premiere preset apply failures keep status short and full Korean guidance in the apply log detail", () => {
+  const paletteJs = read("client/effect-palette.js");
+  const paletteCss = read("client/effect-palette.css");
+
+  assert.match(paletteJs, /return "프리셋 \\"" \+ name \+ "\\"은 현재 자동 적용할 수 없습니다\."/);
+  assert.match(paletteJs, /현재 Premiere CEP\/QE 세션에서 직접 적용 메서드를 노출하지 않는 프리셋입니다/);
+  assert.match(paletteJs, /QE preset apply\/addPreset 계열 메서드가 있으면 자동 적용을 시도/);
+  assert.match(paletteJs, /수동 적용: Effects > Presets 패널에서/);
+  assert.match(paletteJs, /호스트 진단/);
+  assert.match(paletteJs, /setStatus\(summary, true\)/);
+  assert.match(paletteJs, /appendApplyLog\(summary, true, detail\)/);
+  assert.match(paletteJs, /appendApplyLog\(summary, true, applyFailureDetail\(item, error\)\)/);
+  assert.match(paletteJs, /details\.open = !!entry\.isError/);
+  assert.match(paletteJs, /detail\.className = "apply-log-detail"/);
+  assert.doesNotMatch(paletteJs, /setStatus\(item\.name \+ " apply failed: " \+ userFacingApplyError/);
+  assert.doesNotMatch(paletteJs, /Effects > Pr\.\.\./);
+  assert.match(paletteCss, /\.palette-apply-log \.apply-log-detail[\s\S]*white-space:\s*pre-wrap/);
+  assert.match(paletteCss, /\.palette-apply-log \.apply-log-detail[\s\S]*overflow-wrap:\s*anywhere/);
+});
+
 test("Premiere HTML effect palette clears stale native actions without starting native polling", () => {
   const panelJs = read("client/index.js");
   const pollStart = panelJs.indexOf("function pollEffectQuickNativeAction");
   const pollEnd = panelJs.indexOf("function handleEffectQuickNativeAction", pollStart);
   const pollFunction = pollStart >= 0 && pollEnd > pollStart ? panelJs.slice(pollStart, pollEnd) : "";
   const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function prewarmEffectQuickPaletteWindow", openStart);
+  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
   const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
 
   assert.ok(pollFunction, "native action polling function is missing");
@@ -806,26 +1173,24 @@ test("Premiere effect palette close-after-apply checkbox controls whether apply 
   assert.match(paletteCss, /\.close-after-apply/);
 });
 
-test("Premiere effect quick palette starts global hotkey before slow panel initialization", () => {
+test("Premiere effect quick palette does not start a global hotkey on panel startup", () => {
   const js = read("client/index.js");
   const initMatch = js.match(/document\.addEventListener\("DOMContentLoaded", function \(\) \{([\s\S]*?)\n  \}\);/);
 
   assert.ok(initMatch, "DOMContentLoaded initialization block is missing");
-  assert.ok(
-    initMatch[1].indexOf("startEffectQuickGlobalHotkey();") >= 0,
-    "global hotkey startup should be present in DOMContentLoaded"
+  assert.equal(
+    initMatch[1].indexOf("startEffectQuickGlobalHotkey();"),
+    -1,
+    "panel startup must not register the Windows global hotkey helper"
   );
-  assert.ok(
-    initMatch[1].indexOf("startEffectQuickGlobalHotkey();") < initMatch[1].indexOf("loadToolsSidebarState();"),
-    "global hotkey must start before slower tool/data initialization so the first Alt+Enter is not lost"
-  );
+  assert.doesNotMatch(js, /window\.addEventListener\("beforeunload", cleanupEffectQuickGlobalHotkey\)/);
 });
 
-test("Premiere effect quick palette opens the styled HTML CEP palette instead of the native overlay by default", () => {
+test("Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default", () => {
   const panelJs = read("client/index.js");
   const overlayPs = read("client/effect-palette-overlay.ps1");
   const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function prewarmEffectQuickPaletteWindow", openStart);
+  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
   const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
   const spawnStart = panelJs.indexOf("function spawnEffectQuickNativeOverlay");
   const spawnEnd = panelJs.indexOf("function openEffectQuickNativePalette", spawnStart);
@@ -844,15 +1209,20 @@ test("Premiere effect quick palette opens the styled HTML CEP palette instead of
   assert.match(panelJs, /function scheduleEffectQuickNativeVisibilityFallback/);
   assert.match(panelJs, /function startEffectQuickNativeActionPolling/);
   assert.match(panelJs, /function handleEffectQuickNativeAction/);
-  assert.match(openFunction, /request = writeEffectQuickOpenRequest\(requestOptions\)/);
+  assert.match(openFunction, /request = writeEffectQuickOpenRequest\(requestOptions, request\) \|\| request/);
+  assert.match(openFunction, /openEffectQuickEmbeddedPalette\(request\)/);
   assert.match(openFunction, /requestEffectQuickPaletteExtension\(request\)/);
   assert.match(openFunction, /scheduleEffectQuickOpenRetry\(request\)/);
   assert.doesNotMatch(openFunction, /openEffectQuickNativePalette\(requestOptions\)/);
   assert.doesNotMatch(openFunction, /spawnEffectQuickNativeOverlay\(/);
   assert.doesNotMatch(openFunction, /startEffectQuickNativeActionPolling\(\)/);
   assert.ok(
-    openFunction.indexOf("writeEffectQuickOpenRequest(requestOptions)") < openFunction.indexOf("requestEffectQuickPaletteExtension(request)"),
-    "CEP HTML open request must be written before requesting the modeless extension"
+    openFunction.indexOf("writeEffectQuickOpenRequest(requestOptions, request)") < openFunction.indexOf("openEffectQuickEmbeddedPalette(request)"),
+    "CEP HTML open request must be written before showing the embedded palette"
+  );
+  assert.ok(
+    openFunction.indexOf("openEffectQuickEmbeddedPalette(request)") < openFunction.indexOf("requestEffectQuickPaletteExtension(request)"),
+    "embedded panel palette must be attempted before external CEP fallback"
   );
   assert.match(spawnFunction, /"-DiagnosticsPath"/);
   assert.match(spawnFunction, /diagnosticsPath/);
@@ -877,28 +1247,36 @@ test("Premiere effect quick palette does not prewarm cold CEP modeless on panel 
   const initMatch = panelJs.match(/document\.addEventListener\("DOMContentLoaded", function \(\) \{([\s\S]*?)\n  \}\);/);
 
   assert.ok(initMatch, "DOMContentLoaded initialization block is missing");
-  assert.ok(
-    initMatch[1].indexOf("startEffectQuickGlobalHotkey();") >= 0,
-    "hotkey hook should still start on panel startup"
+  assert.equal(
+    initMatch[1].indexOf("startEffectQuickGlobalHotkey();"),
+    -1,
+    "hotkey hook must not start on panel startup"
   );
   assert.equal(
     initMatch[1].indexOf("prewarmEffectQuickPaletteWindow();"),
     -1,
     "panel startup must not cold-open the CEP modeless palette"
   );
+  assert.doesNotMatch(panelJs, /function prewarmEffectQuickPaletteWindow/);
 });
 
-test("Premiere effect palette close hides the modeless window offscreen instead of destroying the warm renderer", () => {
+test("Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer", () => {
   const paletteJs = read("client/effect-palette.js");
   const closeStart = paletteJs.indexOf("function closeWindow");
   const closeEnd = paletteJs.indexOf("function parseHostResult", closeStart);
   const closeFunction = closeStart >= 0 && closeEnd > closeStart ? paletteJs.slice(closeStart, closeEnd) : "";
 
   assert.ok(closeFunction, "effect palette close function is missing");
+  assert.match(paletteJs, /function isEmbeddedPaletteWindow/);
   assert.match(paletteJs, /function isPopupPaletteWindow/);
+  assert.match(closeFunction, /closeEmbeddedPalette/);
   assert.match(closeFunction, /if \(!isPopupPaletteWindow\(\)\) \{/);
   assert.match(closeFunction, /positionOffscreenForPrewarm\(\)/);
   assert.match(closeFunction, /return;/);
+  assert.ok(
+    closeFunction.indexOf("closeEmbeddedPalette") < closeFunction.indexOf("positionOffscreenForPrewarm();"),
+    "embedded close should hide the parent overlay before the modeless offscreen fallback"
+  );
   assert.ok(
     closeFunction.indexOf("positionOffscreenForPrewarm();") < closeFunction.indexOf("window.close();"),
     "modeless close should hide offscreen before the popup-only close path"
@@ -916,6 +1294,11 @@ test("Premiere effect host lists QE effects and applies one to selected timeline
   assert.equal(listResult.data.effects[0].category, "Blur & Sharpen");
   assert.equal(listResult.data.effects[0].itemType, "effect");
   assert.match(listResult.data.effects[0].matchText, /gaussian blur/i);
+  assert.equal(listResult.data.capabilities.extensionRuntime, "CEP/ExtendScript");
+  assert.equal(listResult.data.capabilities.effectApplyApi, "QE DOM addVideoEffect/addAudioEffect");
+  assert.equal(listResult.data.capabilities.officialEffectApplyAvailableHere, false);
+  assert.equal(listResult.data.capabilities.requiresUnsupportedQeDom, true);
+  assert.ok(listResult.data.limitations.some((text) => /unsupported QE DOM/i.test(text)));
 
   const applyRaw = sandbox.PremiereAgent.applyPremiereEffectToSelection(JSON.stringify({
     effect: listResult.data.effects[0]
@@ -924,9 +1307,28 @@ test("Premiere effect host lists QE effects and applies one to selected timeline
 
   assert.equal(applyResult.ok, true, applyResult.error);
   assert.equal(applyResult.data.applied, 1);
+  assert.equal(applyResult.data.engine, "qe-dom");
   assert.equal(applyResult.data.effectName, "Gaussian Blur");
   assert.equal(effectCalls.length, 1);
   assert.equal(effectCalls[0].method, "addVideoEffect");
+});
+
+test("Premiere effect host previews selected effect targets without applying", () => {
+  const { sandbox, effectCalls } = createPremiereEffectHostSandbox();
+  const raw = sandbox.PremiereAgent.previewPremiereEffectTargets(JSON.stringify({
+    effect: { name: "Gaussian Blur", category: "Blur & Sharpen", effectType: "video", itemType: "effect" }
+  }));
+  const result = JSON.parse(raw);
+
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.data.type, "previewPremiereEffectTargets");
+  assert.equal(result.data.effectName, "Gaussian Blur");
+  assert.equal(result.data.effectType, "video");
+  assert.equal(result.data.selectedCount, 1);
+  assert.equal(result.data.targets[0].clipName, "Selected Clip");
+  assert.equal(result.data.targets[0].mediaType, "video");
+  assert.equal(result.data.engine, "selection-preview");
+  assert.equal(effectCalls.length, 0);
 });
 
 test("Premiere effect host reports component diagnostics for successful video effect apply", () => {
@@ -1134,6 +1536,10 @@ test("Premiere effect host scans Documents Premiere profile and parses prfpset p
   assert.ok(preset, "preset name inside .prfpset should be listed as an individual preset row");
   assert.equal(preset.itemType, "preset");
   assert.equal(preset.applySupported, false);
+  assert.equal(preset.presetPath, presetPath);
+  assert.equal(preset.presetName, "Soft Glow Punch");
+  assert.match(preset.id, /^preset:preset-file:/);
+  assert.doesNotMatch(preset.id, /C:\\/);
   assert.match(preset.hostRef, /Effect Presets and Custom Items\.prfpset#Soft Glow Punch/);
   assert.match(preset.matchText, /preset-file/);
   assert.equal(listResult.data.presetFileCount, 1);
@@ -1141,15 +1547,64 @@ test("Premiere effect host scans Documents Premiere profile and parses prfpset p
   assert.ok(documentsRoot, "Documents must be one of the preset scan roots");
 });
 
+test("Premiere effect host infers audio-only personal presets from prfpset component type", () => {
+  const presetPath = "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-\\Effect Presets and Custom Items.prfpset";
+  const { sandbox } = createPremiereEffectHostSandbox({
+    presetEffects: null,
+    genericPresetEffects: null,
+    folderTree: {
+      "C:\\Fixture\\Documents": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe" }],
+      "C:\\Fixture\\Documents\\Adobe": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe\\Premiere Pro" }],
+      "C:\\Fixture\\Documents\\Adobe\\Premiere Pro": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0" }],
+      "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-" }],
+      "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-": [{ type: "file", path: presetPath }]
+    },
+    fileContents: {
+      [presetPath]: [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<PremiereData>',
+        '<TreeItem ObjectID="8"><Data ObjectRef="6"/><Name>Voice Intro EQ</Name></TreeItem>',
+        '<FilterPresetItem ObjectID="6"><FilterPresets Version="1"><FilterPreset Index="0" ObjectRef="7"/></FilterPresets></FilterPresetItem>',
+        '<FilterPreset ObjectID="7"><FilterMatchName>3792d46f-5036-4be6-ab5a-177622246a5d</FilterMatchName><Component ObjectRef="9"/></FilterPreset>',
+        '<AudioFilterComponent ObjectID="9"><AudioComponent><Component><DisplayName>Graphic Equalizer</DisplayName></Component></AudioComponent></AudioFilterComponent>',
+        '</PremiereData>'
+      ].join("")
+    }
+  });
+  const listResult = JSON.parse(sandbox.PremiereAgent.listPremiereEffects("{}"));
+  const preset = listResult.data.effects.find((effect) => effect.name === "Voice Intro EQ");
+
+  assert.equal(listResult.ok, true, listResult.error);
+  assert.ok(preset, "audio-only preset name inside .prfpset should be listed");
+  assert.equal(preset.itemType, "preset");
+  assert.equal(preset.effectType, "audio");
+  assert.equal(preset.applySupported, false);
+  assert.equal(preset.presetPath, presetPath);
+  assert.match(preset.matchText, /audio/);
+});
+
 test("Premiere effect host reports clear preset apply limitation without fake effect success", () => {
-  const { sandbox, effectCalls } = createPremiereEffectHostSandbox();
+  const presetPath = "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-\\Effect Presets and Custom Items.prfpset";
+  const { sandbox, effectCalls } = createPremiereEffectHostSandbox({
+    fileContents: {
+      [presetPath]: [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<PremiereData>',
+        '<FilterPresetItem ObjectID="6"><FilterPresets Version="1"><FilterPreset Index="0" ObjectRef="7"/></FilterPresets></FilterPresetItem>',
+        '<TreeItem ObjectID="8"><Data ObjectRef="6"/><Name>Soft Glow</Name></TreeItem>',
+        '</PremiereData>'
+      ].join("")
+    }
+  });
   const raw = sandbox.PremiereAgent.applyPremiereEffectToSelection(JSON.stringify({
     effect: {
       name: "Soft Glow",
       category: "Presets",
       effectType: "video",
       itemType: "preset",
-      hostRef: "preset:soft-glow"
+      presetPath,
+      presetName: "Soft Glow",
+      hostRef: presetPath + "#Soft Glow"
     }
   }));
   const result = JSON.parse(raw);
@@ -1157,7 +1612,140 @@ test("Premiere effect host reports clear preset apply limitation without fake ef
   assert.equal(result.ok, false);
   assert.match(result.error, /preset/i);
   assert.match(result.error, /not exposed|unsupported|manual|unavailable/i);
+  assert.match(result.error, /Preset source:/);
+  assert.match(result.error, /preset file found: Effect Presets and Custom Items\.prfpset/);
+  assert.match(result.error, /Available preset apply methods: none/);
+  assert.match(result.error, /Checked owners: qe\.clip=present/);
+  assert.match(result.error, /timeline\.clip=present/);
+  assert.match(result.error, /qe\.sequence=present/);
+  assert.match(result.error, /qe\.project=present/);
+  assert.match(result.error, /Checked method names: applyPreset\/applyEffectPreset\/addPreset\/addEffectPreset/);
   assert.equal(effectCalls.length, 0);
+});
+
+test("Premiere effect host applies file-scanned personal presets through QE clip preset path methods", () => {
+  const presetPath = "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-\\Effect Presets and Custom Items.prfpset";
+  const presetCalls = [];
+  const { sandbox } = createPremiereEffectHostSandbox({
+    qeClip: {
+      applyPreset(value) {
+        presetCalls.push({ method: "applyPreset", value });
+        return true;
+      }
+    }
+  });
+  const raw = sandbox.PremiereAgent.applyPremiereEffectToSelection(JSON.stringify({
+    effect: {
+      name: "시니어롱폼_인트로음성변경",
+      category: "Presets",
+      effectType: "video",
+      itemType: "preset",
+      applySupported: false,
+      presetPath,
+      presetName: "시니어롱폼_인트로음성변경",
+      hostRef: presetPath + "#시니어롱폼_인트로음성변경"
+    }
+  }));
+  const result = JSON.parse(raw);
+
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.data.itemType, "preset");
+  assert.equal(result.data.applied, 1);
+  assert.equal(result.data.results[0].method, "qe.clip.applyPreset");
+  assert.equal(presetCalls.length, 1);
+  assert.equal(presetCalls[0].value, presetPath);
+});
+
+test("Premiere effect host imports personal preset files and applies the resolved QE preset object", () => {
+  const presetPath = "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-\\Effect Presets and Custom Items.prfpset";
+  const presetObject = { name: "시니어롱폼_인트로음성변경", category: "Presets", effectType: "video" };
+  const presetCalls = [];
+  let imported = false;
+  const { sandbox } = createPremiereEffectHostSandbox({
+    qeProject: {
+      importPreset(value) {
+        imported = String(value && value.fsName ? value.fsName : value) === presetPath;
+        return true;
+      },
+      getPresetList() {
+        return imported ? { numItems: 1, 0: presetObject } : null;
+      }
+    },
+    qeClip: {
+      applyPreset(value) {
+        presetCalls.push({ method: "applyPreset", value });
+        return true;
+      }
+    }
+  });
+  const raw = sandbox.PremiereAgent.applyPremiereEffectToSelection(JSON.stringify({
+    effect: {
+      name: "시니어롱폼_인트로음성변경",
+      category: "Presets",
+      effectType: "video",
+      itemType: "preset",
+      applySupported: false,
+      presetPath,
+      presetName: "시니어롱폼_인트로음성변경",
+      hostRef: presetPath + "#시니어롱폼_인트로음성변경"
+    }
+  }));
+  const result = JSON.parse(raw);
+
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.data.applied, 1);
+  assert.equal(result.data.results[0].method, "qe.clip.applyPreset");
+  assert.equal(presetCalls.length, 1);
+  assert.equal(presetCalls[0].value, presetObject);
+});
+
+test("Premiere effect host relocates stale preset hostRef paths by scanning the current computer", () => {
+  const presetName = "시니어롱폼_인트로음성변경";
+  const oldPresetPath = "C:\\Users\\OldEditor\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-\\Effect Presets and Custom Items.prfpset";
+  const currentPresetPath = "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-\\Effect Presets and Custom Items.prfpset";
+  const presetCalls = [];
+  const { sandbox } = createPremiereEffectHostSandbox({
+    presetEffects: null,
+    genericPresetEffects: null,
+    folderTree: {
+      "C:\\Fixture\\Documents": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe" }],
+      "C:\\Fixture\\Documents\\Adobe": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe\\Premiere Pro" }],
+      "C:\\Fixture\\Documents\\Adobe\\Premiere Pro": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0" }],
+      "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0": [{ type: "folder", path: "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-" }],
+      "C:\\Fixture\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-CreativeCloud-": [{ type: "file", path: currentPresetPath }]
+    },
+    fileContents: {
+      [currentPresetPath]: [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<PremiereData>',
+        '<FilterPresetItem ObjectID="6"><FilterPresets Version="1"><FilterPreset Index="0" ObjectRef="7"/></FilterPresets></FilterPresetItem>',
+        '<TreeItem ObjectID="8"><Data ObjectRef="6"/><Name>' + presetName + '</Name></TreeItem>',
+        '</PremiereData>'
+      ].join("")
+    },
+    qeClip: {
+      applyPreset(value) {
+        presetCalls.push({ method: "applyPreset", value });
+        return true;
+      }
+    }
+  });
+  const raw = sandbox.PremiereAgent.applyPremiereEffectToSelection(JSON.stringify({
+    effect: {
+      name: presetName,
+      category: "Presets",
+      effectType: "video",
+      itemType: "preset",
+      applySupported: false,
+      hostRef: oldPresetPath + "#" + presetName
+    }
+  }));
+  const result = JSON.parse(raw);
+
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.data.applied, 1);
+  assert.equal(presetCalls.length, 1);
+  assert.equal(presetCalls[0].value, currentPresetPath);
 });
 
 test("Premiere effect host normalizes nested QE effect categories without fallback rows", () => {
@@ -1271,13 +1859,22 @@ test("current frame AI image flow captures playhead frame through host and calls
 
   assert.ok(generateMatch, "generateFrameAiImage handler is missing");
   assert.match(adapter, /function buildImagegen2Prompt/);
+  assert.match(adapter, /function buildImagegenAppServerPrompt/);
+  assert.match(adapter, /function runCodexImagegenAppServer/);
+  assert.match(adapter, /app-server/);
+  assert.match(adapter, /imageGeneration/);
   assert.match(adapter, /imagegen2/);
   for (const field of ["sourceFramePath", "userRequest", "sequenceName", "playheadTime", "outputPath"]) {
     assert.match(adapter, new RegExp(field), `${field} must be included in the imagegen2 prompt`);
     assert.match(generateMatch[1], new RegExp(field), `${field} must be included in the imagegen2 client flow`);
   }
+  assert.match(generateMatch[1], /codexAdapter\.runCodexImagegenAppServer/);
   assert.match(generateMatch[1], /codexAdapter\.buildImagegen2Prompt/);
   assert.match(generateMatch[1], /codexAdapter\.runCodexCli/);
+  assert.ok(
+    generateMatch[1].indexOf("runCodexImagegenAppServer") < generateMatch[1].indexOf("buildImagegen2Prompt"),
+    "Frame AI must try app-server imageGeneration before legacy exec fallback"
+  );
   assert.match(generateMatch[1], /uniqueFrameAiOutputPath\(\)/);
 });
 
@@ -1390,10 +1987,12 @@ test("Codex adapter keeps actionable failure details", () => {
   assert.match(message, /additionalProperties/);
 });
 
-test("Codex adapter discovers CLI by env, PATH, common locations, then config file", () => {
+test("Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations", () => {
   const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
   const envPath = "C:\\Tools With Space\\codex-env.cmd";
   const pathPath = "C:\\Program Files\\Codex\\codex.cmd";
+  const installDir = "E:\\Portable Codex\\bin";
+  const installDirPath = path.win32.join(installDir, "codex.exe");
   const appDataPath = "C:\\Users\\Fixture\\AppData\\Roaming\\npm\\codex.cmd";
   const configPath = "D:\\Portable Tools\\codex.cmd";
   const settingsPath = "C:\\Users\\Fixture\\AppData\\Roaming\\TFAgent\\settings.json";
@@ -1402,8 +2001,10 @@ test("Codex adapter discovers CLI by env, PATH, common locations, then config fi
     const existing = new Set(options.existing || []);
     return adapter.findCodexRunner({
       process: {
+        platform: "win32",
         env: {
           CODEX_BIN: options.envValue || "",
+          CODEX_INSTALL_DIR: installDir,
           APPDATA: "C:\\Users\\Fixture\\AppData\\Roaming",
           LOCALAPPDATA: "C:\\Users\\Fixture\\AppData\\Local"
         }
@@ -1428,23 +2029,151 @@ test("Codex adapter discovers CLI by env, PATH, common locations, then config fi
   assert.equal(runner({
     envValue: envPath,
     pathValue: pathPath,
-    existing: [envPath, pathPath, appDataPath, settingsPath, configPath]
+    existing: [envPath, pathPath, installDirPath, appDataPath, settingsPath, configPath]
   }).command, envPath);
 
   assert.equal(runner({
-    envValue: envPath,
     pathValue: pathPath,
-    existing: [pathPath, appDataPath, settingsPath, configPath]
-  }).command, pathPath);
+    existing: [pathPath, installDirPath, appDataPath, settingsPath, configPath]
+  }).command, configPath);
 
   assert.equal(runner({
     pathValue: pathPath,
-    existing: [appDataPath, settingsPath, configPath]
+    existing: [pathPath, installDirPath, appDataPath]
+  }).command, pathPath);
+
+  assert.equal(runner({
+    existing: [installDirPath, appDataPath]
+  }).command, installDirPath);
+
+  assert.equal(runner({
+    existing: [appDataPath]
   }).command, appDataPath);
 
   assert.equal(runner({
     existing: [settingsPath, configPath]
   }).command, configPath);
+
+  assert.equal(runner({
+    pathValue: "C:\\Users\\Fixture\\AppData\\Roaming\\npm\\codex",
+    existing: ["C:\\Users\\Fixture\\AppData\\Roaming\\npm\\codex.cmd"]
+  }).command, "C:\\Users\\Fixture\\AppData\\Roaming\\npm\\codex.cmd");
+});
+
+test("Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew", () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const envPath = "/Applications/Codex Env/codex";
+  const pathPath = "/usr/bin/codex";
+  const installDirPath = "/Users/fixture/.codex-bin/codex";
+  const npmPrefixPath = "/Users/fixture/.npm-prefix/bin/codex";
+  const npmGlobalPath = "/Users/fixture/.npm-global/bin/codex";
+  const standalonePath = "/Users/fixture/.local/bin/codex";
+  const homebrewPath = "/opt/homebrew/bin/codex";
+  const configPath = "/Applications/Codex Tools/codex";
+  const settingsPath = "/Users/fixture/.config/TFAgent/settings.json";
+
+  function runner(options = {}) {
+    const existing = new Set(options.existing || []);
+    return adapter.findCodexRunner({
+      process: {
+        env: {
+          CODEX_BIN: options.envValue || "",
+          CODEX_INSTALL_DIR: "/Users/fixture/.codex-bin",
+          HOME: "/Users/fixture",
+          XDG_CONFIG_HOME: "/Users/fixture/.config",
+          npm_config_prefix: "/Users/fixture/.npm-prefix"
+        }
+      },
+      path: path.posix,
+      fs: {
+        existsSync(filePath) {
+          return existing.has(filePath);
+        },
+        readFileSync(filePath, encoding) {
+          assert.equal(encoding, "utf8");
+          assert.equal(filePath, settingsPath);
+          return JSON.stringify({ codexPath: configPath });
+        }
+      },
+      firstCommandPath() {
+        return options.pathValue || "";
+      }
+    });
+  }
+
+  assert.equal(runner({
+    envValue: envPath,
+    pathValue: pathPath,
+    existing: [envPath, pathPath, installDirPath, npmPrefixPath, standalonePath, homebrewPath, settingsPath, configPath]
+  }).command, envPath);
+
+  assert.equal(runner({
+    pathValue: pathPath,
+    existing: [pathPath, installDirPath, npmPrefixPath, standalonePath, homebrewPath, settingsPath, configPath]
+  }).command, configPath);
+
+  assert.equal(runner({
+    pathValue: pathPath,
+    existing: [pathPath, installDirPath, npmPrefixPath, standalonePath, homebrewPath]
+  }).command, pathPath);
+
+  assert.equal(runner({
+    existing: [installDirPath, npmPrefixPath, standalonePath, homebrewPath]
+  }).command, installDirPath);
+
+  assert.equal(runner({
+    existing: [npmPrefixPath, npmGlobalPath, standalonePath, homebrewPath]
+  }).command, npmPrefixPath);
+
+  assert.equal(runner({
+    existing: [npmGlobalPath, standalonePath, homebrewPath]
+  }).command, npmGlobalPath);
+
+  assert.equal(runner({
+    existing: [standalonePath, homebrewPath]
+  }).command, standalonePath);
+
+  assert.equal(runner({
+    existing: [homebrewPath]
+  }).command, homebrewPath);
+
+  assert.equal(runner({
+    existing: [settingsPath, configPath]
+  }).command, configPath);
+});
+
+test("Codex adapter rejects non-Codex CODEX_BIN at runtime", () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const badPath = "C:\\Windows\\System32\\cmd.exe";
+  const runner = adapter.findCodexRunner({
+    process: {
+      platform: "win32",
+      env: { CODEX_BIN: badPath }
+    },
+    path: path.win32,
+    fs: {
+      existsSync(filePath) {
+        return filePath === badPath;
+      },
+      readFileSync() {
+        return "{}";
+      }
+    },
+    childProcess: {
+      spawnSync(command, args) {
+        assert.deepEqual(args, ["--version"]);
+        if (command === badPath) {
+          return { status: 0, stdout: "Microsoft Windows [Version 10.0]", stderr: "" };
+        }
+        return { status: 1, stdout: "", stderr: "not found" };
+      }
+    },
+    firstCommandPath() {
+      return "";
+    }
+  });
+
+  assert.equal(runner, null);
 });
 
 test("Frame AI imagegen keeps slow machines alive past the soft timeout while polling output", () => {
@@ -1489,7 +2218,7 @@ test("Codex adapter soft timeout reports progress without killing a slow process
   };
 
   const run = adapter.runCodexCli(
-    { command: "codex.cmd" },
+    { command: "codex" },
     "prompt",
     {
       outputFile: "pending.json",
@@ -1547,7 +2276,7 @@ test("Codex adapter recovers a completed output file when the CLI process times 
   };
 
   const result = await adapter.runCodexCli(
-    { command: "codex.cmd" },
+    { command: "codex" },
     "prompt",
     { outputFile: "done.json", timeoutMs: 5 },
     deps
@@ -1556,4 +2285,508 @@ test("Codex adapter recovers a completed output file when the CLI process times 
   assert.equal(result.stdout, "{\"ok\":true}");
   assert.equal(result.outputRecoveredAfterTimeout, true);
   assert.equal(child.killed, true);
+});
+
+test("Codex adapter preserves complete stdout for parser input", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  const longStdout = "a".repeat(2 * 1024 * 1024 + 17) + "{\"ok\":true}";
+  const deps = {
+    process: { platform: "win32" },
+    childProcess: {
+      spawn() {
+        return child;
+      }
+    },
+    fs: {
+      existsSync() {
+        return false;
+      },
+      readFileSync() {
+        return "";
+      }
+    }
+  };
+
+  const run = adapter.runCodexCli(
+    { command: "codex" },
+    "prompt",
+    { timeoutMs: 500 },
+    deps
+  );
+
+  child.stdout.emit("data", longStdout);
+  child.emit("close", 0);
+
+  const result = await run;
+  assert.equal(result.stdout.length, longStdout.length);
+  assert.ok(result.stdout.startsWith("a".repeat(32)));
+  assert.ok(result.stdout.endsWith("{\"ok\":true}"));
+});
+
+test("Codex adapter terminates the Windows process tree when a batch runner times out", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.pid = 1234;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  child.kill = () => {
+    child.killed = true;
+  };
+  let taskkill = null;
+  let wrapperContent = "";
+  const deps = {
+    process: { platform: "win32", env: { TEMP: "C:\\Temp" } },
+    path: path.win32,
+    childProcess: {
+      spawn(command, args) {
+        assert.equal(command, "cmd.exe");
+        assert.match(args.join(" "), /run\.cmd/);
+        return child;
+      },
+      spawnSync(command, args, options) {
+        taskkill = { command, args, options };
+        return { status: 0 };
+      }
+    },
+    fs: {
+      mkdtempSync(prefix) {
+        assert.equal(prefix, "C:\\Temp\\tf-agent-codex-");
+        return "C:\\Temp\\tf-agent-codex-abc";
+      },
+      writeFileSync(filePath, content, encoding) {
+        assert.equal(filePath, "C:\\Temp\\tf-agent-codex-abc\\run.cmd");
+        assert.equal(encoding, "utf8");
+        wrapperContent = content;
+      },
+      unlinkSync() {},
+      rmdirSync() {},
+      existsSync() {
+        return false;
+      },
+      readFileSync() {
+        return "";
+      }
+    }
+  };
+
+  await assert.rejects(adapter.runCodexCli(
+    { command: "C:\\Tools\\codex.bat" },
+    "prompt",
+    { outputFile: "pending.json", timeoutMs: 5 },
+    deps
+  ));
+
+  assert.equal(child.killed, true);
+  assert.match(wrapperContent, /call "C:\\Tools\\codex\.bat" "exec"/);
+  assert.equal(taskkill.command, "taskkill.exe");
+  assert.deepEqual(taskkill.args, ["/pid", "1234", "/t", "/f"]);
+  assert.equal(taskkill.options.windowsHide, true);
+});
+
+test("Codex adapter rejects injectable Windows batch runner values", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  let spawned = false;
+  const deps = {
+    process: { platform: "win32", env: { TEMP: "C:\\Temp" } },
+    path: path.win32,
+    childProcess: {
+      spawn() {
+        spawned = true;
+        throw new Error("should not spawn");
+      }
+    },
+    fs: {
+      mkdtempSync() {
+        return "C:\\Temp\\tf-agent-codex-abc";
+      },
+      writeFileSync() {
+        throw new Error("should not write wrapper for unsafe command");
+      }
+    }
+  };
+
+  await assert.rejects(adapter.runCodexCli(
+    { command: "codex.cmd\" & echo PWNED & \"x.cmd" },
+    "prompt",
+    { timeoutMs: 500 },
+    deps
+  ), /Unsafe Codex CLI command path|Codex CLI/);
+
+  assert.equal(spawned, false);
+});
+
+test("Codex adapter runs a Windows PowerShell shim through powershell.exe", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  let spawned = null;
+  const deps = {
+    process: { platform: "win32" },
+    childProcess: {
+      spawn(command, args, options) {
+        spawned = { command, args, options };
+        setImmediate(() => child.emit("close", 0));
+        return child;
+      }
+    },
+    fs: {
+      existsSync() {
+        return false;
+      },
+      readFileSync() {
+        return "";
+      }
+    }
+  };
+
+  const result = await adapter.runCodexCli(
+    { command: "C:\\Tools\\codex.ps1" },
+    "prompt",
+    { timeoutMs: 500 },
+    deps
+  );
+
+  assert.equal(result.code, 0);
+  assert.equal(spawned.command, "powershell.exe");
+  assert.deepEqual(spawned.args.slice(0, 5), ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Tools\\codex.ps1"]);
+  assert.ok(spawned.args.includes("exec"));
+  assert.equal(spawned.options.windowsHide, true);
+});
+
+test("Codex adapter cancelRun terminates the Windows process tree", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.pid = 5678;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  child.kill = () => {
+    child.killed = true;
+  };
+  const taskkillCalls = [];
+  let wrapperContent = "";
+  const cancelToken = {};
+  const deps = {
+    process: { platform: "win32", env: { TEMP: "C:\\Temp" } },
+    path: path.win32,
+    childProcess: {
+      spawn() {
+        return child;
+      },
+      spawnSync(command, args, options) {
+        taskkillCalls.push({ command, args, options });
+        return { status: 0 };
+      }
+    },
+    fs: {
+      mkdtempSync() {
+        return "C:\\Temp\\tf-agent-codex-cancel";
+      },
+      writeFileSync(filePath, content) {
+        wrapperContent = content;
+      },
+      unlinkSync() {},
+      rmdirSync() {},
+      existsSync() {
+        return false;
+      },
+      readFileSync() {
+        return "";
+      }
+    }
+  };
+
+  const run = adapter.runCodexCli(
+    { command: "C:\\Tools\\codex.cmd" },
+    "prompt",
+    { cancelToken, timeoutMs: 500 },
+    deps
+  );
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(adapter.cancelRun(cancelToken), true);
+  child.emit("close", 1);
+  await assert.rejects(run);
+
+  assert.equal(child.killed, true);
+  assert.match(wrapperContent, /call "C:\\Tools\\codex\.cmd"/);
+  assert.equal(taskkillCalls.length, 1);
+  assert.deepEqual(taskkillCalls[0].args, ["/pid", "5678", "/t", "/f"]);
+  assert.equal(cancelToken.child, null);
+});
+
+test("Codex adapter cancelRun reports failure when the process cannot be killed", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.pid = 6789;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  child.kill = () => {
+    throw new Error("kill failed");
+  };
+  const cancelToken = {};
+  const deps = {
+    process: { platform: "win32" },
+    childProcess: {
+      spawn() {
+        return child;
+      },
+      spawnSync() {
+        throw new Error("taskkill failed");
+      }
+    },
+    fs: {
+      existsSync() {
+        return false;
+      },
+      readFileSync() {
+        return "";
+      }
+    }
+  };
+
+  const run = adapter.runCodexCli(
+    { command: "codex" },
+    "prompt",
+    { cancelToken, timeoutMs: 500 },
+    deps
+  );
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(adapter.cancelRun(cancelToken), false);
+  assert.equal(cancelToken.child, child);
+  child.emit("close", 1);
+  await assert.rejects(run);
+});
+
+test("Codex adapter redacts secret-like values from failure details", () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const message = adapter.failureMessage(
+    new Error("exit 1"),
+    "OPENAI_API_KEY=secret-value CODEX_API_KEY=codex-secret access_token=refresh-secret Authorization: Bearer bearer-secret-value",
+    ""
+  );
+
+  assert.match(message, /Codex CLI/);
+  assert.match(message, /OPENAI_API_KEY=\[REDACTED\]/);
+  assert.match(message, /CODEX_API_KEY=\[REDACTED\]/);
+  assert.match(message, /access_token=\[REDACTED\]/);
+  assert.match(message, /Authorization: Bearer \[REDACTED\]/i);
+  assert.doesNotMatch(message, /secret-value/);
+  assert.doesNotMatch(message, /codex-secret/);
+  assert.doesNotMatch(message, /refresh-secret/);
+  assert.doesNotMatch(message, /bearer-secret-value/);
+});
+
+test("Codex adapter redacts secret-like values from progress callbacks", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  const seen = [];
+  const deps = {
+    process: { platform: "linux" },
+    childProcess: {
+      spawn() {
+        return child;
+      }
+    },
+    fs: {
+      existsSync() {
+        return false;
+      },
+      readFileSync() {
+        return "";
+      }
+    }
+  };
+
+  const run = adapter.runCodexCli(
+    { command: "codex" },
+    "prompt",
+    {
+      timeoutMs: 500,
+      onStderr(chunk) {
+        seen.push(chunk);
+      }
+    },
+    deps
+  );
+
+  child.stderr.emit("data", "CODEX_API_KEY=fake-secret-value Authorization: Bearer bearer-secret-value");
+  child.emit("close", 1);
+  await assert.rejects(run);
+
+  assert.match(seen.join(""), /CODEX_API_KEY=\[REDACTED\]/);
+  assert.match(seen.join(""), /Authorization: Bearer \[REDACTED\]/i);
+  assert.doesNotMatch(seen.join(""), /fake-secret-value/);
+  assert.doesNotMatch(seen.join(""), /bearer-secret-value/);
+});
+
+function createAppServerAdapterHarness() {
+  const child = new EventEmitter();
+  const files = new Map();
+  const writes = [];
+  let spawnCall = null;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = {
+    write(value) {
+      writes.push(JSON.parse(String(value).trim()));
+    }
+  };
+  child.kill = () => {
+    child.killed = true;
+  };
+  const deps = {
+    process: {
+      platform: "linux",
+      env: { HOME: "/home/fixture" }
+    },
+    path: path.posix,
+    Buffer,
+    childProcess: {
+      spawn(command, args) {
+        spawnCall = { command, args };
+        return child;
+      }
+    },
+    fs: {
+      existsSync(filePath) {
+        return files.has(filePath);
+      },
+      statSync(filePath) {
+        const value = files.get(filePath);
+        return { size: Buffer.isBuffer(value) ? value.length : Buffer.byteLength(String(value || "")) };
+      },
+      writeFileSync(filePath, value) {
+        files.set(filePath, Buffer.isBuffer(value) ? value : Buffer.from(String(value)));
+      },
+      readFileSync(filePath, encoding) {
+        assert.equal(encoding, "utf8");
+        return String(files.get(filePath) || "");
+      },
+      mkdirSync() {},
+      copyFileSync(source, target) {
+        files.set(target, files.get(source));
+      }
+    }
+  };
+  return {
+    child,
+    deps,
+    files,
+    writes,
+    get spawnCall() {
+      return spawnCall;
+    }
+  };
+}
+
+function emitAppServerMessage(child, message) {
+  child.stdout.emit("data", JSON.stringify(message) + "\n");
+}
+
+test("Codex app-server imageGeneration decodes base64 result into managed output path", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const harness = createAppServerAdapterHarness();
+  const outputPath = "/tmp/tf-agent/frame-ai/generated/out.png";
+  const sourceFramePath = "/tmp/tf-agent/frame-ai/source/source.png";
+  const run = adapter.runCodexImagegenAppServer(
+    { command: "codex" },
+    {
+      sourceFramePath,
+      userRequest: "make a thumbnail",
+      outputPath,
+      outputDirectory: "/tmp/tf-agent/frame-ai/generated"
+    },
+    { cwd: "/tmp/tf-agent", outputPath, outputDirectory: "/tmp/tf-agent/frame-ai/generated", timeoutMs: 500 },
+    harness.deps
+  );
+
+  assert.deepEqual(harness.spawnCall.args, ["app-server", "--stdio", "--enable", "image_generation"]);
+  assert.equal(harness.writes[0].method, "initialize");
+  emitAppServerMessage(harness.child, { id: 1, result: { userAgent: "codex-test" } });
+  assert.equal(harness.writes[1].method, "initialized");
+  assert.equal(harness.writes[2].method, "thread/start");
+  emitAppServerMessage(harness.child, { id: 2, result: { thread: { id: "thread-1" } } });
+  assert.equal(harness.writes[3].method, "turn/start");
+  assert.deepEqual(harness.writes[3].params.input[0], { type: "localImage", path: sourceFramePath });
+  assert.match(harness.writes[3].params.input[1].text, /built-in image_generation capability/);
+  emitAppServerMessage(harness.child, {
+    method: "item/completed",
+    params: {
+      item: {
+        type: "imageGeneration",
+        id: "img-1",
+        status: "completed",
+        revisedPrompt: null,
+        result: Buffer.from("png-bytes").toString("base64")
+      },
+      threadId: "thread-1",
+      turnId: "turn-1",
+      completedAtMs: 1
+    }
+  });
+
+  const result = await run;
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.outputPath, outputPath);
+  assert.equal(String(harness.files.get(outputPath)), "png-bytes");
+});
+
+test("Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const safeHarness = createAppServerAdapterHarness();
+  const safePath = "/tmp/tf-agent/frame-ai/generated/server.png";
+  safeHarness.files.set(safePath, Buffer.from("safe"));
+  const safeRun = adapter.runCodexImagegenAppServer(
+    { command: "codex" },
+    {
+      sourceFramePath: "/tmp/tf-agent/frame-ai/source/source.png",
+      userRequest: "make a thumbnail",
+      outputPath: "/tmp/tf-agent/frame-ai/generated/out.png",
+      outputDirectory: "/tmp/tf-agent/frame-ai/generated"
+    },
+    { cwd: "/tmp/tf-agent", timeoutMs: 500 },
+    safeHarness.deps
+  );
+  emitAppServerMessage(safeHarness.child, { id: 1, result: {} });
+  emitAppServerMessage(safeHarness.child, { id: 2, result: { thread: { id: "thread-1" } } });
+  emitAppServerMessage(safeHarness.child, {
+    method: "item/completed",
+    params: { item: { type: "imageGeneration", id: "img-1", status: "completed", revisedPrompt: null, result: "", savedPath: safePath }, threadId: "thread-1", turnId: "turn-1", completedAtMs: 1 }
+  });
+  assert.equal(JSON.parse((await safeRun).stdout).outputPath, safePath);
+
+  const unsafeHarness = createAppServerAdapterHarness();
+  unsafeHarness.files.set("/etc/passwd", Buffer.from("unsafe"));
+  const unsafeRun = adapter.runCodexImagegenAppServer(
+    { command: "codex" },
+    {
+      sourceFramePath: "/tmp/tf-agent/frame-ai/source/source.png",
+      userRequest: "make a thumbnail",
+      outputPath: "/tmp/tf-agent/frame-ai/generated/out.png",
+      outputDirectory: "/tmp/tf-agent/frame-ai/generated"
+    },
+    { cwd: "/tmp/tf-agent", timeoutMs: 500 },
+    unsafeHarness.deps
+  );
+  emitAppServerMessage(unsafeHarness.child, { id: 1, result: {} });
+  emitAppServerMessage(unsafeHarness.child, { id: 2, result: { thread: { id: "thread-1" } } });
+  emitAppServerMessage(unsafeHarness.child, {
+    method: "item/completed",
+    params: { item: { type: "imageGeneration", id: "img-1", status: "completed", revisedPrompt: null, result: "", savedPath: "/etc/passwd" }, threadId: "thread-1", turnId: "turn-1", completedAtMs: 1 }
+  });
+  await assert.rejects(unsafeRun, /outside allowed roots/);
 });

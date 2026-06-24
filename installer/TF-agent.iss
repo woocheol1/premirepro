@@ -31,21 +31,13 @@ PrivilegesRequired=lowest
 SetupLogging=yes
 UninstallDisplayName=TF agent Premiere extension
 CloseApplications=no
+InfoAfterFile={#SourceDir}\docs\INSTALL-MANUAL-KO.md
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-[Tasks]
-Name: "runSetupCenter"; Description: "Open TF agent setup center after install"; Flags: checkedonce
-Name: "runTtsSetup"; Description: "Run optional TTS engine setup after installing"; Flags: unchecked
-
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}\payload"; Flags: ignoreversion recursesubdirs createallsubdirs
-
-[Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\install-premiere-agent.ps1"" -Mode Copy -SkipTtsSetup"; WorkingDir: "{app}\payload"; StatusMsg: "Installing TF agent Premiere extension..."; Flags: waituntilterminated; Check: not WizardIsTaskSelected('runTtsSetup')
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\install-premiere-agent.ps1"" -Mode Copy"; WorkingDir: "{app}\payload"; StatusMsg: "Installing TF agent Premiere extension and optional TTS engine..."; Flags: waituntilterminated; Check: WizardIsTaskSelected('runTtsSetup')
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"" -Mode Menu"; WorkingDir: "{app}\payload"; Description: "Open TF agent setup center"; Flags: postinstall skipifsilent; Tasks: runSetupCenter
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$p = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.dnal.premiereagent'; if (Test-Path -LiteralPath $p) {{ Remove-Item -LiteralPath $p -Recurse -Force }}"""; Flags: runhidden waituntilterminated

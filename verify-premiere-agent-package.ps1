@@ -35,6 +35,8 @@ $requiredFiles = @(
   "install-supertone3-tts.ps1",
   "verify-premiere-agent-package.ps1",
   "README.md",
+  "docs\INSTALL-MANUAL-KO.md",
+  "docs\INSTALL-MANUAL-MAC-KO.md",
   "docs\DISTRIBUTION_GUIDE.md"
 )
 
@@ -185,6 +187,35 @@ function Assert-InstallerPolicy {
   }
 }
 
+function Assert-ManualInstallGuide {
+  param([string] $Root)
+
+  $guidePath = Join-Path $Root "docs\INSTALL-MANUAL-KO.md"
+  $guide = Get-Content -LiteralPath $guidePath -Raw
+  Assert-TextContains -Text $guide -Needle 'TF-agent-0.1.8-setup.exe' -Label "Manual install guide release filename"
+  Assert-TextContains -Text $guide -Needle 'install-premiere-agent.ps1' -Label "Manual install guide panel install step"
+  Assert-TextContains -Text $guide -Needle 'https://developers.openai.com/codex/cli' -Label "Manual install guide Codex CLI link"
+  Assert-TextContains -Text $guide -Needle 'codex --version' -Label "Manual install guide Codex verification"
+  Assert-TextContains -Text $guide -Needle 'Window > Extensions (Legacy) > TF agent' -Label "Manual install guide Premiere open step"
+}
+
+function Assert-MacManualInstallGuide {
+  param([string] $Root)
+
+  $guidePath = Join-Path $Root "docs\INSTALL-MANUAL-MAC-KO.md"
+  $guide = Get-Content -LiteralPath $guidePath -Raw
+  Assert-TextContains -Text $guide -Needle '/Library/Application Support/Adobe/CEP/extensions/com.dnal.premiereagent' -Label "macOS manual install guide CEP root path"
+  Assert-TextContains -Text $guide -Needle '~/Library/Application Support/Adobe/CEP/extensions/com.dnal.premiereagent' -Label "macOS manual install guide user CEP path"
+  Assert-TextContains -Text $guide -Needle 'install-premiere-agent.ps1' -Label "macOS manual install guide Windows script note"
+  Assert-TextContains -Text $guide -Needle 'https://developers.openai.com/codex/cli' -Label "macOS manual install guide Codex CLI link"
+  Assert-TextContains -Text $guide -Needle 'https://chatgpt.com/codex/install.sh' -Label "macOS manual install guide Codex installer link"
+  Assert-TextContains -Text $guide -Needle '~/.local/bin/codex' -Label "macOS manual install guide standalone Codex path"
+  Assert-TextContains -Text $guide -Needle '/opt/homebrew/bin/codex' -Label "macOS manual install guide Homebrew Apple Silicon path"
+  Assert-TextContains -Text $guide -Needle '/usr/local/bin/codex' -Label "macOS manual install guide Homebrew Intel path"
+  Assert-TextContains -Text $guide -Needle 'codex exec --skip-git-repo-check' -Label "macOS manual install guide Codex exec flag"
+  Assert-TextContains -Text $guide -Needle 'Window > Extensions (Legacy) > TF agent' -Label "macOS manual install guide Premiere open step"
+}
+
 function Assert-PowerShellParses {
   param([string] $Root)
 
@@ -235,6 +266,8 @@ try {
   Assert-NoBomInTextFiles -Root $packageRoot
   Assert-Manifest -Root $packageRoot
   Assert-InstallerPolicy -Root $packageRoot
+  Assert-ManualInstallGuide -Root $packageRoot
+  Assert-MacManualInstallGuide -Root $packageRoot
   Assert-PowerShellParses -Root $packageRoot
   Assert-JavaScriptParsesIfNodeExists -Root $packageRoot
   Write-Check "Package verification passed."

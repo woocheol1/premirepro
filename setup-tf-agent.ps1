@@ -38,15 +38,25 @@ function Invoke-Capture {
     [string[]] $Arguments = @()
   )
 
+  $previousErrorActionPreference = $ErrorActionPreference
   try {
+    $ErrorActionPreference = "Continue"
     $output = & $FilePath @Arguments 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $exitCode = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorActionPreference
+    if ($exitCode -ne 0) {
       return ""
     }
     return (($output | Select-Object -First 1) -join "").Trim()
   } catch {
+    $ErrorActionPreference = $previousErrorActionPreference
     return ""
   }
+}
+
+function Test-CodexVersionText {
+  param([string] $Version)
+  return [bool]($Version -and ($Version -match "(?i)\bcodex(?:-cli)?\b"))
 }
 
 function Get-FirstExistingFile {
@@ -62,28 +72,77 @@ function Get-FirstExistingFile {
 
 function Get-CodexCommonCandidate {
   $candidates = @()
+  $home = if ($env:HOME) { $env:HOME } else { "" }
+  $npmPrefix = if ($env:npm_config_prefix) { $env:npm_config_prefix } elseif ($env:NPM_CONFIG_PREFIX) { $env:NPM_CONFIG_PREFIX } else { "" }
+  if ($env:CODEX_INSTALL_DIR) {
+    $candidates += Join-Path $env:CODEX_INSTALL_DIR "codex"
+    $candidates += Join-Path $env:CODEX_INSTALL_DIR "codex.exe"
+    $candidates += Join-Path $env:CODEX_INSTALL_DIR "codex.cmd"
+    $candidates += Join-Path $env:CODEX_INSTALL_DIR "codex.bat"
+    $candidates += Join-Path $env:CODEX_INSTALL_DIR "codex.ps1"
+  }
   if ($env:APPDATA) {
     $npmRoot = Join-Path $env:APPDATA "npm"
     $candidates += Join-Path $npmRoot "codex.cmd"
+    $candidates += Join-Path $npmRoot "codex.bat"
     $candidates += Join-Path $npmRoot "codex.ps1"
   }
-  if ($env:LOCALAPPDATA) {
-    $standaloneRoot = Join-Path $env:LOCALAPPDATA "Programs\OpenAI\Codex\bin"
-    $candidates += Join-Path $standaloneRoot "codex.exe"
-    $candidates += Join-Path $standaloneRoot "codex.cmd"
-    $candidates += Join-Path $standaloneRoot "codex.ps1"
+  if ($npmPrefix) {
+    $candidates += Join-Path (Join-Path $npmPrefix "bin") "codex"
   }
+  if ($home) {
+    $candidates += Join-Path (Join-Path (Join-Path $home ".npm-global") "bin") "codex"
+    $candidates += Join-Path (Join-Path (Join-Path $home ".local") "bin") "codex"
+  }
+  if ($env:LOCALAPPDATA) {
+    foreach ($standaloneRoot in @(
+      (Join-Path $env:LOCALAPPDATA "Programs\OpenAI\Codex\bin"),
+      (Join-Path $env:LOCALAPPDATA "Programs\Codex\bin"),
+      (Join-Path $env:LOCALAPPDATA "Programs\codex")
+    )) {
+      $candidates += Join-Path $standaloneRoot "codex.exe"
+      $candidates += Join-Path $standaloneRoot "codex.cmd"
+      $candidates += Join-Path $standaloneRoot "codex.bat"
+      $candidates += Join-Path $standaloneRoot "codex.ps1"
+    }
+  }
+  if ($env:ProgramFiles) {
+    $candidates += Join-Path $env:ProgramFiles "nodejs\codex.cmd"
+    $candidates += Join-Path $env:ProgramFiles "OpenAI\Codex\bin\codex.exe"
+    $candidates += Join-Path $env:ProgramFiles "OpenAI\Codex\bin\codex.cmd"
+    $candidates += Join-Path $env:ProgramFiles "OpenAI\Codex\bin\codex.bat"
+    $candidates += Join-Path $env:ProgramFiles "Codex\bin\codex.exe"
+    $candidates += Join-Path $env:ProgramFiles "Codex\bin\codex.cmd"
+    $candidates += Join-Path $env:ProgramFiles "Codex\bin\codex.bat"
+  }
+  $candidates += "/opt/homebrew/bin/codex"
+  $candidates += "/usr/local/bin/codex"
   return Get-FirstExistingFile -Paths $candidates
 }
 
 function Get-CodexConfiguredCandidate {
   $settingsPaths = @()
+  if ($env:TFAGENT_CODEX_CONFIG) {
+    $settingsPaths += $env:TFAGENT_CODEX_CONFIG
+  }
   if ($env:APPDATA) {
     $settingsPaths += Join-Path $env:APPDATA "TFAgent\settings.json"
     $settingsPaths += Join-Path $env:APPDATA "PremiereAgent\settings.json"
   }
   if ($env:LOCALAPPDATA) {
     $settingsPaths += Join-Path $env:LOCALAPPDATA "TFAgent\settings.json"
+  }
+  if ($env:XDG_CONFIG_HOME) {
+    $settingsPaths += Join-Path (Join-Path $env:XDG_CONFIG_HOME "TFAgent") "settings.json"
+    $settingsPaths += Join-Path (Join-Path $env:XDG_CONFIG_HOME "PremiereAgent") "settings.json"
+  }
+  if ($env:HOME) {
+    $appSupport = Join-Path (Join-Path $env:HOME "Library") "Application Support"
+    $configHome = Join-Path $env:HOME ".config"
+    $settingsPaths += Join-Path (Join-Path $appSupport "TFAgent") "settings.json"
+    $settingsPaths += Join-Path (Join-Path $appSupport "PremiereAgent") "settings.json"
+    $settingsPaths += Join-Path (Join-Path $configHome "TFAgent") "settings.json"
+    $settingsPaths += Join-Path (Join-Path $configHome "PremiereAgent") "settings.json"
   }
 
   foreach ($settingsPath in $settingsPaths) {
@@ -161,13 +220,13 @@ function Get-CodexStatus {
     }
   }
   if (!$source) {
-    $source = Get-CommandSource @("codex", "codex.cmd", "codex.exe", "codex.ps1")
+    $source = Get-CodexConfiguredCandidate
+  }
+  if (!$source) {
+    $source = Get-CommandSource @("codex", "codex.cmd", "codex.exe", "codex.bat", "codex.com", "codex.ps1")
   }
   if (!$source) {
     $source = Get-CodexCommonCandidate
-  }
-  if (!$source) {
-    $source = Get-CodexConfiguredCandidate
   }
   if (!$source -and $env:CODEX_BIN -and (Test-Path -LiteralPath $env:CODEX_BIN)) {
     $source = $env:CODEX_BIN
@@ -180,7 +239,14 @@ function Get-CodexStatus {
     return @{ Ready = $false; Detail = $detail }
   }
   $version = Invoke-Capture -FilePath $source -Arguments @("--version")
-  return @{ Ready = $true; Detail = if ($version) { "$source ($version)" } else { $source } }
+  if (!(Test-CodexVersionText -Version $version)) {
+    return @{ Ready = $false; Detail = "Found candidate, but it did not report a Codex CLI version: $source"; InstallNeeded = $true }
+  }
+  $authStatus = Invoke-Capture -FilePath $source -Arguments @("login", "status")
+  if (!$authStatus) {
+    return @{ Ready = $false; Detail = "Codex CLI found at $source, but login is required. Run 'codex login' or 'codex login --device-auth'."; AuthRequired = $true }
+  }
+  return @{ Ready = $true; Detail = "$source ($version; login ready)" }
 }
 
 function Get-WhisperXStatus {
@@ -321,8 +387,13 @@ function Install-Panel {
 function Install-CodexCli {
   param([switch] $AssumeYes)
 
-  if ((Get-CodexStatus).Ready) {
+  $status = Get-CodexStatus
+  if ($status.Ready) {
     Write-Setup "Codex CLI already found."
+    return
+  }
+  if ($status.AuthRequired) {
+    Write-Setup $status.Detail
     return
   }
   if (!(Confirm-Step -Question "Install Codex CLI using the official OpenAI Windows installer?" -AssumeYes:$AssumeYes)) {

@@ -281,6 +281,213 @@
     };
   }
 
+  function extractJsonObject(text) {
+    var raw = typeof text === "string" ? trimText(text) : "";
+    var match;
+    if (!raw) {
+      throw new Error("Codex 결과가 비어 있습니다.");
+    }
+    try {
+      return JSON.parse(raw);
+    } catch (_) {}
+    match = raw.match(/\{[\s\S]*\}/);
+    if (match) {
+      return JSON.parse(match[0]);
+    }
+    throw new Error("Codex 결과에서 JSON을 찾지 못했습니다.");
+  }
+
+  function compactStringList(value, limit, maxLength) {
+    var source = Array.isArray(value) ? value : [];
+    var result = [];
+    var seen = {};
+    var i;
+    var text;
+    for (i = 0; i < source.length; i += 1) {
+      text = trimText(source[i]);
+      if (!text || seen[text]) {
+        continue;
+      }
+      seen[text] = true;
+      result.push(text.slice(0, maxLength || 160));
+      if (result.length >= (limit || 12)) {
+        break;
+      }
+    }
+    return result;
+  }
+
+  function normalizeTitleIntentGroups(value) {
+    var source = value && typeof value === "object" ? value : {};
+    return {
+      informational: compactStringList(source.informational || source.info || source.information, 4, 90),
+      curiosity: compactStringList(source.curiosity || source.curious, 4, 90),
+      problemSolving: compactStringList(source.problemSolving || source.problem || source.solution, 4, 90),
+      strongHook: compactStringList(source.strongHook || source.hook || source.hooks, 4, 90),
+      searchKeyword: compactStringList(source.searchKeyword || source.search || source.keyword, 4, 90)
+    };
+  }
+
+  function normalizePlatformOutput(value, platform) {
+    var source = value && typeof value === "object" ? value : {};
+    var fallbackText = trimText(source.description || source.caption || source.summary || "");
+    return {
+      platform: platform,
+      title: trimText(source.title || source.headline || "").slice(0, 120),
+      description: trimText(source.description || source.caption || "").slice(0, 1800),
+      caption: trimText(source.caption || source.description || "").slice(0, 1800),
+      hashtags: compactStringList(source.hashtags || source.tags, platform === "instagram" ? 5 : 8, 40),
+      cta: trimText(source.cta || source.callToAction || "").slice(0, 180),
+      formatGuide: trimText(source.formatGuide || source.guide || source.notes || "").slice(0, 360),
+      chapters: compactStringList(source.chapters || source.timestamps, 8, 80),
+      searchKeywords: compactStringList(source.searchKeywords || source.searchTerms || source.keywords, 8, 48),
+      hook: trimText(source.hook || "").slice(0, 180),
+      body: fallbackText.slice(0, 1800)
+    };
+  }
+
+  function normalizePlatformOutputs(value) {
+    var source = value && typeof value === "object" ? value : {};
+    return {
+      youtube: normalizePlatformOutput(source.youtube || source.youtubeLong || source.longForm, "youtube"),
+      shorts: normalizePlatformOutput(source.shorts || source.youtubeShorts, "shorts"),
+      instagram: normalizePlatformOutput(source.instagram || source.reels || source.instagramReels, "instagram"),
+      tiktok: normalizePlatformOutput(source.tiktok || source.tikTok, "tiktok")
+    };
+  }
+
+  function flattenTitleGroups(groups) {
+    var titles = [];
+    ["informational", "curiosity", "problemSolving", "strongHook", "searchKeyword"].forEach(function (key) {
+      titles = titles.concat(groups && groups[key] ? groups[key] : []);
+    });
+    return compactStringList(titles, 10, 90);
+  }
+
+  function buildSubtitleInsightPrompt(entries, options) {
+    var normalized = normalizeEntries(entries).filter(function (entry) {
+      return !!trimText(entry.text || "");
+    });
+    var sequenceName = trimText(options && options.sequenceName ? options.sequenceName : "");
+    var sourceLabel = trimText(options && options.sourceLabel ? options.sourceLabel : "");
+    var duration = normalized.length ? Math.max(0, Number(normalized[normalized.length - 1].end || 0) - Number(normalized[0].start || 0)) : 0;
+    var payload = {
+      task: "subtitleTitleDescriptionInsights",
+      source: {
+        sequenceName: sequenceName,
+        sourceLabel: sourceLabel,
+        captionCount: normalized.length,
+        durationSeconds: Math.round(duration * 1000) / 1000
+      },
+      rules: [
+        "Return JSON only.",
+        "Use the caption order, time ranges, repeated keywords, and narrative flow.",
+        "Extract the emotional tone, repeated keywords, viewer benefit, and major transitions from the captions.",
+        "Do not invent facts that are not supported by the captions.",
+        "Recommended titles must be concise and usable as video titles.",
+        "Description summary must capture the core promise and main contents.",
+        "For YouTube, put the strongest searchable promise in the title and make the first 1-2 lines of the description explain the video before links or secondary info.",
+        "For YouTube long-form, include chapters only when the time flow has clear sections.",
+        "For YouTube Shorts, keep the copy short, search-aware, and payoff-driven.",
+        "For Instagram Reels, write a short hook and natural caption with up to 5 focused hashtags.",
+        "For TikTok, use a fast hook, searchable caption keywords, focused hashtags, and a clear comment or action CTA.",
+        "For short-form platforms, account for hook clarity in the first 3 seconds."
+      ],
+      platformResearchBasis: [
+        "YouTube Help: descriptions should use keywords, the first visible lines matter, unique descriptions help search, and chapters can help long videos.",
+        "Instagram Help/Creators: use focused hashtags, keep Reels concise for recommendations, and make content easy to share or save.",
+        "TikTok Support/Business: recommendations use content information such as hashtags and search match; strong hooks, captions/text overlays, and CTA improve engagement."
+      ],
+      captions: normalized.map(function (entry, index) {
+        return {
+          index: entry.index || index + 1,
+          timeRange: {
+            start: Number(entry.start || 0),
+            end: Number(entry.end || 0)
+          },
+          captionText: trimText(entry.text || "")
+        };
+      }),
+      outputSchema: {
+        commonMessage: "핵심 메시지 한 문장",
+        recommendedTitles: ["영상 제목 후보 1", "영상 제목 후보 2"],
+        titleCandidatesByIntent: {
+          informational: ["정보형 제목"],
+          curiosity: ["호기심형 제목"],
+          problemSolving: ["문제 해결형 제목"],
+          strongHook: ["강한 훅형 제목"],
+          searchKeyword: ["검색 키워드형 제목"]
+        },
+        descriptionSummary: "설명란에 바로 다듬어 넣을 수 있는 핵심 요약",
+        keywords: ["핵심 키워드"],
+        keyPoints: ["중요 메시지 또는 흐름"],
+        platformOutputs: {
+          youtube: {
+            title: "YouTube 긴 영상용 제목",
+            description: "첫 1-2줄 훅\n\n핵심 요약\n주요 포인트\nCTA",
+            hashtags: ["#핵심키워드"],
+            cta: "구독/댓글/관련 영상 유도",
+            formatGuide: "YouTube 설명 구조",
+            chapters: ["00:00 챕터"]
+          },
+          shorts: {
+            title: "Shorts 제목",
+            description: "짧은 설명",
+            hashtags: ["#Shorts", "#핵심키워드"],
+            cta: "저장/댓글 유도",
+            formatGuide: "Shorts 포맷"
+          },
+          instagram: {
+            caption: "짧은 훅 + 자연스러운 설명",
+            hashtags: ["#핵심키워드"],
+            cta: "저장/공유 유도",
+            formatGuide: "Instagram Reels 포맷"
+          },
+          tiktok: {
+            caption: "짧고 검색 가능한 캡션",
+            hashtags: ["#핵심키워드"],
+            cta: "댓글 유도",
+            formatGuide: "TikTok 포맷",
+            searchKeywords: ["검색 키워드"]
+          }
+        }
+      }
+    };
+    return [
+      "Analyze the active Premiere timeline subtitles for title and description planning.",
+      JSON.stringify(payload, null, 2)
+    ].join("\n");
+  }
+
+  function validateSubtitleInsightAnalysis(outputText) {
+    var output = typeof outputText === "string" ? extractJsonObject(outputText) : (outputText || {});
+    var titleCandidatesByIntent = normalizeTitleIntentGroups(output.titleCandidatesByIntent || output.titleGroups || output.intentTitles);
+    var recommendedTitles = compactStringList(output.recommendedTitles || output.titles || output.titleCandidates, 8, 90);
+    var descriptionSummary = trimText(output.descriptionSummary || output.description || output.summary).slice(0, 1200);
+    var keywords = compactStringList(output.keywords || output.tags, 20, 48);
+    var keyPoints = compactStringList(output.keyPoints || output.corePoints || output.points, 12, 140);
+    var platformOutputs = normalizePlatformOutputs(output.platformOutputs || output.platforms || output.socialOutputs);
+    var commonMessage = trimText(output.commonMessage || output.coreMessage || output.mainMessage).slice(0, 260);
+    if (!recommendedTitles.length) {
+      recommendedTitles = flattenTitleGroups(titleCandidatesByIntent);
+    }
+    if (!recommendedTitles.length && !descriptionSummary && !keywords.length && !keyPoints.length && !commonMessage) {
+      throw new Error("Codex 결과에 제목/설명 분석 내용이 없습니다.");
+    }
+    if (!descriptionSummary && keyPoints.length) {
+      descriptionSummary = keyPoints.join(" ");
+    }
+    return {
+      recommendedTitles: recommendedTitles,
+      titleCandidatesByIntent: titleCandidatesByIntent,
+      commonMessage: commonMessage,
+      descriptionSummary: descriptionSummary,
+      keywords: keywords,
+      keyPoints: keyPoints,
+      platformOutputs: platformOutputs
+    };
+  }
+
   function subtitleVariantLabel(variant, languageId) {
     var id = normalizeSubtitleVariant(variant);
     if (id === "corrected") {
@@ -302,7 +509,9 @@
     normalizeSubtitleVariant: normalizeSubtitleVariant,
     buildSubtitleCorrectionPrompt: buildSubtitleCorrectionPrompt,
     buildSubtitleTranslationPrompt: buildSubtitleTranslationPrompt,
+    buildSubtitleInsightPrompt: buildSubtitleInsightPrompt,
     validateSubtitleCodexOutput: validateSubtitleCodexOutput,
+    validateSubtitleInsightAnalysis: validateSubtitleInsightAnalysis,
     subtitleVariantLabel: subtitleVariantLabel,
     formatSrtEntries: formatSrtEntries,
     parseSrtEntries: parseSrtEntries

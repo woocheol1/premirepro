@@ -791,14 +791,43 @@
     return fallback;
   }
 
+  function pushUniqueText(list, value) {
+    var text = trimText(value);
+    var i;
+    if (!text) {
+      return;
+    }
+    for (i = 0; i < list.length; i += 1) {
+      if (list[i] === text) {
+        return;
+      }
+    }
+    list.push(text);
+  }
+
+  function clipProjectItem(clip) {
+    return safeValue(function () {
+      return clip && clip.projectItem ? clip.projectItem : null;
+    }, null);
+  }
+
   function selectedTimelineRange(sequence) {
     var selection = safeValue(function () { return sequence.getSelection ? sequence.getSelection() : null; }, null);
     var count = collectionCount(selection);
     var start = NaN;
     var end = NaN;
+    var clipNames = [];
+    var sourceProjectItemNames = [];
+    var sourceProjectItemNodeIds = [];
+    var nestedSequence = false;
+    var selectedItemCount = 0;
     var clip;
     var clipStart;
     var clipEnd;
+    var clipName;
+    var projectItem;
+    var projectItemName;
+    var projectItemNodeId;
     var i;
     for (i = 0; i < count; i += 1) {
       clip = itemAt(selection, i);
@@ -809,11 +838,98 @@
       }
       start = isNaN(start) ? clipStart : Math.min(start, clipStart);
       end = isNaN(end) ? clipEnd : Math.max(end, clipEnd);
+      selectedItemCount += 1;
+      clipName = safeValue(function () { return String(clip.name || ""); }, "");
+      pushUniqueText(clipNames, clipName);
+      projectItem = clipProjectItem(clip);
+      projectItemName = safeValue(function () { return projectItem && projectItem.name ? String(projectItem.name || "") : ""; }, "");
+      projectItemNodeId = safeValue(function () { return projectItem && projectItem.nodeId ? String(projectItem.nodeId || "") : ""; }, "");
+      pushUniqueText(sourceProjectItemNames, projectItemName);
+      pushUniqueText(sourceProjectItemNodeIds, projectItemNodeId);
+      if (projectItemIsSequence(projectItem)) {
+        nestedSequence = true;
+      }
     }
     if (isNaN(start) || isNaN(end) || end <= start) {
       return null;
     }
-    return { start: start, end: end };
+    return {
+      start: start,
+      end: end,
+      selectedClipName: clipNames.length ? clipNames[0] : "",
+      selectedClipNames: clipNames,
+      selectedItemCount: selectedItemCount,
+      sourceProjectItemName: sourceProjectItemNames.length ? sourceProjectItemNames[0] : "",
+      sourceProjectItemNames: sourceProjectItemNames,
+      sourceProjectItemNodeId: sourceProjectItemNodeIds.length ? sourceProjectItemNodeIds[0] : "",
+      sourceProjectItemNodeIds: sourceProjectItemNodeIds,
+      sourceKind: nestedSequence ? "nestedSequence" : (sourceProjectItemNames.length ? "projectItem" : "timelineSelection"),
+      nestedSequence: nestedSequence
+    };
+  }
+
+  function subtitleSelectedRangeLabel(selected) {
+    var name = selected && selected.selectedClipName ? selected.selectedClipName : "";
+    var count = Number(selected && selected.selectedItemCount ? selected.selectedItemCount : 0);
+    if (selected && selected.nestedSequence && name) {
+      return "선택 중첩 클립: " + name;
+    }
+    if (name) {
+      return "선택 클립: " + name;
+    }
+    if (count > 1) {
+      return "선택 클립 " + count + "개";
+    }
+    return "선택 구간";
+  }
+
+  function applySubtitleRangeMetadata(range, metadata) {
+    var names;
+    var ids;
+    var i;
+    if (!range || !metadata) {
+      return range;
+    }
+    if (metadata.selectedClipName) {
+      range.selectedClipName = metadata.selectedClipName;
+    }
+    if (metadata.selectedItemCount !== undefined) {
+      range.selectedItemCount = metadata.selectedItemCount;
+    }
+    if (metadata.sourceProjectItemName) {
+      range.sourceProjectItemName = metadata.sourceProjectItemName;
+    }
+    if (metadata.sourceProjectItemNodeId) {
+      range.sourceProjectItemNodeId = metadata.sourceProjectItemNodeId;
+    }
+    if (metadata.sourceKind) {
+      range.sourceKind = metadata.sourceKind;
+    }
+    if (metadata.nestedSequence !== undefined) {
+      range.nestedSequence = !!metadata.nestedSequence;
+    }
+    names = metadata.selectedClipNames || [];
+    if (isArray(names) && names.length) {
+      range.selectedClipNames = [];
+      for (i = 0; i < names.length; i += 1) {
+        range.selectedClipNames.push(String(names[i] || ""));
+      }
+    }
+    names = metadata.sourceProjectItemNames || [];
+    if (isArray(names) && names.length) {
+      range.sourceProjectItemNames = [];
+      for (i = 0; i < names.length; i += 1) {
+        range.sourceProjectItemNames.push(String(names[i] || ""));
+      }
+    }
+    ids = metadata.sourceProjectItemNodeIds || [];
+    if (isArray(ids) && ids.length) {
+      range.sourceProjectItemNodeIds = [];
+      for (i = 0; i < ids.length; i += 1) {
+        range.sourceProjectItemNodeIds.push(String(ids[i] || ""));
+      }
+    }
+    return range;
   }
 
   function sequenceInOutTimelineRange(sequence) {
@@ -928,7 +1044,7 @@
     return segments;
   }
 
-  function subtitleRangeObject(sequence, mode, label, start, end, selected, includeSegments) {
+  function subtitleRangeObject(sequence, mode, label, start, end, selected, includeSegments, metadata) {
     var segments = collectSubtitleAudioSegments(sequence, start, end, !!includeSegments);
     var identity = sequenceIdentity(sequence);
     var range = {
@@ -951,10 +1067,10 @@
     if (includeSegments) {
       range.segments = segments;
     }
-    return range;
+    return applySubtitleRangeMetadata(range, metadata);
   }
 
-  function addSubtitleRange(ranges, sequence, mode, label, start, end, selected) {
+  function addSubtitleRange(ranges, sequence, mode, label, start, end, selected, metadata) {
     var i;
     if (isNaN(start) || isNaN(end) || end <= start) {
       return;
@@ -964,10 +1080,11 @@
         if (selected) {
           ranges[i].selected = true;
         }
+        applySubtitleRangeMetadata(ranges[i], metadata);
         return;
       }
     }
-    ranges.push(subtitleRangeObject(sequence, mode, label, start, end, selected, false));
+    ranges.push(subtitleRangeObject(sequence, mode, label, start, end, selected, false, metadata));
   }
 
   function listSubtitleRanges(payload) {
@@ -981,7 +1098,7 @@
     var start = bounds.end > bounds.start ? bounds.start : 0;
     var end = sequenceEnd > start ? sequenceEnd : bounds.end;
     if (selected) {
-      addSubtitleRange(ranges, sequence, "selected", "Selected range", selected.start, selected.end, true);
+      addSubtitleRange(ranges, sequence, "selected", subtitleSelectedRangeLabel(selected), selected.start, selected.end, true, selected);
     }
     if (inOut) {
       addSubtitleRange(ranges, sequence, "inout", "In/Out range", inOut.start, inOut.end, !ranges.length);
@@ -1008,12 +1125,13 @@
     var end = numeric(firstValue(source, ["timelineEnd", "end"], NaN), NaN);
     var mode;
     var label;
+    var range;
     if (isNaN(start) || isNaN(end) || end <= start) {
       return null;
     }
     mode = String(firstValue(source, ["mode"], "selected") || "selected");
     label = String(firstValue(source, ["modeLabel", "title"], mode === "sequence" ? "Full sequence" : "Selected range") || "Selected range");
-    return {
+    range = {
       id: String(firstValue(source, ["id"], subtitleRangeId(mode, start, end)) || subtitleRangeId(mode, start, end)),
       mode: mode,
       modeLabel: label,
@@ -1029,6 +1147,7 @@
       duration: end - Math.max(0, start),
       selected: true
     };
+    return applySubtitleRangeMetadata(range, source);
   }
 
   function resolveSubtitleRange(payload) {
@@ -1052,7 +1171,7 @@
     if (targetSequenceKey && currentIdentity.sequenceKey && targetSequenceKey !== currentIdentity.sequenceKey) {
       throw new Error("Active sequence changed. Refresh subtitle ranges and try again.");
     }
-    selected = subtitleRangeObject(sequence, selected.mode, selected.modeLabel, selected.timelineStart, selected.timelineEnd, true, true);
+    selected = subtitleRangeObject(sequence, selected.mode, selected.modeLabel, selected.timelineStart, selected.timelineEnd, true, true, selected);
     if (!selected.segments || !selected.segments.length) {
       throw new Error("The selected timeline range does not contain audio clips.");
     }
@@ -5645,15 +5764,24 @@
   function readSequenceCaptions(payload) {
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
+    var target = payload && payload.target ? subtitlePayloadRange(payload.target) : subtitlePayloadRange(payload || {});
+    var targetSequenceKey;
     var count = captionTrackCount(sequence);
     var apiProbe = !!(sequence.getCaptionTrackCount || sequence.getCaptionTrack || sequence.captionTracks || sequence.textTracks || sequence.captions);
     var captions = [];
+    var filteredCaptions = [];
     var errors = [];
     var track;
     var items;
     var entry;
     var i;
     var j;
+    if (target) {
+      targetSequenceKey = String(firstValue(target, ["sequenceKey"], "") || "");
+      if (targetSequenceKey && identity.sequenceKey && targetSequenceKey !== identity.sequenceKey) {
+        throw new Error("Active sequence changed. Refresh subtitle ranges and try again.");
+      }
+    }
     if (!count) {
       return {
         type: "readSequenceCaptions",
@@ -5665,7 +5793,9 @@
         sequenceName: identity.sequenceName,
         sequenceTimebase: identity.sequenceTimebase,
         sequenceZeroPoint: identity.sequenceZeroPoint,
-        sequenceEnd: identity.sequenceEnd
+        sequenceEnd: identity.sequenceEnd,
+        target: target || null,
+        filteredByTarget: !!target
       };
     }
     for (i = 0; i < count; i += 1) {
@@ -5692,6 +5822,17 @@
     for (i = 0; i < captions.length; i += 1) {
       captions[i].index = i + 1;
     }
+    if (target) {
+      for (i = 0; i < captions.length; i += 1) {
+        if (captions[i].end > target.timelineStart && captions[i].start < target.timelineEnd) {
+          filteredCaptions.push(captions[i]);
+        }
+      }
+      captions = filteredCaptions;
+      for (i = 0; i < captions.length; i += 1) {
+        captions[i].index = i + 1;
+      }
+    }
     return {
       type: "readSequenceCaptions",
       supported: true,
@@ -5700,6 +5841,8 @@
       captionCount: captions.length,
       captions: captions,
       errors: errors,
+      target: target || null,
+      filteredByTarget: !!target,
       sequenceKey: identity.sequenceKey,
       sequenceID: identity.sequenceID,
       sequenceName: identity.sequenceName,
@@ -6178,6 +6321,8 @@
     var category = trimText(firstValue(source || {}, ["category", "group", "folder"], "")) || (itemType === "preset" ? "Presets" : "Effect");
     var effectType = lowerText(firstValue(source || {}, ["effectType", "mediaType"], fallbackType || "video"));
     var applySupportedValue = firstValue(source || {}, ["applySupported"], itemType === "effect");
+    var presetPath = trimText(firstValue(source || {}, ["presetPath", "filePath", "path"], ""));
+    var presetName = trimText(firstValue(source || {}, ["presetName"], "")) || (itemType === "preset" ? name : "");
     var id;
     var rawId;
     var hostRef;
@@ -6199,8 +6344,10 @@
       effectType: effectType,
       itemType: itemType,
       applySupported: booleanValue(applySupportedValue, itemType === "effect"),
+      presetPath: presetPath,
+      presetName: presetName,
       source: trimText(firstValue(source || {}, ["source"], "")),
-      matchText: lowerText(name + " " + category + " " + effectType + " " + itemType + " " + hostRef + " " + trimText(firstValue(source || {}, ["source"], "")))
+      matchText: lowerText(name + " " + category + " " + effectType + " " + itemType + " " + presetName + " " + hostRef + " " + trimText(firstValue(source || {}, ["source"], "")))
     };
   }
 
@@ -6513,26 +6660,80 @@
   }
 
   function premierePresetNamesFromXml(text) {
-    var presetRefs = {};
+    var items = premierePresetItemsFromXml(text);
     var names = [];
-    var presetRegex = /<FilterPresetItem\b[^>]*\bObjectID="([^"]+)"/g;
+    var i;
+    for (i = 0; i < items.length; i += 1) {
+      names.push(items[i].name);
+    }
+    return names;
+  }
+
+  function premierePresetItemsFromXml(text) {
+    var componentTypes = {};
+    var filterTypes = {};
+    var presetRefs = {};
+    var items = [];
+    var componentRegex = /<(AudioFilterComponent|VideoFilterComponent)\b[^>]*\bObjectID="([^"]+)"/g;
+    var filterRegex = /<FilterPreset\b(?=[^>]*\bObjectID="([^"]+)")[^>]*>[\s\S]*?<\/FilterPreset>/g;
+    var presetRegex = /<FilterPresetItem\b[^>]*\bObjectID="([^"]+)"[\s\S]*?<\/FilterPresetItem>/g;
     var treeRegex = /<TreeItem\b[\s\S]*?<\/TreeItem>/g;
+    var refRegex = /<FilterPreset\b[^>]*\bObjectRef="([^"]+)"/g;
     var match;
     var block;
+    var refMatch;
+    var refs;
+    var componentMatch;
+    var presetRef;
     var dataMatch;
     var nameMatch;
-    while ((match = presetRegex.exec(text)) !== null) {
-      presetRefs[String(match[1])] = true;
+    var media;
+    var i;
+    while ((match = componentRegex.exec(text)) !== null) {
+      componentTypes[String(match[2])] = match[1] === "AudioFilterComponent" ? "audio" : "video";
     }
-    while ((match = treeRegex.exec(text)) !== null && names.length < 120) {
+    while ((match = filterRegex.exec(text)) !== null) {
+      block = match[0];
+      componentMatch = block.match(/<Component\b[^>]*\bObjectRef="([^"]+)"/);
+      filterTypes[String(match[1])] = componentMatch ? componentTypes[String(componentMatch[1])] || "" : "";
+    }
+    while ((match = presetRegex.exec(text)) !== null) {
+      block = match[0];
+      refs = [];
+      refRegex.lastIndex = 0;
+      while ((refMatch = refRegex.exec(block)) !== null) {
+        refs.push(String(refMatch[1]));
+      }
+      presetRefs[String(match[1])] = {
+        refs: refs,
+        audioCount: 0,
+        videoCount: 0
+      };
+      for (i = 0; i < refs.length; i += 1) {
+        media = filterTypes[refs[i]];
+        if (media === "audio") {
+          presetRefs[String(match[1])].audioCount += 1;
+        } else if (media === "video") {
+          presetRefs[String(match[1])].videoCount += 1;
+        }
+      }
+    }
+    while ((match = treeRegex.exec(text)) !== null && items.length < 120) {
       block = match[0];
       dataMatch = block.match(/<Data\b[^>]*\bObjectRef="([^"]+)"/);
       nameMatch = block.match(/<Name>([\s\S]*?)<\/Name>/);
-      if (dataMatch && nameMatch && presetRefs[String(dataMatch[1])]) {
-        names.push(decodePremiereXmlText(nameMatch[1]).replace(/^\s+|\s+$/g, ""));
+      presetRef = dataMatch ? presetRefs[String(dataMatch[1])] : null;
+      if (dataMatch && nameMatch && presetRef) {
+        items.push({
+          name: decodePremiereXmlText(nameMatch[1]).replace(/^\s+|\s+$/g, ""),
+          effectType: presetRef.audioCount > 0 && presetRef.videoCount === 0 ? "audio" : "video",
+          filterCount: presetRef.refs.length,
+          audioFilterCount: presetRef.audioCount,
+          videoFilterCount: presetRef.videoCount
+        });
       }
     }
-    return names;
+    return items;
   }
 
   function readPremierePresetFileText(file) {
@@ -6561,23 +6762,29 @@
     var filePath = trimText(safeValue(function () { return String(file.fsName || file.fullName || ""); }, ""));
     var fileName = trimText(safeValue(function () { return String(file.name || fileNameFromPath(filePath)); }, ""));
     var text = readPremierePresetFileText(file);
-    var presetNames = text ? premierePresetNamesFromXml(text) : [];
+    var presetItems = text ? premierePresetItemsFromXml(text) : [];
     var name = fileName.replace(/\.(prfpset|prpreset)$/i, "");
     var i;
     if (stats) {
       stats.found += 1;
-      stats.parsedNames += presetNames.length;
+      stats.parsedNames += presetItems.length;
     }
-    if (presetNames.length) {
-      for (i = 0; i < presetNames.length; i += 1) {
+    if (presetItems.length) {
+      for (i = 0; i < presetItems.length; i += 1) {
         addPremiereEffectItem(result, seen, {
-          name: presetNames[i],
+          id: "preset-file:" + lowerText(presetItems[i].name),
+          name: presetItems[i].name,
           category: "Presets",
-          effectType: "video",
+          effectType: presetItems[i].effectType,
           itemType: "preset",
           applySupported: false,
-          hostRef: filePath + "#" + presetNames[i],
-          source: sourceName || "preset-file"
+          presetPath: filePath,
+          presetName: presetItems[i].name,
+          hostRef: filePath + "#" + presetItems[i].name,
+          source: sourceName || "preset-file",
+          presetFilterCount: presetItems[i].filterCount,
+          presetAudioFilterCount: presetItems[i].audioFilterCount,
+          presetVideoFilterCount: presetItems[i].videoFilterCount
         }, index + i, "video", sourceName || "preset-file", "preset");
       }
       return;
@@ -6586,11 +6793,14 @@
       name = "Preset " + String(index + 1);
     }
     addPremiereEffectItem(result, seen, {
+      id: "preset-file:" + lowerText(name),
       name: name,
       category: "Preset Files",
       effectType: "video",
       itemType: "preset",
       applySupported: false,
+      presetPath: filePath,
+      presetName: name,
       hostRef: filePath,
       source: sourceName || "preset-file"
     }, index, "video", sourceName || "preset-file", "preset");
@@ -6668,6 +6878,54 @@
     };
   }
 
+  function premiereEffectSourceHasRows(sources) {
+    var i;
+    for (i = 0; sources && i < sources.length; i += 1) {
+      if (Number(sources[i] && sources[i].added) > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function premiereEffectCatalogCapabilities(apiLimited, presetStats, diagnostics) {
+    var hasQeEffects = premiereEffectSourceHasRows(diagnostics && diagnostics.effectSources);
+    var presetCatalog = "unavailable";
+    var presetApply = "unsupported";
+    if (presetStats && presetStats.qePresetCount) {
+      presetCatalog = "qe-dom-preset-list";
+      presetApply = "qe-dom-preset-method-if-exposed";
+    } else if (presetStats && presetStats.filePresetCount) {
+      presetCatalog = "prfpset-file-scan";
+    }
+    return {
+      extensionRuntime: "CEP/ExtendScript",
+      shortcutApi: "CEP keydown when panel has focus; optional Windows low-level helper for Premiere foreground",
+      selectionApi: "Sequence.getSelection with timeline track scan fallback",
+      effectCatalogApi: hasQeEffects ? "qe.project.getVideoEffectList/getAudioEffectList" : (apiLimited ? "known-effects-fallback" : "empty"),
+      effectApplyApi: "QE DOM addVideoEffect/addAudioEffect",
+      presetCatalogApi: presetCatalog,
+      presetApplyApi: presetApply,
+      officialEffectCatalogAvailableHere: false,
+      officialEffectApplyAvailableHere: false,
+      requiresUnsupportedQeDom: true,
+      uxpMigrationTarget: "VideoFilterFactory/AudioFilterFactory plus component-chain actions"
+    };
+  }
+
+  function premiereEffectCatalogLimitations(apiLimited, presetStats, diagnostics) {
+    var limitations = [];
+    limitations.push("This CEP panel cannot use Premiere UXP VideoFilterFactory or AudioFilterFactory APIs.");
+    limitations.push("Effect listing and effect application in this runtime require unsupported QE DOM calls.");
+    if (apiLimited || (diagnostics && diagnostics.fallbackUsed)) {
+      limitations.push("Effect catalog fell back to a small known-effects list because QE returned no usable effect rows.");
+    }
+    if (presetStats && presetStats.apiLimited) {
+      limitations.push("Preset file scan can expose preset names, but file-scanned presets cannot be applied directly from CEP.");
+    }
+    return limitations;
+  }
+
   function listPremiereEffects(payload) {
     var result = [];
     var seen = {};
@@ -6675,6 +6933,8 @@
     var apiLimited = false;
     var diagnostics = premiereEffectDiagnostics();
     var presetStats;
+    var capabilities;
+    var limitations;
     if (app && app.enableQE) {
       app.enableQE();
     }
@@ -6695,6 +6955,8 @@
     if (!result.length) {
       message = "Premiere effect list is unavailable in this host session.";
     }
+    capabilities = premiereEffectCatalogCapabilities(apiLimited, presetStats, diagnostics);
+    limitations = premiereEffectCatalogLimitations(apiLimited, presetStats, diagnostics);
     return {
       type: "listPremiereEffects",
       effects: result,
@@ -6705,6 +6967,8 @@
       presetApiLimited: presetStats.apiLimited,
       presetFileCount: presetStats.filePresetCount,
       presetParsedCount: presetStats.parsedCount,
+      capabilities: capabilities,
+      limitations: limitations,
       diagnostics: diagnostics,
       message: message
     };
@@ -6733,6 +6997,43 @@
       result.push(effectType === "audio" ? source[i] : premiereEffectVideoTarget(source[i]));
     }
     return result;
+  }
+
+  function premiereEffectTargetInfo(target, fallbackMediaType) {
+    return {
+      mediaType: String(target && target.mediaType ? target.mediaType : fallbackMediaType || ""),
+      trackIndex: Number(target && target.trackIndex !== undefined ? target.trackIndex : (target && target.audioTrackIndex !== undefined ? target.audioTrackIndex : -1)),
+      videoTrackIndex: Number(target && target.videoTrackIndex !== undefined ? target.videoTrackIndex : -1),
+      audioTrackIndex: Number(target && target.audioTrackIndex !== undefined ? target.audioTrackIndex : -1),
+      clipIndex: Number(target && target.clipIndex !== undefined ? target.clipIndex : -1),
+      clipName: String(target && (target.clipName || target.name) ? (target.clipName || target.name) : ""),
+      nodeId: String(target && target.nodeId ? target.nodeId : ""),
+      timelineStart: Number(target && target.timelineStart !== undefined ? target.timelineStart : NaN),
+      timelineEnd: Number(target && target.timelineEnd !== undefined ? target.timelineEnd : NaN)
+    };
+  }
+
+  function previewPremiereEffectTargets(payload) {
+    var sequence = requireActiveSequence();
+    var normalized = normalizePremiereEffectItem(payload && payload.effect ? payload.effect : payload || {}, 0, "video");
+    var targets = selectedPremiereEffectTargets(sequence, normalized.effectType);
+    var result = [];
+    var i;
+    for (i = 0; i < targets.length; i += 1) {
+      result.push(premiereEffectTargetInfo(targets[i], normalized.effectType));
+    }
+    return {
+      type: "previewPremiereEffectTargets",
+      sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
+      effectName: normalized.name,
+      category: normalized.category,
+      effectType: normalized.effectType,
+      itemType: normalized.itemType,
+      selectedCount: result.length,
+      targets: result,
+      canApply: normalized.applySupported !== false,
+      engine: "selection-preview"
+    };
   }
 
   function qeVideoTrackAt(qeSequence, index) {
@@ -7077,13 +7378,251 @@
     return "Premiere preset apply is unavailable for \"" + name + "\". This CEP/QE host session does not expose a supported preset apply API; apply it manually from Effects > Presets.";
   }
 
+  function premierePresetPathFromHostRef(hostRef) {
+    var text = String(hostRef || "");
+    var index = text.indexOf("#");
+    if (index > 0) {
+      return text.substring(0, index);
+    }
+    if (/\.(prfpset|prpreset)$/i.test(text)) {
+      return text;
+    }
+    return "";
+  }
+
+  function premierePresetPathFromPreset(preset) {
+    var explicit = trimText(firstValue(preset || {}, ["presetPath", "filePath", "path"], ""));
+    if (explicit && /\.(prfpset|prpreset)$/i.test(explicit)) {
+      return explicit;
+    }
+    return premierePresetPathFromHostRef(trimText(preset && preset.hostRef));
+  }
+
+  function premierePresetPathExists(presetPath) {
+    var file;
+    if (!presetPath || typeof File === "undefined") {
+      return false;
+    }
+    file = safeValue(function () { return new File(presetPath); }, null);
+    return !!safeValue(function () { return file && file.exists; }, false);
+  }
+
+  function premierePresetFileContainsName(file, name) {
+    var filePath = trimText(safeValue(function () { return String(file.fsName || file.fullName || ""); }, ""));
+    var fileName = trimText(safeValue(function () { return String(file.name || fileNameFromPath(filePath)); }, "")).replace(/\.(prfpset|prpreset)$/i, "");
+    var presetNames;
+    var text;
+    var i;
+    if (!name) {
+      return false;
+    }
+    if (lowerText(fileName) === lowerText(name)) {
+      return true;
+    }
+    text = readPremierePresetFileText(file);
+    presetNames = text ? premierePresetNamesFromXml(text) : [];
+    for (i = 0; i < presetNames.length; i += 1) {
+      if (lowerText(presetNames[i]) === lowerText(name)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function findPremierePresetFileByNameInFolder(folder, name, depth, stats) {
+    var entries;
+    var entry;
+    var entryName;
+    var isPresetFile;
+    var isFolderLike;
+    var found;
+    var i;
+    if (!folder || !name || depth > 6 || stats.files >= 100 || stats.folders >= 360) {
+      return "";
+    }
+    if (!premierePresetFolderLooksRelevant(folder, depth)) {
+      return "";
+    }
+    stats.folders += 1;
+    try {
+      entries = folder.getFiles ? folder.getFiles() : [];
+    } catch (_) {
+      return "";
+    }
+    if (!isArray(entries)) {
+      return "";
+    }
+    for (i = 0; i < entries.length && stats.files < 100 && stats.folders < 360; i += 1) {
+      entry = entries[i];
+      entryName = trimText(safeValue(function () { return String(entry.name || entry.fsName || entry.fullName || ""); }, ""));
+      isPresetFile = /\.(prfpset|prpreset)$/i.test(entryName);
+      isFolderLike = !!safeValue(function () { return entry && entry.getFiles; }, false);
+      if (isPresetFile) {
+        stats.files += 1;
+        if (premierePresetFileContainsName(entry, name)) {
+          return trimText(safeValue(function () { return String(entry.fsName || entry.fullName || ""); }, ""));
+        }
+      } else if (isFolderLike) {
+        found = findPremierePresetFileByNameInFolder(entry, name, depth + 1, stats);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    return "";
+  }
+
+  function findPremierePresetFileByName(name) {
+    var roots = premierePresetSearchRoots(null);
+    var stats = { files: 0, folders: 0 };
+    var found;
+    var i;
+    for (i = 0; i < roots.length && stats.files < 100 && stats.folders < 360; i += 1) {
+      found = findPremierePresetFileByNameInFolder(roots[i], name, 0, stats);
+      if (found) {
+        return found;
+      }
+    }
+    return "";
+  }
+
+  function premierePresetFileFromPath(presetPath) {
+    if (!presetPath || typeof File === "undefined") {
+      return null;
+    }
+    return safeValue(function () { return new File(presetPath); }, null);
+  }
+
+  function premierePresetObjectText(source, names) {
+    var value;
+    var i;
+    if (!source) {
+      return "";
+    }
+    for (i = 0; i < names.length; i += 1) {
+      value = safeValue(function () { return source[names[i]]; }, "");
+      if (typeof value === "function") {
+        value = safeValue(function () { return source[names[i]](); }, "");
+      }
+      value = trimText(value);
+      if (value) {
+        return value;
+      }
+    }
+    return "";
+  }
+
+  function premierePresetObjectMatches(source, name, effectType) {
+    var objectName = premierePresetObjectText(source, ["name", "displayName", "label"]);
+    var objectType = lowerText(premierePresetObjectText(source, ["effectType", "mediaType", "type"]));
+    if (!objectName || lowerText(objectName) !== lowerText(name)) {
+      return false;
+    }
+    if (!objectType || objectType === "preset") {
+      return true;
+    }
+    return objectType === lowerText(effectType);
+  }
+
+  function findPremierePresetObjectInCollection(collection, name, effectType, depth) {
+    var count;
+    var item;
+    var childCollection;
+    var found;
+    var i;
+    if (!collection || depth > 5) {
+      return null;
+    }
+    if (premierePresetObjectMatches(collection, name, effectType)) {
+      return collection;
+    }
+    childCollection = premiereEffectChildCollection(collection);
+    if (childCollection) {
+      found = findPremierePresetObjectInCollection(childCollection, name, effectType, depth + 1);
+      if (found) {
+        return found;
+      }
+    }
+    count = collectionCount(collection);
+    for (i = 0; i < count; i += 1) {
+      item = itemAt(collection, i);
+      if (!item || typeof item === "string") {
+        continue;
+      }
+      if (premierePresetObjectMatches(item, name, effectType)) {
+        return item;
+      }
+      childCollection = premiereEffectChildCollection(item);
+      if (childCollection) {
+        found = findPremierePresetObjectInCollection(childCollection, name, effectType, depth + 1);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    return null;
+  }
+
+  function findPremierePresetObjectFromLists(name, effectType, attempted, phase) {
+    var methods = effectType === "audio"
+      ? ["getAudioEffectPresetList", "getEffectPresetList", "getPresetList"]
+      : ["getVideoEffectPresetList", "getEffectPresetList", "getPresetList"];
+    var list;
+    var resolved;
+    var i;
+    if (typeof qe === "undefined" || !qe || !qe.project) {
+      return null;
+    }
+    for (i = 0; i < methods.length; i += 1) {
+      if (typeof qe.project[methods[i]] === "function") {
+        attempted.push("qe.project." + methods[i] + "() search" + (phase ? " " + phase : ""));
+        list = safeValue(function () { return qe.project[methods[i]](); }, null);
+        resolved = findPremierePresetObjectInCollection(list, name, effectType, 0);
+        if (resolved) {
+          return resolved;
+        }
+      }
+    }
+    return null;
+  }
+
+  function importPremierePresetPath(presetPath, attempted) {
+    var importMethods = ["importPreset", "importPresets", "importEffectPreset", "importEffectPresets", "loadPreset", "loadPresets"];
+    var file = premierePresetFileFromPath(presetPath);
+    var imported = false;
+    var i;
+    if (typeof qe === "undefined" || !qe || !qe.project || !presetPath) {
+      return false;
+    }
+    for (i = 0; i < importMethods.length; i += 1) {
+      if (typeof qe.project[importMethods[i]] === "function") {
+        attempted.push("qe.project." + importMethods[i] + "(path)");
+        imported = safeValue(function () {
+          qe.project[importMethods[i]](presetPath);
+          return true;
+        }, imported);
+        if (file) {
+          attempted.push("qe.project." + importMethods[i] + "(File)");
+          imported = safeValue(function () {
+            qe.project[importMethods[i]](file);
+            return true;
+          }, imported);
+        }
+      }
+    }
+    return imported;
+  }
+
   function resolvePremierePresetObject(preset) {
     var name = trimText(preset && preset.name);
     var effectType = lowerText(preset && preset.effectType) === "audio" ? "audio" : "video";
+    var presetPath = premierePresetPathFromPreset(preset);
     var methods = effectType === "audio"
       ? ["getAudioEffectPresetByName", "getEffectPresetByName", "getPresetByName"]
       : ["getVideoEffectPresetByName", "getEffectPresetByName", "getPresetByName"];
+    var attempted = [];
     var resolved = null;
+    var relocatedPath = "";
     var i;
     if (!name) {
       throw new Error("Preset name is required.");
@@ -7096,6 +7635,7 @@
     }
     for (i = 0; i < methods.length; i += 1) {
       if (typeof qe.project[methods[i]] === "function") {
+        attempted.push("qe.project." + methods[i] + "(name)");
         resolved = safeValue(function () { return qe.project[methods[i]](name); }, null);
         if (resolved) {
           break;
@@ -7103,34 +7643,285 @@
       }
     }
     if (!resolved) {
-      throw new Error(premierePresetApplyUnsupportedMessage(name));
+      resolved = findPremierePresetObjectFromLists(name, effectType, attempted, "before import");
     }
-    return { name: name, effectType: effectType, preset: resolved };
+    if (presetPath && !premierePresetPathExists(presetPath)) {
+      relocatedPath = findPremierePresetFileByName(trimText(preset && preset.presetName) || name);
+      if (relocatedPath) {
+        attempted.push("preset-file-search(name) relocated path");
+        presetPath = relocatedPath;
+      }
+    } else if (!presetPath) {
+      relocatedPath = findPremierePresetFileByName(trimText(preset && preset.presetName) || name);
+      if (relocatedPath) {
+        attempted.push("preset-file-search(name)");
+        presetPath = relocatedPath;
+      }
+    }
+    if (!resolved && presetPath) {
+      importPremierePresetPath(presetPath, attempted);
+      for (i = 0; i < methods.length; i += 1) {
+        if (typeof qe.project[methods[i]] === "function") {
+          attempted.push("qe.project." + methods[i] + "(name after path import)");
+          resolved = safeValue(function () { return qe.project[methods[i]](name); }, null);
+          if (resolved) {
+            break;
+          }
+        }
+      }
+      if (!resolved) {
+        resolved = findPremierePresetObjectFromLists(name, effectType, attempted, "after import");
+      }
+    }
+    if (!resolved && !presetPath) {
+      throw new Error(premierePresetApplyUnsupportedMessage(name) + (attempted.length ? " Tried: " + attempted.join(", ") + "." : ""));
+    }
+    return {
+      name: name,
+      effectType: effectType,
+      preset: resolved,
+      presetPath: presetPath,
+      presetFile: premierePresetFileFromPath(presetPath),
+      attempted: attempted
+    };
   }
 
-  function addPremierePresetToQeClip(qeTarget, resolved) {
-    var methods = ["applyPreset", "applyEffectPreset", "addPreset", "addEffectPreset"];
+  function premierePresetBaseArgVariants(resolved) {
+    var variants = [];
+    if (resolved && resolved.preset) {
+      variants.push({ label: "preset object", args: [resolved.preset] });
+    }
+    if (resolved && resolved.presetPath) {
+      variants.push({ label: "preset path", args: [resolved.presetPath] });
+    }
+    if (resolved && resolved.presetFile) {
+      variants.push({ label: "preset File", args: [resolved.presetFile] });
+    }
+    if (resolved && resolved.name) {
+      variants.push({ label: "preset name", args: [resolved.name] });
+    }
+    return variants;
+  }
+
+  function premierePresetClipArgVariants(qeTarget, target, resolved) {
+    var base = premierePresetBaseArgVariants(resolved);
+    var clips = [];
+    var variants = [];
+    var i;
+    var j;
+    if (qeTarget && qeTarget.clip) {
+      clips.push({ label: "qe clip", value: qeTarget.clip });
+    }
+    if (target && target.clip) {
+      clips.push({ label: "timeline clip", value: target.clip });
+    }
+    for (i = 0; i < clips.length; i += 1) {
+      for (j = 0; j < base.length; j += 1) {
+        variants.push({ label: clips[i].label + ", " + base[j].label, args: [clips[i].value].concat(base[j].args) });
+        variants.push({ label: base[j].label + ", " + clips[i].label, args: base[j].args.concat([clips[i].value]) });
+      }
+    }
+    return variants;
+  }
+
+  function callPremierePresetApplyMethod(owner, ownerLabel, method, variant, qeTarget, resolved, target) {
+    var before;
+    var after;
+    var returnValue;
+    var delta = null;
+    var diagnostics;
+    if (!owner || typeof owner[method] !== "function") {
+      return null;
+    }
+    before = premiereEffectComponentSnapshot(target, qeTarget, resolved.effectType);
+    try {
+      returnValue = owner[method].apply(owner, variant.args);
+    } catch (error) {
+      return { ok: false, attempted: ownerLabel + "." + method + "(" + variant.label + ")", error: String(error) };
+    }
+    after = premiereEffectComponentSnapshot(target, qeTarget, resolved.effectType);
+    if (before.available && after.available) {
+      delta = Number(after.value) - Number(before.value);
+    }
+    diagnostics = {
+      requestedPresetName: resolved.name,
+      effectType: resolved.effectType,
+      returnValue: returnValue,
+      returnValueText: premiereEffectReturnValueLabel(returnValue),
+      componentCountBefore: before.value,
+      componentCountAfter: after.value,
+      componentCountDelta: delta,
+      componentCountSource: after.source || before.source,
+      verificationAvailable: !!(before.available && after.available),
+      argumentVariant: variant.label
+    };
+    if (returnValue === false) {
+      return {
+        ok: false,
+        method: ownerLabel + "." + method,
+        attempted: ownerLabel + "." + method + "(" + variant.label + ")",
+        diagnostics: diagnostics,
+        error: resolved.name + " preset apply command returned false."
+      };
+    }
+    return {
+      ok: true,
+      method: ownerLabel + "." + method,
+      attempted: ownerLabel + "." + method + "(" + variant.label + ")",
+      qeTrackIndex: qeTarget.qeTrackIndex !== undefined ? qeTarget.qeTrackIndex : -1,
+      qeItemIndex: qeTarget.qeItemIndex,
+      matchedBy: qeTarget.matchedBy,
+      diagnostics: diagnostics
+    };
+  }
+
+  function tryPremierePresetApplyMethods(owner, ownerLabel, methods, variants, qeTarget, resolved, target, attempts, errors) {
+    var result;
+    var i;
+    var j;
+    for (i = 0; i < methods.length; i += 1) {
+      if (!owner || typeof owner[methods[i]] !== "function") {
+        continue;
+      }
+      for (j = 0; j < variants.length; j += 1) {
+        result = callPremierePresetApplyMethod(owner, ownerLabel, methods[i], variants[j], qeTarget, resolved, target);
+        if (!result) {
+          continue;
+        }
+        attempts.push(result.attempted || (ownerLabel + "." + methods[i]));
+        if (result.ok) {
+          return result;
+        }
+        errors.push(result.error || "preset apply failed");
+      }
+    }
+    return null;
+  }
+
+  function uniquePremierePresetMethodNames(groups) {
+    var seen = {};
+    var names = [];
+    var group;
+    var i;
+    var j;
+    for (i = 0; i < groups.length; i += 1) {
+      group = groups[i] || [];
+      for (j = 0; j < group.length; j += 1) {
+        if (!seen[group[j]]) {
+          seen[group[j]] = true;
+          names.push(group[j]);
+        }
+      }
+    }
+    return names;
+  }
+
+  function collectPremierePresetApplyAvailability(owner, ownerLabel, methods, available, checkedOwners) {
+    var hasOwner = !!owner;
+    var i;
+    if (!checkedOwners[ownerLabel]) {
+      checkedOwners[ownerLabel] = hasOwner ? "present" : "missing";
+    }
+    if (!hasOwner) {
+      return;
+    }
+    for (i = 0; i < methods.length; i += 1) {
+      if (typeof owner[methods[i]] === "function") {
+        available.push(ownerLabel + "." + methods[i]);
+      }
+    }
+  }
+
+  function premierePresetSourceDiagnostic(resolved) {
+    var parts = [];
+    var fileStatus = "";
+    if (resolved && resolved.preset) {
+      parts.push("QE preset object resolved");
+    } else {
+      parts.push("QE preset object not resolved");
+    }
+    if (resolved && resolved.presetPath) {
+      fileStatus = premierePresetPathExists(resolved.presetPath) ? "found" : "missing";
+      parts.push("preset file " + fileStatus + ": " + fileNameFromPath(resolved.presetPath));
+    } else {
+      parts.push("no preset file path");
+    }
+    return parts.join("; ");
+  }
+
+  function premierePresetApplyDiagnostics(qeTarget, target, resolved, clipMethods, ownerClipMethods, selectionMethods) {
+    var available = [];
+    var checkedOwners = {};
+    var ownerNames = [];
+    var methodNames = uniquePremierePresetMethodNames([clipMethods, ownerClipMethods, selectionMethods]);
+    var qeSequence = safeValue(function () {
+      return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
+    }, null);
+    var owner;
+    collectPremierePresetApplyAvailability(qeTarget && qeTarget.clip, "qe.clip", clipMethods, available, checkedOwners);
+    collectPremierePresetApplyAvailability(target && target.clip, "timeline.clip", clipMethods, available, checkedOwners);
+    collectPremierePresetApplyAvailability(qeSequence, "qe.sequence", ownerClipMethods.concat(selectionMethods), available, checkedOwners);
+    collectPremierePresetApplyAvailability(typeof qe !== "undefined" && qe && qe.project ? qe.project : null, "qe.project", ownerClipMethods.concat(selectionMethods), available, checkedOwners);
+    for (owner in checkedOwners) {
+      if (Object.prototype.hasOwnProperty.call(checkedOwners, owner)) {
+        ownerNames.push(owner + "=" + checkedOwners[owner]);
+      }
+    }
+    return "Preset source: " + premierePresetSourceDiagnostic(resolved) + ". " +
+      "Available preset apply methods: " + (available.length ? available.join(", ") : "none") + ". " +
+      "Checked owners: " + ownerNames.join(", ") + ". " +
+      "Checked method names: " + methodNames.join("/");
+  }
+
+  function addPremierePresetToQeClip(qeTarget, resolved, target) {
+    var clipMethods = ["applyPreset", "applyEffectPreset", "addPreset", "addEffectPreset", "applyPresetByName", "applyEffectPresetByName", "addPresetByName", "addEffectPresetByName", "applyVideoPreset", "applyAudioPreset", "addVideoPreset", "addAudioPreset"];
+    var ownerClipMethods = ["applyPresetToClip", "applyEffectPresetToClip", "addPresetToClip", "addEffectPresetToClip"];
+    var selectionMethods = ["applyPresetToSelection", "applyEffectPresetToSelection", "addPresetToSelection", "addEffectPresetToSelection"];
+    var attempts = resolved && resolved.attempted ? resolved.attempted.slice(0) : [];
+    var errors = [];
+    var baseVariants = premierePresetBaseArgVariants(resolved);
+    var clipVariants;
+    var qeSequence;
+    var result;
     var i;
     if (!qeTarget || !qeTarget.ok) {
       return qeTarget || { ok: false, error: "QE clip was not resolved." };
     }
-    for (i = 0; i < methods.length; i += 1) {
-      if (typeof qeTarget.clip[methods[i]] === "function") {
-        try {
-          qeTarget.clip[methods[i]](resolved.preset);
-          return {
-            ok: true,
-            method: "qe." + methods[i],
-            qeTrackIndex: qeTarget.qeTrackIndex !== undefined ? qeTarget.qeTrackIndex : -1,
-            qeItemIndex: qeTarget.qeItemIndex,
-            matchedBy: qeTarget.matchedBy
-          };
-        } catch (error) {
-          return { ok: false, error: resolved.name + " preset apply failed: " + String(error) };
-        }
+    result = tryPremierePresetApplyMethods(qeTarget.clip, "qe.clip", clipMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
+    if (result) {
+      return result;
+    }
+    if (target && target.clip) {
+      result = tryPremierePresetApplyMethods(target.clip, "timeline.clip", clipMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
+      if (result) {
+        return result;
       }
     }
-    return { ok: false, error: premierePresetApplyUnsupportedMessage(resolved.name) };
+    clipVariants = premierePresetClipArgVariants(qeTarget, target, resolved);
+    qeSequence = safeValue(function () { return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null; }, null);
+    result = tryPremierePresetApplyMethods(qeSequence, "qe.sequence", ownerClipMethods, clipVariants, qeTarget, resolved, target, attempts, errors);
+    if (result) {
+      return result;
+    }
+    result = tryPremierePresetApplyMethods(qe.project, "qe.project", ownerClipMethods, clipVariants, qeTarget, resolved, target, attempts, errors);
+    if (result) {
+      return result;
+    }
+    result = tryPremierePresetApplyMethods(qeSequence, "qe.sequence", selectionMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
+    if (result) {
+      return result;
+    }
+    result = tryPremierePresetApplyMethods(qe.project, "qe.project", selectionMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
+    if (result) {
+      return result;
+    }
+    return {
+      ok: false,
+      error: premierePresetApplyUnsupportedMessage(resolved.name) + " " +
+        premierePresetApplyDiagnostics(qeTarget, target, resolved, clipMethods, ownerClipMethods, selectionMethods) +
+        (attempts.length ? " Tried: " + attempts.join(", ") + "." : "") +
+        (errors.length ? " Errors: " + errors.join(" / ") : "")
+    };
   }
 
   function applyPremierePresetToSelection(sequence, normalized) {
@@ -7151,7 +7942,7 @@
     for (i = 0; i < targets.length; i += 1) {
       target = targets[i];
       qeTarget = resolved.effectType === "audio" ? qeAudioClipForTarget(target) : qeVideoClipForTarget(target);
-      appliedResult = addPremierePresetToQeClip(qeTarget, resolved);
+      appliedResult = addPremierePresetToQeClip(qeTarget, resolved, target);
       if (appliedResult.ok) {
         applied += 1;
       } else {
@@ -7177,6 +7968,7 @@
       category: normalized.category,
       effectType: resolved.effectType,
       itemType: "preset",
+      engine: "qe-dom",
       selectedCount: targets.length,
       applied: applied,
       skipped: skipped,
@@ -7238,6 +8030,7 @@
       category: normalized.category,
       effectType: resolved.effectType,
       itemType: "effect",
+      engine: "qe-dom",
       selectedCount: targets.length,
       applied: applied,
       skipped: skipped,
@@ -8078,6 +8871,14 @@
     listPremiereEffects: function (jsonString) {
       try {
         return ok(listPremiereEffects(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    previewPremiereEffectTargets: function (jsonString) {
+      try {
+        return ok(previewPremiereEffectTargets(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

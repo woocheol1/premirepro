@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 "use strict";
 
 const fs = require("fs");
@@ -47,8 +47,8 @@ const PREMIERE_SKILLS = [
     id: "project-library-organize",
     command: "/library-organize",
     title: "Project Library Organize",
-    description: "Project ?⑤꼸??誘몃뵒?대? Bin?쇰줈 ?뺣━?⑸땲??",
-    triggers: ["library", "project panel", "bin", "folder", "organize", "asset", "?쇱씠釉뚮윭由?, "?꾨줈?앺듃", "?대뜑", "?뺣━", "?먯궛", "鍮?],
+    description: "Organize Project panel media into bins.",
+    triggers: ["library", "project panel", "bin", "folder", "organize", "asset"],
     instructions: [
       "Use organizeProjectLibrary when the user asks to create bins/folders and move related project items into them.",
       "Prefer groupBy sourceFolder when the user mentions matching folders or organizing imported media by where it came from.",
@@ -59,8 +59,8 @@ const PREMIERE_SKILLS = [
     id: "silence-cleanup",
     command: "/silence",
     title: "Silence Cleanup",
-    description: "?쒗?ㅼ쓽 ?ㅻ뵒??臾댁쓬 援ш컙 ?쒓굅 怨꾪쉷???몄썎?덈떎.",
-    triggers: ["silence", "audio", "mute", "quiet", "cut", "臾댁쓬", "?ㅻ뵒??, "移⑤У", "而?, "??젣"],
+    description: "Plan removal of silent audio ranges in the active sequence.",
+    triggers: ["silence", "audio", "mute", "quiet", "cut"],
     instructions: [
       "Explain the threshold dB, minimum duration, and padding that should be used.",
       "Reference the active sequence and audio tracks from the provided context.",
@@ -71,8 +71,8 @@ const PREMIERE_SKILLS = [
     id: "rough-cut",
     command: "/rough-cut",
     title: "Rough Cut",
-    description: "?대┰ ?뺣━, 而??ъ씤?? 由щ벉 ?몄쭛 諛⑺뼢???쒖븞?⑸땲??",
-    triggers: ["rough cut", "edit", "pace", "rhythm", "cutdown", "?ы봽而?, "?몄쭛", "由щ벉", "?쒗룷"],
+    description: "Suggest rough-cut pacing, cut points, and rhythm.",
+    triggers: ["rough cut", "edit", "pace", "rhythm", "cutdown"],
     instructions: [
       "Use the current timeline context to suggest a conservative cut plan.",
       "Separate analysis from execution because the host action runner may not yet apply edits.",
@@ -933,7 +933,7 @@ function listConversations() {
 function createConversation(body) {
   const now = new Date().toISOString();
   const id = safeConversationId(body.id || `conv_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`);
-  const title = sanitizeTitle(body.title || "?????);
+  const title = sanitizeTitle(body.title || "Untitled");
   const conversation = {
     id,
     title,
@@ -960,7 +960,7 @@ function deleteConversation(conversationId) {
 function loadConversation(conversationId) {
   const id = safeConversationId(conversationId);
   const now = new Date().toISOString();
-  const conversation = readJson(conversationFile(id), { id, title: "?????, createdAt: now, updatedAt: now, messages: [] });
+  const conversation = readJson(conversationFile(id), { id, title: "Untitled", createdAt: now, updatedAt: now, messages: [] });
   conversation.id = id;
   if (!conversation.title) {
     conversation.title = inferConversationTitle(conversation);
@@ -1011,19 +1011,19 @@ function publicConversationSummary(conversation) {
 }
 
 function inferConversationTitle(conversation) {
-  if (conversation.title && conversation.title !== "?????) {
+  if (conversation.title && conversation.title !== "Untitled") {
     return sanitizeTitle(conversation.title);
   }
   const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
   const firstUser = messages.find((message) => message.role === "user" && message.content);
   if (!firstUser) {
-    return "?????;
+    return "Untitled";
   }
   return sanitizeTitle(firstUser.content);
 }
 
 function sanitizeTitle(value) {
-  const title = String(value || "?????).replace(/\s+/g, " ").trim();
+  const title = String(value || "Untitled").replace(/\s+/g, " ").trim();
   return title.length > 36 ? `${title.slice(0, 36)}...` : title;
 }
 
@@ -1549,7 +1549,14 @@ function reqSafeClose(res, callback) {
 function spawnWrapped(command, args, options) {
   if (process.platform === "win32" && /\.(cmd|bat)$/i.test(command)) {
     const comspec = process.env.ComSpec || "cmd.exe";
-    return spawn(comspec, ["/d", "/s", "/c", quoteCmdLine([command].concat(args))], options);
+    const wrapper = writeWindowsBatchWrapper(command, args, options && options.cwd);
+    const child = spawn(comspec, ["/d", "/s", "/c", wrapper.path], Object.assign({}, options, {
+      windowsVerbatimArguments: false
+    }));
+    const cleanup = () => cleanupWindowsBatchWrapper(wrapper);
+    child.once("close", cleanup);
+    child.once("error", cleanup);
+    return child;
   }
   return spawn(command, args, options);
 }
@@ -1609,14 +1616,40 @@ function killChild(child) {
   } catch (_) {}
 }
 
-function quoteCmdLine(args) {
-  return args.map((arg) => {
-    const value = String(arg);
-    if (!/[ \t"&|<>^]/.test(value)) {
-      return value;
+function quoteWindowsBatchFileArg(value) {
+  const text = String(value || "");
+  if (/["\r\n]/.test(text)) {
+    throw new Error("Unsafe Codex CLI command argument.");
+  }
+  return `"${text.replace(/%/g, "%%")}"`;
+}
+
+function writeWindowsBatchWrapper(command, args, cwd) {
+  const tempRoot = process.env.TEMP || process.env.TMP || cwd || os.tmpdir();
+  const wrapperDir = fs.mkdtempSync(path.join(tempRoot, "premiere-agent-codex-"));
+  const wrapperPath = path.join(wrapperDir, "run.cmd");
+  if (/["\r\n]/.test(String(command || ""))) {
+    throw new Error("Unsafe Codex CLI command path.");
+  }
+  const line = [command].concat(args || []).map(quoteWindowsBatchFileArg).join(" ");
+  fs.writeFileSync(wrapperPath, `@echo off\r\nsetlocal DisableDelayedExpansion\r\ncall ${line}\r\nexit /b %ERRORLEVEL%\r\n`, "utf8");
+  return { path: wrapperPath, dir: wrapperDir };
+}
+
+function cleanupWindowsBatchWrapper(wrapper) {
+  if (!wrapper) {
+    return;
+  }
+  try {
+    if (wrapper.path) {
+      fs.unlinkSync(wrapper.path);
     }
-    return `"${value.replace(/"/g, '\\"')}"`;
-  }).join(" ");
+  } catch (_) {}
+  try {
+    if (wrapper.dir) {
+      fs.rmdirSync(wrapper.dir);
+    }
+  } catch (_) {}
 }
 
 function cleanOutput(value) {
@@ -1625,6 +1658,7 @@ function cleanOutput(value) {
 
 function redact(value) {
   return String(value || "")
+    .replace(/\b([A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|REFRESH_TOKEN|ID_TOKEN)|access_token|refresh_token|id_token)\s*[:=]\s*["']?[^"',\s;]+/gi, "$1=[REDACTED]")
     .replace(/sk-[A-Za-z0-9_-]{20,}/g, "[REDACTED_API_KEY]")
     .replace(/sk-proj-[A-Za-z0-9_-]{20,}/g, "[REDACTED_API_KEY]")
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")

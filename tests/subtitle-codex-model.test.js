@@ -140,3 +140,36 @@ test("subtitle filler cleanup output still preserves timing and order", () => {
   assert.match(result.srt, /안녕하세요\. 테스트입니다\./);
   assert.match(result.srt, /프리미어 플러그인을 설명합니다\./);
 });
+
+test("subtitle insight prompt preserves caption order timing and asks for title description keywords", () => {
+  const prompt = subtitleCodexModel.buildSubtitleInsightPrompt(sourceEntries, {
+    sequenceName: "Launch Sequence",
+    sourceLabel: "active sequence captions"
+  });
+
+  assert.match(prompt, /subtitleTitleDescriptionInsights/);
+  assert.match(prompt, /Launch Sequence/);
+  assert.match(prompt, /active sequence captions/);
+  assert.match(prompt, /recommendedTitles/);
+  assert.match(prompt, /descriptionSummary/);
+  assert.match(prompt, /keywords/);
+  assert.match(prompt, /timeRange/);
+  assert.match(prompt, /안녕하세요 테스트 입니다/);
+  assert.match(prompt, /프리미어 플러그인을 설명합니다/);
+});
+
+test("subtitle insight validation normalizes Codex JSON into copy-ready sections", () => {
+  const output = JSON.stringify({
+    recommendedTitles: ["프리미어 자동화 핵심", "편집 시간을 줄이는 방법"],
+    descriptionSummary: "프리미어 자동화 기능과 자막 기반 편집 흐름을 짧게 설명합니다.",
+    keywords: ["프리미어", "자동화", "자막"],
+    keyPoints: ["기능 소개", "작업 시간 절감"]
+  });
+
+  const result = subtitleCodexModel.validateSubtitleInsightAnalysis(output);
+
+  assert.deepEqual(result.recommendedTitles, ["프리미어 자동화 핵심", "편집 시간을 줄이는 방법"]);
+  assert.equal(result.descriptionSummary, "프리미어 자동화 기능과 자막 기반 편집 흐름을 짧게 설명합니다.");
+  assert.deepEqual(result.keywords, ["프리미어", "자동화", "자막"]);
+  assert.deepEqual(result.keyPoints, ["기능 소개", "작업 시간 절감"]);
+});

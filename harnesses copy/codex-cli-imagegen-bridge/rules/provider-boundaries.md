@@ -1,0 +1,24 @@
+# Provider Boundary Rules
+
+- Existing cloud API and API-key flows are reference-only unless the user explicitly approves changing them.
+- Existing direct API key storage and direct API calls are separate from local CLI auth.
+- Local CLI auth is local process execution auth only.
+- `Codex CLI local provider is selected.` is a provider-boundary signal from Google auth helpers when `google_auth_mode=codex_cli`; do not treat it as proof that Codex CLI login or binary discovery failed.
+- Do not use cached local CLI tokens or access tokens as general API credentials.
+- Local CLI execution belongs behind an adapter or bridge, not inside existing AI provider business logic by default.
+- imagegen is a separate image generation provider/model selector.
+- imagegen selection must not depend on local CLI auth.
+- If a product mode explicitly says "Codex CLI image generation", interpret that as an approved local execution bridge to Codex built-in imagegen using the existing Codex CLI login session. It still must not call direct OpenAI image APIs, treat Codex auth as an OpenAI API key, or fall back to Google/Vertex image providers.
+- Classify each endpoint before touching routing:
+  - Text analysis, recommendations, titles, scripts, and JSON planning may route to a Codex CLI text provider when settings select it.
+  - Image generation, thumbnails, and scene images must route either to an approved Codex imagegen bridge such as `generate_codex_image_bytes` or to the existing Google/Vertex image provider path.
+  - Google-only capabilities such as Google Cloud TTS/STT must not be reinterpreted as Codex CLI capabilities.
+- For any endpoint that supports Codex mode, the backend must check the settings-selected provider before calling `get_google_api_key_or_runtime_token()` when that Google key is not required for the selected path.
+- For image endpoints that support Codex imagegen, the `generate_codex_image_bytes` or approved bridge branch must be reachable before Google/Vertex key validation. A 400 response caused only by `get_google_api_key_or_runtime_token()` under `google_auth_mode=codex_cli` is a provider-routing defect.
+- Legacy frontend payload values such as `provider="google"` do not prove the endpoint should use Google credentials; backend routing must use the durable settings/provider decision for approved Codex paths.
+- Codex imagegen errors must surface as Codex bridge failures with `provider`, `runStatus`, and safe diagnostics such as stdout/stderr tails or managed output paths. They must not be rewritten as missing Google API key errors.
+- Provider-specific flags, auth probes, model lists, and stream parsing must stay behind adapter boundaries.
+- UI-visible state must separate:
+  - `available`: binary or provider detected.
+  - `authStatus`: credential/session status.
+  - `runStatus`: current execution lifecycle.

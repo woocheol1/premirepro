@@ -30,6 +30,8 @@ $requiredEntries = @(
   "install-supertone3-tts.ps1",
   "verify-premiere-agent-package.ps1",
   "README.md",
+  "docs\INSTALL-MANUAL-KO.md",
+  "docs\INSTALL-MANUAL-MAC-KO.md",
   "docs\DISTRIBUTION_GUIDE.md"
 )
 

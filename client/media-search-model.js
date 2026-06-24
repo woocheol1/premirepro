@@ -14,6 +14,10 @@
   var PROVIDERS = ["pexels", "unsplash", "pixabay"];
   var MEDIA_TYPES = ["photo", "video", "gif", "sticker"];
   var MEDIA_PROJECT_BIN_NAME = "TF agent Media";
+  var MEDIA_SEARCH_STORAGE_VERSION = 2;
+  var DEFAULT_MEDIA_PROJECT_KEY = "project-unsaved";
+  var MEDIA_ARCHIVE_DIR_NAME = "media-archive";
+  var MEDIA_ARCHIVE_FILE_NAME = "archive.json";
   var PROVIDER_LABELS = {
     pexels: "Pexels",
     unsplash: "Unsplash",
@@ -488,10 +492,222 @@
     return payload;
   }
 
+  function clonePlainObject(value) {
+    var clone = {};
+    Object.keys(value || {}).forEach(function (key) {
+      clone[key] = value[key];
+    });
+    return clone;
+  }
+
+  function normalizeProviderFilterValue(value) {
+    var provider = normalizeProvider(value || "all");
+    if (!provider || provider === "all") {
+      return "all";
+    }
+    return PROVIDERS.indexOf(provider) >= 0 ? provider : "all";
+  }
+
+  function normalizeProjectKey(value) {
+    var text = String(value || "").trim();
+    return text || DEFAULT_MEDIA_PROJECT_KEY;
+  }
+
+  function normalizeProjectPathForMediaKey(projectPath) {
+    return String(projectPath || "")
+      .trim()
+      .replace(/\\/g, "/")
+      .toLowerCase();
+  }
+
+  function mediaSearchProjectKeyFromContext(context) {
+    var projectPath = normalizeProjectPathForMediaKey(context && context.projectPath);
+    var projectName = String(context && context.projectName ? context.projectName : "").trim().toLowerCase();
+    if (projectPath) {
+      return "project-" + stableHash(projectPath);
+    }
+    if (projectName) {
+      return "project-name-" + stableHash(projectName);
+    }
+    return DEFAULT_MEDIA_PROJECT_KEY;
+  }
+
+  function normalizeMediaSearchSnapshot(snapshot) {
+    var source = snapshot || {};
+    var type = normalizeMediaType(source.mediaType || source.type || "photo");
+    return {
+      mediaType: type,
+      query: String(source.query || ""),
+      providerFilter: normalizeProviderFilterValue(source.providerFilter || source.provider || "all"),
+      page: clampPage(source.page || 1),
+      results: Array.isArray(source.results) ? source.results.filter(Boolean).map(clonePlainObject) : [],
+      statusText: String(source.statusText || ""),
+      statusError: !!source.statusError
+    };
+  }
+
+  function normalizeMediaSearchProject(value) {
+    var source = value || {};
+    var activeType = normalizeMediaType(source.activeType || source.type || "photo");
+    var types = {};
+    MEDIA_TYPES.forEach(function (type) {
+      if (source.types && source.types[type]) {
+        types[type] = normalizeMediaSearchSnapshot(Object.assign({}, source.types[type], { mediaType: type }));
+      }
+    });
+    return {
+      activeType: activeType,
+      providerFilter: normalizeProviderFilterValue(source.providerFilter || "all"),
+      types: types
+    };
+  }
+
+  function normalizeMediaSearchStorage(value) {
+    var source = value || {};
+    var projects = {};
+    var storedProjects = source.projects || {};
+    var activeProjectKey = normalizeProjectKey(source.activeProjectKey);
+    var key;
+    Object.keys(storedProjects).forEach(function (projectKey) {
+      key = normalizeProjectKey(projectKey);
+      projects[key] = normalizeMediaSearchProject(storedProjects[projectKey]);
+    });
+    if (!Object.keys(projects).length && (source.type || source.providerFilter || source.query || source.results)) {
+      projects[DEFAULT_MEDIA_PROJECT_KEY] = normalizeMediaSearchProject({
+        activeType: source.type || "photo",
+        providerFilter: source.providerFilter || "all",
+        types: {
+          photo: {
+            mediaType: "photo",
+            query: source.query || "",
+            providerFilter: source.providerFilter || "all",
+            page: source.page || 1,
+            results: source.results || [],
+            statusText: source.statusText || "",
+            statusError: !!source.statusError
+          }
+        }
+      });
+      activeProjectKey = DEFAULT_MEDIA_PROJECT_KEY;
+    }
+    return {
+      version: MEDIA_SEARCH_STORAGE_VERSION,
+      activeProjectKey: activeProjectKey,
+      projects: projects
+    };
+  }
+
+  function mediaSearchSnapshot(storage, projectKey, mediaType) {
+    var normalized = normalizeMediaSearchStorage(storage);
+    var key = normalizeProjectKey(projectKey || normalized.activeProjectKey);
+    var type = normalizeMediaType(mediaType || "photo");
+    var project = normalized.projects[key];
+    if (!project || !project.types || !project.types[type]) {
+      return normalizeMediaSearchSnapshot({ mediaType: type });
+    }
+    return normalizeMediaSearchSnapshot(project.types[type]);
+  }
+
+  function mediaSearchActiveType(storage, projectKey, fallbackType) {
+    var normalized = normalizeMediaSearchStorage(storage);
+    var key = normalizeProjectKey(projectKey || normalized.activeProjectKey);
+    var project = normalized.projects[key];
+    return normalizeMediaType(project && project.activeType ? project.activeType : fallbackType || "photo");
+  }
+
+  function upsertMediaSearchSnapshot(storage, snapshot) {
+    var normalized = normalizeMediaSearchStorage(storage);
+    var source = snapshot || {};
+    var key = normalizeProjectKey(source.projectKey || normalized.activeProjectKey);
+    var nextSnapshot = normalizeMediaSearchSnapshot(source);
+    var project = normalizeMediaSearchProject(normalized.projects[key] || {});
+    project.activeType = nextSnapshot.mediaType;
+    project.providerFilter = nextSnapshot.providerFilter;
+    project.types[nextSnapshot.mediaType] = nextSnapshot;
+    normalized.projects[key] = project;
+    normalized.activeProjectKey = key;
+    return normalized;
+  }
+
+  function normalizeMediaArchiveItem(result, options) {
+    var item = result || {};
+    var opts = options || {};
+    var type = normalizeMediaType(item.mediaType || "photo");
+    var archiveId = mediaAssetIdentity(item);
+    return {
+      archiveId: archiveId,
+      id: String(item.id || ""),
+      provider: normalizeProvider(item.provider || ""),
+      mediaType: type,
+      title: String(item.title || item.id || "Media asset"),
+      author: String(item.author || ""),
+      width: numberValue(item.width),
+      height: numberValue(item.height),
+      thumbnailUrl: String(item.thumbnailUrl || ""),
+      previewUrl: String(item.previewUrl || ""),
+      downloadUrl: String(item.downloadUrl || ""),
+      downloadTrackUrl: String(item.downloadTrackUrl || ""),
+      sourceUrl: String(item.sourceUrl || ""),
+      attribution: String(item.attribution || ""),
+      authorUrl: String(item.authorUrl || ""),
+      archivedAt: String(opts.archivedAt || item.archivedAt || new Date().toISOString())
+    };
+  }
+
+  function normalizeMediaArchiveItems(items) {
+    var seen = {};
+    var output = [];
+    var list = Array.isArray(items) ? items : [];
+    var item;
+    var normalized;
+    var i;
+    for (i = 0; i < list.length; i += 1) {
+      item = list[i];
+      normalized = normalizeMediaArchiveItem(item, { archivedAt: item && item.archivedAt });
+      if (!normalized.archiveId || seen[normalized.archiveId]) {
+        continue;
+      }
+      seen[normalized.archiveId] = true;
+      output.push(normalized);
+    }
+    return output;
+  }
+
+  function mediaArchiveHasItem(items, result) {
+    var archiveId = typeof result === "string" ? result : mediaAssetIdentity(result || {});
+    return normalizeMediaArchiveItems(items).some(function (item) {
+      return item.archiveId === archiveId;
+    });
+  }
+
+  function addMediaArchiveItem(items, result, options) {
+    var normalized = normalizeMediaArchiveItems(items);
+    var item = normalizeMediaArchiveItem(result, options || {});
+    var existing = normalized.filter(function (archiveItem) {
+      return archiveItem.archiveId === item.archiveId;
+    })[0] || null;
+    if (existing) {
+      return { items: normalized, item: existing, added: false };
+    }
+    normalized.push(item);
+    return { items: normalized, item: item, added: true };
+  }
+
+  function filterMediaArchiveItems(items, mediaType) {
+    var type = normalizeMediaType(mediaType || "photo");
+    return normalizeMediaArchiveItems(items).filter(function (item) {
+      return item.mediaType === type;
+    });
+  }
+
   return {
     PROVIDERS: PROVIDERS,
     MEDIA_TYPES: MEDIA_TYPES,
     MEDIA_PROJECT_BIN_NAME: MEDIA_PROJECT_BIN_NAME,
+    MEDIA_SEARCH_STORAGE_VERSION: MEDIA_SEARCH_STORAGE_VERSION,
+    DEFAULT_MEDIA_PROJECT_KEY: DEFAULT_MEDIA_PROJECT_KEY,
+    MEDIA_ARCHIVE_DIR_NAME: MEDIA_ARCHIVE_DIR_NAME,
+    MEDIA_ARCHIVE_FILE_NAME: MEDIA_ARCHIVE_FILE_NAME,
     PROVIDER_LABELS: PROVIDER_LABELS,
     MEDIA_TYPE_LABELS: MEDIA_TYPE_LABELS,
     SUPPORT_MATRIX: SUPPORT_MATRIX,
@@ -515,6 +731,17 @@
     mediaAssetIdentity: mediaAssetIdentity,
     mediaResultFileName: mediaResultFileName,
     uniqueMediaFileName: uniqueMediaFileName,
-    mediaTimelinePayload: mediaTimelinePayload
+    mediaTimelinePayload: mediaTimelinePayload,
+    mediaSearchProjectKeyFromContext: mediaSearchProjectKeyFromContext,
+    normalizeMediaSearchSnapshot: normalizeMediaSearchSnapshot,
+    normalizeMediaSearchStorage: normalizeMediaSearchStorage,
+    mediaSearchSnapshot: mediaSearchSnapshot,
+    mediaSearchActiveType: mediaSearchActiveType,
+    upsertMediaSearchSnapshot: upsertMediaSearchSnapshot,
+    normalizeMediaArchiveItem: normalizeMediaArchiveItem,
+    normalizeMediaArchiveItems: normalizeMediaArchiveItems,
+    mediaArchiveHasItem: mediaArchiveHasItem,
+    addMediaArchiveItem: addMediaArchiveItem,
+    filterMediaArchiveItems: filterMediaArchiveItems
   };
 });

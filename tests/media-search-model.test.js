@@ -190,3 +190,87 @@ test("timeline payload targets the media bin, playhead, and empty tracks", () =>
     usePlayerPosition: true
   });
 });
+
+test("media search snapshots are isolated by project and media type", () => {
+  let storage = media.upsertMediaSearchSnapshot({}, {
+    projectKey: "project-a",
+    mediaType: "photo",
+    query: "city",
+    providerFilter: "pexels",
+    page: 2,
+    results: [{ id: "pexels-photo-1", provider: "pexels", mediaType: "photo", title: "City" }],
+    statusText: "1 result",
+    statusError: false
+  });
+  storage = media.upsertMediaSearchSnapshot(storage, {
+    projectKey: "project-a",
+    mediaType: "video",
+    query: "motion",
+    providerFilter: "pixabay",
+    page: 1,
+    results: [{ id: "pixabay-video-2", provider: "pixabay", mediaType: "video", title: "Motion" }]
+  });
+  storage = media.upsertMediaSearchSnapshot(storage, {
+    projectKey: "project-b",
+    mediaType: "photo",
+    query: "forest",
+    providerFilter: "unsplash",
+    page: 1,
+    results: [{ id: "unsplash-photo-3", provider: "unsplash", mediaType: "photo", title: "Forest" }]
+  });
+
+  assert.deepEqual(media.mediaSearchSnapshot(storage, "project-a", "photo"), {
+    mediaType: "photo",
+    query: "city",
+    providerFilter: "pexels",
+    page: 2,
+    results: [{ id: "pexels-photo-1", provider: "pexels", mediaType: "photo", title: "City" }],
+    statusText: "1 result",
+    statusError: false
+  });
+  assert.equal(media.mediaSearchSnapshot(storage, "project-a", "video").query, "motion");
+  assert.equal(media.mediaSearchSnapshot(storage, "project-b", "photo").query, "forest");
+  assert.equal(media.mediaSearchSnapshot(storage, "project-b", "video").query, "");
+});
+
+test("media archive items are global, type-filterable, and deduped by media identity", () => {
+  const first = media.addMediaArchiveItem([], {
+    id: "pexels-photo-1",
+    provider: "pexels",
+    mediaType: "photo",
+    title: "City",
+    thumbnailUrl: "https://img.example/thumb.jpg",
+    downloadUrl: "https://img.example/original.jpg",
+    sourceUrl: "https://pexels.example/photo/1",
+    author: "Ada"
+  }, { archivedAt: "2026-06-16T00:00:00.000Z" });
+  const duplicate = media.addMediaArchiveItem(first.items, {
+    id: "pexels-photo-1",
+    provider: "pexels",
+    mediaType: "photo",
+    title: "City updated",
+    thumbnailUrl: "https://img.example/thumb-2.jpg",
+    downloadUrl: "https://img.example/original.jpg",
+    sourceUrl: "https://pexels.example/photo/1",
+    author: "Ada"
+  }, { archivedAt: "2026-06-16T00:01:00.000Z" });
+  const withVideo = media.addMediaArchiveItem(duplicate.items, {
+    id: "pixabay-video-2",
+    provider: "pixabay",
+    mediaType: "video",
+    title: "Motion",
+    thumbnailUrl: "https://video.example/thumb.jpg",
+    downloadUrl: "https://video.example/clip.mp4",
+    sourceUrl: "https://pixabay.example/video/2",
+    author: "Lin"
+  }, { archivedAt: "2026-06-16T00:02:00.000Z" });
+
+  assert.equal(first.added, true);
+  assert.equal(duplicate.added, false);
+  assert.equal(withVideo.items.length, 2);
+  assert.equal(withVideo.items[0].archiveId, "pexels:photo:pexels-photo-1");
+  assert.equal(withVideo.items[0].title, "City");
+  assert.equal(withVideo.items[0].archivedAt, "2026-06-16T00:00:00.000Z");
+  assert.deepEqual(media.filterMediaArchiveItems(withVideo.items, "photo").map((item) => item.archiveId), ["pexels:photo:pexels-photo-1"]);
+  assert.deepEqual(media.filterMediaArchiveItems(withVideo.items, "video").map((item) => item.archiveId), ["pixabay:video:pixabay-video-2"]);
+});

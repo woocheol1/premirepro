@@ -178,21 +178,11 @@ $textFlags = [System.Windows.Forms.TextFormatFlags]::Left -bor [System.Windows.F
 $searchBox = New-Object System.Windows.Forms.TextBox
 $searchBox.Left = 14
 $searchBox.Top = 14
-$searchBox.Width = 530
+$searchBox.Width = 698
 $searchBox.Height = 30
 $searchBox.BorderStyle = "FixedSingle"
 $searchBox.BackColor = $colorSurface
 $searchBox.ForeColor = $colorText
-
-$shortcutLabel = New-Object System.Windows.Forms.Label
-$shortcutLabel.Left = 558
-$shortcutLabel.Top = 17
-$shortcutLabel.Width = 154
-$shortcutLabel.Height = 22
-$shortcutLabel.Text = "ALT + ENTER"
-$shortcutLabel.TextAlign = "MiddleCenter"
-$shortcutLabel.BackColor = $colorHeader
-$shortcutLabel.ForeColor = $colorAccent
 
 $listView = New-Object System.Windows.Forms.ListView
 $listView.Left = 14
@@ -313,7 +303,7 @@ $hintLabel.Height = 22
 $hintLabel.Text = "Up/Down Navigate    Enter Apply    Esc Close"
 $hintLabel.ForeColor = $colorDisabled
 
-$form.Controls.AddRange(@($searchBox, $shortcutLabel, $listView, $statusLabel, $applyButton, $favoriteButton, $closeAfterCheck, $hintLabel))
+$form.Controls.AddRange(@($searchBox, $listView, $statusLabel, $applyButton, $favoriteButton, $closeAfterCheck, $hintLabel))
 Write-Diagnostic "controlsCreated"
 
 function Selected-Effect {

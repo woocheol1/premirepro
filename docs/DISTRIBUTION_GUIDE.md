@@ -2,9 +2,9 @@
 
 This guide describes how to package, install, verify, update, and troubleshoot the TF agent Premiere Pro CEP extension for distribution.
 
-## Package contents
+## Internal package contents
 
-The distributable package is generated under `dist/TF-agent-<version>-<timestamp>/` and as a matching `.zip` file. It contains only runtime and installation assets:
+The payload package is generated under `dist/TF-agent-<version>-<timestamp>/` and as a matching `.zip` file. Treat this package as an internal QA artifact, not the public release artifact. It contains runtime and installation assets:
 
 - `CSXS/manifest.xml`
 - `client/**`
@@ -17,6 +17,8 @@ The distributable package is generated under `dist/TF-agent-<version>-<timestamp
 - `install-supertone3-tts.ps1`
 - `verify-premiere-agent-package.ps1`
 - `README.md`
+- `docs/INSTALL-MANUAL-KO.md`
+- `docs/INSTALL-MANUAL-MAC-KO.md`
 - `docs/DISTRIBUTION_GUIDE.md`
 
 Development-only files must not be included:
@@ -39,9 +41,11 @@ Create a package from any working directory by running the script in the reposit
 
 The packaging script resolves the source folder from its own script location, validates required files, creates the package folder, creates the zip, and runs package verification on both outputs.
 
+Do not ship the extracted package folder or raw zip package to end users. CEP panels are installed as HTML/JS/ExtendScript assets, so distributing the folder directly makes casual modification trivial. Use the Windows executable installer as the public artifact, and reserve folder/zip outputs for QA, smoke tests, and installer payload verification.
+
 ## Windows executable installer
 
-Use the executable installer when you need a normal Windows setup file instead of asking users to extract a zip and run the command script manually.
+Use the executable installer for public Windows distribution. Do not distribute extracted payload folders or raw zip packages to end users.
 
 Build it from the repository root:
 
@@ -54,7 +58,7 @@ The builder:
 - creates a verified payload with `package-premiere-agent.ps1`
 - verifies that payload with `verify-premiere-agent-package.ps1`
 - compiles `installer/TF-agent.iss` with Inno Setup
-- writes `dist/installer/TF-agent-<version>-setup.exe`
+- writes `dist/installer/TF-agent-<version>-setup.exe`, or the `-OutputRoot` you provide
 - does not require a user-specific path or a fixed checkout location
 
 The build machine must have Inno Setup installed. The builder finds the compiler in this order:
@@ -65,25 +69,25 @@ The build machine must have Inno Setup installed. The builder finds the compiler
 
 If the compiler is not found, install Inno Setup or set `INNO_SETUP_ISCC` to the full `ISCC.exe` path. Inno Setup's command-line compiler is `ISCC.exe`, and build paths with spaces must be quoted by the caller or passed as separate arguments.
 
-The generated installer is a thin wrapper over the existing PowerShell installer. It expands the verified payload under:
+The generated installer expands the verified payload under:
 
 ```text
 %LOCALAPPDATA%\TFAgent\installer
 ```
 
-Then it runs:
+It does not run `cmd`, PowerShell, panel install, setup center, Codex CLI install, Python install, WhisperX install, or TTS install automatically. The installer displays the manual guide from:
 
-```powershell
-install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
+```text
+docs\INSTALL-MANUAL-KO.md
 ```
 
-At the end of an interactive install, the wizard offers to open the `TF agent setup center`. That setup center is the first-run hub for dependencies and links, so a new user does not need to hunt for separate Python, Codex CLI, Node.js, GPU, WhisperX, or TTS instructions.
-
-The optional TTS setup task is available in the installer UI but is unchecked by default, because first-time TTS setup can download large Python/GPU packages and depends on the target machine's NVIDIA/Python state. Users can still run TTS install/repair later from the panel or by running `install-supertone3-tts.ps1`.
+After install, users manually run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` from the payload folder. Optional Codex CLI, Python, Node.js, WhisperX, NVIDIA, and TTS setup is documented separately so failures are visible at the exact manual step.
 
 ## TF agent setup center
 
-Use `setup-tf-agent.cmd` as the single first-run entry point for fresh machines and extracted zip packages:
+`setup-tf-agent.cmd` and `setup-tf-agent.ps1` remain available for internal QA and targeted status checks, but the public installer no longer launches them automatically. Use the Korean manual install guide for end-user distribution.
+
+For an internal QA payload folder, you can still start the setup center manually:
 
 ```powershell
 .\setup-tf-agent.cmd
@@ -130,6 +134,8 @@ Target systems:
 
 The installer does not require administrator rights for the default user-level CEP install path.
 
+macOS is not a public installer target yet. The CEP assets can be copied manually for QA or controlled installs, but `install-premiere-agent.ps1`, `setup-tf-agent.ps1`, and `installer/TF-agent.iss` are Windows-only. Use `docs/INSTALL-MANUAL-MAC-KO.md` for the current macOS manual path and limitation statement.
+
 ### Fresh Windows machine dependency checklist
 
 Use this checklist when installing TF agent on a new computer. The base CEP panel and the optional AI/engine features have different requirements.
@@ -140,7 +146,7 @@ Base panel install:
 - Adobe Premiere Pro installed and able to load CEP/Extensions or Extensions (Legacy)
 - PowerShell 5.1 or PowerShell 7
 - User-level write access to `%APPDATA%\Adobe\CEP\extensions`
-- Extracted TF agent distribution package containing `setup-tf-agent.cmd`, `setup-tf-agent.ps1`, `install-premiere-agent.cmd`, `install-premiere-agent.ps1`, `CSXS/manifest.xml`, `client/**`, and `host/index.jsx`
+- Internal QA payload folder containing `setup-tf-agent.cmd`, `setup-tf-agent.ps1`, `install-premiere-agent.cmd`, `install-premiere-agent.ps1`, `CSXS/manifest.xml`, `client/**`, and `host/index.jsx`
 
 AI editing, subtitle correction, and translation:
 
@@ -190,60 +196,98 @@ Developer/package verification:
 
 ## Windows 10/11 install flow
 
-For the executable installer, run `TF-agent-<version>-setup.exe`. The installer copies the panel and offers to open the `TF agent setup center` for missing dependencies.
+For public distribution, run `TF-agent-<version>-setup.exe`. The installer extracts the payload and shows `docs\INSTALL-MANUAL-KO.md`; it does not auto-run setup scripts.
 
-For the zip package:
+For public/manual install after the executable has run:
 
-1. Extract the distribution zip to any local folder.
+1. Close Premiere Pro if it is running.
+2. Open PowerShell and move to the installed payload:
+
+   ```powershell
+   cd "$env:LOCALAPPDATA\TFAgent\installer\payload"
+   ```
+
+3. Install the panel:
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
+   ```
+
+4. Restart Premiere Pro.
+5. Open `Window > Extensions (Legacy) > TF agent`.
+6. Install Codex CLI and optional engines only when those features are needed; follow `docs\INSTALL-MANUAL-KO.md`.
+
+For internal QA payload folders only:
+
+1. Extract the QA payload zip to any local folder.
 2. Close Premiere Pro if it is running.
-3. Run the setup center:
+3. Run the setup center manually if you need the legacy status/menu helper:
 
    ```powershell
    .\setup-tf-agent.cmd
    ```
 
-4. Press `Enter` or choose `1` for the recommended automatic setup. It skips ready items and installs missing required items. Choose `2` when the target PC should also install Node.js, WhisperX, and TTS in the same run. For scripted required setup, run:
+4. If you only need to install the base panel without dependency checks, run:
 
    ```powershell
-   .\setup-tf-agent.ps1 -Mode SetupRequired
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
    ```
 
-   For scripted full setup, run:
-
-   ```powershell
-   .\setup-tf-agent.ps1 -Mode SetupAll
-   ```
-
-5. If you only need to install the base panel without dependency checks, run:
-
-   ```powershell
-   .\install-premiere-agent.cmd
-   ```
-
-6. The command launches `install-premiere-agent.ps1 -Mode Copy`.
-7. The PowerShell installer uses its own script root as the source folder, so it works after extraction to any path.
-8. The installer writes the extension to:
+5. The PowerShell installer uses its own script root as the source folder, so it works after extraction to any path.
+6. The installer writes the extension to:
 
    ```text
    %APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent
    ```
 
-9. If an older TF agent or legacy root extension is present, it is removed first and the new copy is installed.
-10. CEP debug mode is enabled under the current user's `HKCU\Software\Adobe\CSXS.*` keys.
-11. Premiere Pro must be restarted before opening the new panel.
-12. Open the panel from `Window > Extensions` or `Window > Extensions (Legacy) > TF agent`.
+7. If an older TF agent or legacy root extension is present, it is removed first and the new copy is installed.
+8. CEP debug mode is enabled under the current user's `HKCU\Software\Adobe\CSXS.*` keys.
+9. Premiere Pro must be restarted before opening the new panel.
+10. Open the panel from `Window > Extensions` or `Window > Extensions (Legacy) > TF agent`.
 
 There is no standalone uninstall script. Run the installer again to remove the previous extension copy and install the current package.
+
+## macOS manual install flow
+
+The current macOS state is manual/limited support, not public installer distribution. Use this only with a verified internal payload or a controlled checkout.
+
+Official Adobe Premiere PProPanel guidance uses the root system extension folder:
+
+```text
+/Library/Application Support/Adobe/CEP/extensions/com.dnal.premiereagent
+```
+
+Adobe's CEP Cookbook also documents a per-user extension folder:
+
+```text
+~/Library/Application Support/Adobe/CEP/extensions/com.dnal.premiereagent
+```
+
+For this project, prefer the root `/Library` path to match the Premiere sample documentation. The macOS guide copies `CSXS`, `client`, and `host`, enables unsigned CEP loading with `PlayerDebugMode`, restarts Premiere Pro, and opens `Window > Extensions (Legacy) > TF agent`.
+
+Windows-only files on macOS:
+
+- `install-premiere-agent.ps1`: Windows CEP install helper; do not run on macOS.
+- `setup-tf-agent.ps1`: Windows dependency/setup center; do not run on macOS.
+- `installer/TF-agent.iss`: Inno Setup script for Windows `.exe`; no effect on macOS.
+- `.cmd` launchers: Windows command prompt wrappers; no effect on macOS.
+
+WhisperX/TTS automatic setup remains Windows/NVIDIA CUDA oriented and is not macOS-supported by the current scripts.
 
 ## Codex CLI discovery order
 
 Codex-powered features use a portable discovery order. No installer hard-codes a developer profile path, and the panel does not mutate the system `PATH`.
 
 1. `CODEX_BIN`
-2. `PATH`
-3. common install shims such as `%APPDATA%\npm\codex.cmd`
-4. a per-user `settings.json` file
-5. final fallback to `codex`
+2. a per-user `settings.json` file
+3. `PATH` / Windows `PATHEXT`
+4. `CODEX_INSTALL_DIR` with `codex`, `codex.exe`, `codex.cmd`, `codex.bat`, or `codex.ps1`
+5. common npm/global paths such as `%APPDATA%\npm\codex.cmd`, npm prefix `bin/codex`, `~/.npm-global/bin/codex`, and `~/.local/bin/codex`
+6. packaged/common app paths such as `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`
+7. Homebrew/general macOS paths `/opt/homebrew/bin/codex` and `/usr/local/bin/codex`
+8. final fallback to `codex`
+
+On Windows, extensionless candidates from `PATH`, `CODEX_BIN`, or settings are expanded to `.cmd`, `.exe`, `.bat`, and `.ps1` sibling candidates before the raw extensionless path is tried. This avoids npm shim cases where PowerShell can resolve `codex`, but CEP's Node process cannot spawn the extensionless shim directly.
 
 Supported settings files:
 
@@ -251,6 +295,10 @@ Supported settings files:
 %APPDATA%\TFAgent\settings.json
 %APPDATA%\PremiereAgent\settings.json
 %LOCALAPPDATA%\TFAgent\settings.json
+~/Library/Application Support/TFAgent/settings.json
+~/Library/Application Support/PremiereAgent/settings.json
+~/.config/TFAgent/settings.json
+~/.config/PremiereAgent/settings.json
 ```
 
 Supported JSON keys:
@@ -261,7 +309,17 @@ Supported JSON keys:
 }
 ```
 
+macOS example:
+
+```json
+{
+  "codexPath": "/Users/your-user/.local/bin/codex"
+}
+```
+
 The aliases `codexBin`, `codexBinary`, and `codexCliPath` are also accepted. If the configured file is missing, invalid, or points to a nonexistent executable, the panel continues to the next candidate and reports a clear Codex CLI error when no runner can be used.
+
+Frame AI image generation uses the user's existing Codex CLI login session only. The primary runtime path is `codex app-server --stdio --enable image_generation`; TF agent listens for `imageGeneration` items, accepts `savedPath` only inside the managed Frame AI output directory or Codex generated-images safe root, and decodes base64 `result` artifacts into the managed output path when no safe `savedPath` is present. The legacy `codex exec` imagegen2 prompt remains as a compatibility fallback and still verifies the generated file before it is offered to Premiere.
 
 ## WhisperX engine setup
 
@@ -316,6 +374,7 @@ The verifier checks:
 - PowerShell parser validity
 - optional `node --check` validation when Node.js is installed
 - UTF-8 BOM absence in text files
+- Windows and macOS manual install guide coverage
 
 ## Installation verification
 
@@ -336,20 +395,22 @@ After installation:
 
 Run this checklist on at least one path with spaces, such as `C:\Temp\TF agent install smoke`, before publishing a release:
 
-1. Extract the zip or run `TF-agent-<version>-setup.exe` from the path with spaces.
-2. Run `.\setup-tf-agent.cmd -Mode Status -NoInstall` from the extracted folder, or confirm the installer opens the `TF agent setup center` after install.
-3. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\CSXS\manifest.xml` exists.
-4. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\client\codex-adapter.js` exists.
-5. Open Premiere Pro and verify `Window > Extensions (Legacy) > TF agent` appears.
-6. With Codex CLI installed and authenticated, run a Codex-backed panel action and confirm it starts.
-7. Temporarily remove or rename the Codex CLI candidate path and confirm the setup center and panel report a clear Codex CLI missing/login message instead of silently failing.
-8. Run WhisperX/TTS install or status checks only on a machine with the required Python, GPU, and package access.
+1. Run `TF-agent-<version>-setup.exe` from the path with spaces.
+2. Confirm no `cmd` or PowerShell setup process starts automatically.
+3. Confirm `%LOCALAPPDATA%\TFAgent\installer\payload\docs\INSTALL-MANUAL-KO.md` exists.
+4. Manually run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` from the payload folder.
+5. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\CSXS\manifest.xml` exists.
+6. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\client\codex-adapter.js` exists.
+7. Open Premiere Pro and verify `Window > Extensions (Legacy) > TF agent` appears.
+8. With Codex CLI installed and authenticated, run a Codex-backed panel action and confirm it starts.
+9. Temporarily remove or rename the Codex CLI candidate path and confirm the setup center and panel report a clear Codex CLI missing/login message instead of silently failing.
+10. Run WhisperX/TTS install or status checks only on a machine with the required Python, GPU, and package access.
 
 ## Troubleshooting logs
 
 Useful locations:
 
-- Installer console output from `install-premiere-agent.cmd`
+- PowerShell output from the manual `install-premiere-agent.ps1` run
 - CEP/Premiere temporary logs under `%TEMP%`
 - TF agent local data and tool folders under `%LOCALAPPDATA%\TFAgent`
 - WhisperX and TTS setup output shown in the panel status area
@@ -370,17 +431,18 @@ If an engine setup fails, verify Python, NVIDIA driver/CUDA availability, packag
 3. For executable installer releases, run:
 
    ```powershell
-   .\build-windows-installer.ps1
+   .\build-windows-installer.ps1 -OutputRoot dist\release -NoPackageZip
    ```
 
 4. Keep the generated folder, `.zip`, and `.exe` only if needed for QA.
-5. Test the zip and executable installer on a clean Windows user profile when possible.
-6. Distribute the verified zip or `TF-agent-<version>-setup.exe`.
-7. Instruct zip users to run `setup-tf-agent.cmd` from the extracted package.
+5. Test the executable installer on a clean Windows user profile when possible.
+6. Copy only `TF-agent-<version>-setup.exe` into `dist\release` for public distribution.
+7. Do not distribute raw zip packages or extracted payload folders except to internal QA.
 
 ## Prohibited distribution behavior
 
 - Do not require administrator rights for the default installer path.
+- Do not distribute extracted CEP payload folders or raw payload zips to end users.
 - Do not force system PATH changes.
 - Do not delete CEP browser storage.
 - Do not delete saved panel settings during reinstall.
@@ -390,4 +452,4 @@ If an engine setup fails, verify Python, NVIDIA driver/CUDA availability, packag
 
 ## macOS note
 
-The package contents are platform-neutral CEP assets, but the current installer and verification flow are Windows-first PowerShell scripts. macOS distribution needs a separate installer path for `~/Library/Application Support/Adobe/CEP/extensions` and engine setup validation before it should be published.
+The package contents are mostly platform-neutral CEP assets, but the public installer and setup center are Windows-first. macOS has no `.pkg`, `.zxp`, notarized installer, or engine setup automation in this repository. Current status is manual possible for the CEP panel, limited/unsupported for the Windows PowerShell dependency installers, and not a public macOS distribution path until a separate signed/notarized installer and engine validation are added.

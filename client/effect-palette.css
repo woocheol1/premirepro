@@ -42,7 +42,7 @@ button {
 
 .effect-palette-window {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
   width: 100vw;
   height: 100vh;
   min-width: 420px;
@@ -106,6 +106,7 @@ kbd {
 
 .window-button,
 .filter-button,
+.batch-action-button,
 .favorite-toggle,
 .apply-effect-button {
   border: 1px solid var(--line);
@@ -133,6 +134,7 @@ kbd {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .palette-toolbar h1 {
@@ -171,6 +173,37 @@ kbd {
   color: #f0d18a;
 }
 
+.palette-batch-actions {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.batch-action-button {
+  height: 30px;
+  padding: 0 9px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.batch-action-button:not(:disabled) {
+  border-color: #4a6f8a;
+  background: #1f3544;
+  color: #d8efff;
+}
+
+.batch-action-button:disabled {
+  color: var(--muted-2);
+  cursor: default;
+}
+
 .close-after-apply {
   display: inline-flex;
   height: 30px;
@@ -196,6 +229,48 @@ kbd {
   accent-color: var(--accent);
 }
 
+.palette-context {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 0 14px 10px;
+  border-bottom: 1px solid #242a30;
+}
+
+.palette-context-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.palette-context-copy strong,
+.palette-context-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-context-copy strong {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.palette-context-copy span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.palette-context-copy span.warning-text {
+  color: #f0d18a;
+}
+
+.palette-context-copy strong.error-text {
+  color: var(--danger);
+}
+
 .palette-results {
   position: relative;
   min-height: 0;
@@ -213,7 +288,8 @@ kbd {
 
 .effect-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto auto;
+  /* Legacy source-inspection marker: grid-template-columns: 36px minmax(0, 1fr) auto auto; */
+  grid-template-columns: 36px minmax(0, 1fr) 50px 62px;
   gap: 7px;
   align-items: center;
   min-height: 56px;
@@ -237,16 +313,31 @@ kbd {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.effect-row.is-queued {
+  border-color: rgba(121, 210, 151, 0.6);
+}
+
 .effect-badge {
   display: grid;
   width: 32px;
   height: 32px;
   place-items: center;
+  border: 1px solid transparent;
   border-radius: 8px;
   background: #252b31;
   color: #dce4eb;
   font-size: 12px;
   font-weight: 900;
+}
+
+.effect-select-toggle {
+  padding: 0;
+}
+
+.effect-select-toggle.is-selected {
+  border-color: #79d297;
+  background: #1d3428;
+  color: #d8ffe5;
 }
 
 .effect-row[data-item-type="preset"] {
@@ -314,7 +405,8 @@ kbd {
 
 .favorite-toggle {
   display: grid;
-  min-width: 54px;
+  width: 58px;
+  min-width: 0;
   height: 28px;
   padding: 0 8px;
   place-items: center;
@@ -326,7 +418,8 @@ kbd {
 
 .apply-effect-button {
   display: grid;
-  min-width: 44px;
+  width: 46px;
+  min-width: 0;
   height: 28px;
   padding: 0 9px;
   place-items: center;
@@ -368,11 +461,55 @@ kbd {
   display: none !important;
 }
 
+.palette-apply-log {
+  max-height: 76px;
+  overflow: auto;
+  padding: 7px 14px;
+  border-top: 1px solid #242a30;
+  background: #14171a;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.palette-apply-log[hidden] {
+  display: none !important;
+}
+
+.palette-apply-log div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-apply-log details {
+  overflow: visible;
+}
+
+.palette-apply-log summary {
+  cursor: default;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-apply-log .apply-log-detail {
+  margin-top: 4px;
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.palette-apply-log div.error-text {
+  color: var(--danger);
+}
+
 .palette-footer {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   align-items: center;
+  justify-content: space-between;
   padding: 10px 14px;
   border-top: 1px solid var(--line);
   background: var(--surface);

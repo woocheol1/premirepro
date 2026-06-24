@@ -31,6 +31,7 @@
           <div class="product">TF agent</div>
         </div>
         <div class="top-actions">
+          <button id="effectPaletteButton" class="icon-button effect-palette-trigger" type="button" title="Open effects palette" aria-label="Open effects palette">FX</button>
           <button id="settingsButton" class="icon-button settings-trigger" type="button" title="설정" aria-label="설정">&#9881;</button>
         </div>
       </header>
@@ -122,51 +123,93 @@
                       <div class="frame-ai-progress-track" aria-hidden="true"></div>
                       <span id="frameAiProgressText">AI 이미지 생성이 시작되면 여기에 진행 상태가 표시됩니다.</span>
                     </div>
-                    <div class="frame-ai-prompt-command">
-                      <label class="field frame-ai-prompt-field">
-                        <span>이미지 수정 요청</span>
-                        <textarea id="frameAiPromptInput" rows="4" placeholder="예: 현재 장면을 더 영화적인 조명으로 바꾸고, 배경은 유지해줘."></textarea>
+                    <nav class="frame-ai-subtabs" role="tablist" aria-label="Frame AI 작업">
+                      <button class="frame-ai-subtab active" type="button" role="tab" aria-selected="true" data-frame-ai-subtab="image">이미지</button>
+                      <button class="frame-ai-subtab" type="button" role="tab" aria-selected="false" data-frame-ai-subtab="thumbnail">썸네일</button>
+                    </nav>
+                    <section class="frame-ai-subpanel active" role="tabpanel" data-frame-ai-panel="image">
+                      <div class="frame-ai-prompt-command">
+                        <label class="field frame-ai-prompt-field">
+                          <span>이미지 수정 요청</span>
+                          <textarea id="frameAiPromptInput" rows="4" placeholder="예: 현재 장면을 더 영화적인 조명으로 바꾸고, 배경은 유지해줘."></textarea>
+                        </label>
+                        <button id="generateFrameAiImageButton" class="frame-ai-generate-button" type="button" disabled>AI 이미지 생성</button>
+                      </div>
+                      <div class="frame-ai-preview-grid" aria-label="프레임 AI 이미지 미리보기">
+                        <div class="frame-ai-preview-card">
+                          <div class="frame-ai-preview-head">
+                            <strong>원본 프레임</strong>
+                            <span>current playhead</span>
+                          </div>
+                          <div class="frame-ai-preview-shell is-empty">
+                            <img id="frameAiSourcePreview" class="frame-ai-preview" alt="현재 playhead 원본 프레임 미리보기" hidden />
+                            <div class="frame-ai-preview-empty">
+                              <strong>프레임 없음</strong>
+                              <span>현재 프레임 가져오기를 누르면 여기에 표시됩니다.</span>
+                            </div>
+                            <button id="frameAiSourcePreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
+                          </div>
+                        </div>
+                        <div class="frame-ai-preview-card">
+                          <div class="frame-ai-preview-head">
+                            <strong>생성 결과</strong>
+                            <span>imagegen2 output</span>
+                          </div>
+                          <div class="frame-ai-preview-shell is-empty">
+                            <img id="frameAiGeneratedPreview" class="frame-ai-preview" alt="imagegen2 생성 결과 미리보기" hidden />
+                            <div class="frame-ai-preview-empty">
+                              <strong>결과 없음</strong>
+                              <span>요청을 입력하고 AI 이미지 생성을 실행하세요.</span>
+                            </div>
+                            <button id="frameAiGeneratedPreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="action-row frame-ai-actions">
+                        <button id="captureFrameAiSourceButton" class="primary-action" type="button">프레임 가져오기</button>
+                        <button id="addFrameAiImageButton" type="button" disabled>타임라인에 추가</button>
+                      </div>
+                      <label class="checkbox-field inline-check frame-ai-auto-add-field">
+                        <input id="frameAiAutoAddCheck" type="checkbox" />
+                        <span>결과가 준비되면 자동으로 타임라인에 추가</span>
                       </label>
-                      <button id="generateFrameAiImageButton" class="frame-ai-generate-button" type="button" disabled>AI 이미지 생성</button>
-                    </div>
-                    <div class="frame-ai-preview-grid" aria-label="프레임 AI 이미지 미리보기">
-                      <div class="frame-ai-preview-card">
-                        <div class="frame-ai-preview-head">
-                          <strong>원본 프레임</strong>
-                          <span>current playhead</span>
-                        </div>
-                        <div class="frame-ai-preview-shell is-empty">
-                          <img id="frameAiSourcePreview" class="frame-ai-preview" alt="현재 playhead 원본 프레임 미리보기" hidden />
-                          <div class="frame-ai-preview-empty">
-                            <strong>프레임 없음</strong>
-                            <span>현재 프레임 가져오기를 누르면 여기에 표시됩니다.</span>
+                    </section>
+                    <section id="frameAiThumbnailPanel" class="frame-ai-subpanel frame-ai-thumbnail-panel" role="tabpanel" data-frame-ai-panel="thumbnail" hidden>
+                      <div class="frame-ai-thumbnail-grid">
+                        <label class="field frame-ai-thumbnail-url-field">
+                          <span>레퍼런스 유튜브 링크</span>
+                          <input id="frameAiThumbnailReferenceUrlInput" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+                        </label>
+                        <label class="field frame-ai-thumbnail-prompt-field">
+                          <span>요청 내용</span>
+                          <textarea id="frameAiThumbnailPromptInput" rows="4" placeholder="예: 인물 표정은 크게, 배경은 어둡게, 텍스트는 3단어 이하로."></textarea>
+                        </label>
+                      </div>
+                      <div class="frame-ai-thumbnail-actions">
+                        <button id="refreshFrameAiThumbnailSubtitleButton" type="button">자막 반영</button>
+                        <button id="generateFrameAiThumbnailButton" class="primary-action" type="button" disabled>썸네일 생성</button>
+                      </div>
+                      <div id="frameAiThumbnailSummary" class="frame-ai-thumbnail-summary">현재 활성 자막을 반영하면 핵심 메시지가 표시됩니다.</div>
+                      <div class="frame-ai-thumbnail-result" aria-label="생성된 썸네일 미리보기">
+                        <div class="frame-ai-preview-card">
+                          <div class="frame-ai-preview-head">
+                            <strong>생성 썸네일</strong>
+                            <span>latest imagegen2 output</span>
                           </div>
-                          <button id="frameAiSourcePreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
+                          <div class="frame-ai-preview-shell is-empty">
+                            <img id="frameAiThumbnailGeneratedPreview" class="frame-ai-preview" alt="생성된 썸네일 미리보기" hidden />
+                            <div class="frame-ai-preview-empty">
+                              <strong>미리보기 없음</strong>
+                              <span>썸네일 생성이 완료되면 여기에 표시됩니다.</span>
+                            </div>
+                            <button id="frameAiThumbnailGeneratedPreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
+                          </div>
+                        </div>
+                        <div class="frame-ai-thumbnail-result-actions">
+                          <button id="openFrameAiGeneratedFolderButton" type="button" disabled>저장 폴더 열기</button>
                         </div>
                       </div>
-                      <div class="frame-ai-preview-card">
-                        <div class="frame-ai-preview-head">
-                          <strong>생성 결과</strong>
-                          <span>imagegen2 output</span>
-                        </div>
-                        <div class="frame-ai-preview-shell is-empty">
-                          <img id="frameAiGeneratedPreview" class="frame-ai-preview" alt="imagegen2 생성 결과 미리보기" hidden />
-                          <div class="frame-ai-preview-empty">
-                            <strong>결과 없음</strong>
-                            <span>요청을 입력하고 AI 이미지 생성을 실행하세요.</span>
-                          </div>
-                          <button id="frameAiGeneratedPreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="action-row frame-ai-actions">
-                      <button id="captureFrameAiSourceButton" class="primary-action" type="button">프레임 가져오기</button>
-                      <button id="addFrameAiImageButton" type="button" disabled>타임라인에 추가</button>
-                    </div>
-                    <label class="checkbox-field inline-check frame-ai-auto-add-field">
-                      <input id="frameAiAutoAddCheck" type="checkbox" />
-                      <span>결과가 준비되면 자동으로 타임라인에 추가</span>
-                    </label>
+                    </section>
               </section>
             </div>
           </div>
@@ -764,10 +807,11 @@
                       <div class="section-heading subtitle-source-heading">
                         <div>
                           <strong>자막 구간</strong>
-                          <span id="subtitleSourceSummary">활성 시퀀스의 구간을 불러오세요.</span>
+                          <span id="subtitleSourceSummary">현재 타임라인 선택 구간을 불러오세요.</span>
                         </div>
-                        <button id="refreshSubtitleSourcesButton" type="button">구간 새로고침</button>
+                        <button id="refreshSubtitleSourcesButton" class="subtitle-source-refresh-button" type="button" aria-describedby="subtitleSourceRefreshHint">타임라인 구간 새로고침</button>
                       </div>
+                      <p id="subtitleSourceRefreshHint" class="subtitle-source-refresh-hint">타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다.</p>
                       <div id="subtitleSourceList" class="silence-list empty">자막을 만들 타임라인 구간을 선택하세요.</div>
                     </div>
                   </div>
@@ -868,6 +912,7 @@
                     <button class="subtitle-subtab active" type="button" role="tab" aria-selected="true" data-subtitle-subtab="preview">미리보기</button>
                     <button class="subtitle-subtab" type="button" role="tab" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
                     <button class="subtitle-subtab" type="button" role="tab" aria-selected="false" data-subtitle-subtab="ngCandidates">NG 후보</button>
+                    <button class="subtitle-subtab" type="button" role="tab" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
                   </nav>
 
                   <section class="subtitle-subpanel active" role="tabpanel" data-subtitle-panel="preview" aria-label="자막 결과">
@@ -925,6 +970,45 @@
                     </div>
                     <div class="subtitle-ng-note">캡션 색상 변경은 현재 CEP에서 안정 API가 확인되지 않아, 필요한 후보만 시퀀스 마커로 표시합니다.</div>
                     <div id="subtitleNgCandidateList" class="subtitle-ng-list empty">자막 생성 후 자동 분석됩니다.</div>
+                  </section>
+
+                  <section class="subtitle-subpanel subtitle-insight-panel" role="tabpanel" data-subtitle-panel="insights" aria-label="자막 제목 설명 분석" hidden>
+                    <div class="section-heading subtitle-insight-heading">
+                      <div>
+                        <strong>제목/설명</strong>
+                        <span id="subtitleInsightStatus">현재 활성 자막을 분석하면 제목과 설명 핵심이 표시됩니다.</span>
+                      </div>
+                      <div class="subtitle-insight-actions">
+                        <button id="refreshSubtitleInsightsButton" type="button">자막 새로고침</button>
+                        <button id="analyzeSubtitleInsightsButton" class="primary-action" type="button">분석</button>
+                      </div>
+                    </div>
+                    <div id="subtitleInsightCommonMessage" class="subtitle-insight-common empty">분석 후 공통 핵심 메시지가 표시됩니다.</div>
+                    <div class="subtitle-insight-grid">
+                      <section class="subtitle-insight-card">
+                        <div class="subtitle-insight-card-head">
+                          <strong>제목 리스트</strong>
+                          <button id="copySubtitleInsightTitlesButton" type="button">복사</button>
+                        </div>
+                        <ol id="subtitleInsightTitleList" class="subtitle-insight-title-list empty">분석 결과가 없습니다.</ol>
+                      </section>
+                      <section class="subtitle-insight-card">
+                        <div class="subtitle-insight-card-head">
+                          <strong>설명 핵심</strong>
+                          <button id="copySubtitleInsightDescriptionButton" type="button">복사</button>
+                        </div>
+                        <div id="subtitleInsightDescription" class="subtitle-insight-description empty">설명 핵심이 여기에 표시됩니다.</div>
+                      </section>
+                    </div>
+                    <div id="subtitleInsightKeywordList" class="subtitle-insight-keywords empty">키워드가 여기에 표시됩니다.</div>
+                    <nav id="subtitleInsightPlatformTabs" class="subtitle-insight-platform-tabs" role="tablist" aria-label="플랫폼별 제목 설명">
+                      <button class="active" type="button" role="tab" aria-selected="true" data-subtitle-insight-platform="all">전체</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="youtube">YouTube</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="shorts">Shorts</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="instagram">Instagram</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="tiktok">TikTok</button>
+                    </nav>
+                    <div id="subtitleInsightPlatformOutput" class="subtitle-insight-platform-output empty">플랫폼별 제목, 설명, 캡션, 해시태그가 여기에 표시됩니다.</div>
                   </section>
                 </section>
 
@@ -1248,6 +1332,10 @@
             <div class="media-workspace">
               <section id="mediaSearchPanel" class="media-subpanel active" role="tabpanel" aria-label="미디어 검색">
                 <div class="media-search-toolbar">
+                  <div class="media-view-tabs" role="tablist" aria-label="사진/미디어 보기">
+                    <button id="mediaSearchViewButton" class="media-view-button active" type="button" aria-selected="true" data-media-view="search">검색</button>
+                    <button id="mediaArchiveViewButton" class="media-view-button" type="button" aria-selected="false" data-media-view="archive">보관함</button>
+                  </div>
                   <div class="media-type-tabs" role="group" aria-label="미디어 타입">
                     <button class="media-type-button active" type="button" aria-pressed="true" data-media-type="photo">사진</button>
                     <button class="media-type-button" type="button" aria-pressed="false" data-media-type="video">동영상</button>
@@ -1272,6 +1360,7 @@
                   </div>
                   <div class="media-status-row">
                     <span id="mediaSearchStatus">API 키를 설정한 뒤 미디어를 검색하세요.</span>
+                    <span id="mediaArchiveSummary" class="media-archive-summary">보관함 0개</span>
                     <button id="mediaLoadMoreButton" type="button" hidden>더 불러오기</button>
                   </div>
                 </div>
@@ -1412,6 +1501,12 @@
       </section>
 
     </main>
+
+    <div id="effectPaletteHostOverlay" class="effect-palette-host-overlay" role="dialog" aria-modal="true" aria-label="Premiere effects and presets" hidden>
+      <section class="effect-palette-host-shell">
+        <iframe id="effectPaletteFrame" class="effect-palette-frame" title="Premiere effects and presets" src="./effect-palette.html?embedded=1"></iframe>
+      </section>
+    </div>
 
     <div id="pasteImageModal" class="paste-image-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pasteImageModalTitle" hidden>
       <section class="paste-image-modal" aria-describedby="pasteImageModalLimitNotice">

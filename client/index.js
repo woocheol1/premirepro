@@ -8,9 +8,12 @@
   var LIBRARY_SESSION_STORAGE_KEY = "premiereAgent.librarySession";
   var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";
   var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";
+  var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";
   var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";
   var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";
   var MEDIA_CACHE_DIR_NAME = "media-cache";
+  var MEDIA_ARCHIVE_DIR_NAME = "media-archive";
+  var MEDIA_ARCHIVE_FILE_NAME = "archive.json";
   var PASTE_IMAGE_DIR_NAME = "paste-images";
   var LIBRARY_SVG_PROXY_DIR_NAME = "library-proxies/svg";
   var LIBRARY_SVG_MAX_TEXT_BYTES = 2 * 1024 * 1024;
@@ -64,6 +67,7 @@
   var FRAME_AI_IMAGE_DURATION_SECONDS = 5;
   var FRAME_AI_OUTPUT_POLL_INTERVAL_MS = 5000;
   var FRAME_AI_OUTPUT_STABLE_DELAY_MS = 1200;
+  var FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS = 45 * 1000;
   var EFFECT_QUICK_PALETTE_EXTENSION_ID = "com.dnal.premiereagent.effectPalette";
   var EFFECT_QUICK_PALETTE_WINDOW_WIDTH = 520;
   var EFFECT_QUICK_PALETTE_WINDOW_HEIGHT = 640;
@@ -71,8 +75,6 @@
   var EFFECT_QUICK_NATIVE_STATE_FILE_NAME = "effect-palette-native-state.json";
   var EFFECT_QUICK_NATIVE_ACTION_FILE_NAME = "effect-palette-native-action.json";
   var EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME = "effect-palette-native-diagnostics.json";
-  var EFFECT_QUICK_HOTKEY_DIAGNOSTICS_FILE_NAME = "effect-palette-hotkey-diagnostics.json";
-  var EFFECT_QUICK_HOTKEY_SCRIPT_FILE_NAME = "effect-palette-hotkey.ps1";
   var EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT = "client/effect-palette-overlay.ps1";
   var EFFECT_QUICK_NATIVE_ACTION_POLL_INTERVAL_MS = 150;
   var EFFECT_QUICK_NATIVE_VISIBILITY_ACK_TIMEOUT_MS = 1200;
@@ -81,10 +83,6 @@
   var EFFECT_QUICK_OPEN_RETRY_DELAYS_MS = [120, 360];
   var EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS = 180;
   var EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS = 8000;
-  var EFFECT_QUICK_AUTO_REPEAT_DELAY_MS = 500;
-  var EFFECT_QUICK_PREWARM_SOURCE = "premiereGlobalHotkeyPrewarm";
-  var EFFECT_QUICK_PREWARM_SCREEN_X = -10000;
-  var EFFECT_QUICK_PREWARM_SCREEN_Y = -10000;
   var FRAME_AI_PROGRESS_META = {
     idle: { percent: 0, label: "프레임 없음", text: "먼저 현재 프레임을 가져오세요." },
     captureFrame: { percent: 18, label: "프레임 준비됨", text: "원본 프레임이 준비되었습니다." },
@@ -152,14 +150,13 @@
     frameAiPendingOutput: null,
     frameAiPollToken: 0,
     frameAiAutoAddedOutputPath: "",
+    activeFrameAiSubtab: "image",
+    frameAiThumbnailSubtitleInsight: null,
+    frameAiThumbnailStatusText: "",
+    frameAiThumbnailStatusError: false,
     effectQuickPointer: null,
-    effectQuickHotkeyProcess: null,
-    effectQuickHotkeyBuffer: "",
-    effectQuickLastGlobalHotkeyAt: 0,
     effectQuickOpenSequence: 0,
     effectQuickOpenRetryTimer: null,
-    effectQuickAutoRepeatTimer: null,
-    effectQuickPrewarmed: false,
     effectQuickNativeRequestId: "",
     effectQuickNativeEffects: [],
     effectQuickNativeListMeta: null,
@@ -216,6 +213,12 @@
     mediaPage: 1,
     mediaPerPage: MEDIA_SEARCH_PER_PAGE,
     mediaResults: [],
+    mediaSearchStorage: null,
+    mediaProjectContext: null,
+    mediaProjectKey: "project-unsaved",
+    mediaSearchStatusText: "",
+    mediaSearchStatusError: false,
+    mediaArchiveItems: [],
     mediaApiKeys: { pexels: "", unsplash: "", pixabay: "" },
     pasteBusy: false,
     pasteLastResult: null,
@@ -250,6 +253,8 @@
     subtitleDefaultTargetIds: [],
     subtitleTargetSequenceKey: "",
     subtitleResult: null,
+    subtitleInsight: null,
+    activeSubtitleInsightPlatform: "all",
     subtitleNgCandidates: [],
     subtitleSplitSettings: subtitleNgModel.normalizeSubtitleSplitSettings({}),
     activeSubtitleStage: "create",
@@ -309,7 +314,7 @@
     }
   };
   window.addEventListener("beforeunload", cleanupSubtitleRuntimeState);
-  window.addEventListener("beforeunload", cleanupEffectQuickGlobalHotkey);
+  window.addEventListener("beforeunload", cleanupEffectQuickPaletteRuntime);
 
   document.addEventListener("DOMContentLoaded", function () {
     try {
@@ -317,7 +322,6 @@
       cacheElements();
       wireEvents();
       installEffectPaletteBridge();
-      startEffectQuickGlobalHotkey();
       loadToolsSidebarState();
       loadFeatureDefaults();
       loadSubtitleSplitSettings();
@@ -329,6 +333,7 @@
       loadLibraryFolders();
       loadMediaApiKeys();
       loadMediaSearchSettings();
+      loadMediaArchive();
       renderMediaControls();
       renderMediaResults();
       loadTtsResults();
@@ -692,6 +697,7 @@
     return {
       CODEX_TIMEOUT_MS: SUBTITLE_CODEX_TIMEOUT_MS,
       findCodexRunner: function () { return null; },
+      runCodexImagegenAppServer: function () { return Promise.reject(new Error("Codex app-server adapter unavailable.")); },
       runCodexCli: function () { return Promise.reject(new Error("Codex CLI adapter를 사용할 수 없습니다.")); },
       cancelRun: function () { return false; }
     };
@@ -835,6 +841,9 @@
       "bootFallbackTitle",
       "bootFallbackMessage",
       "toolsView",
+      "effectPaletteButton",
+      "effectPaletteHostOverlay",
+      "effectPaletteFrame",
       "toggleToolSidebarButton",
       "frameAiToolButton",
       "silenceToolButton",
@@ -876,17 +885,29 @@
       "frameAiGeneratedPreview",
       "frameAiSourcePreviewButton",
       "frameAiGeneratedPreviewButton",
+      "frameAiThumbnailGeneratedPreview",
+      "frameAiThumbnailGeneratedPreviewButton",
+      "openFrameAiGeneratedFolderButton",
       "frameAiStatus",
       "frameAiProgress",
       "frameAiProgressStage",
       "frameAiProgressText",
+      "frameAiThumbnailPanel",
+      "frameAiThumbnailReferenceUrlInput",
+      "frameAiThumbnailPromptInput",
+      "refreshFrameAiThumbnailSubtitleButton",
+      "generateFrameAiThumbnailButton",
+      "frameAiThumbnailSummary",
       "mediaSearchPanel",
+      "mediaSearchViewButton",
+      "mediaArchiveViewButton",
       "mediaSearchInput",
       "mediaProviderFilter",
       "searchMediaButton",
       "mediaLoadMoreButton",
       "mediaResultGrid",
       "mediaSearchStatus",
+      "mediaArchiveSummary",
       "chooseLibraryFolderButton",
       "libraryDirectoryInput",
       "connectLibraryFolderPathButton",
@@ -1055,6 +1076,17 @@
       "subtitlePreviewVariantTabs",
       "showSubtitleCorrectionDiffButton",
       "subtitlePreview",
+      "subtitleInsightStatus",
+      "refreshSubtitleInsightsButton",
+      "analyzeSubtitleInsightsButton",
+      "copySubtitleInsightTitlesButton",
+      "copySubtitleInsightDescriptionButton",
+      "subtitleInsightCommonMessage",
+      "subtitleInsightTitleList",
+      "subtitleInsightDescription",
+      "subtitleInsightKeywordList",
+      "subtitleInsightPlatformTabs",
+      "subtitleInsightPlatformOutput",
       "subtitleHistorySummary",
       "subtitleHistoryList",
       "subtitleWordSearchInput",
@@ -1187,14 +1219,27 @@
 
   function wireEvents() {
     on(els.toggleToolSidebarButton, "click", toggleToolsSidebar);
+    on(els.effectPaletteButton, "click", function () { openEffectQuickPalette({ source: "panelButton" }); });
+    on(els.effectPaletteHostOverlay, "click", function (event) {
+      if (event.target === els.effectPaletteHostOverlay) {
+        closeEffectQuickEmbeddedPalette();
+      }
+    });
     on(els.frameAiToolButton, "click", openFrameAiWorkflow);
     on(els.captureFrameAiSourceButton, "click", captureFrameAiSourceImage);
     on(els.generateFrameAiImageButton, "click", generateFrameAiImage);
     on(els.addFrameAiImageButton, "click", addFrameAiImageToTimeline);
     on(els.frameAiSourcePreviewButton, "click", function () { openFrameAiImagePreview("source"); });
     on(els.frameAiGeneratedPreviewButton, "click", function () { openFrameAiImagePreview("generated"); });
+    on(els.frameAiThumbnailGeneratedPreviewButton, "click", function () { openFrameAiImagePreview("generated"); });
+    on(els.openFrameAiGeneratedFolderButton, "click", openFrameAiGeneratedFolder);
     on(els.frameAiPromptInput, "input", refreshFrameAiActionAvailability);
     on(els.frameAiAutoAddCheck, "change", refreshFrameAiActionAvailability);
+    on(els.frameAiThumbnailReferenceUrlInput, "input", refreshFrameAiActionAvailability);
+    on(els.frameAiThumbnailPromptInput, "input", refreshFrameAiActionAvailability);
+    on(els.refreshFrameAiThumbnailSubtitleButton, "click", refreshFrameAiThumbnailSubtitleInsight);
+    on(els.generateFrameAiThumbnailButton, "click", generateFrameAiThumbnailImage);
+    wireFrameAiSubtabs();
     on(els.silenceToolButton, "click", function () { setToolDetail("silence"); });
     on(els.utilityToolButton, "click", openUtilityWorkflow);
     on(els.libraryToolButton, "click", openLibraryWorkflow);
@@ -1208,7 +1253,6 @@
     on(els.pasteImageCandidateList, "keydown", handlePasteCandidateListKeydown);
     on(document, "mousemove", rememberEffectQuickPointer);
     on(document, "pointerdown", rememberEffectQuickPointer);
-    on(document, "keydown", handleEffectQuickKeydown);
     on(els.pasteImageModal, "click", function (event) {
       if (event.target === els.pasteImageModal) {
         closePasteImageModal();
@@ -1394,6 +1438,13 @@
     on(els.subtitleCaptionModeInput, "change", handleSubtitleCaptionModeChange);
     on(els.subtitlePreviewVariantTabs, "click", handleSubtitlePreviewVariantTabClick);
     on(els.showSubtitleCorrectionDiffButton, "click", showSubtitleCorrectionDiffModal);
+    on(els.refreshSubtitleInsightsButton, "click", refreshSubtitleInsightsFromActiveCaptions);
+    on(els.analyzeSubtitleInsightsButton, "click", analyzeCurrentSubtitleInsights);
+    on(els.copySubtitleInsightTitlesButton, "click", copySubtitleInsightTitles);
+    on(els.copySubtitleInsightDescriptionButton, "click", copySubtitleInsightDescription);
+    on(els.subtitleInsightPlatformTabs, "click", handleSubtitleInsightPlatformTabClick);
+    on(els.subtitleInsightPlatformOutput, "click", handleSubtitleInsightPlatformAction);
+    wireSubtitleInsightPlatformTabs();
     on(els.subtitleWordSearchInput, "input", renderSubtitleWordList);
     on(els.subtitleWordCountFilterInput, "change", renderSubtitleWordList);
     on(els.subtitleNgCandidateList, "click", handleSubtitleNgCandidateListClick);
@@ -1418,8 +1469,13 @@
     });
     on(els.generateTtsButton, "click", generateTtsFromInput);
     wireTtsSubtabs();
+    wireMediaViewTabs();
     wireMediaTypeTabs();
     on(els.searchMediaButton, "click", function () { searchMedia(true); });
+    on(els.mediaSearchInput, "input", function () {
+      state.mediaQuery = els.mediaSearchInput ? els.mediaSearchInput.value : "";
+      saveCurrentMediaSearchSnapshot();
+    });
     on(els.mediaSearchInput, "keydown", function (event) {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -1428,7 +1484,7 @@
     });
     on(els.mediaProviderFilter, "change", function () {
       state.mediaProviderFilter = els.mediaProviderFilter.value || "all";
-      saveMediaSearchSettings();
+      saveCurrentMediaSearchSnapshot();
       renderMediaControls();
     });
     on(els.mediaLoadMoreButton, "click", function () { searchMedia(false); });
@@ -1448,6 +1504,38 @@
       return;
     }
     element.addEventListener(eventName, handler);
+  }
+
+  function wireFrameAiSubtabs() {
+    var buttons = document.querySelectorAll("[data-frame-ai-subtab]");
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function (event) {
+        setFrameAiSubtab(event.currentTarget.getAttribute("data-frame-ai-subtab"));
+      });
+    }
+    setFrameAiSubtab(state.activeFrameAiSubtab || "image");
+  }
+
+  function setFrameAiSubtab(subtab) {
+    var target = /^(image|thumbnail)$/.test(String(subtab || "")) ? String(subtab || "") : "image";
+    var buttons = document.querySelectorAll("[data-frame-ai-subtab]");
+    var panels = document.querySelectorAll("[data-frame-ai-panel]");
+    var active;
+    var i;
+    state.activeFrameAiSubtab = target;
+    for (i = 0; i < buttons.length; i += 1) {
+      active = buttons[i].getAttribute("data-frame-ai-subtab") === target;
+      buttons[i].classList.toggle("active", active);
+      buttons[i].setAttribute("aria-selected", active ? "true" : "false");
+    }
+    for (i = 0; i < panels.length; i += 1) {
+      active = panels[i].getAttribute("data-frame-ai-panel") === target;
+      panels[i].classList.toggle("active", active);
+      panels[i].hidden = !active;
+    }
+    renderFrameAiThumbnailSummary();
+    refreshFrameAiActionAvailability();
   }
 
   function wireSubtitleStageTabs() {
@@ -1496,7 +1584,7 @@
   }
 
   function setSubtitleSubtab(target) {
-    var tab = /^(preview|words|ngCandidates)$/.test(String(target || "")) ? String(target || "") : "preview";
+    var tab = /^(preview|words|ngCandidates|insights)$/.test(String(target || "")) ? String(target || "") : "preview";
     var buttons = document.querySelectorAll("[data-subtitle-subtab]");
     var panels = document.querySelectorAll("[data-subtitle-panel]");
     var active;
@@ -1516,6 +1604,8 @@
       renderSubtitleWordList();
     } else if (tab === "ngCandidates") {
       renderSubtitleNgCandidates();
+    } else if (tab === "insights") {
+      renderSubtitleInsightResult();
     }
   }
 
@@ -1554,14 +1644,52 @@
     for (i = 0; i < buttons.length; i += 1) {
       buttons[i].addEventListener("click", function (event) {
         var type = event.currentTarget.getAttribute("data-media-type") || "photo";
-        state.mediaType = mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(type) : type;
-        state.mediaProviderFilter = mediaProviderFilterSupported(state.mediaProviderFilter) ? state.mediaProviderFilter : "all";
-        state.mediaResults = [];
-        state.mediaPage = 1;
-        saveMediaSearchSettings();
-        renderMediaControls();
-        renderMediaResults();
+        var nextType = mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(type) : type;
+        if (nextType === state.mediaType) {
+          return;
+        }
+        if (state.mediaView === "search") {
+          saveCurrentMediaSearchSnapshot();
+        }
+        state.mediaType = nextType;
+        if (state.mediaView === "search") {
+          restoreMediaSearchSnapshot();
+        } else {
+          saveMediaSearchSettings();
+          renderMediaControls();
+          renderMediaResults();
+          updateMediaArchiveStatus();
+        }
       });
+    }
+  }
+
+  function wireMediaViewTabs() {
+    var buttons = document.querySelectorAll("[data-media-view]");
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function (event) {
+        setMediaView(event.currentTarget.getAttribute("data-media-view") || "search");
+      });
+    }
+  }
+
+  function setMediaView(view) {
+    var next = view === "archive" ? "archive" : "search";
+    if (next === state.mediaView) {
+      return;
+    }
+    if (state.mediaView === "search") {
+      saveCurrentMediaSearchSnapshot();
+    }
+    state.mediaView = next;
+    if (state.mediaView === "search") {
+      restoreMediaSearchSnapshot();
+    } else {
+      saveMediaSearchSettings();
+      renderMediaControls();
+      renderMediaResults();
+      updateMediaArchiveStatus();
     }
   }
 
@@ -1661,40 +1789,153 @@
     } catch (_) {
       stored = {};
     }
-    state.mediaType = mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(stored.type || "photo") : (stored.type || "photo");
-    state.mediaProviderFilter = stored.providerFilter || "all";
-    state.mediaProviderFilter = mediaProviderFilterSupported(state.mediaProviderFilter) ? state.mediaProviderFilter : "all";
-    state.mediaQuery = "";
+    state.mediaSearchStorage = normalizeMediaSearchStorage(stored);
+    state.mediaProjectKey = normalizeMediaProjectKey(state.mediaSearchStorage.activeProjectKey);
+    state.mediaType = mediaSearchActiveType(state.mediaSearchStorage, state.mediaProjectKey, stored.type || "photo");
+    restoreMediaSearchSnapshot();
+  }
+
+  function saveMediaSearchSettings() {
+    saveCurrentMediaSearchSnapshot();
+  }
+
+  function saveCurrentMediaSearchSnapshot() {
+    var statusText = state.mediaSearchStatusText || (els.mediaSearchStatus ? els.mediaSearchStatus.textContent : "");
+    if (state.mediaView !== "search") {
+      persistMediaSearchStorage();
+      return;
+    }
     if (els.mediaSearchInput) {
-      els.mediaSearchInput.value = "";
+      state.mediaQuery = els.mediaSearchInput.value || "";
+    }
+    if (els.mediaProviderFilter) {
+      state.mediaProviderFilter = els.mediaProviderFilter.value || "all";
+    }
+    state.mediaSearchStorage = upsertMediaSearchSnapshot(state.mediaSearchStorage, {
+      projectKey: state.mediaProjectKey,
+      mediaType: state.mediaType,
+      query: state.mediaQuery,
+      providerFilter: state.mediaProviderFilter,
+      page: state.mediaPage,
+      results: state.mediaResults,
+      statusText: statusText,
+      statusError: !!state.mediaSearchStatusError
+    });
+    persistMediaSearchStorage();
+  }
+
+  function persistMediaSearchStorage() {
+    try {
+      if (state.mediaSearchStorage) {
+        state.mediaSearchStorage.activeProjectKey = normalizeMediaProjectKey(state.mediaProjectKey);
+      }
+      localStorage.setItem(MEDIA_SEARCH_STORAGE_KEY, JSON.stringify(state.mediaSearchStorage || normalizeMediaSearchStorage({})));
+    } catch (_) {}
+  }
+
+  function normalizeMediaSearchStorage(stored) {
+    if (mediaSearchModel.normalizeMediaSearchStorage) {
+      return mediaSearchModel.normalizeMediaSearchStorage(stored || {});
+    }
+    return { version: 2, activeProjectKey: "project-unsaved", projects: {} };
+  }
+
+  function normalizeMediaProjectKey(value) {
+    return String(value || "project-unsaved").trim() || "project-unsaved";
+  }
+
+  function mediaSearchProjectKeyFromContext(context) {
+    if (mediaSearchModel.mediaSearchProjectKeyFromContext) {
+      return mediaSearchModel.mediaSearchProjectKeyFromContext(context || {});
+    }
+    return normalizeMediaProjectKey(context && context.projectPath ? context.projectPath : "");
+  }
+
+  function mediaSearchActiveType(storage, projectKey, fallbackType) {
+    if (mediaSearchModel.mediaSearchActiveType) {
+      return mediaSearchModel.mediaSearchActiveType(storage || {}, projectKey, fallbackType || "photo");
+    }
+    return mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(fallbackType || "photo") : (fallbackType || "photo");
+  }
+
+  function mediaSearchSnapshot(storage, projectKey, mediaType) {
+    if (mediaSearchModel.mediaSearchSnapshot) {
+      return mediaSearchModel.mediaSearchSnapshot(storage || {}, projectKey, mediaType);
+    }
+    return {
+      mediaType: mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(mediaType || "photo") : (mediaType || "photo"),
+      query: "",
+      providerFilter: "all",
+      page: 1,
+      results: [],
+      statusText: "",
+      statusError: false
+    };
+  }
+
+  function upsertMediaSearchSnapshot(storage, snapshot) {
+    if (mediaSearchModel.upsertMediaSearchSnapshot) {
+      return mediaSearchModel.upsertMediaSearchSnapshot(storage || {}, snapshot || {});
+    }
+    return storage || normalizeMediaSearchStorage({});
+  }
+
+  function restoreMediaSearchSnapshot() {
+    var snapshot = mediaSearchSnapshot(state.mediaSearchStorage, state.mediaProjectKey, state.mediaType);
+    state.mediaType = snapshot.mediaType || state.mediaType || "photo";
+    state.mediaQuery = snapshot.query || "";
+    state.mediaProviderFilter = snapshot.providerFilter || "all";
+    state.mediaProviderFilter = mediaProviderFilterSupported(state.mediaProviderFilter) ? state.mediaProviderFilter : "all";
+    state.mediaPage = snapshot.page || 1;
+    state.mediaResults = snapshot.results || [];
+    state.mediaSearchStatusText = snapshot.statusText || defaultMediaSearchStatus();
+    state.mediaSearchStatusError = !!snapshot.statusError;
+    if (els.mediaSearchInput) {
+      els.mediaSearchInput.value = state.mediaQuery;
     }
     if (els.mediaProviderFilter) {
       els.mediaProviderFilter.value = state.mediaProviderFilter;
     }
+    renderMediaControls();
+    renderMediaResults();
+    setMediaSearchStatus(state.mediaSearchStatusText, state.mediaSearchStatusError);
+    updateMediaLoadMoreButton();
   }
 
-  function saveMediaSearchSettings() {
-    try {
-      localStorage.setItem(MEDIA_SEARCH_STORAGE_KEY, JSON.stringify({
-        type: state.mediaType,
-        providerFilter: state.mediaProviderFilter
-      }));
-    } catch (_) {}
+  function defaultMediaSearchStatus() {
+    if (state.mediaView === "archive") {
+      return "보관함에서 사용할 미디어를 고르세요.";
+    }
+    return "API 키를 설정한 뒤 미디어를 검색하세요.";
   }
 
   function renderMediaControls() {
     var typeButtons = document.querySelectorAll("[data-media-type]");
+    var viewButtons = document.querySelectorAll("[data-media-view]");
+    var searchRows = document.querySelectorAll(".media-search-row");
     var providers = mediaProvidersForType(state.mediaType, "all");
     var i;
     var button;
     var type;
+    var view;
     var options;
     var option;
+    for (i = 0; i < viewButtons.length; i += 1) {
+      button = viewButtons[i];
+      view = button.getAttribute("data-media-view") || "search";
+      button.classList.toggle("active", view === state.mediaView);
+      button.setAttribute("aria-selected", view === state.mediaView ? "true" : "false");
+      button.disabled = !!state.mediaBusy;
+    }
     for (i = 0; i < typeButtons.length; i += 1) {
       button = typeButtons[i];
       type = button.getAttribute("data-media-type") || "photo";
       button.classList.toggle("active", type === state.mediaType);
       button.setAttribute("aria-pressed", type === state.mediaType ? "true" : "false");
+      button.disabled = !!state.mediaBusy;
+    }
+    for (i = 0; i < searchRows.length; i += 1) {
+      searchRows[i].hidden = state.mediaView === "archive";
     }
     if (els.mediaProviderFilter) {
       options = els.mediaProviderFilter.options || [];
@@ -1714,11 +1955,12 @@
       els.mediaProviderFilter.value = state.mediaProviderFilter;
     }
     if (els.searchMediaButton) {
-      els.searchMediaButton.disabled = !!state.mediaBusy;
+      els.searchMediaButton.disabled = !!state.mediaBusy || state.mediaView === "archive";
     }
     if (els.mediaLoadMoreButton) {
       els.mediaLoadMoreButton.disabled = !!state.mediaBusy;
     }
+    updateMediaArchiveSummary();
   }
 
   function mediaProviderFilterSupported(filter) {
@@ -1742,7 +1984,7 @@
 
   function renderMediaResults() {
     var grid = els.mediaResultGrid;
-    var results = state.mediaResults || [];
+    var results = currentMediaResults();
     var i;
     var skeletonCount = 9;
     if (!grid) {
@@ -1751,6 +1993,8 @@
     grid.innerHTML = "";
     grid.classList.toggle("loading", !!state.mediaBusy);
     grid.classList.toggle("empty", !state.mediaBusy && !results.length);
+    grid.classList.toggle("archive", state.mediaView === "archive");
+    updateMediaArchiveSummary();
     if (state.mediaBusy && !results.length) {
       for (i = 0; i < skeletonCount; i += 1) {
         grid.appendChild(mediaSkeletonCard());
@@ -1758,13 +2002,26 @@
       return;
     }
     if (!results.length) {
-      grid.textContent = "검색어와 API 키를 확인한 뒤 검색하세요.";
+      grid.textContent = state.mediaView === "archive"
+        ? mediaTypeLabel(state.mediaType) + " 보관함이 비어 있습니다."
+        : "검색어와 API 키를 확인한 뒤 검색하세요.";
       return;
     }
     for (i = 0; i < results.length; i += 1) {
       grid.appendChild(mediaResultCard(results[i], i));
     }
     wireMediaResultActions(grid);
+  }
+
+  function currentMediaResults() {
+    if (state.mediaView === "archive") {
+      return filterMediaArchiveItems(state.mediaArchiveItems, state.mediaType);
+    }
+    return state.mediaResults || [];
+  }
+
+  function mediaResultByIndex(index) {
+    return currentMediaResults()[index];
   }
 
   function mediaSkeletonCard() {
@@ -1796,9 +2053,11 @@
     var source = document.createElement("span");
     var actions = document.createElement("div");
     var addButton = document.createElement("button");
+    var archiveButton = document.createElement("button");
     var editButton = document.createElement("button");
     var sourceButton = document.createElement("button");
     var dimensions = result && result.width && result.height ? result.width + "x" + result.height : "해상도 미상";
+    var archived = mediaArchiveHasResult(result);
     card.className = "media-card";
     card.setAttribute("data-provider", result.provider || "");
     card.setAttribute("data-media-result-index", String(index));
@@ -1821,6 +2080,11 @@
     addButton.type = "button";
     addButton.textContent = "시퀀스에 추가";
     addButton.setAttribute("data-media-add-index", String(index));
+    archiveButton.type = "button";
+    archiveButton.className = "media-archive-add-button";
+    archiveButton.textContent = archived ? "보관됨" : "보관함 추가";
+    archiveButton.setAttribute("data-media-archive-add-index", String(index));
+    archiveButton.disabled = archived || state.mediaView === "archive";
     editButton.type = "button";
     editButton.textContent = "편집하기";
     editButton.setAttribute("data-media-edit-index", String(index));
@@ -1829,6 +2093,9 @@
     sourceButton.setAttribute("data-media-source-index", String(index));
     sourceButton.disabled = !result.sourceUrl;
     actions.appendChild(addButton);
+    if (state.mediaView === "search") {
+      actions.appendChild(archiveButton);
+    }
     actions.appendChild(editButton);
     actions.appendChild(sourceButton);
     card.appendChild(thumb);
@@ -1839,12 +2106,18 @@
 
   function wireMediaResultActions(grid) {
     var addButtons = grid.querySelectorAll("[data-media-add-index]");
+    var archiveButtons = grid.querySelectorAll("[data-media-archive-add-index]");
     var editButtons = grid.querySelectorAll("[data-media-edit-index]");
     var sourceButtons = grid.querySelectorAll("[data-media-source-index]");
     var i;
     for (i = 0; i < addButtons.length; i += 1) {
       addButtons[i].addEventListener("click", function (event) {
         addMediaResultToTimeline(Number(event.currentTarget.getAttribute("data-media-add-index")));
+      });
+    }
+    for (i = 0; i < archiveButtons.length; i += 1) {
+      archiveButtons[i].addEventListener("click", function (event) {
+        addMediaResultToArchive(Number(event.currentTarget.getAttribute("data-media-archive-add-index")));
       });
     }
     for (i = 0; i < editButtons.length; i += 1) {
@@ -1854,7 +2127,7 @@
     }
     for (i = 0; i < sourceButtons.length; i += 1) {
       sourceButtons[i].addEventListener("click", function (event) {
-        var result = state.mediaResults[Number(event.currentTarget.getAttribute("data-media-source-index"))];
+        var result = mediaResultByIndex(Number(event.currentTarget.getAttribute("data-media-source-index")));
         if (result && result.sourceUrl) {
           openExternalUrl(result.sourceUrl);
         }
@@ -1870,26 +2143,30 @@
     var batches;
     var errors = [];
     var results = [];
+    var searchType = state.mediaType;
     var i;
     if (state.mediaBusy) {
       return;
     }
     if (!query) {
       setMediaSearchStatus("검색어를 입력하세요.", true);
+      saveCurrentMediaSearchSnapshot();
       return;
     }
     state.mediaQuery = query;
     state.mediaProviderFilter = els.mediaProviderFilter ? els.mediaProviderFilter.value || "all" : state.mediaProviderFilter;
-    providers = mediaProvidersForType(state.mediaType, state.mediaProviderFilter);
+    providers = mediaProvidersForType(searchType, state.mediaProviderFilter);
     enabledProviders = providers.filter(function (provider) {
       return !!(state.mediaApiKeys && state.mediaApiKeys[provider]);
     });
     if (!providers.length) {
-      setMediaSearchStatus(mediaTypeLabel(state.mediaType) + " 타입을 지원하는 소스가 없습니다.", true);
+      setMediaSearchStatus(mediaTypeLabel(searchType) + " 타입을 지원하는 소스가 없습니다.", true);
+      saveCurrentMediaSearchSnapshot();
       return;
     }
     if (!enabledProviders.length) {
       setMediaSearchStatus("API 키가 없습니다. 설정에서 " + providers.map(mediaProviderLabel).join(", ") + " 키를 저장하세요.", true);
+      saveCurrentMediaSearchSnapshot();
       return;
     }
     saveMediaSearchSettings();
@@ -1902,7 +2179,7 @@
     setMediaSearchStatus("검색 중입니다: " + enabledProviders.map(mediaProviderLabel).join(", "));
     try {
       batches = await Promise.all(enabledProviders.map(function (provider) {
-        return searchProviderMedia(provider, state.mediaType, query, page).catch(function (error) {
+        return searchProviderMedia(provider, searchType, query, page).catch(function (error) {
           errors.push(mediaProviderLabel(provider) + ": " + safeMediaErrorMessage(error));
           return [];
         });
@@ -1919,6 +2196,7 @@
       }
     } finally {
       state.mediaBusy = false;
+      saveCurrentMediaSearchSnapshot();
       renderMediaControls();
       renderMediaResults();
       updateMediaLoadMoreButton();
@@ -1953,8 +2231,77 @@
     if (!els.mediaLoadMoreButton) {
       return;
     }
-    els.mediaLoadMoreButton.hidden = !state.mediaResults.length;
+    els.mediaLoadMoreButton.hidden = state.mediaView === "archive" || !state.mediaResults.length;
     els.mediaLoadMoreButton.disabled = !!state.mediaBusy;
+  }
+
+  function normalizeMediaArchiveItems(items) {
+    if (mediaSearchModel.normalizeMediaArchiveItems) {
+      return mediaSearchModel.normalizeMediaArchiveItems(items || []);
+    }
+    return Array.isArray(items) ? items.slice() : [];
+  }
+
+  function filterMediaArchiveItems(items, mediaType) {
+    if (mediaSearchModel.filterMediaArchiveItems) {
+      return mediaSearchModel.filterMediaArchiveItems(items || [], mediaType);
+    }
+    return normalizeMediaArchiveItems(items).filter(function (item) {
+      return item && item.mediaType === mediaType;
+    });
+  }
+
+  function mediaArchiveHasResult(result) {
+    if (!result) {
+      return false;
+    }
+    if (mediaSearchModel.mediaArchiveHasItem) {
+      return mediaSearchModel.mediaArchiveHasItem(state.mediaArchiveItems || [], result);
+    }
+    return false;
+  }
+
+  function updateMediaArchiveSummary() {
+    var total = normalizeMediaArchiveItems(state.mediaArchiveItems).length;
+    var filtered = filterMediaArchiveItems(state.mediaArchiveItems, state.mediaType).length;
+    if (els.mediaArchiveSummary) {
+      els.mediaArchiveSummary.textContent = state.mediaView === "archive"
+        ? "보관함 " + filtered + " / 전체 " + total
+        : "보관함 " + total + "개";
+    }
+  }
+
+  function updateMediaArchiveStatus() {
+    var filtered = filterMediaArchiveItems(state.mediaArchiveItems, state.mediaType).length;
+    setMediaSearchStatus(filtered
+      ? mediaTypeLabel(state.mediaType) + " 보관함 " + filtered + "개를 표시합니다."
+      : mediaTypeLabel(state.mediaType) + " 보관함이 비어 있습니다.");
+    updateMediaLoadMoreButton();
+  }
+
+  function addMediaResultToArchive(index) {
+    var result = mediaResultByIndex(index);
+    var saved;
+    if (!result) {
+      setMediaSearchStatus("보관할 미디어를 찾을 수 없습니다.", true);
+      return;
+    }
+    if (!mediaSearchModel.addMediaArchiveItem) {
+      setMediaSearchStatus("보관함 기능을 사용할 수 없습니다.", true);
+      return;
+    }
+    try {
+      saved = mediaSearchModel.addMediaArchiveItem(state.mediaArchiveItems || [], result);
+      state.mediaArchiveItems = saved.items || [];
+      saveMediaArchive();
+      setMediaSearchStatus(saved.added
+        ? "보관함에 추가했습니다: " + (result.title || result.id || "미디어")
+        : "이미 보관함에 있는 미디어입니다.");
+      renderMediaResults();
+      updateMediaArchiveSummary();
+    } catch (error) {
+      setMediaSearchStatus("보관함 저장에 실패했습니다: " + errorMessage(error), true);
+    }
   }
 
   async function mediaRequestJson(request, timeoutMs) {
@@ -2070,7 +2417,7 @@
   }
 
   async function addMediaResultToTimeline(index) {
-    var result = state.mediaResults[index];
+    var result = mediaResultByIndex(index);
     var localPath;
     var payload;
     var raw;
@@ -2102,7 +2449,7 @@
   }
 
   async function importMediaResultForEdit(index) {
-    var result = state.mediaResults[index];
+    var result = mediaResultByIndex(index);
     var localPath;
     var payload;
     var raw;
@@ -2247,6 +2594,60 @@
       return node.path.join(node.os.homedir(), "Library", "Application Support", "TFAgent");
     }
     return node.path.join(node.os.homedir(), ".local", "share", "TFAgent");
+  }
+
+  function mediaArchiveDir() {
+    var root;
+    if (!node.available || !node.path || !node.fs) {
+      throw new Error("CEP Node integration is required to save the media archive.");
+    }
+    root = node.path.join(agentLocalRoot(), MEDIA_ARCHIVE_DIR_NAME);
+    node.fs.mkdirSync(root, { recursive: true });
+    (mediaSearchModel.MEDIA_TYPES || ["photo", "video", "gif", "sticker"]).forEach(function (type) {
+      try {
+        node.fs.mkdirSync(node.path.join(root, type), { recursive: true });
+      } catch (_) {}
+    });
+    return root;
+  }
+
+  function mediaArchiveIndexPath() {
+    return node.path.join(mediaArchiveDir(), MEDIA_ARCHIVE_FILE_NAME);
+  }
+
+  function loadMediaArchive() {
+    var payload = {};
+    var text;
+    try {
+      if (node.available && node.fs && node.path) {
+        mediaArchiveDir();
+        if (node.fs.existsSync(mediaArchiveIndexPath())) {
+          text = node.fs.readFileSync(mediaArchiveIndexPath(), "utf8");
+          payload = JSON.parse(text || "{}");
+        }
+      } else {
+        payload = JSON.parse(localStorage.getItem(MEDIA_ARCHIVE_STORAGE_KEY) || "{}");
+      }
+    } catch (error) {
+      payload = {};
+      setMediaSearchStatus("보관함을 불러오지 못했습니다: " + errorMessage(error), true);
+    }
+    state.mediaArchiveItems = normalizeMediaArchiveItems(payload.items || payload);
+    updateMediaArchiveSummary();
+  }
+
+  function saveMediaArchive() {
+    var payload = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      items: normalizeMediaArchiveItems(state.mediaArchiveItems)
+    };
+    state.mediaArchiveItems = payload.items;
+    if (node.available && node.fs && node.path) {
+      node.fs.writeFileSync(mediaArchiveIndexPath(), JSON.stringify(payload, null, 2), "utf8");
+      return;
+    }
+    localStorage.setItem(MEDIA_ARCHIVE_STORAGE_KEY, JSON.stringify(payload));
   }
 
   function pasteImageDir() {
@@ -3604,10 +4005,12 @@
   }
 
   function setMediaSearchStatus(text, isError) {
+    state.mediaSearchStatusText = text || "";
+    state.mediaSearchStatusError = !!isError;
     if (!els.mediaSearchStatus) {
       return;
     }
-    els.mediaSearchStatus.textContent = text || "";
+    els.mediaSearchStatus.textContent = state.mediaSearchStatusText;
     els.mediaSearchStatus.classList.toggle("error-text", !!isError);
   }
 
@@ -3767,7 +4170,9 @@
     window.TFAgentEffectPaletteBridge = {
       hostJsonCall: hostJsonCall,
       readOpenRequest: readEffectQuickOpenRequest,
-      markOpenRequestConsumed: markEffectQuickOpenRequestConsumed
+      markOpenRequestConsumed: markEffectQuickOpenRequestConsumed,
+      closeEmbeddedPalette: closeEffectQuickEmbeddedPalette,
+      focusEmbeddedPalette: focusEffectQuickEmbeddedPalette
     };
   }
 
@@ -3862,13 +4267,9 @@
     }
   }
 
-  function isEffectQuickPrewarmRequest(request) {
-    return !!(request && request.source === EFFECT_QUICK_PREWARM_SOURCE);
-  }
-
   function requestEffectQuickPaletteExtension(request) {
     var requested = false;
-    if (!isEffectQuickPrewarmRequest(request) && openEffectQuickPalettePopup(request)) {
+    if (openEffectQuickPalettePopup(request)) {
       return true;
     }
     try {
@@ -3887,6 +4288,69 @@
       }
     } catch (_) {}
     return false;
+  }
+
+  function focusEffectQuickEmbeddedPalette() {
+    var frame = els.effectPaletteFrame;
+    if (!frame) {
+      return false;
+    }
+    try {
+      frame.focus();
+    } catch (_) {}
+    try {
+      if (frame.contentWindow) {
+        frame.contentWindow.focus();
+      }
+    } catch (_) {}
+    try {
+      if (frame.contentWindow && frame.contentWindow.TFAgentEffectPaletteFrame &&
+          typeof frame.contentWindow.TFAgentEffectPaletteFrame.focusSearch === "function") {
+        frame.contentWindow.TFAgentEffectPaletteFrame.focusSearch();
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  function openEffectQuickEmbeddedPalette(request) {
+    var frame = els.effectPaletteFrame;
+    var overlay = els.effectPaletteHostOverlay;
+    if (!frame || !overlay) {
+      return false;
+    }
+    try {
+      closePanel(els.settingsPanel);
+    } catch (_) {}
+    overlay.hidden = false;
+    overlay.classList.add("open");
+    if (!frame.getAttribute("src")) {
+      frame.setAttribute("src", "./effect-palette.html?embedded=1");
+    }
+    setTimeout(function () {
+      try {
+        if (frame.contentWindow && frame.contentWindow.TFAgentEffectPaletteFrame &&
+            typeof frame.contentWindow.TFAgentEffectPaletteFrame.applyOpenRequest === "function") {
+          frame.contentWindow.TFAgentEffectPaletteFrame.applyOpenRequest(request);
+        }
+      } catch (_) {}
+      focusEffectQuickEmbeddedPalette();
+    }, 40);
+    setTimeout(function () {
+      focusEffectQuickEmbeddedPalette();
+    }, 180);
+    return true;
+  }
+
+  function closeEffectQuickEmbeddedPalette() {
+    if (!els.effectPaletteHostOverlay) {
+      return false;
+    }
+    els.effectPaletteHostOverlay.classList.remove("open");
+    els.effectPaletteHostOverlay.hidden = true;
+    try {
+      window.focus();
+    } catch (_) {}
+    return true;
   }
 
   function effectQuickNativeStatePath() {
@@ -3908,20 +4372,6 @@
       return "";
     }
     return node.path.join(agentLocalRoot(), EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME);
-  }
-
-  function effectQuickHotkeyDiagnosticsPath() {
-    if (!node.available || !node.fs || !node.path) {
-      return "";
-    }
-    return node.path.join(agentLocalRoot(), EFFECT_QUICK_HOTKEY_DIAGNOSTICS_FILE_NAME);
-  }
-
-  function effectQuickHotkeyScriptPath() {
-    if (!node.available || !node.fs || !node.path) {
-      return "";
-    }
-    return node.path.join(agentLocalRoot(), EFFECT_QUICK_HOTKEY_SCRIPT_FILE_NAME);
   }
 
   function effectQuickNativeOverlayScriptPath() {
@@ -4026,20 +4476,6 @@
     } catch (_) {
       return false;
     }
-  }
-
-  function writeEffectQuickHotkeyDiagnostics(extra) {
-    var payload = extra || {};
-    var diagnostics = {
-      updatedAt: new Date().toISOString(),
-      status: payload.status || "",
-      processId: payload.processId || (state.effectQuickHotkeyProcess && state.effectQuickHotkeyProcess.pid) || "",
-      line: payload.line || "",
-      error: payload.error || "",
-      code: payload.code !== undefined ? payload.code : "",
-      signal: payload.signal || ""
-    };
-    writeJsonFile(effectQuickHotkeyDiagnosticsPath(), diagnostics);
   }
 
   function readJsonFile(path) {
@@ -4426,221 +4862,30 @@
     state.effectQuickOpenRetryTimer = setTimeout(retryUntilConsumed, EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS);
   }
 
-  function scheduleEffectQuickAutoRepeat(options) {
-    var repeatOptions = options || {};
-    if (state.effectQuickAutoRepeatTimer) {
-      clearTimeout(state.effectQuickAutoRepeatTimer);
-      state.effectQuickAutoRepeatTimer = null;
-    }
-    state.effectQuickAutoRepeatTimer = setTimeout(function () {
-      state.effectQuickAutoRepeatTimer = null;
-      openEffectQuickPaletteWindow({
-        screenX: repeatOptions.screenX,
-        screenY: repeatOptions.screenY,
-        source: "premiereGlobalHotkeyAutoRepeat",
-        autoRepeat: true
-      });
-    }, EFFECT_QUICK_AUTO_REPEAT_DELAY_MS);
-  }
-
   function openEffectQuickPaletteWindow(options) {
     var requestOptions = options || {};
     var request;
-    if (requestOptions.source === "premiereGlobalHotkey" && !requestOptions.autoRepeat) {
-      scheduleEffectQuickAutoRepeat(requestOptions);
-    }
     stopEffectQuickNativeOverlay();
-    request = writeEffectQuickOpenRequest(requestOptions);
+    request = createEffectQuickOpenRequest(requestOptions);
+    request = writeEffectQuickOpenRequest(requestOptions, request) || request;
     clearEffectQuickNativeActionFile(request && request.requestId || "");
+    if (openEffectQuickEmbeddedPalette(request)) {
+      return;
+    }
     requestEffectQuickPaletteExtension(request);
     if (request) {
       scheduleEffectQuickOpenRetry(request);
     }
   }
 
-  function prewarmEffectQuickPaletteWindow() {
-    if (state.effectQuickPrewarmed) {
-      return;
-    }
-    state.effectQuickPrewarmed = true;
-    openEffectQuickPaletteWindow({
-      source: EFFECT_QUICK_PREWARM_SOURCE,
-      screenX: EFFECT_QUICK_PREWARM_SCREEN_X,
-      screenY: EFFECT_QUICK_PREWARM_SCREEN_Y,
-      prewarm: true
-    });
-  }
-
   function openEffectQuickPalette(options) {
     openEffectQuickPaletteWindow(options || {});
   }
 
-  function effectQuickGlobalHotkeyScript() {
-    return [
-      "Add-Type -AssemblyName System.Windows.Forms",
-      "$source = @'",
-      "using System;",
-      "using System.Diagnostics;",
-      "using System.Runtime.InteropServices;",
-      "using System.Windows.Forms;",
-      "public static class TFAgentEffectQuickHotkey {",
-      "  private const int WH_KEYBOARD_LL = 13;",
-      "  private const int WM_KEYDOWN = 0x0100;",
-      "  private const int WM_SYSKEYDOWN = 0x0104;",
-      "  private const int VK_RETURN = 0x0D;",
-      "  private const int VK_MENU = 0x12;",
-      "  private static LowLevelKeyboardProc proc = HookCallback;",
-      "  private static IntPtr hookId = IntPtr.Zero;",
-      "  private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);",
-      "  [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X; public int Y; }",
-      "  [DllImport(\"user32.dll\", SetLastError=true)] private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);",
-      "  [DllImport(\"user32.dll\", SetLastError=true)] private static extern bool UnhookWindowsHookEx(IntPtr hhk);",
-      "  [DllImport(\"user32.dll\")] private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);",
-      "  [DllImport(\"kernel32.dll\", CharSet=CharSet.Auto, SetLastError=true)] private static extern IntPtr GetModuleHandle(string lpModuleName);",
-      "  [DllImport(\"user32.dll\")] private static extern short GetAsyncKeyState(int vKey);",
-      "  [DllImport(\"user32.dll\")] private static extern IntPtr GetForegroundWindow();",
-      "  [DllImport(\"user32.dll\", SetLastError=true)] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);",
-      "  [DllImport(\"user32.dll\", SetLastError=true)] private static extern bool GetCursorPos(out POINT lpPoint);",
-      "  public static void Start() {",
-      "    hookId = SetHook(proc);",
-      "    if (hookId == IntPtr.Zero) { Console.WriteLine(\"TF_AGENT_EFFECT_QUICK_HOTKEY_ERROR SetWindowsHookEx failed\"); Console.Out.Flush(); return; }",
-      "    try { Application.Run(); } finally { UnhookWindowsHookEx(hookId); }",
-      "  }",
-      "  private static IntPtr SetHook(LowLevelKeyboardProc proc) {",
-      "    using (Process currentProcess = Process.GetCurrentProcess())",
-      "    using (ProcessModule currentModule = currentProcess.MainModule) {",
-      "      return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(currentModule.ModuleName), 0);",
-      "    }",
-      "  }",
-      "  private static bool PremiereOrCepIsForeground() {",
-      "    try {",
-      "      uint pid;",
-      "      IntPtr hwnd = GetForegroundWindow();",
-      "      if (hwnd == IntPtr.Zero) { return false; }",
-      "      GetWindowThreadProcessId(hwnd, out pid);",
-      "      if (pid == 0) { return false; }",
-      "      string name = Process.GetProcessById((int)pid).ProcessName;",
-      "      return String.Equals(name, \"Adobe Premiere Pro\", StringComparison.OrdinalIgnoreCase) || String.Equals(name, \"CEPHtmlEngine\", StringComparison.OrdinalIgnoreCase);",
-      "    } catch { return false; }",
-      "  }",
-      "  private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam) {",
-      "    if (nCode >= 0 && ((int)wParam == WM_KEYDOWN || (int)wParam == WM_SYSKEYDOWN)) {",
-      "      int vkCode = Marshal.ReadInt32(lParam);",
-      "      bool altDown = (GetAsyncKeyState(VK_MENU) & unchecked((short)0x8000)) != 0;",
-      "      if (vkCode == VK_RETURN && altDown && PremiereOrCepIsForeground()) {",
-      "        POINT pt;",
-      "        if (GetCursorPos(out pt)) { Console.WriteLine(\"TF_AGENT_EFFECT_QUICK_HOTKEY \" + pt.X + \" \" + pt.Y); }",
-      "        else { Console.WriteLine(\"TF_AGENT_EFFECT_QUICK_HOTKEY\"); }",
-      "        Console.Out.Flush();",
-      "        return (IntPtr)1;",
-      "      }",
-      "    }",
-      "    return CallNextHookEx(hookId, nCode, wParam, lParam);",
-      "  }",
-      "}",
-      "'@",
-      "Add-Type -TypeDefinition $source -ReferencedAssemblies 'System.Windows.Forms.dll'",
-      "[TFAgentEffectQuickHotkey]::Start()"
-    ].join("\n");
-  }
-
-  function handleEffectQuickGlobalHotkeyLine(line) {
-    var match = String(line || "").match(/^TF_AGENT_EFFECT_QUICK_HOTKEY(?:\s+(-?\d+)\s+(-?\d+))?/);
-    var errorMatch = String(line || "").match(/^TF_AGENT_EFFECT_QUICK_HOTKEY_ERROR\s*(.*)$/);
-    var now;
-    writeEffectQuickHotkeyDiagnostics({ status: "stdout", line: String(line || "") });
-    if (errorMatch) {
-      writeEffectQuickHotkeyDiagnostics({ status: "hook-error", error: errorMatch[1] || "Unknown hotkey hook error" });
-      return;
-    }
-    if (!match) {
-      return;
-    }
-    now = Date.now();
-    if (now - state.effectQuickLastGlobalHotkeyAt < 250) {
-      return;
-    }
-    state.effectQuickLastGlobalHotkeyAt = now;
-    if (match[1] !== undefined && match[2] !== undefined) {
-      openEffectQuickPaletteWindow({ screenX: Number(match[1]), screenY: Number(match[2]), source: "premiereGlobalHotkey" });
-    } else {
-      openEffectQuickPaletteWindow({ source: "premiereGlobalHotkey" });
-    }
-  }
-
-  function handleEffectQuickGlobalHotkeyOutput(chunk) {
-    var lines;
-    var i;
-    state.effectQuickHotkeyBuffer += String(chunk || "");
-    lines = state.effectQuickHotkeyBuffer.split(/\r?\n/);
-    state.effectQuickHotkeyBuffer = lines.pop() || "";
-    for (i = 0; i < lines.length; i += 1) {
-      handleEffectQuickGlobalHotkeyLine(lines[i]);
-    }
-  }
-
-  function startEffectQuickGlobalHotkey() {
-    var script;
-    var scriptPath;
-    var child;
-    if (state.effectQuickHotkeyProcess || !node.available || !node.childProcess ||
-        !node.fs || !node.path || typeof process === "undefined" || process.platform !== "win32") {
-      return;
-    }
-    try {
-      script = effectQuickGlobalHotkeyScript();
-      scriptPath = effectQuickHotkeyScriptPath();
-      if (!scriptPath) {
-        return;
-      }
-      node.fs.mkdirSync(node.path.dirname(scriptPath), { recursive: true });
-      node.fs.writeFileSync(scriptPath, script, "utf8");
-      child = node.childProcess.spawn("powershell.exe", [
-        "-NoProfile",
-        "-STA",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        scriptPath
-      ], { windowsHide: true });
-      state.effectQuickHotkeyProcess = child;
-      writeEffectQuickHotkeyDiagnostics({ status: "started", processId: child && child.pid });
-      if (child.stdout && child.stdout.setEncoding) {
-        child.stdout.setEncoding("utf8");
-      }
-      if (child.stdout && child.stdout.on) {
-        child.stdout.on("data", handleEffectQuickGlobalHotkeyOutput);
-      }
-      if (child.stderr && child.stderr.setEncoding) {
-        child.stderr.setEncoding("utf8");
-      }
-      if (child.stderr && child.stderr.on) {
-        child.stderr.on("data", function (chunk) {
-          writeEffectQuickHotkeyDiagnostics({ status: "stderr", error: String(chunk || "") });
-        });
-      }
-      if (child.on) {
-        child.on("exit", function (code, signal) {
-          writeEffectQuickHotkeyDiagnostics({ status: "exited", processId: child && child.pid, code: code, signal: signal });
-          if (state.effectQuickHotkeyProcess === child) {
-            state.effectQuickHotkeyProcess = null;
-          }
-        });
-      }
-    } catch (error) {
-      state.effectQuickHotkeyProcess = null;
-      writeEffectQuickHotkeyDiagnostics({ status: "spawn-error", error: errorMessage(error) });
-    }
-  }
-
-  function cleanupEffectQuickGlobalHotkey() {
+  function cleanupEffectQuickPaletteRuntime() {
     if (state.effectQuickOpenRetryTimer) {
       clearTimeout(state.effectQuickOpenRetryTimer);
       state.effectQuickOpenRetryTimer = null;
-    }
-    if (state.effectQuickAutoRepeatTimer) {
-      clearTimeout(state.effectQuickAutoRepeatTimer);
-      state.effectQuickAutoRepeatTimer = null;
     }
     if (state.effectQuickNativeVisibilityFallbackTimer) {
       clearTimeout(state.effectQuickNativeVisibilityFallbackTimer);
@@ -4655,19 +4900,6 @@
         state.effectQuickNativeOverlayProcess.kill();
       } catch (_) {}
       state.effectQuickNativeOverlayProcess = null;
-    }
-    if (state.effectQuickHotkeyProcess && state.effectQuickHotkeyProcess.kill) {
-      try {
-        state.effectQuickHotkeyProcess.kill();
-      } catch (_) {}
-    }
-    state.effectQuickHotkeyProcess = null;
-  }
-
-  function handleEffectQuickKeydown(event) {
-    if (event.altKey && event.key === "Enter") {
-      event.preventDefault();
-      openEffectQuickPalette();
     }
   }
 
@@ -4710,6 +4942,40 @@
     setToolDetail("media");
     renderMediaControls();
     renderMediaResults();
+    refreshMediaProjectContext();
+  }
+
+  async function refreshMediaProjectContext() {
+    var raw;
+    var result;
+    var context;
+    var nextKey;
+    try {
+      raw = await hostJsonCall("getContext", {}, HOST_SEEK_TIMEOUT_MS);
+      result = parseHostResult(raw);
+      context = result && result.ok && result.data ? result.data : null;
+    } catch (_) {
+      context = null;
+    }
+    nextKey = normalizeMediaProjectKey(mediaSearchProjectKeyFromContext(context || {}));
+    if (nextKey === state.mediaProjectKey) {
+      state.mediaProjectContext = context;
+      return;
+    }
+    if (state.mediaView === "search") {
+      saveCurrentMediaSearchSnapshot();
+    }
+    state.mediaProjectContext = context;
+    state.mediaProjectKey = nextKey;
+    state.mediaSearchStorage = normalizeMediaSearchStorage(state.mediaSearchStorage || {});
+    state.mediaType = mediaSearchActiveType(state.mediaSearchStorage, state.mediaProjectKey, state.mediaType);
+    if (state.mediaView === "search") {
+      restoreMediaSearchSnapshot();
+    } else {
+      renderMediaControls();
+      renderMediaResults();
+      updateMediaArchiveStatus();
+    }
   }
 
   function openSubtitleWorkflow() {
@@ -4769,6 +5035,225 @@
     setToolDetail("frameAi");
     renderFrameAiPanel();
     refreshFrameAiActionAvailability();
+  }
+
+  function setFrameAiThumbnailStatus(text, isError) {
+    state.frameAiThumbnailStatusText = text || "";
+    state.frameAiThumbnailStatusError = !!isError;
+    renderFrameAiThumbnailSummary();
+  }
+
+  function compactInsightTextList(value, limit) {
+    var source = Array.isArray(value) ? value : [];
+    var result = [];
+    var seen = {};
+    var i;
+    var text;
+    for (i = 0; i < source.length; i += 1) {
+      text = trimText(source[i]);
+      if (!text || seen[text]) {
+        continue;
+      }
+      seen[text] = true;
+      result.push(text);
+      if (result.length >= (limit || 8)) {
+        break;
+      }
+    }
+    return result;
+  }
+
+  function subtitleInsightFromEntries(entries, options) {
+    var source = (entries || []).filter(function (entry) {
+      return !!trimText(entry && entry.text);
+    });
+    var sequenceName = trimText(options && options.sequenceName ? options.sequenceName : "");
+    var texts = source.map(function (entry) { return trimText(entry.text); });
+    var joined = texts.join(" ");
+    var keyPoints = [];
+    var keywords;
+    var titleBase;
+    if (texts[0]) {
+      keyPoints.push(texts[0].slice(0, 120));
+    }
+    if (texts.length > 2) {
+      keyPoints.push(texts[Math.floor(texts.length / 2)].slice(0, 120));
+    }
+    if (texts.length > 1) {
+      keyPoints.push(texts[texts.length - 1].slice(0, 120));
+    }
+    keywords = compactInsightTextList(joined.split(/[\s,./!?()"'“”‘’·]+/).filter(function (word) {
+      return trimText(word).length >= 2;
+    }), 12);
+    titleBase = sequenceName || (texts[0] ? texts[0].slice(0, 28) : "활성 자막");
+    return {
+      recommendedTitles: compactInsightTextList([
+        titleBase,
+        keywords.slice(0, 4).join(" "),
+        texts[0] ? texts[0].slice(0, 42) : ""
+      ], 5),
+      descriptionSummary: joined.slice(0, 520),
+      keywords: keywords,
+      keyPoints: compactInsightTextList(keyPoints, 6)
+    };
+  }
+
+  function renderFrameAiThumbnailSummary() {
+    var box = els.frameAiThumbnailSummary;
+    var insight = state.frameAiThumbnailSubtitleInsight || null;
+    var title;
+    var meta;
+    var tags;
+    var i;
+    if (!box) {
+      return;
+    }
+    box.innerHTML = "";
+    box.classList.toggle("error-text", !!state.frameAiThumbnailStatusError);
+    box.classList.toggle("empty", !insight);
+    if (!insight) {
+      box.textContent = state.frameAiThumbnailStatusText || "현재 활성 자막을 반영하면 핵심 메시지가 표시됩니다.";
+      return;
+    }
+    title = document.createElement("strong");
+    title.textContent = (insight.recommendedTitles && insight.recommendedTitles[0]) || "활성 자막 반영됨";
+    meta = document.createElement("span");
+    meta.textContent = insight.descriptionSummary || "설명 핵심 없음";
+    tags = document.createElement("small");
+    tags.textContent = (insight.keywords || []).slice(0, 8).join(" · ");
+    box.appendChild(title);
+    box.appendChild(meta);
+    if (tags.textContent) {
+      box.appendChild(tags);
+    }
+    if (insight.keyPoints && insight.keyPoints.length) {
+      for (i = 0; i < Math.min(3, insight.keyPoints.length); i += 1) {
+        var point = document.createElement("em");
+        point.textContent = insight.keyPoints[i];
+        box.appendChild(point);
+      }
+    }
+  }
+
+  async function refreshFrameAiThumbnailSubtitleInsight() {
+    var entries;
+    var result;
+    if (state.subtitleBusy || state.subtitleCodexBusy) {
+      return;
+    }
+    setSubtitleBusy(true);
+    setFrameAiThumbnailStatus("현재 활성 자막을 읽는 중입니다.");
+    try {
+      result = await refreshActiveSubtitleResultForAnalysis("프레임 AI 썸네일");
+      entries = subtitleInsightEntries();
+      if (!entries.length) {
+        throw new Error("활성 시퀀스에서 분석할 자막이 없습니다.");
+      }
+      state.frameAiThumbnailSubtitleInsight = subtitleInsightFromEntries(entries, {
+        sequenceName: result && result.target ? result.target.sequenceName : ""
+      });
+      setFrameAiThumbnailStatus("활성 자막 " + String(entries.length) + "개를 썸네일 요청에 반영했습니다.");
+    } catch (error) {
+      state.frameAiThumbnailSubtitleInsight = null;
+      setFrameAiThumbnailStatus("자막 반영 실패: " + errorMessage(error), true);
+    } finally {
+      setSubtitleBusy(false);
+      refreshFrameAiActionAvailability();
+    }
+  }
+
+  async function generateFrameAiThumbnailImage() {
+    var referenceUrl = frameAiThumbnailReferenceUrl();
+    var userRequest = frameAiThumbnailUserRequest();
+    var reference;
+    var entries;
+    var result;
+    var thumbnailRequest;
+    if (state.frameAiBusy || state.frameAiGenerating) {
+      return;
+    }
+    if (!isLikelyYouTubeUrl(referenceUrl)) {
+      setFrameAiThumbnailStatus("레퍼런스 유튜브 링크를 확인하세요.", true);
+      refreshFrameAiActionAvailability();
+      return;
+    }
+    if (!userRequest) {
+      setFrameAiThumbnailStatus("썸네일 요청 내용을 입력하세요.", true);
+      refreshFrameAiActionAvailability();
+      return;
+    }
+    reference = frameAiThumbnailReferenceFromUrl(referenceUrl);
+    if (!reference.videoId) {
+      setFrameAiThumbnailStatus("레퍼런스 유튜브 링크에서 영상 ID를 찾지 못했습니다.", true);
+      refreshFrameAiActionAvailability();
+      return;
+    }
+    if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
+      try {
+        setFrameAiThumbnailStatus("현재 프레임을 자동으로 가져오는 중입니다.");
+        await captureFrameAiSourceImage();
+      } catch (captureError) {
+        setFrameAiThumbnailStatus("현재 프레임 가져오기 실패: " + errorMessage(captureError), true);
+        refreshFrameAiActionAvailability();
+        return;
+      }
+      if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
+        setFrameAiThumbnailStatus("현재 프레임을 가져오지 못했습니다. Premiere 타임라인의 playhead를 확인하세요.", true);
+        refreshFrameAiActionAvailability();
+        return;
+      }
+    }
+    try {
+      setFrameAiThumbnailStatus("레퍼런스 영상 썸네일을 가져오는 중입니다.");
+      reference = await prepareFrameAiThumbnailReference(reference);
+      if (reference.downloadError) {
+        setFrameAiThumbnailStatus("레퍼런스 썸네일 로컬 저장은 실패했습니다. 원본 썸네일 URL로 계속 진행합니다.");
+      }
+    } catch (referenceError) {
+      reference.downloadError = errorMessage(referenceError);
+      setFrameAiThumbnailStatus("레퍼런스 썸네일 로컬 저장은 실패했습니다. 원본 썸네일 URL로 계속 진행합니다.");
+    }
+    try {
+      setSubtitleBusy(true);
+      setFrameAiThumbnailStatus("최신 활성 자막을 다시 반영하는 중입니다.");
+      result = await refreshActiveSubtitleResultForAnalysis("프레임 AI 썸네일");
+      entries = subtitleInsightEntries();
+      if (!entries.length) {
+        throw new Error("활성 시퀀스에서 분석할 자막이 없습니다.");
+      }
+      state.frameAiThumbnailSubtitleInsight = subtitleInsightFromEntries(entries, {
+        sequenceName: result && result.target ? result.target.sequenceName : ""
+      });
+      thumbnailRequest = codexAdapter.buildThumbnailUserRequest({
+        referenceUrl: reference.videoUrl || referenceUrl,
+        referenceVideoId: reference.videoId,
+        referenceThumbnailUrl: reference.thumbnailUrl,
+        referenceThumbnailPath: reference.thumbnailPath,
+        referenceThumbnailCandidates: reference.thumbnailCandidates,
+        referenceThumbnailDownloadError: reference.downloadError,
+        userRequest: userRequest,
+        subtitleInsight: state.frameAiThumbnailSubtitleInsight
+      });
+      setFrameAiThumbnailStatus("최신 자막을 반영한 썸네일 생성 요청을 실행합니다.");
+    } catch (error) {
+      state.frameAiThumbnailSubtitleInsight = null;
+      setFrameAiThumbnailStatus("썸네일 생성 준비 실패: " + errorMessage(error), true);
+      setSubtitleBusy(false);
+      refreshFrameAiActionAvailability();
+      return;
+    }
+    setSubtitleBusy(false);
+    if (els.frameAiPromptInput) {
+      els.frameAiPromptInput.value = thumbnailRequest;
+    }
+    await generateFrameAiImageWithRequest(thumbnailRequest, {
+      referenceUrl: reference.videoUrl || referenceUrl,
+      referenceVideoId: reference.videoId,
+      referenceThumbnailUrl: reference.thumbnailUrl,
+      referenceThumbnailPath: reference.thumbnailPath,
+      referenceThumbnailCandidates: reference.thumbnailCandidates,
+      referenceThumbnailDownloadError: reference.downloadError
+    });
   }
 
   function frameAiStageKey() {
@@ -4888,6 +5373,10 @@
     return frameAiDir("codex");
   }
 
+  function frameAiReferenceDir() {
+    return frameAiDir("reference");
+  }
+
   function uniqueFrameAiFilePath(dir, prefix, extension) {
     var name = prefix + "-" + pasteTimestamp(new Date()) + "." + extension;
     var uniqueName = fallbackUniqueMediaFileName(name, function (candidate) {
@@ -4906,6 +5395,11 @@
 
   function uniqueFrameAiResponsePath() {
     return uniqueFrameAiFilePath(frameAiCodexDir(), "tf-frame-imagegen2-response", "json");
+  }
+
+  function uniqueFrameAiReferenceThumbnailPath(videoId) {
+    var safeVideoId = sanitizeFilePart(String(videoId || "youtube-thumbnail")).slice(0, 64) || "youtube-thumbnail";
+    return uniqueFrameAiFilePath(frameAiReferenceDir(), "tf-frame-reference-" + safeVideoId, "jpg");
   }
 
   function canonicalFrameAiPath(value) {
@@ -5099,11 +5593,57 @@
     }
   }
 
+  function setFrameAiGeneratedFolderStatus(text, isError) {
+    setFrameAiStatus(text, isError);
+    setFrameAiThumbnailStatus(text, isError);
+  }
+
+  function openFrameAiGeneratedFolder() {
+    var generatedPath = normalizePath(state.frameAiGenerated && (state.frameAiGenerated.outputPath || state.frameAiGenerated.path));
+    var folderPath;
+    var stat;
+    var child;
+    if (!generatedPath) {
+      setFrameAiGeneratedFolderStatus("저장된 Frame AI 이미지 경로가 없습니다.", true);
+      refreshFrameAiActionAvailability();
+      return;
+    }
+    if (!node.available || !node.childProcess || !node.path || !node.fs) {
+      setFrameAiGeneratedFolderStatus("CEP Node 연동을 사용할 수 없어 저장 폴더를 열 수 없습니다.", true);
+      return;
+    }
+    try {
+      if (!node.fs.existsSync(generatedPath)) {
+        throw new Error("파일을 찾을 수 없습니다: " + generatedPath);
+      }
+      stat = node.fs.statSync(generatedPath);
+      folderPath = stat && stat.isDirectory && stat.isDirectory() ? generatedPath : node.path.dirname(generatedPath);
+      if (!folderPath || !node.fs.existsSync(folderPath)) {
+        throw new Error("저장 폴더를 찾을 수 없습니다: " + folderPath);
+      }
+      if (typeof process !== "undefined" && process.platform === "win32") {
+        child = node.childProcess.spawn("explorer.exe", [folderPath], { detached: true, stdio: "ignore", windowsHide: false });
+      } else if (typeof process !== "undefined" && process.platform === "darwin") {
+        child = node.childProcess.spawn("open", [folderPath], { detached: true, stdio: "ignore" });
+      } else {
+        child = node.childProcess.spawn("xdg-open", [folderPath], { detached: true, stdio: "ignore" });
+      }
+      if (child && child.unref) {
+        child.unref();
+      }
+      setFrameAiGeneratedFolderStatus("Frame AI 이미지 저장 폴더를 열었습니다.");
+    } catch (error) {
+      setFrameAiGeneratedFolderStatus("저장 폴더를 열지 못했습니다: " + errorMessage(error), true);
+    }
+  }
+
   function renderFrameAiPanel() {
     var source = state.frameAiSource || {};
     var generated = state.frameAiGenerated || {};
     renderFrameAiPreview(els.frameAiSourcePreview, source.sourceFramePath || source.path || "");
     renderFrameAiPreview(els.frameAiGeneratedPreview, generated.outputPath || generated.path || "");
+    renderFrameAiPreview(els.frameAiThumbnailGeneratedPreview, generated.outputPath || generated.path || "");
+    renderFrameAiThumbnailSummary();
     if (!source.sourceFramePath && !state.frameAiBusy && state.frameAiStage === "idle") {
       setFrameAiStatus("현재 프레임을 캡처하고 imagegen2 결과를 new image asset으로 추가합니다. Source clips are not overwrite targets.", false);
     }
@@ -5129,8 +5669,117 @@
     return !!(outputPath && state.frameAiAutoAddedOutputPath && sameFrameAiPath(outputPath, state.frameAiAutoAddedOutputPath));
   }
 
+  function frameAiThumbnailReferenceUrl() {
+    return trimText(els.frameAiThumbnailReferenceUrlInput ? els.frameAiThumbnailReferenceUrlInput.value : "");
+  }
+
+  function frameAiThumbnailUserRequest() {
+    return trimText(els.frameAiThumbnailPromptInput ? els.frameAiThumbnailPromptInput.value : "");
+  }
+
+  function youtubeVideoIdFromUrl(value) {
+    var text = trimText(value || "");
+    var parsed;
+    var host;
+    var parts;
+    var videoId = "";
+    if (!text) {
+      return "";
+    }
+    try {
+      parsed = new URL(text);
+    } catch (_) {
+      return "";
+    }
+    host = String(parsed.hostname || "").replace(/^www\./i, "").toLowerCase();
+    parts = String(parsed.pathname || "").split("/").filter(function (part) {
+      return !!part;
+    });
+    if (host === "youtu.be") {
+      videoId = parts[0] || "";
+    } else if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com" || /\.youtube\.com$/i.test(host)) {
+      if (parsed.pathname === "/watch") {
+        videoId = parsed.searchParams.get("v") || "";
+      } else if ((parts[0] === "shorts" || parts[0] === "embed" || parts[0] === "live") && parts[1]) {
+        videoId = parts[1];
+      }
+    }
+    videoId = String(videoId || "").replace(/[?#&].*$/, "").trim();
+    return /^[A-Za-z0-9_-]{6,}$/.test(videoId) ? videoId : "";
+  }
+
+  function youtubeThumbnailCandidates(videoId) {
+    var id = String(videoId || "").trim();
+    if (!id) {
+      return [];
+    }
+    return [
+      "https://i.ytimg.com/vi/" + id + "/maxresdefault.jpg",
+      "https://i.ytimg.com/vi/" + id + "/sddefault.jpg",
+      "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
+      "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"
+    ];
+  }
+
+  function frameAiThumbnailReferenceFromUrl(referenceUrl) {
+    var videoId = youtubeVideoIdFromUrl(referenceUrl);
+    var candidates = youtubeThumbnailCandidates(videoId);
+    return {
+      videoUrl: trimText(referenceUrl || ""),
+      videoId: videoId,
+      thumbnailUrl: candidates[0] || "",
+      thumbnailPath: "",
+      thumbnailCandidates: candidates,
+      downloadError: ""
+    };
+  }
+
+  async function prepareFrameAiThumbnailReference(reference) {
+    var prepared = Object.assign({}, reference || {});
+    var candidates = Array.isArray(prepared.thumbnailCandidates) ? prepared.thumbnailCandidates : [];
+    var errors = [];
+    var i;
+    var candidateUrl;
+    var targetPath;
+    if (!prepared.videoId || !candidates.length) {
+      return prepared;
+    }
+    if (!node.available || !node.fs || !node.path) {
+      prepared.downloadError = "CEP Node integration is unavailable; using reference thumbnail URL only.";
+      return prepared;
+    }
+    for (i = 0; i < candidates.length; i += 1) {
+      candidateUrl = candidates[i];
+      targetPath = uniqueFrameAiReferenceThumbnailPath(prepared.videoId);
+      try {
+        await downloadUrlToFile(candidateUrl, targetPath, FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS);
+        prepared.thumbnailUrl = candidateUrl;
+        prepared.thumbnailPath = targetPath;
+        prepared.downloadError = "";
+        return prepared;
+      } catch (error) {
+        errors.push(candidateUrl + ": " + errorMessage(error));
+      }
+    }
+    prepared.downloadError = errors.join(" | ");
+    return prepared;
+  }
+
+  function isLikelyYouTubeUrl(value) {
+    return !!youtubeVideoIdFromUrl(value);
+  }
+
   function refreshFrameAiActionAvailability() {
     var request = els.frameAiPromptInput ? trimText(els.frameAiPromptInput.value) : "";
+    var thumbnailReferenceUrl = frameAiThumbnailReferenceUrl();
+    var thumbnailRequest = frameAiThumbnailUserRequest();
+    var hasSourceFrame = !!(state.frameAiSource && state.frameAiSource.sourceFramePath);
+    var hasThumbnailInsight = !!(state.frameAiThumbnailSubtitleInsight && (
+      (state.frameAiThumbnailSubtitleInsight.recommendedTitles || []).length ||
+      state.frameAiThumbnailSubtitleInsight.descriptionSummary ||
+      (state.frameAiThumbnailSubtitleInsight.keywords || []).length ||
+      (state.frameAiThumbnailSubtitleInsight.keyPoints || []).length
+    ));
     var isGenerating = !!state.frameAiGenerating;
     var isBusy = !!state.frameAiBusy;
     var pendingPath = state.frameAiPendingOutput && state.frameAiPendingOutput.outputPath;
@@ -5141,8 +5790,8 @@
       els.captureFrameAiSourceButton.title = isGenerating ? "이미지 생성 중에는 새 프레임을 가져올 수 없습니다." : "현재 playhead 프레임을 가져옵니다.";
     }
     if (els.generateFrameAiImageButton) {
-      els.generateFrameAiImageButton.disabled = isBusy || isGenerating || pendingUnverified || !state.frameAiSource || !state.frameAiSource.sourceFramePath || !request;
-      els.generateFrameAiImageButton.title = !state.frameAiSource || !state.frameAiSource.sourceFramePath
+      els.generateFrameAiImageButton.disabled = isBusy || isGenerating || pendingUnverified || !hasSourceFrame || !request;
+      els.generateFrameAiImageButton.title = !hasSourceFrame
         ? "먼저 현재 프레임을 가져오세요."
         : (pendingUnverified ? "생성 결과를 자동으로 확인 중입니다." : (!request ? "이미지 수정 요청을 입력하세요." : "imagegen2로 새 이미지를 생성합니다."));
     }
@@ -5151,6 +5800,28 @@
       els.addFrameAiImageButton.title = generatedPath
         ? "현재 playhead 위치에 생성 이미지를 추가합니다. 이미 추가한 이미지도 다시 넣을 수 있습니다."
         : "검증된 imagegen2 결과가 필요합니다.";
+    }
+    if (els.refreshFrameAiThumbnailSubtitleButton) {
+      els.refreshFrameAiThumbnailSubtitleButton.disabled = isBusy || isGenerating || state.subtitleBusy || state.subtitleCodexBusy || state.hostPremiere === false;
+    }
+    if (els.generateFrameAiThumbnailButton) {
+      els.generateFrameAiThumbnailButton.disabled = isBusy || isGenerating || pendingUnverified || (state.hostPremiere === false && !hasSourceFrame) ||
+        !thumbnailRequest || !isLikelyYouTubeUrl(thumbnailReferenceUrl) || !hasThumbnailInsight;
+      els.generateFrameAiThumbnailButton.title = pendingUnverified
+        ? "생성 결과를 자동으로 확인 중입니다."
+        : (!isLikelyYouTubeUrl(thumbnailReferenceUrl)
+          ? "레퍼런스 유튜브 링크를 입력하세요."
+          : (!thumbnailRequest
+            ? "썸네일 요청 내용을 입력하세요."
+            : (!hasThumbnailInsight
+              ? "현재 활성 자막을 먼저 반영하세요."
+              : (hasSourceFrame ? "현재 프레임과 자막을 반영해 썸네일을 생성합니다." : "현재 프레임은 생성 시 자동으로 가져옵니다."))));
+    }
+    if (els.openFrameAiGeneratedFolderButton) {
+      els.openFrameAiGeneratedFolderButton.disabled = isBusy || isGenerating || !generatedPath;
+      els.openFrameAiGeneratedFolderButton.title = generatedPath
+        ? "생성된 이미지가 저장된 폴더를 엽니다."
+        : "생성된 Frame AI 이미지가 아직 없습니다.";
     }
     updateFrameAiPrimaryAction(request);
   }
@@ -5311,17 +5982,22 @@
   }
 
   async function generateFrameAiImage() {
-    var userRequest = els.frameAiPromptInput ? trimText(els.frameAiPromptInput.value) : "";
+    return generateFrameAiImageWithRequest(els.frameAiPromptInput ? trimText(els.frameAiPromptInput.value) : "");
+  }
+
+  async function generateFrameAiImageWithRequest(userRequest, requestMetadata) {
     var sourceFramePath;
     var outputPath;
     var responsePath;
     var runner;
+    var payload;
     var prompt;
     var runPromise;
     var runResult;
     var json;
     var verified;
     var keepPollingForPendingOutput = false;
+    userRequest = trimText(userRequest || "");
     if (state.frameAiBusy || state.frameAiGenerating) {
       return;
     }
@@ -5353,11 +6029,12 @@
         playheadTime: state.frameAiSource.playheadTime,
         startedAt: new Date().toISOString()
       };
+      state.frameAiPendingOutput = Object.assign(state.frameAiPendingOutput, requestMetadata || {});
       runner = detectCodexRunner();
       if (!runner || !runner.command) {
         throw new Error("Codex CLI is not installed or not reachable.");
       }
-      prompt = codexAdapter.buildImagegen2Prompt({
+      payload = Object.assign({}, requestMetadata || {}, {
         sourceFramePath: sourceFramePath,
         userRequest: userRequest,
         sequenceName: state.frameAiSource.sequenceName || "",
@@ -5365,31 +6042,62 @@
         outputPath: outputPath,
         outputDirectory: frameAiGeneratedDir()
       });
-      setFrameAiStage("codexImagegen2", "Codex CLI imagegen2 실행 중입니다.");
-      setFrameAiStatus("Codex CLI imagegen2로 수정 이미지를 생성하는 중입니다.");
+      setFrameAiStage("codexImagegen2", "Codex app-server imageGeneration 실행 중입니다.");
+      setFrameAiStatus("Codex CLI app-server imageGeneration으로 수정 이미지를 생성하는 중입니다.");
       renderFrameAiPanel();
-      runPromise = codexAdapter.runCodexCli(runner, prompt, {
-        cwd: agentLocalRoot(),
-        sandbox: "workspace-write",
-        softTimeoutMs: FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS,
-        timeoutMs: FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS,
-        outputFile: responsePath,
-        onStdout: function () {
-          setFrameAiStage("codexImagegen2", "Codex imagegen2 응답을 수신하는 중입니다.");
-        },
-        onSoftTimeout: function () {
-          setFrameAiStage("verifyOutput", "imagegen2 생성 시간이 오래 걸립니다. PC 성능과 모델 처리 시간에 따라 output 파일을 계속 확인합니다.");
-          setFrameAiStatus("imagegen2가 예상보다 오래 걸리고 있습니다. TF agent가 생성 프로세스를 유지한 채 output 파일 완성 여부를 계속 확인합니다.");
-        },
-        onStderr: function (chunk) {
-          var text = String(chunk || "").trim();
-          if (text) {
-            setFrameAiStage("codexImagegen2", "Codex imagegen2 로그: " + text.slice(0, 160));
-          }
-        }
-      }, codexAdapterDeps());
       startFrameAiOutputPolling();
-      runResult = await runPromise;
+      try {
+        if (typeof codexAdapter.runCodexImagegenAppServer !== "function") {
+          throw new Error("Codex app-server imageGeneration adapter unavailable.");
+        }
+        runPromise = codexAdapter.runCodexImagegenAppServer(runner, payload, {
+          cwd: agentLocalRoot(),
+          softTimeoutMs: FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS,
+          timeoutMs: FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS,
+          outputPath: outputPath,
+          outputDirectory: frameAiGeneratedDir(),
+          onStdout: function () {
+            setFrameAiStage("codexImagegen2", "Codex app-server 이벤트를 수신하는 중입니다.");
+          },
+          onSoftTimeout: function () {
+            setFrameAiStage("verifyOutput", "imageGeneration 시간이 오래 걸리고 있습니다. output 파일 완성 여부를 계속 확인합니다.");
+            setFrameAiStatus("Codex app-server imageGeneration이 예상보다 오래 걸리고 있습니다. TF agent가 output 파일 완성 여부를 계속 확인합니다.");
+          },
+          onStderr: function (chunk) {
+            var text = String(chunk || "").trim();
+            if (text) {
+              setFrameAiStage("codexImagegen2", "Codex app-server 로그: " + text.slice(0, 160));
+            }
+          }
+        }, codexAdapterDeps());
+        runResult = await runPromise;
+      } catch (error) {
+        prompt = codexAdapter.buildImagegen2Prompt(payload);
+        setFrameAiStage("codexImagegen2", "Codex app-server artifact를 받지 못해 legacy exec fallback을 실행합니다.");
+        setFrameAiStatus("Codex app-server imageGeneration 결과를 회수하지 못했습니다. 기존 codex exec imagegen2 경로로 한 번 재시도합니다.");
+        renderFrameAiPanel();
+        runPromise = codexAdapter.runCodexCli(runner, prompt, {
+          cwd: agentLocalRoot(),
+          sandbox: "workspace-write",
+          softTimeoutMs: FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS,
+          timeoutMs: FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS,
+          outputFile: responsePath,
+          onStdout: function () {
+            setFrameAiStage("codexImagegen2", "Codex imagegen2 응답을 수신하는 중입니다.");
+          },
+          onSoftTimeout: function () {
+            setFrameAiStage("verifyOutput", "imagegen2 생성 시간이 오래 걸리고 있습니다. output 파일을 계속 확인합니다.");
+            setFrameAiStatus("imagegen2가 예상보다 오래 걸리고 있습니다. TF agent가 output 파일 완성 여부를 계속 확인합니다.");
+          },
+          onStderr: function (chunk) {
+            var text = String(chunk || "").trim();
+            if (text) {
+              setFrameAiStage("codexImagegen2", "Codex imagegen2 로그: " + text.slice(0, 160));
+            }
+          }
+        }, codexAdapterDeps());
+        runResult = await runPromise;
+      }
       setFrameAiStage("verifyOutput", "imagegen2 JSON 응답과 output 파일을 검증하는 중입니다.");
       json = parseFrameAiImagegen2Response(runResult.stdout || "");
       try {
@@ -7439,7 +8147,6 @@
     var title = document.createElement("strong");
     var meta = document.createElement("em");
     var timelineAvailability = libraryTimelineAvailability(asset);
-    var timelineBadge = document.createElement("span");
     var locationNode = document.createElement("small");
     var favoriteButton = document.createElement("button");
     var folderIcon;
@@ -7487,13 +8194,9 @@
     info.className = "asset-info";
     title.textContent = asset.name || "";
     meta.textContent = libraryAssetCardMetaText(asset);
-    timelineBadge.className = "asset-timeline-badge " + libraryTimelineAvailabilityClass(timelineAvailability);
-    timelineBadge.textContent = timelineAvailability.label;
-    timelineBadge.title = timelineAvailability.reason;
     locationNode.textContent = libraryAssetLocationText(asset);
     info.appendChild(title);
     info.appendChild(meta);
-    info.appendChild(timelineBadge);
     if (locationNode.textContent) {
       info.appendChild(locationNode);
     }
@@ -11223,7 +11926,7 @@
   function targetTitle(target) {
     if (target && (target.mode || target.segmentCount !== undefined || target.segments)) {
       if (target.mode === "selected") {
-        return "선택 구간";
+        return target.title || (target.nestedSequence && target.selectedClipName ? "선택 중첩 클립: " + target.selectedClipName : (target.selectedClipName ? "선택 클립: " + target.selectedClipName : "선택 구간"));
       }
       if (target.mode === "inout") {
         return "인/아웃 구간";
@@ -12929,10 +13632,11 @@
       els.recognizeSequenceCaptionsButton.disabled = subtitleBusy || state.hostPremiere === false;
       els.recognizeSequenceCaptionsButton.title = state.hostPremiere === false
         ? "Premiere Pro에서 패널을 다시 열어 주세요."
-        : "활성 시퀀스의 캡션 트랙을 자막 결과로 가져옵니다.";
+        : "현재 타임라인 선택/구간을 확인한 뒤 캡션 트랙을 자막 결과로 가져옵니다.";
     }
     if (els.refreshSubtitleSourcesButton) {
       els.refreshSubtitleSourcesButton.disabled = subtitleBusy || !!state.subtitleSourceBusy;
+      els.refreshSubtitleSourcesButton.title = "타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다.";
     }
     if (els.refreshSubtitleStatusButton) {
       els.refreshSubtitleStatusButton.disabled = subtitleBusy || !!state.subtitleEngineBusy;
@@ -12961,6 +13665,18 @@
     }
     if (els.translateSubtitleButton) {
       els.translateSubtitleButton.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
+    }
+    if (els.refreshSubtitleInsightsButton) {
+      els.refreshSubtitleInsightsButton.disabled = subtitleBusy || codexBusy || state.hostPremiere === false;
+    }
+    if (els.analyzeSubtitleInsightsButton) {
+      els.analyzeSubtitleInsightsButton.disabled = subtitleBusy || codexBusy || state.hostPremiere === false;
+    }
+    if (els.copySubtitleInsightTitlesButton) {
+      els.copySubtitleInsightTitlesButton.disabled = !subtitleInsightHasTitles(state.subtitleInsight);
+    }
+    if (els.copySubtitleInsightDescriptionButton) {
+      els.copySubtitleInsightDescriptionButton.disabled = !state.subtitleInsight || !state.subtitleInsight.descriptionSummary;
     }
     if (els.subtitleCorrectionLanguageInput) {
       els.subtitleCorrectionLanguageInput.disabled = subtitleBusy || codexBusy;
@@ -16002,6 +16718,39 @@
     return context;
   }
 
+  async function ensureFreshSubtitleTargetsForAction(actionLabel) {
+    var label = trimText(actionLabel || "자막 작업");
+    var targets;
+    var context;
+    var target;
+    setSubtitleStage("target", 10, label + " 대상 구간 새로고침 중", { indeterminate: true });
+    setSubtitleStatus("현재 타임라인 선택/중첩 구간을 다시 확인하는 중입니다.");
+    targets = await refreshSubtitleSources({
+      allowDuringSubtitleBusy: true,
+      force: true,
+      actionLabel: label
+    });
+    if (!targets || !targets.length) {
+      throw new Error(label + " 전에 최신 타임라인 구간을 확인하지 못했습니다. 이전 구간으로 진행하지 않았습니다. 타임라인에서 선택 클립, 중첩 시퀀스 또는 시퀀스를 확인한 뒤 다시 실행하세요.");
+    }
+    context = await fetchSubtitleProjectContext();
+    state.subtitleProjectContext = context;
+    state.subtitleProjectKey = subtitleProjectKeyFromContext(context);
+    target = selectedSubtitleTarget();
+    if (!target) {
+      throw new Error(label + " 대상 구간을 선택하지 못했습니다. 이전 구간으로 진행하지 않았습니다. 타임라인 구간 새로고침 후 대상 구간을 선택하세요.");
+    }
+    if (!subtitleTargetMatchesCurrentSequence(target, context)) {
+      clearSubtitleTargetsForSequenceChange();
+      throw new Error("현재 활성 시퀀스가 자막 구간을 새로고침한 시퀀스와 다릅니다. 이전 구간으로 진행하지 않았습니다. 타임라인 선택을 확인하고 다시 실행하세요.");
+    }
+    setSubtitleStatus("최신 구간 확인 완료. " + label + " 대상: " + targetTitle(target));
+    return {
+      target: target,
+      context: context
+    };
+  }
+
   async function refreshSubtitleSources(options) {
     var settings = options || {};
     if (state.subtitleSourceBusy) {
@@ -16021,22 +16770,22 @@
       var raw;
       var result;
       setSubtitleSourceBusy(true);
-      setSubtitleStatus("활성 시퀀스의 자막 구간을 불러오는 중입니다.");
+      setSubtitleStatus("현재 타임라인 선택/중첩 구간을 다시 확인하는 중입니다.");
       try {
         raw = await hostJsonCall("listSubtitleRanges", {}, SILENCE_TARGET_TIMEOUT_MS);
         result = parseHostResult(raw);
         if (!result || !result.ok) {
-          setSubtitleStatus(result && result.error ? result.error : "자막 구간을 불러오지 못했습니다.", true);
+          setSubtitleStatus((result && result.error ? result.error : "자막 구간을 불러오지 못했습니다.") + " 이전 구간으로 진행하지 않았습니다.", true);
           return null;
         }
         state.subtitleTargetSequenceKey = subtitleSequenceKeyFromRangeResult(result.data);
         state.subtitleTargets = applySubtitleSequenceIdentityToTargets(result.data.targets || [], result.data);
         state.subtitleDefaultTargetIds = result.data.defaultTargetIds || [];
         renderSubtitleSources(state.subtitleTargets, state.subtitleDefaultTargetIds);
-        setSubtitleStatus("자막 구간 " + state.subtitleTargets.length + "개를 불러왔습니다.");
+        setSubtitleStatus("최신 구간 확인 완료. 자막 구간 " + state.subtitleTargets.length + "개를 불러왔습니다.");
         return state.subtitleTargets;
       } catch (error) {
-        setSubtitleStatus("자막 구간을 불러오지 못했습니다: " + errorMessage(error), true);
+        setSubtitleStatus("자막 구간을 불러오지 못했습니다: " + errorMessage(error) + " 이전 구간으로 진행하지 않았습니다.", true);
         return null;
       } finally {
         setSubtitleSourceBusy(false);
@@ -16064,7 +16813,7 @@
     list.innerHTML = "";
     if (!targets || !targets.length) {
       list.className = "silence-list empty";
-      list.textContent = "활성 시퀀스에서 자막을 만들 구간을 찾지 못했습니다.";
+      list.textContent = "현재 타임라인에서 자막을 만들 선택 클립/구간을 찾지 못했습니다.";
       if (summary) {
         summary.textContent = "0개";
       }
@@ -16096,7 +16845,7 @@
       title = document.createElement("strong");
       title.textContent = targetTitle(target);
       meta = document.createElement("span");
-      meta.textContent = formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) + " · " + formatSeconds(target.duration) + "초 · 오디오 조각 " + Number(target.segmentCount || (target.segments ? target.segments.length : 0)) + "개";
+      meta.textContent = formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) + " · " + formatSeconds(target.duration) + "초 · 오디오 조각 " + Number(target.segmentCount || (target.segments ? target.segments.length : 0)) + "개" + (target.nestedSequence ? " · 중첩 클립 범위" : "");
       chip = document.createElement("span");
       chip.className = "silence-chip";
       chip.textContent = subtitleRangeChipLabel(target);
@@ -16942,16 +17691,140 @@
     });
   }
 
-  function quoteWindowsCmdArg(value) {
+  function quoteWindowsBatchFileArg(value) {
     var text = String(value || "");
-    if (!/[ \t"&<>|^%]/.test(text)) {
-      return text;
+    if (/["\r\n]/.test(text)) {
+      throw new Error("Unsafe Codex CLI command argument.");
     }
-    return "\"" + text.replace(/"/g, "\\\"") + "\"";
+    return "\"" + text.replace(/%/g, "%%") + "\"";
   }
 
-  function windowsCmdLine(command, args) {
-    return [command].concat(args || []).map(quoteWindowsCmdArg).join(" ");
+  function writeWindowsBatchWrapper(command, args, cwd) {
+    var env = typeof process !== "undefined" && process.env ? process.env : {};
+    var tempRoot = env.TEMP || env.TMP || cwd || ".";
+    var prefix;
+    var wrapperDir;
+    var wrapperPath;
+    var line;
+
+    if (!node.available || !node.fs || !node.path || !node.fs.writeFileSync) {
+      throw new Error("Codex CLI batch runner needs filesystem access.");
+    }
+    if (/["\r\n]/.test(String(command || ""))) {
+      throw new Error("Unsafe Codex CLI command path.");
+    }
+
+    prefix = node.path.join(tempRoot, "tf-agent-codex-");
+    if (node.fs.mkdtempSync) {
+      wrapperDir = node.fs.mkdtempSync(prefix);
+      wrapperPath = node.path.join(wrapperDir, "run.cmd");
+    } else {
+      wrapperPath = node.path.join(tempRoot, "tf-agent-codex-" + Date.now() + ".cmd");
+    }
+    line = [command].concat(args || []).map(quoteWindowsBatchFileArg).join(" ");
+    node.fs.writeFileSync(wrapperPath, "@echo off\r\nsetlocal DisableDelayedExpansion\r\ncall " + line + "\r\nexit /b %ERRORLEVEL%\r\n", "utf8");
+    return { path: wrapperPath, dir: wrapperDir || "" };
+  }
+
+  function cleanupWindowsBatchWrapper(wrapper) {
+    if (!wrapper || !node.available || !node.fs) {
+      return;
+    }
+    try {
+      if (wrapper.path && node.fs.unlinkSync) {
+        node.fs.unlinkSync(wrapper.path);
+      }
+    } catch (_) {}
+    try {
+      if (wrapper.dir && node.fs.rmdirSync) {
+        node.fs.rmdirSync(wrapper.dir);
+      }
+    } catch (_) {}
+  }
+
+  function isWindowsBatchCommand(command) {
+    return /\.(cmd|bat)$/i.test(String(command || ""));
+  }
+
+  function isWindowsPowerShellScript(command) {
+    return /\.ps1$/i.test(String(command || ""));
+  }
+
+  function windowsPowerShellArgs(command, args) {
+    return ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", command].concat(args || []);
+  }
+
+  function killCodexProcessTree(child) {
+    var killed = false;
+    if (child && child.pid && typeof process !== "undefined" && process.platform === "win32" && node.available && node.childProcess && typeof node.childProcess.spawnSync === "function") {
+      try {
+        node.childProcess.spawnSync("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
+          windowsHide: true,
+          stdio: "ignore"
+        });
+        killed = true;
+      } catch (_) {}
+    }
+    try {
+      if (child && typeof child.kill === "function") {
+        child.kill();
+        killed = true;
+      }
+    } catch (_) {}
+    return killed;
+  }
+
+  function isCodexVersionText(text) {
+    return /\bcodex(?:-cli)?\b/i.test(String(text || ""));
+  }
+
+  function spawnCodexVersionProbe(command) {
+    var batchWrapper = null;
+    var result;
+    if (!node.available || !node.childProcess || typeof node.childProcess.spawnSync !== "function") {
+      return null;
+    }
+    try {
+      if (typeof process !== "undefined" && process.platform === "win32" && isWindowsBatchCommand(command)) {
+        batchWrapper = writeWindowsBatchWrapper(command, ["--version"], undefined);
+        result = node.childProcess.spawnSync("cmd.exe", ["/d", "/s", "/c", batchWrapper.path], {
+          encoding: "utf8",
+          windowsHide: true,
+          windowsVerbatimArguments: false,
+          timeout: 15000
+        });
+      } else if (typeof process !== "undefined" && process.platform === "win32" && isWindowsPowerShellScript(command)) {
+        result = node.childProcess.spawnSync("powershell.exe", windowsPowerShellArgs(command, ["--version"]), {
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 15000
+        });
+      } else {
+        result = node.childProcess.spawnSync(command, ["--version"], {
+          encoding: "utf8",
+          windowsHide: true,
+          timeout: 15000
+        });
+      }
+      return result;
+    } catch (_) {
+      return { status: 1, stdout: "", stderr: "" };
+    } finally {
+      cleanupWindowsBatchWrapper(batchWrapper);
+    }
+  }
+
+  function isValidCodexRunner(command) {
+    var result = spawnCodexVersionProbe(command);
+    var text;
+    if (!result) {
+      return true;
+    }
+    if (result.error) {
+      return false;
+    }
+    text = String(result.stdout || "") + "\n" + String(result.stderr || "");
+    return result.status === 0 && isCodexVersionText(text);
   }
 
   function readConfiguredCodexPath() {
@@ -16977,6 +17850,16 @@
     if (env.LOCALAPPDATA) {
       configPaths.push(node.path.join(env.LOCALAPPDATA, "TFAgent", "settings.json"));
     }
+    if (env.XDG_CONFIG_HOME) {
+      configPaths.push(node.path.join(env.XDG_CONFIG_HOME, "TFAgent", "settings.json"));
+      configPaths.push(node.path.join(env.XDG_CONFIG_HOME, "PremiereAgent", "settings.json"));
+    }
+    if (env.HOME) {
+      configPaths.push(node.path.join(env.HOME, "Library", "Application Support", "TFAgent", "settings.json"));
+      configPaths.push(node.path.join(env.HOME, "Library", "Application Support", "PremiereAgent", "settings.json"));
+      configPaths.push(node.path.join(env.HOME, ".config", "TFAgent", "settings.json"));
+      configPaths.push(node.path.join(env.HOME, ".config", "PremiereAgent", "settings.json"));
+    }
     for (i = 0; i < configPaths.length; i += 1) {
       filePath = configPaths[i];
       if (!filePath || !node.fs.existsSync(filePath)) {
@@ -16997,37 +17880,105 @@
     return "";
   }
 
+  function pushCodexRunnerCandidate(candidates, candidate) {
+    var text = String(candidate || "").trim();
+    var hasExtension = false;
+    var extensions = [".cmd", ".exe", ".bat", ".ps1"];
+    var i;
+    if (!text) {
+      return;
+    }
+    if (node.available && node.path && node.path.extname) {
+      hasExtension = !!node.path.extname(text);
+    } else {
+      hasExtension = /\.[^\\/]+$/.test(text);
+    }
+    if (typeof process !== "undefined" && process.platform === "win32" && !hasExtension) {
+      for (i = 0; i < extensions.length; i += 1) {
+        candidates.push(text + extensions[i]);
+      }
+    }
+    candidates.push(text);
+  }
+
   function codexRunnerCandidatePaths() {
     var candidates = [];
     var found = "";
     var appData;
     var localAppData;
+    var home;
+    var npmPrefix;
     var configured;
+    var installDir;
+    var localRoots;
+    var i;
     if (typeof process !== "undefined" && process.env) {
       if (process.env.CODEX_BIN) {
-        candidates.push(process.env.CODEX_BIN);
-      }
-    }
-    found = firstCommandPath("codex");
-    if (found) {
-      candidates.push(found);
-    }
-    if (typeof process !== "undefined" && process.env) {
-      appData = process.env.APPDATA || "";
-      if (appData && node.available && node.path) {
-        candidates.push(node.path.join(appData, "npm", "codex.cmd"));
-        candidates.push(node.path.join(appData, "npm", "codex.CMD"));
-      }
-      localAppData = process.env.LOCALAPPDATA || "";
-      if (localAppData && node.available && node.path) {
-        candidates.push(node.path.join(localAppData, "Programs", "codex", "codex.cmd"));
+        pushCodexRunnerCandidate(candidates, process.env.CODEX_BIN);
       }
     }
     configured = readConfiguredCodexPath();
     if (configured) {
-      candidates.push(configured);
+      pushCodexRunnerCandidate(candidates, configured);
     }
-    candidates.push("codex");
+    found = firstCommandPath("codex");
+    if (found) {
+      pushCodexRunnerCandidate(candidates, found);
+    }
+    if (typeof process !== "undefined" && process.env) {
+      if (process.env.CODEX_INSTALL_DIR && node.available && node.path) {
+        installDir = process.env.CODEX_INSTALL_DIR;
+        pushCodexRunnerCandidate(candidates, node.path.join(installDir, "codex"));
+        if (process.platform === "win32") {
+          candidates.push(node.path.join(installDir, "codex.exe"));
+          candidates.push(node.path.join(installDir, "codex.cmd"));
+          candidates.push(node.path.join(installDir, "codex.bat"));
+          candidates.push(node.path.join(installDir, "codex.ps1"));
+        }
+      }
+      appData = process.env.APPDATA || "";
+      if (appData && node.available && node.path) {
+        candidates.push(node.path.join(appData, "npm", "codex.cmd"));
+        candidates.push(node.path.join(appData, "npm", "codex.CMD"));
+        candidates.push(node.path.join(appData, "npm", "codex.bat"));
+        candidates.push(node.path.join(appData, "npm", "codex.ps1"));
+      }
+      npmPrefix = process.env.npm_config_prefix || process.env.NPM_CONFIG_PREFIX || "";
+      if (npmPrefix && node.available && node.path) {
+        pushCodexRunnerCandidate(candidates, node.path.join(npmPrefix, "bin", "codex"));
+      }
+      home = process.env.HOME || "";
+      if (home && node.available && node.path) {
+        pushCodexRunnerCandidate(candidates, node.path.join(home, ".npm-global", "bin", "codex"));
+        pushCodexRunnerCandidate(candidates, node.path.join(home, ".local", "bin", "codex"));
+      }
+      localAppData = process.env.LOCALAPPDATA || "";
+      if (localAppData && node.available && node.path) {
+        localRoots = [
+          node.path.join(localAppData, "Programs", "OpenAI", "Codex", "bin"),
+          node.path.join(localAppData, "Programs", "Codex", "bin"),
+          node.path.join(localAppData, "Programs", "codex")
+        ];
+        for (i = 0; i < localRoots.length; i += 1) {
+          candidates.push(node.path.join(localRoots[i], "codex.exe"));
+          candidates.push(node.path.join(localRoots[i], "codex.cmd"));
+          candidates.push(node.path.join(localRoots[i], "codex.bat"));
+          candidates.push(node.path.join(localRoots[i], "codex.ps1"));
+        }
+      }
+      if (process.env.ProgramFiles && node.available && node.path) {
+        candidates.push(node.path.join(process.env.ProgramFiles, "nodejs", "codex.cmd"));
+        candidates.push(node.path.join(process.env.ProgramFiles, "OpenAI", "Codex", "bin", "codex.exe"));
+        candidates.push(node.path.join(process.env.ProgramFiles, "OpenAI", "Codex", "bin", "codex.cmd"));
+        candidates.push(node.path.join(process.env.ProgramFiles, "OpenAI", "Codex", "bin", "codex.bat"));
+        candidates.push(node.path.join(process.env.ProgramFiles, "Codex", "bin", "codex.exe"));
+        candidates.push(node.path.join(process.env.ProgramFiles, "Codex", "bin", "codex.cmd"));
+        candidates.push(node.path.join(process.env.ProgramFiles, "Codex", "bin", "codex.bat"));
+      }
+    }
+    candidates.push("/opt/homebrew/bin/codex");
+    candidates.push("/usr/local/bin/codex");
+    pushCodexRunnerCandidate(candidates, "codex");
     return candidates.filter(function (item, index) {
       return item && candidates.indexOf(item) === index;
     });
@@ -17049,9 +18000,12 @@
       if (node.path && /[\\/]/.test(command) && node.fs && !node.fs.existsSync(command)) {
         continue;
       }
+      if (!isValidCodexRunner(command)) {
+        continue;
+      }
       state.subtitleCodexRunner = {
         command: command,
-        label: /codex\.cmd$/i.test(command) ? "codex.cmd" : "codex"
+        label: /\.(cmd|bat|ps1)$/i.test(command) ? command.replace(/^.*[\\/]/, "") : "codex"
       };
       return state.subtitleCodexRunner;
     }
@@ -17136,6 +18090,7 @@
       var timer;
       var softTimer;
       var softTimedOut = false;
+      var batchWrapper = null;
       function finish(error, result) {
         if (done) {
           return;
@@ -17143,6 +18098,7 @@
         done = true;
         clearTimeout(timer);
         clearTimeout(softTimer);
+        cleanupWindowsBatchWrapper(batchWrapper);
         if (error) {
           reject(error);
           return;
@@ -17161,12 +18117,19 @@
         return;
       }
       try {
-        if (typeof process !== "undefined" && process.platform === "win32" && /\.(cmd|bat)$/i.test(command)) {
-          child = node.childProcess.spawn("cmd.exe", ["/d", "/s", "/c", windowsCmdLine(command, args)], {
+        if (typeof process !== "undefined" && process.platform === "win32" && isWindowsBatchCommand(command)) {
+          batchWrapper = writeWindowsBatchWrapper(command, args, cwd || undefined);
+          child = node.childProcess.spawn("cmd.exe", ["/d", "/s", "/c", batchWrapper.path], {
             cwd: cwd || undefined,
             stdio: ["pipe", "pipe", "pipe"],
             windowsHide: true,
             windowsVerbatimArguments: false
+          });
+        } else if (typeof process !== "undefined" && process.platform === "win32" && isWindowsPowerShellScript(command)) {
+          child = node.childProcess.spawn("powershell.exe", windowsPowerShellArgs(command, args), {
+            cwd: cwd || undefined,
+            stdio: ["pipe", "pipe", "pipe"],
+            windowsHide: true
           });
         } else {
           child = node.childProcess.spawn(command, args, {
@@ -17176,6 +18139,7 @@
           });
         }
       } catch (error) {
+        cleanupWindowsBatchWrapper(batchWrapper);
         reject(new Error(codexFailureMessage(error, "", "")));
         return;
       }
@@ -17199,9 +18163,7 @@
       }
       timer = setTimeout(function () {
         var recoveredOutput = readCompletedOutputFile(outputFile);
-        try {
-          child.kill();
-        } catch (_) {}
+        killCodexProcessTree(child);
         if (recoveredOutput) {
           finish(null, {
             stdout: recoveredOutput,
@@ -17217,7 +18179,7 @@
       }, timeoutMs);
       if (child.stdout) {
         child.stdout.on("data", function (chunk) {
-          stdout = appendLimitedText(stdout, chunk, 2 * 1024 * 1024);
+          stdout += String(chunk || "");
         });
       }
       if (child.stderr) {
@@ -17279,6 +18241,563 @@
     });
     state.subtitleCodexRunner = runner;
     return String(result.stdout || "");
+  }
+
+  function currentSubtitleResultForAnalysis(context) {
+    var result = state.subtitleResult;
+    var count;
+    if (!result) {
+      return null;
+    }
+    if (result.target && context && !subtitleTargetMatchesCurrentSequence(result.target, context)) {
+      return null;
+    }
+    count = currentSubtitleResultCaptionCount();
+    return count ? result : null;
+  }
+
+  function fallbackSubtitleResultForAnalysis(context, reason) {
+    var result = currentSubtitleResultForAnalysis(context);
+    var count;
+    var reasonText = trimText(reason || "");
+    if (!result) {
+      return null;
+    }
+    count = currentSubtitleResultCaptionCount();
+    renderSubtitlePreviewForSelectedVariant();
+    renderSubtitleWordList();
+    refreshSubtitleNgCandidates();
+    if (context) {
+      state.subtitleProjectContext = context;
+      state.subtitleProjectKey = subtitleProjectKeyFromContext(context);
+    }
+    if (els.subtitleResultSummary) {
+      els.subtitleResultSummary.textContent = "현재 자막 결과 사용 · " + subtitleSplitSummary(result.splitSettings, count);
+    }
+    setSubtitleStatus("Premiere CEP API로 활성 캡션 트랙을 직접 읽을 수 없어 현재 자막 결과 " + String(count) + "개를 사용합니다." + (reasonText ? " 원인: " + reasonText : ""));
+    return result;
+  }
+
+  async function refreshActiveSubtitleResultForAnalysis(actionLabel) {
+    var freshTarget = await ensureFreshSubtitleTargetsForAction(actionLabel || "자막 분석");
+    var target = freshTarget.target;
+    var context = freshTarget.context;
+    var raw;
+    var parsed;
+    var data;
+    var runDir;
+    var fallback;
+    raw = await hostJsonCall("readSequenceCaptions", {
+      target: target || {}
+    }, SUBTITLE_RESOLVE_TIMEOUT_MS);
+    parsed = parseHostResult(raw);
+    if (!parsed || !parsed.ok) {
+      fallback = fallbackSubtitleResultForAnalysis(context, parsed && parsed.error ? parsed.error : "활성 시퀀스 캡션을 읽지 못했습니다.");
+      if (fallback) {
+        return fallback;
+      }
+      throw new Error(parsed && parsed.error ? parsed.error : "활성 시퀀스 캡션을 읽지 못했습니다.");
+    }
+    data = parsed.data || {};
+    if (data.supported === false) {
+      fallback = fallbackSubtitleResultForAnalysis(context, data.errors && data.errors.length ? data.errors.join(" / ") : "현재 Premiere CEP API에서 시퀀스 캡션 읽기를 지원하지 않습니다.");
+      if (fallback) {
+        return fallback;
+      }
+      throw new Error((data.errors && data.errors.length ? data.errors.join(" / ") : "") || "현재 Premiere CEP API에서 시퀀스 캡션 읽기를 지원하지 않습니다.");
+    }
+    if (!(data.captions && data.captions.length)) {
+      fallback = fallbackSubtitleResultForAnalysis(context, "활성 시퀀스에서 읽을 수 있는 캡션이 없습니다.");
+      if (fallback) {
+        return fallback;
+      }
+      throw new Error("활성 시퀀스에서 읽을 수 있는 캡션이 없습니다.");
+    }
+    context = context || await fetchSubtitleProjectContext();
+    state.subtitleProjectContext = context;
+    state.subtitleProjectKey = subtitleProjectKeyFromContext(context);
+    runDir = createSubtitleRunDir();
+    state.subtitleResult = captionResultFromSequence(data, context, runDir);
+    applySubtitleReflowToResult(state.subtitleResult, subtitleSplitPayload());
+    assertGeneratedSubtitleResult(state.subtitleResult);
+    state.subtitlePreviewVariant = "processed";
+    state.subtitleCaptionVariant = "processed";
+    state.subtitleCaptionMode = "korean";
+    renderSubtitlePreviewForSelectedVariant();
+    renderSubtitleWordList();
+    refreshSubtitleNgCandidates();
+    if (els.subtitleResultSummary) {
+      els.subtitleResultSummary.textContent = "활성 자막 최신 반영 · " + subtitleSplitSummary(state.subtitleResult.splitSettings, (state.subtitleResult.processedEntries || []).length);
+    }
+    return state.subtitleResult;
+  }
+
+  function subtitleInsightEntries() {
+    var result = state.subtitleResult;
+    if (!result) {
+      return [];
+    }
+    return subtitleEntriesForVariant(result, state.subtitlePreviewVariant || state.subtitleCaptionVariant || "processed");
+  }
+
+  async function analyzeCurrentSubtitleInsights() {
+    var result;
+    var entries;
+    var prompt;
+    var output;
+    if (state.subtitleBusy || state.subtitleCodexBusy) {
+      return;
+    }
+    setSubtitleBusy(true);
+    setSubtitleCodexBusy(true);
+    setSubtitleCodexStage("correcting", "제목/설명 분석 중");
+    setSubtitleInsightStatus("현재 활성 자막을 최신으로 읽는 중입니다.");
+    try {
+      result = await refreshActiveSubtitleResultForAnalysis("제목/설명 분석");
+      entries = subtitleInsightEntries();
+      if (!entries.length) {
+        throw new Error("분석할 자막 내용이 없습니다.");
+      }
+      prompt = subtitleCodexModel.buildSubtitleInsightPrompt(entries, {
+        sequenceName: result && result.target ? result.target.sequenceName : "",
+        sourceLabel: "active sequence captions"
+      });
+      setSubtitleInsightStatus("Codex CLI로 제목/설명 핵심을 분석하는 중입니다.");
+      output = await runSubtitleCodexTask(prompt, "제목/설명 분석 중");
+      state.subtitleInsight = subtitleCodexModel.validateSubtitleInsightAnalysis(output);
+      state.frameAiThumbnailSubtitleInsight = state.subtitleInsight;
+      renderSubtitleInsightResult();
+      renderFrameAiThumbnailSummary();
+      setSubtitleCodexStage("corrected", "제목/설명 분석 완료");
+      setSubtitleInsightStatus("제목/설명 분석 완료: 활성 자막 " + String(entries.length) + "개 반영");
+    } catch (error) {
+      state.subtitleInsight = null;
+      renderSubtitleInsightResult();
+      setSubtitleCodexStage("failed", "제목/설명 분석 실패 · " + subtitleCodexErrorMessage(error), true);
+      setSubtitleInsightStatus("제목/설명 분석 실패: " + subtitleCodexErrorMessage(error), true);
+    } finally {
+      setSubtitleCodexBusy(false);
+      setSubtitleBusy(false);
+    }
+  }
+
+  function subtitleInsightPlatformMeta(platform) {
+    var map = {
+      all: { id: "all", label: "전체", copyLabel: "전체 플랫폼" },
+      youtube: { id: "youtube", label: "YouTube", titleLabel: "긴 영상 제목", bodyLabel: "설명" },
+      shorts: { id: "shorts", label: "Shorts", titleLabel: "Shorts 제목", bodyLabel: "설명" },
+      instagram: { id: "instagram", label: "Instagram", titleLabel: "Reels", bodyLabel: "캡션" },
+      tiktok: { id: "tiktok", label: "TikTok", titleLabel: "TikTok", bodyLabel: "캡션" }
+    };
+    return map[platform] || map.all;
+  }
+
+  function subtitleInsightPlatformIds() {
+    return ["youtube", "shorts", "instagram", "tiktok"];
+  }
+
+  function subtitleInsightTitleIntentLabel(key) {
+    var map = {
+      informational: "정보형",
+      curiosity: "호기심형",
+      problemSolving: "문제 해결형",
+      strongHook: "강한 훅형",
+      searchKeyword: "검색 키워드형"
+    };
+    return map[key] || "제목";
+  }
+
+  function wireSubtitleInsightPlatformTabs() {
+    setSubtitleInsightPlatform(state.activeSubtitleInsightPlatform || "all", { silent: true });
+  }
+
+  function setSubtitleInsightPlatform(platform, options) {
+    var target = subtitleInsightPlatformMeta(platform).id;
+    var buttons = els.subtitleInsightPlatformTabs ? els.subtitleInsightPlatformTabs.querySelectorAll("[data-subtitle-insight-platform]") : [];
+    var i;
+    var active;
+    state.activeSubtitleInsightPlatform = target;
+    for (i = 0; i < buttons.length; i += 1) {
+      active = buttons[i].getAttribute("data-subtitle-insight-platform") === target;
+      buttons[i].classList.toggle("active", active);
+      buttons[i].setAttribute("aria-selected", active ? "true" : "false");
+    }
+    if (!options || !options.silent) {
+      renderSubtitleInsightPlatformOutput();
+    }
+  }
+
+  function handleSubtitleInsightPlatformTabClick(event) {
+    var button = event && event.target && event.target.closest ? event.target.closest("[data-subtitle-insight-platform]") : null;
+    if (!button || !els.subtitleInsightPlatformTabs || !els.subtitleInsightPlatformTabs.contains(button)) {
+      return;
+    }
+    setSubtitleInsightPlatform(button.getAttribute("data-subtitle-insight-platform") || "all");
+  }
+
+  function subtitleInsightPlatformHasContent(output) {
+    return !!(output && (output.title || output.description || output.caption || output.hook || output.cta ||
+      output.formatGuide || (output.hashtags || []).length || (output.chapters || []).length || (output.searchKeywords || []).length));
+  }
+
+  function appendSubtitleInsightLine(parent, label, value) {
+    var row;
+    var labelNode;
+    var valueNode;
+    var text = Array.isArray(value) ? value.filter(Boolean).join(" ") : trimText(value || "");
+    if (!text) {
+      return;
+    }
+    row = document.createElement("div");
+    row.className = "subtitle-insight-platform-line";
+    labelNode = document.createElement("span");
+    labelNode.textContent = label;
+    valueNode = document.createElement("p");
+    valueNode.textContent = text;
+    row.appendChild(labelNode);
+    row.appendChild(valueNode);
+    parent.appendChild(row);
+  }
+
+  function appendSubtitleInsightTags(parent, label, values) {
+    var list = Array.isArray(values) ? values.filter(Boolean) : [];
+    var wrap;
+    var labelNode;
+    var chipWrap;
+    var i;
+    var chip;
+    if (!list.length) {
+      return;
+    }
+    wrap = document.createElement("div");
+    wrap.className = "subtitle-insight-platform-tags";
+    labelNode = document.createElement("span");
+    labelNode.textContent = label;
+    chipWrap = document.createElement("div");
+    for (i = 0; i < list.length; i += 1) {
+      chip = document.createElement("em");
+      chip.textContent = list[i];
+      chipWrap.appendChild(chip);
+    }
+    wrap.appendChild(labelNode);
+    wrap.appendChild(chipWrap);
+    parent.appendChild(wrap);
+  }
+
+  function formatSubtitleInsightPlatformCopy(platform, output) {
+    var meta = subtitleInsightPlatformMeta(platform);
+    var lines = [];
+    if (!output) {
+      return "";
+    }
+    lines.push("[" + meta.label + "]");
+    if (output.title) {
+      lines.push("제목: " + output.title);
+    }
+    if (output.hook) {
+      lines.push("훅: " + output.hook);
+    }
+    if (output.description) {
+      lines.push("설명:\n" + output.description);
+    } else if (output.caption) {
+      lines.push("캡션:\n" + output.caption);
+    }
+    if (output.hashtags && output.hashtags.length) {
+      lines.push("해시태그: " + output.hashtags.join(" "));
+    }
+    if (output.searchKeywords && output.searchKeywords.length) {
+      lines.push("검색 키워드: " + output.searchKeywords.join(", "));
+    }
+    if (output.chapters && output.chapters.length) {
+      lines.push("챕터:\n" + output.chapters.join("\n"));
+    }
+    if (output.cta) {
+      lines.push("CTA: " + output.cta);
+    }
+    if (output.formatGuide) {
+      lines.push("포맷: " + output.formatGuide);
+    }
+    return lines.filter(Boolean).join("\n\n");
+  }
+
+  function renderSubtitleInsightPlatformCard(platform, output) {
+    var meta = subtitleInsightPlatformMeta(platform);
+    var card = document.createElement("article");
+    var head = document.createElement("div");
+    var title = document.createElement("strong");
+    var copyButton = document.createElement("button");
+    var body = document.createElement("div");
+    card.className = "subtitle-insight-platform-card";
+    head.className = "subtitle-insight-platform-card-head";
+    title.textContent = meta.label;
+    copyButton.type = "button";
+    copyButton.textContent = "복사";
+    copyButton.setAttribute("data-copy-subtitle-platform", platform);
+    copyButton.disabled = !subtitleInsightPlatformHasContent(output);
+    head.appendChild(title);
+    head.appendChild(copyButton);
+    body.className = "subtitle-insight-copy-block";
+    if (!subtitleInsightPlatformHasContent(output)) {
+      body.classList.add("empty");
+      body.textContent = meta.label + " 결과가 없습니다.";
+    } else {
+      appendSubtitleInsightLine(body, meta.titleLabel || "제목", output.title || output.hook);
+      appendSubtitleInsightLine(body, meta.bodyLabel || "본문", output.description || output.caption);
+      appendSubtitleInsightTags(body, "해시태그", output.hashtags);
+      appendSubtitleInsightTags(body, "검색 키워드", output.searchKeywords);
+      appendSubtitleInsightTags(body, "챕터", output.chapters);
+      appendSubtitleInsightLine(body, "CTA", output.cta);
+      appendSubtitleInsightLine(body, "포맷", output.formatGuide);
+    }
+    card.appendChild(head);
+    card.appendChild(body);
+    return card;
+  }
+
+  function renderSubtitleInsightPlatformOutput() {
+    var insight = state.subtitleInsight || null;
+    var outputs = insight && insight.platformOutputs ? insight.platformOutputs : {};
+    var target = state.activeSubtitleInsightPlatform || "all";
+    var ids = target === "all" ? subtitleInsightPlatformIds() : [target];
+    var hasAny = false;
+    var i;
+    var platform;
+    if (!els.subtitleInsightPlatformOutput) {
+      return;
+    }
+    els.subtitleInsightPlatformOutput.innerHTML = "";
+    for (i = 0; i < ids.length; i += 1) {
+      platform = ids[i];
+      hasAny = subtitleInsightPlatformHasContent(outputs[platform]) || hasAny;
+      els.subtitleInsightPlatformOutput.appendChild(renderSubtitleInsightPlatformCard(platform, outputs[platform] || {}));
+    }
+    els.subtitleInsightPlatformOutput.classList.toggle("empty", !hasAny);
+  }
+
+  function handleSubtitleInsightPlatformAction(event) {
+    var button = event && event.target && event.target.closest ? event.target.closest("[data-copy-subtitle-platform]") : null;
+    var platform;
+    var output;
+    if (!button || !els.subtitleInsightPlatformOutput || !els.subtitleInsightPlatformOutput.contains(button)) {
+      return;
+    }
+    platform = button.getAttribute("data-copy-subtitle-platform") || "";
+    output = state.subtitleInsight && state.subtitleInsight.platformOutputs ? state.subtitleInsight.platformOutputs[platform] : null;
+    copyTextToClipboard(formatSubtitleInsightPlatformCopy(platform, output), function (ok) {
+      setSubtitleInsightStatus(ok ? subtitleInsightPlatformMeta(platform).label + " 문안을 복사했습니다." : "플랫폼 문안 복사에 실패했습니다.", !ok);
+    });
+  }
+
+  function renderSubtitleInsightResult() {
+    var insight = state.subtitleInsight || null;
+    var titles = insight && insight.recommendedTitles ? insight.recommendedTitles : [];
+    var titleGroups = insight && insight.titleCandidatesByIntent ? insight.titleCandidatesByIntent : {};
+    var platformOutputs = insight && insight.platformOutputs ? insight.platformOutputs : {};
+    var groupKeys = ["informational", "curiosity", "problemSolving", "strongHook", "searchKeyword"];
+    var commonMessage = insight && insight.commonMessage ? insight.commonMessage : "";
+    var description = insight && insight.descriptionSummary ? insight.descriptionSummary : "";
+    var keywords = insight && insight.keywords ? insight.keywords : [];
+    var keyPoints = insight && insight.keyPoints ? insight.keyPoints : [];
+    var i;
+    var li;
+    var chip;
+    var groupIndex;
+    var titleIndex;
+    var hasTitleGroups = false;
+    for (groupIndex = 0; groupIndex < groupKeys.length; groupIndex += 1) {
+      hasTitleGroups = hasTitleGroups || !!(titleGroups[groupKeys[groupIndex]] && titleGroups[groupKeys[groupIndex]].length);
+    }
+    if (els.subtitleInsightCommonMessage) {
+      els.subtitleInsightCommonMessage.classList.toggle("empty", !commonMessage);
+      els.subtitleInsightCommonMessage.textContent = commonMessage || "분석 후 공통 핵심 메시지가 표시됩니다.";
+    }
+    if (els.subtitleInsightTitleList) {
+      els.subtitleInsightTitleList.innerHTML = "";
+      els.subtitleInsightTitleList.classList.toggle("empty", !titles.length && !hasTitleGroups);
+      if (!titles.length && !hasTitleGroups) {
+        els.subtitleInsightTitleList.textContent = "분석 결과가 없습니다.";
+      } else {
+        for (groupIndex = 0; groupIndex < groupKeys.length; groupIndex += 1) {
+          if (!titleGroups[groupKeys[groupIndex]] || !titleGroups[groupKeys[groupIndex]].length) {
+            continue;
+          }
+          for (titleIndex = 0; titleIndex < titleGroups[groupKeys[groupIndex]].length; titleIndex += 1) {
+            li = document.createElement("li");
+            chip = document.createElement("span");
+            chip.className = "subtitle-insight-title-intent";
+            chip.textContent = subtitleInsightTitleIntentLabel(groupKeys[groupIndex]);
+            li.appendChild(chip);
+            li.appendChild(document.createTextNode(titleGroups[groupKeys[groupIndex]][titleIndex]));
+            els.subtitleInsightTitleList.appendChild(li);
+          }
+        }
+        for (i = 0; i < titles.length; i += 1) {
+          li = document.createElement("li");
+          li.textContent = titles[i];
+          els.subtitleInsightTitleList.appendChild(li);
+        }
+      }
+    }
+    if (els.subtitleInsightDescription) {
+      els.subtitleInsightDescription.classList.toggle("empty", !description);
+      els.subtitleInsightDescription.textContent = description || "설명 핵심이 여기에 표시됩니다.";
+    }
+    if (els.subtitleInsightKeywordList) {
+      els.subtitleInsightKeywordList.innerHTML = "";
+      els.subtitleInsightKeywordList.classList.toggle("empty", !keywords.length && !keyPoints.length);
+      if (!keywords.length && !keyPoints.length) {
+        els.subtitleInsightKeywordList.textContent = "키워드가 여기에 표시됩니다.";
+      } else {
+        for (i = 0; i < keywords.length; i += 1) {
+          chip = document.createElement("span");
+          chip.textContent = keywords[i];
+          els.subtitleInsightKeywordList.appendChild(chip);
+        }
+        for (i = 0; i < keyPoints.length; i += 1) {
+          chip = document.createElement("em");
+          chip.textContent = keyPoints[i];
+          els.subtitleInsightKeywordList.appendChild(chip);
+        }
+      }
+    }
+    if (platformOutputs) {
+      renderSubtitleInsightPlatformOutput();
+    }
+    refreshSubtitleActionAvailability();
+  }
+
+  function setSubtitleInsightStatus(text, isError) {
+    if (els.subtitleInsightStatus) {
+      els.subtitleInsightStatus.textContent = text || "";
+      els.subtitleInsightStatus.classList.toggle("error-text", !!isError);
+    }
+  }
+
+  async function refreshSubtitleInsightsFromActiveCaptions() {
+    var result;
+    var entries;
+    if (state.subtitleBusy || state.subtitleCodexBusy) {
+      return;
+    }
+    setSubtitleBusy(true);
+    setSubtitleInsightStatus("현재 활성 자막을 최신으로 읽는 중입니다.");
+    try {
+      result = await refreshActiveSubtitleResultForAnalysis("자막 분석");
+      entries = subtitleInsightEntries();
+      if (!entries.length) {
+        throw new Error("활성 시퀀스에서 분석할 자막이 없습니다.");
+      }
+      state.subtitleInsight = subtitleInsightFromEntries(entries, {
+        sequenceName: result && result.target ? result.target.sequenceName : ""
+      });
+      state.frameAiThumbnailSubtitleInsight = state.subtitleInsight;
+      renderSubtitleInsightResult();
+      renderFrameAiThumbnailSummary();
+      setSubtitleInsightStatus("활성 자막 " + String(entries.length) + "개를 반영했습니다. 더 정교한 결과는 분석을 실행하세요.");
+    } catch (error) {
+      state.subtitleInsight = null;
+      renderSubtitleInsightResult();
+      setSubtitleInsightStatus("자막 새로고침 실패: " + errorMessage(error), true);
+    } finally {
+      setSubtitleBusy(false);
+    }
+  }
+
+  function copyTextToClipboard(text, done) {
+    var textarea;
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        done(true);
+      }, function () {
+        done(false);
+      });
+      return;
+    }
+    try {
+      textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "readonly");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      done(document.execCommand && document.execCommand("copy"));
+    } catch (_) {
+      done(false);
+    } finally {
+      if (textarea && textarea.parentNode) {
+        textarea.parentNode.removeChild(textarea);
+      }
+    }
+  }
+
+  function subtitleInsightHasTitles(insight) {
+    var groups = insight && insight.titleCandidatesByIntent ? insight.titleCandidatesByIntent : {};
+    var titles = insight && Array.isArray(insight.recommendedTitles) ? insight.recommendedTitles : [];
+    var ids = ["informational", "curiosity", "problemSolving", "strongHook", "searchKeyword"];
+    var i;
+    if (titles.length) {
+      return true;
+    }
+    for (i = 0; i < ids.length; i += 1) {
+      if (Array.isArray(groups[ids[i]]) && groups[ids[i]].length) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function formatSubtitleInsightTitlesCopy(insight) {
+    var groups = insight && insight.titleCandidatesByIntent ? insight.titleCandidatesByIntent : {};
+    var titles = insight && Array.isArray(insight.recommendedTitles) ? insight.recommendedTitles : [];
+    var ids = ["informational", "curiosity", "problemSolving", "strongHook", "searchKeyword"];
+    var hasGroups = false;
+    var lines = [];
+    var i;
+    var groupTitles;
+    var titleIndex;
+    for (i = 0; i < ids.length; i += 1) {
+      groupTitles = Array.isArray(groups[ids[i]]) ? groups[ids[i]] : [];
+      if (!groupTitles.length) {
+        continue;
+      }
+      hasGroups = true;
+      if (lines.length) {
+        lines.push("");
+      }
+      lines.push("[" + subtitleInsightTitleIntentLabel(ids[i]) + "]");
+      for (titleIndex = 0; titleIndex < groupTitles.length; titleIndex += 1) {
+        lines.push("- " + groupTitles[titleIndex]);
+      }
+    }
+    if (!hasGroups && titles.length) {
+      for (i = 0; i < titles.length; i += 1) {
+        lines.push(titles[i]);
+      }
+    }
+    return lines.join("\n").trim();
+  }
+
+  function copySubtitleInsightTitles() {
+    var titleText = formatSubtitleInsightTitlesCopy(state.subtitleInsight);
+    if (!titleText) {
+      setSubtitleInsightStatus("복사할 제목 리스트가 없습니다.", true);
+      return;
+    }
+    copyTextToClipboard(titleText, function (ok) {
+      setSubtitleInsightStatus(ok ? "제목 리스트를 복사했습니다." : "제목 리스트 복사에 실패했습니다.", !ok);
+    });
+  }
+
+  function copySubtitleInsightDescription() {
+    var description = state.subtitleInsight && state.subtitleInsight.descriptionSummary ? state.subtitleInsight.descriptionSummary : "";
+    if (!description) {
+      setSubtitleInsightStatus("복사할 설명 핵심이 없습니다.", true);
+      return;
+    }
+    copyTextToClipboard(description, function (ok) {
+      setSubtitleInsightStatus(ok ? "설명 핵심을 복사했습니다." : "설명 핵심 복사에 실패했습니다.", !ok);
+    });
   }
 
   function atempoFilterChain(ratio) {
@@ -19566,6 +21085,7 @@
     var rawJsonText;
     var previousSubtitleResult;
     var previousSubtitleHistoryId;
+    var freshTarget;
     var projectContext;
     var generatedSubtitleResult;
     var historyRecord;
@@ -19590,22 +21110,19 @@
       if (state.hostPremiere === false) {
         throw new Error("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.");
       }
-      projectContext = await ensureCurrentSubtitleTargets({ allowDuringSubtitleBusy: true });
-      if (!state.subtitleTargets.length) {
-        setSubtitleStage("target", 10, "자막 구간 새로고침 중", { indeterminate: true });
-        await refreshSubtitleSources({ allowDuringSubtitleBusy: true });
-      }
-      target = selectedSubtitleTarget();
+      freshTarget = await ensureFreshSubtitleTargetsForAction("자막 생성");
+      target = freshTarget.target;
+      projectContext = freshTarget.context;
       if (!target) {
         throw new Error("자막을 만들 타임라인 구간을 선택하세요.");
       }
       if (!subtitleTargetMatchesCurrentSequence(target, projectContext)) {
         clearSubtitleTargetsForSequenceChange();
-        setSubtitleStatus("활성 시퀀스가 바뀌어 자막 구간을 다시 불러옵니다.", true);
+        setSubtitleStatus("타임라인 대상이 바뀌어 자막 구간을 다시 불러옵니다. 이전 구간으로 진행하지 않습니다.", true);
         await refreshSubtitleSources({ allowDuringSubtitleBusy: true });
         target = selectedSubtitleTarget();
         if (!target || !subtitleTargetMatchesCurrentSequence(target, await fetchSubtitleProjectContext())) {
-          throw new Error("현재 활성 시퀀스의 자막 구간을 다시 선택하세요.");
+          throw new Error("현재 타임라인의 자막 구간을 다시 선택하세요. 이전 구간으로 진행하지 않았습니다.");
         }
       }
       options = subtitlePayload();
@@ -20377,6 +21894,10 @@
     var sequenceName = trimText(source.sequenceName || (context && context.activeSequence && context.activeSequence.name) || "Active Sequence");
     var firstStart = entries.length ? Number(entries[0].start || 0) : 0;
     var lastEnd = entries.length ? Number(entries[entries.length - 1].end || entries[entries.length - 1].start || 0) : 0;
+    var sourceTarget = source.target || null;
+    var targetStart = sourceTarget && !isNaN(Number(sourceTarget.timelineStart)) ? Number(sourceTarget.timelineStart) : firstStart;
+    var targetEnd = sourceTarget && !isNaN(Number(sourceTarget.timelineEnd)) ? Number(sourceTarget.timelineEnd) : lastEnd;
+    var targetLabel = sourceTarget ? targetTitle(sourceTarget) : "Sequence captions";
     var srtText;
     var srtPath;
     var target;
@@ -20393,8 +21914,8 @@
     srtText = subtitleNgModel.formatSrtEntries(entries.map(function (entry, index) {
       return {
         index: index + 1,
-        start: Number(entry.start || 0),
-        end: Number(entry.end || entry.start || 0),
+        start: Math.max(0, Number(entry.start || 0) - targetStart),
+        end: Math.max(0, Number(entry.end || entry.start || 0) - targetStart),
         text: trimText(entry.text || "")
       };
     }));
@@ -20404,17 +21925,25 @@
       id: "sequence-captions-" + Date.now(),
       mode: "sequenceCaptions",
       modeLabel: "Sequence captions",
-      label: "Sequence captions",
+      label: targetLabel,
+      title: targetLabel,
       selected: true,
-      timelineStart: firstStart,
-      timelineEnd: lastEnd,
-      duration: Math.max(0, lastEnd - firstStart),
+      timelineStart: targetStart,
+      timelineEnd: targetEnd,
+      duration: Math.max(0, targetEnd - targetStart),
       sequenceKey: source.sequenceKey || subtitleSequenceKeyFromContext(context),
       sequenceID: source.sequenceID || "",
       sequenceName: sequenceName,
       sequenceTimebase: source.sequenceTimebase || "",
       sequenceZeroPoint: source.sequenceZeroPoint,
-      sequenceEnd: source.sequenceEnd
+      sequenceEnd: source.sequenceEnd,
+      selectedClipName: sourceTarget && sourceTarget.selectedClipName ? sourceTarget.selectedClipName : "",
+      selectedClipNames: sourceTarget && sourceTarget.selectedClipNames ? sourceTarget.selectedClipNames : [],
+      selectedItemCount: sourceTarget && sourceTarget.selectedItemCount ? sourceTarget.selectedItemCount : 0,
+      sourceProjectItemName: sourceTarget && sourceTarget.sourceProjectItemName ? sourceTarget.sourceProjectItemName : "",
+      sourceProjectItemNames: sourceTarget && sourceTarget.sourceProjectItemNames ? sourceTarget.sourceProjectItemNames : [],
+      sourceKind: sourceTarget && sourceTarget.sourceKind ? sourceTarget.sourceKind : "",
+      nestedSequence: !!(sourceTarget && sourceTarget.nestedSequence)
     };
     return {
       sourceSrtPath: srtPath,
@@ -20453,6 +21982,8 @@
     var parsed;
     var data;
     var context;
+    var freshTarget;
+    var target;
     var runDir;
     var historyRecord;
     var savedHistoryRecord;
@@ -20466,10 +21997,17 @@
       return;
     }
     setSubtitleBusy(true);
-    setSubtitleStage("target", 10, "시퀀스 캡션 트랙 확인 중", { indeterminate: true });
-    setSubtitleStatus("활성 시퀀스의 캡션 트랙을 자막 결과로 인식하는 중입니다.");
+    setSubtitleStage("target", 10, "캡션 인식 대상 구간 확인 중", { indeterminate: true });
+    setSubtitleStatus("현재 타임라인 선택/중첩 구간을 다시 확인하는 중입니다.");
     try {
-      raw = await hostJsonCall("readSequenceCaptions", {}, SUBTITLE_RESOLVE_TIMEOUT_MS);
+      freshTarget = await ensureFreshSubtitleTargetsForAction("시퀀스 캡션 인식");
+      target = freshTarget.target;
+      context = freshTarget.context;
+      setSubtitleStage("target", 20, "선택 구간 캡션 트랙 확인 중", { indeterminate: true });
+      setSubtitleStatus("선택한 타임라인 구간의 캡션 트랙을 자막 결과로 인식하는 중입니다: " + targetTitle(target));
+      raw = await hostJsonCall("readSequenceCaptions", {
+        target: target || {}
+      }, SUBTITLE_RESOLVE_TIMEOUT_MS);
       parsed = parseHostResult(raw);
       if (!parsed || !parsed.ok) {
         throw new Error(parsed && parsed.error ? parsed.error : "시퀀스 캡션을 읽지 못했습니다.");
@@ -20496,7 +22034,7 @@
         throw new Error("활성 시퀀스에서 읽을 수 있는 캡션이 없습니다. 캡션 트랙이 있는지 확인하세요.");
       }
       setSubtitleStage("parse", 72, "시퀀스 캡션을 SRT 결과로 정리 중", { indeterminate: true });
-      context = await fetchSubtitleProjectContext();
+      context = context || await fetchSubtitleProjectContext();
       state.subtitleProjectContext = context;
       state.subtitleProjectKey = subtitleProjectKeyFromContext(context);
       runDir = uniqueSubtitleHistoryRunDir(context) || createSubtitleRunDir();
