@@ -514,25 +514,128 @@ function createPremiereEffectHostSandbox(options = {}) {
   return { sandbox, effectCalls };
 }
 
-test("AI edit tab and detail panel are removed from the tool UI", () => {
+test("auto edit tab uses current sequence, Codex CLI, and review-first apply", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
   const host = read("host/index.jsx");
+  const frameAiIndex = html.indexOf('id="frameAiToolButton"');
+  const autoEditIndex = html.indexOf('id="autoEditToolButton"');
+  const silenceIndex = html.indexOf('id="silenceToolButton"');
+  const refreshSequencesMatch = js.match(/async function refreshAutoEditSequences\(options\) \{([\s\S]*?)\n  async function openSelectedAutoEditSequenceForScan/);
+  const openSelectedMatch = js.match(/async function openSelectedAutoEditSequenceForScan\(\) \{([\s\S]*?)\n  function autoEditTrackClipCount/);
+  const scanMatch = js.match(/async function scanAutoEditSequence\(\) \{([\s\S]*?)\n  function buildAutoEditCodexPrompt/);
+  const promptMatch = js.match(/function buildAutoEditCodexPrompt\(([\s\S]*?)\n  function extractAutoEditJson/);
+  const generateMatch = js.match(/async function generateAutoEditProposal\(\) \{([\s\S]*?)\n  async function applyAutoEditProposal/);
+  const applyMatch = js.match(/async function applyAutoEditProposal\(\) \{([\s\S]*?)\n  function renderAutoEditProposal/);
+  const validateMatch = js.match(/function validateAutoEditProposal\(([\s\S]*?)\n  async function generateAutoEditProposal/);
+  const hostApplyMatch = host.match(/function applyAutoEditActions\(payload\) \{([\s\S]*?)\n  function applyAction\(/);
 
-  assert.doesNotMatch(html, /id="aiEditToolButton"/);
-  assert.doesNotMatch(html, /id="aiEditDetail"/);
+  assert.ok(autoEditIndex > frameAiIndex, "Auto Edit tab should follow Frame AI");
+  assert.ok(autoEditIndex < silenceIndex, "Auto Edit tab should sit before silence removal");
+  for (const id of [
+    "autoEditToolButton",
+    "autoEditDetail",
+    "autoEditSequenceGate",
+    "autoEditSequenceSelect",
+    "refreshAutoEditSequencesButton",
+    "autoEditModeInput",
+    "scanAutoEditSequenceButton",
+    "generateAutoEditProposalButton",
+    "applyAutoEditProposalButton",
+    "autoEditSequenceSummary",
+    "autoEditProposalSummary",
+    "autoEditActionList"
+  ]) {
+    assert.match(html, new RegExp('id="' + id + '"'), id + " is missing");
+    assert.match(js, new RegExp('"' + id + '"'), id + " is not cached");
+  }
+  assert.doesNotMatch(html, /class="[^"]*auto-edit-status-block/);
+  for (const removedStatusId of [
+    "autoEditStatus",
+    "autoEditStateLabel",
+    "autoEditSequenceName",
+    "autoEditClipCount",
+    "autoEditCaptionCount",
+    "autoEditCodexStatus"
+  ]) {
+    assert.doesNotMatch(html, new RegExp('id="' + removedStatusId + '"'), removedStatusId + " should be removed from the auto edit UI");
+  }
+  assert.match(html, /id="autoEditToolButton"[\s\S]*<strong>자동 편집<\/strong>/);
+  assert.match(js, /on\(els\.autoEditToolButton,\s*"click",\s*openAutoEditWorkflow\)/);
+  assert.match(js, /on\(els\.refreshAutoEditSequencesButton,\s*"click",\s*refreshAutoEditSequences\)/);
+  assert.match(js, /on\(els\.autoEditSequenceSelect,\s*"change",\s*handleAutoEditSequenceSelectionChange\)/);
+  assert.match(js, /toggleToolButton\(els\.autoEditToolButton,\s*active === "autoEdit"\)/);
+  assert.match(js, /toggleToolDetail\(els\.autoEditDetail,\s*active === "autoEdit"\)/);
+  assert.match(js, /autoEditProjectSequences:\s*\[\]/);
+  assert.match(js, /autoEditSelectedSequenceKey:\s*""/);
+  assert.match(js, /autoEditValidatedSequenceKey:\s*""/);
+  assert.match(js, /function renderAutoEditSequenceGate/);
+  assert.ok(refreshSequencesMatch, "refreshAutoEditSequences is missing");
+  assert.match(refreshSequencesMatch[1], /hostJsonCall\("listProjectSequences"/);
+  assert.match(refreshSequencesMatch[1], /state\.autoEditProjectSequences = list/);
+  assert.ok(openSelectedMatch, "openSelectedAutoEditSequenceForScan is missing");
+  assert.match(openSelectedMatch[1], /hostJsonCall\("openProjectSequence"/);
+  assert.match(openSelectedMatch[1], /선택 시퀀스로 전환한 뒤 분석합니다/);
+  assert.ok(scanMatch, "scanAutoEditSequence is missing");
+  assert.match(scanMatch[1], /await openSelectedAutoEditSequenceForScan\(\)/);
+  assert.match(scanMatch[1], /hostJsonCall\("getContext"/);
+  assert.match(scanMatch[1], /hostJsonCall\("readSequenceCaptions"/);
+  assert.match(scanMatch[1], /setAutoEditValidatedSequenceFromData\(state\.autoEditScan\)/);
+  assert.match(scanMatch[1], /contextSignature:\s*autoEditContextSignature\(context\)/);
+  assert.match(scanMatch[1], /captionSignature:\s*autoEditCaptionSignature\(captions\)/);
+  assert.match(scanMatch[1], /captionSourceType/);
+  assert.ok(promptMatch, "buildAutoEditCodexPrompt is missing");
+  assert.match(promptMatch[1], /sequenceSummary/);
+  assert.match(promptMatch[1], /captionText/);
+  assert.match(promptMatch[1], /addSequenceMarker/);
+  assert.match(promptMatch[1], /setWorkArea/);
+  assert.doesNotMatch(promptMatch[1], /setClipDisabled|removeClip|moveClip/);
+  assert.ok(generateMatch, "generateAutoEditProposal is missing");
+  assert.match(generateMatch[1], /autoEditScanValidatedForSelection\(\)/);
+  assert.match(generateMatch[1], /state\.autoEditScan\.captions/);
+  assert.match(generateMatch[1], /autoEditCodexWorkspacePath\(\)/);
+  assert.match(generateMatch[1], /autoEditCodexSchemaPath\(\)/);
+  assert.match(generateMatch[1], /ignoreUserConfig:\s*true/);
+  assert.match(generateMatch[1], /findCodexRunner/);
+  assert.match(generateMatch[1], /runCodexCli/);
+  assert.match(generateMatch[1], /validateAutoEditProposal/);
+  assert.doesNotMatch(generateMatch[1], /hostJsonCall\("applyAutoEditActions"|hostJsonCall\("applyActions"/);
+  assert.ok(validateMatch, "validateAutoEditProposal is missing");
+  assert.match(validateMatch[1], /clipSnapshot/);
+  assert.match(js, /function autoEditSubtitleTargetMatchesCurrentSequence/);
+  assert.match(js, /function autoEditCaptionSignature/);
+  assert.match(js, /function autoEditValidateLiveContext/);
+  assert.match(js, /function autoEditValidateLiveCaptions/);
+  assert.ok(applyMatch, "applyAutoEditProposal is missing");
+  assert.match(applyMatch[1], /autoEditValidateLiveContext/);
+  assert.match(applyMatch[1], /autoEditValidateLiveCaptions/);
+  assert.match(applyMatch[1], /hostJsonCall\("getContext"/);
+  assert.match(applyMatch[1], /hostJsonCall\("applyAutoEditActions"/);
+  assert.doesNotMatch(applyMatch[1], /hostJsonCall\("applyActions"/);
+  assert.match(applyMatch[1], /state\.autoEditProposal\s*=\s*null/);
+  assert.ok(hostApplyMatch, "applyAutoEditActions host function is missing");
+  assert.match(hostApplyMatch[1], /sequenceKey/);
+  assert.match(hostApplyMatch[1], /addSequenceMarker|setSequenceInOut|setWorkArea|selectClip/);
+  assert.match(hostApplyMatch[1], /validateAutoEditActionForSequence/);
+  assert.doesNotMatch(hostApplyMatch[1], /setClipDisabled|removeClip|moveClip/);
+  assert.match(host, /function validateAutoEditActionForSequence/);
+  assert.match(host, /applyAutoEditActions:\s*function/);
+  assert.match(js, /--ignore-user-config/);
+  assert.match(js, /--output-schema/);
+  assert.match(css, /\.auto-edit-workspace/);
+  assert.match(css, /\.auto-edit-action-list/);
   assert.doesNotMatch(html, /ai-edit-model\.js/);
   assert.doesNotMatch(js, /TFAgentAiEditModel|aiEditModel|openAiEditWorkflow|generateAiEditPlan|applyAiEditPlan/);
   assert.doesNotMatch(js, /hostJsonCall\("analyzeAiEditSequence"/);
   assert.doesNotMatch(js, /hostJsonCall\("applyAiEditPlan"/);
   assert.doesNotMatch(js, /hostJsonCall\("prepareAiEditNestedSequence"/);
-  assert.doesNotMatch(css, /\.ai-edit-/);
   assert.doesNotMatch(host, /analyzeAiEditSequence|prepareAiEditNestedSequence|applyAiEditPlan|AI_EDIT_ALLOWED_ACTIONS|AI_EDIT_MAX_ACTIONS/);
   assert.equal(fs.existsSync(path.join(repoRoot, "client", "ai-edit-model.js")), false);
   assert.equal(fs.existsSync(path.join(repoRoot, "client", "ai-edit-plan.schema.json")), false);
 });
-test("current frame AI image remains a first-class tool tab after AI edit removal", () => {
+
+test("current frame AI image remains a first-class tool tab", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const frameAiIndex = html.indexOf('id="frameAiToolButton"');

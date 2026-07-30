@@ -1,0 +1,41 @@
+Task 6 ElevenLabs adapter evidence — 2026-07-11
+
+Owned production file: client/tts-provider-worker/elevenlabs.py
+Owned test file: tests/tts_provider_worker/test_elevenlabs.py
+
+TDD RED:
+- Initial targeted collection failed because elevenlabs.py did not exist.
+- First implementation run: 2 passed, 9 failed, exposing raw-fixture source normalization and nested owner precedence.
+- Source normalization and owner mapping were corrected before adding later cases.
+
+GREEN / verification:
+- Targeted adapter after adversarial repair: 19 passed.
+- Full worker suite: 85 passed.
+- Ruff: All checks passed.
+- basedpyright production adapter: 0 errors, 0 warnings, 0 notes.
+- programming check-no-excuse-rules.py: no violations in production or owned tests.
+- Pure production LOC: 234 (limit 250).
+- git diff --check: clean.
+- Production sentinel scan: 0 matches.
+
+Covered adversarial cases:
+- malformed catalog envelope and missing voice IDs
+- env-only missing key and secret sentinel absence from normalized output/errors
+- saved next_page_token cycle and shared empty-perpetual has_more termination
+- strict boolean has_more parsing; string truthiness is rejected
+- page/item caps, deterministic saved-over-shared voice-ID dedupe
+- top-level/nested public owner, verified locale multilingual classification, unknown locale
+- duplicate shared languages are safely merged and language recomputed while saved fields/preview retain precedence
+- gender/age/use-case/model/emotion/tag/bookmark normalization
+- cache then allowlisted API preview path then generation fallback
+- preview identity is validated before cache lookup
+- direct shared generation without implicit save
+- voice/source/owner mismatch, nonexistent voice, numeric/model/output/normalization allowlists
+- MP3 ID3/frame acceptance and JSON/malformed rejection
+- auth/quota/not-found/rate/concurrency/provider-unavailable sanitized errors
+- explicit voice_not_added state only; generic conflict never triggers mutation
+- explicit save sanitizes new_name, validates/registers returned voice ID, and retries generation exactly once
+- path/control/whitespace voice IDs are excluded/rejected
+- deprecated optimize_streaming_latency absent
+
+No live provider request, credit use, account mutation, lockfile, dist, commit, or shared-foundation edit was performed.

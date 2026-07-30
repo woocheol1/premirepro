@@ -1,0 +1,19 @@
+Task 9 behavioral evidence (current working tree, 2026-07-11)
+
+Provider-process lifecycle, cancellation, strict-envelope, catalog/filter/favorite tests:
+  node --test tests/tts-provider-api.test.js tests/tts-voice-catalog-model.test.js
+Included in the recorded targeted run of 41/41 passing Node tests on 2026-07-11.
+
+Panel/provider rendering and switching contract:
+  node --test tests/tts-panel-provider-ui.test.js
+Included in the same 41/41 passing run.
+
+Visual browser artifacts produced by the existing Playwright QA run are retained at:
+  .omo/evidence/final-visual-qa/tts-375.png
+  .omo/evidence/final-visual-qa/tts-768.png
+  .omo/evidence/final-visual-qa/tts-1280.png
+  .omo/evidence/final-visual-qa/tts-cards-{375,768,1280}.png
+  .omo/evidence/final-visual-qa/tts-catalog-{375,768,1280}.png
+  .omo/evidence/final-visual-qa/tts-focus-selected-768.png
+
+No live provider call, account mutation, package build, or credit-consuming action was run.

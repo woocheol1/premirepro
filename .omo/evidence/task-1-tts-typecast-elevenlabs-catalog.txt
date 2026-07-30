@@ -1,0 +1,54 @@
+Task 1 — Typecast verification snapshot evidence
+Date: 2026-07-11
+
+Scope receipt
+- Created only the authorized task files:
+  - client/tts-provider-worker/data/typecast-voice-metadata.json
+  - tests/tts-typecast-metadata.test.js
+  - .omo/evidence/task-1-tts-typecast-elevenlabs-catalog.txt
+  - .omo/evidence/task-1-tts-typecast-elevenlabs-catalog.json
+- No commit, package, release, dist, credential, runtime, or network artifact was created.
+- Existing dirty files and the deleted install-premiere-agent.cmd were not edited or restored.
+
+Baseline characterization (before product snapshot)
+Command: node --test tests/tts-typecast-metadata.test.js
+Result: PASS — 1 test, 106 entries, 106 unique IDs, 105 kor, 1 unclassified, source SHA-256 4538bfb69e98311b4a815723cd3213482a66740dbd38ecb3eb8a9536af8bce63.
+Note: the legacy file's voices object is parseable; its separate trailing name_mappings object is malformed and is intentionally outside the snapshot input surface.
+
+RED
+Command: node --test tests/tts-typecast-metadata.test.js
+Exit: 1
+Result: 3 passed, 2 failed.
+Correct failure for both desired-snapshot tests:
+ENOENT: no such file or directory, open '.../client/tts-provider-worker/data/typecast-voice-metadata.json'
+
+GREEN
+Command: node --test tests/tts-typecast-metadata.test.js
+Exit: 0
+Result: 5 passed, 0 failed, 0 skipped.
+
+Manual QA data surface
+PowerShell/Node invocation:
+@'
+const fs=require('fs'); const s=JSON.parse(fs.readFileSync('client/tts-provider-worker/data/typecast-voice-metadata.json','utf8')); const ids=s.voices.map(v=>v.voice_id); const forbidden=new Set(['sample_audio_url','api_key','popularity','popularity_score','avatar_url','description','tags','gender','age_group']); const forbiddenFieldCount=s.voices.reduce((n,v)=>n+Object.keys(v).filter(k=>forbidden.has(k)).length,0); console.log(JSON.stringify({schemaVersion:s.schemaVersion,total:s.voices.length,korean:s.voices.filter(v=>v.verified_language==='korean').length,unknown:s.voices.filter(v=>v.verified_language==='unknown').length,unique:new Set(ids).size,forbiddenFieldCount}));
+'@ | node -
+Output: {"schemaVersion":1,"total":106,"korean":105,"unknown":1,"unique":106,"forbiddenFieldCount":0}
+Verdict: PASS (106/105/1/106/0).
+
+Adversarial receipt
+- malformed_input: ruled out by a named JSON parse fixture.
+- duplicate_ids: ruled out by contract validation fixture.
+- stale_snapshot_only: ruled out by ID-based API-first merge fixture; only live IDs survive.
+- dirty_worktree: ruled out by pre/post scope inspection; unrelated dirty paths remain untouched.
+- misleading_success_output: ruled out by checking the real process exit code plus parsed counts, not console wording.
+- missing_provenance and invalid checksum/date/source-label shapes: ruled out by contract assertions.
+- sample URLs, secrets, absolute paths, popularity and stale demographic/tag fields: ruled out by exact per-voice key allowlist and serialized scans.
+- live provider/network behavior: not applicable to this static snapshot task; no network call was made.
+
+Risks
+- The legacy source contains malformed trailing name mappings, so characterization deliberately parses only its independently valid voices object.
+- The external characterization test skips when that legacy checkout is absent; repository snapshot contract tests remain fully portable and do not skip.
+
+Cleanup receipt
+- No temporary, smoke, package, zip, installer, dist, or release output was produced.
+- No generated delete operation was needed.

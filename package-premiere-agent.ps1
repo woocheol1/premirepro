@@ -28,6 +28,8 @@ $requiredEntries = @(
   "setup-tf-agent.ps1",
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
+  "install-cloud-tts.ps1",
+  "client\tts-provider-worker",
   "verify-premiere-agent-package.ps1",
   "README.md",
   "docs\INSTALL-MANUAL-KO.md",

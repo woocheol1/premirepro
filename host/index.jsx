@@ -470,8 +470,13 @@
 
   function seekTimeline(payload) {
     var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence);
+    var expectedKey = String(firstValue(payload || {}, ["sequenceKey"], "") || "");
     var seconds = Math.max(0, numeric(firstValue(payload || {}, ["time", "seconds", "start", "timelineStart"], 0), 0));
     var ticks = ticksFromSeconds(seconds);
+    if (expectedKey && identity.sequenceKey && expectedKey !== identity.sequenceKey) {
+      throw new Error("Active sequence changed. Refresh silence clips and scan again.");
+    }
     if (!sequence.setPlayerPosition) {
       throw new Error("Active sequence does not support setPlayerPosition().");
     }
@@ -972,6 +977,145 @@
     };
   }
 
+  function sequenceCollectionCount(collection) {
+    if (!collection) {
+      return 0;
+    }
+    return safeValue(function () {
+      if (collection.numSequences !== undefined) {
+        return Number(collection.numSequences);
+      }
+      return collectionCount(collection);
+    }, 0);
+  }
+
+  function projectSequenceSummary(sequence, index, activeKey) {
+    var identity = sequenceIdentity(sequence);
+    var projectItem = safeValue(function () { return sequence.projectItem || null; }, null);
+    return {
+      index: index,
+      sequenceKey: identity.sequenceKey,
+      sequenceID: identity.sequenceID,
+      sequenceName: identity.sequenceName,
+      name: identity.sequenceName,
+      sequenceTimebase: identity.sequenceTimebase,
+      sequenceZeroPoint: identity.sequenceZeroPoint,
+      sequenceEnd: identity.sequenceEnd,
+      active: !!(activeKey && identity.sequenceKey && activeKey === identity.sequenceKey),
+      hasProjectItem: !!projectItem,
+      projectItemNodeId: projectItem ? safeValue(function () { return String(projectItem.nodeId || ""); }, "") : "",
+      projectItemName: projectItem ? safeValue(function () { return String(projectItem.name || ""); }, "") : "",
+      treePath: projectItem ? safeValue(function () { return String(projectItem.treePath || ""); }, "") : ""
+    };
+  }
+
+  function listProjectSequences(payload) {
+    var project = activeProject();
+    var sequences;
+    var count;
+    var limit = integerNumber(firstValue(payload || {}, ["limit"], 500), 500, 1, 5000);
+    var active = activeSequence(project);
+    var activeIdentity = active ? sequenceIdentity(active) : null;
+    var activeKey = activeIdentity ? activeIdentity.sequenceKey : "";
+    var result = [];
+    var sequence;
+    var i;
+    if (!project) {
+      throw new Error("Premiere Pro project is not available.");
+    }
+    sequences = safeValue(function () { return project.sequences || null; }, null);
+    count = sequenceCollectionCount(sequences);
+    for (i = 0; i < count && result.length < limit; i += 1) {
+      sequence = itemAt(sequences, i);
+      if (sequence) {
+        result.push(projectSequenceSummary(sequence, i, activeKey));
+      }
+    }
+    return {
+      type: "listProjectSequences",
+      sequences: result,
+      count: count,
+      truncated: count > result.length,
+      activeSequence: activeIdentity || null
+    };
+  }
+
+  function findProjectSequence(payload) {
+    var project = activeProject();
+    var sequences;
+    var count;
+    var requestedID = String(firstValue(payload || {}, ["sequenceID", "id"], "") || "");
+    var requestedKey = String(firstValue(payload || {}, ["sequenceKey"], "") || "");
+    var requestedIndex = firstValue(payload || {}, ["index"], null);
+    var sequence;
+    var identity;
+    var i;
+    if (!project) {
+      throw new Error("Premiere Pro project is not available.");
+    }
+    sequences = safeValue(function () { return project.sequences || null; }, null);
+    count = sequenceCollectionCount(sequences);
+    if (requestedIndex !== null && requestedIndex !== undefined && requestedIndex !== "") {
+      sequence = itemAt(sequences, integerNumber(requestedIndex, -1, -1, count - 1));
+      if (sequence) {
+        return sequence;
+      }
+    }
+    for (i = 0; i < count; i += 1) {
+      sequence = itemAt(sequences, i);
+      if (!sequence) {
+        continue;
+      }
+      identity = sequenceIdentity(sequence);
+      if ((requestedID && identity.sequenceID === requestedID) || (requestedKey && identity.sequenceKey === requestedKey)) {
+        return sequence;
+      }
+    }
+    return null;
+  }
+
+  function openProjectSequence(payload) {
+    var project = activeProject();
+    var sequence = findProjectSequence(payload || {});
+    var identity;
+    var active;
+    var activeIdentity;
+    var openResult = null;
+    if (!project) {
+      throw new Error("Premiere Pro project is not available.");
+    }
+    if (!sequence) {
+      throw new Error("Selected sequence was not found in the current project.");
+    }
+    identity = sequenceIdentity(sequence);
+    if (!identity.sequenceID) {
+      throw new Error("Selected sequence does not expose a sequenceID, so it cannot be opened safely.");
+    }
+    if (!project.openSequence) {
+      throw new Error("This Premiere Pro host does not support opening a sequence by sequenceID.");
+    }
+    openResult = safeValue(function () {
+      return project.openSequence(identity.sequenceID);
+    }, null);
+    active = activeSequence(project);
+    activeIdentity = active ? sequenceIdentity(active) : null;
+    if (!activeIdentity || activeIdentity.sequenceKey !== identity.sequenceKey) {
+      throw new Error("Selected sequence could not be made active. Open it in Premiere and refresh again.");
+    }
+    return {
+      type: "openProjectSequence",
+      opened: true,
+      openResult: !!openResult,
+      sequenceKey: identity.sequenceKey,
+      sequenceID: identity.sequenceID,
+      sequenceName: identity.sequenceName,
+      sequenceTimebase: identity.sequenceTimebase,
+      sequenceZeroPoint: identity.sequenceZeroPoint,
+      sequenceEnd: identity.sequenceEnd,
+      activeSequence: activeIdentity
+    };
+  }
+
   function collectSubtitleAudioSegments(sequence, start, end, includeMediaPath) {
     var tracks = safeValue(function () { return sequence.audioTracks; }, null);
     var trackCount = collectionCount(tracks);
@@ -1412,11 +1556,6 @@
       }
     }
     if (!resolved.length) {
-      if (targets.length) {
-        resolved.push(targets[0]);
-      }
-    }
-    if (!resolved.length) {
       throw new Error("Selected A1 audio clips were not found in the active sequence. Refresh the clip list and try again.");
     }
     return {
@@ -1742,7 +1881,9 @@
     var targets = payload && payload.targets ? payload.targets : [];
     var map = {};
     var target;
+    var parts;
     var i;
+    var j;
     if (!isArray(targets)) {
       return map;
     }
@@ -1750,6 +1891,14 @@
       target = targets[i] || {};
       if (target.id) {
         map[String(target.id)] = target;
+      }
+      parts = target.parts || [];
+      if (isArray(parts)) {
+        for (j = 0; j < parts.length; j += 1) {
+          if (parts[j] && parts[j].id) {
+            map[String(parts[j].id)] = parts[j];
+          }
+        }
       }
     }
     return map;
@@ -1927,7 +2076,9 @@
           end: end,
           id: item.id !== undefined ? String(item.id) : "",
           sourceClip: item.sourceClip !== undefined ? String(item.sourceClip) : "",
+          sourceClips: isArray(item.sourceClips) ? item.sourceClips : [],
           targetId: item.targetId !== undefined ? String(item.targetId) : "",
+          targetIds: isArray(item.targetIds) ? item.targetIds : [],
           touchesTimelineStart: !!item.touchesTimelineStart,
           touchesTimelineEnd: !!item.touchesTimelineEnd
         });
@@ -8722,6 +8873,105 @@
     return stats;
   }
 
+  function autoEditActionAllowedType(type) {
+    return type === "addSequenceMarker" ||
+      type === "setSequenceInOut" ||
+      type === "setWorkArea" ||
+      type === "selectClip";
+  }
+
+  function validateAutoEditActionForSequence(sequence, action) {
+    var type = action && action.type ? String(action.type) : "";
+    var time;
+    var start;
+    var end;
+    if (type === "addSequenceMarker") {
+      if (!safeValue(function () { return sequence.markers && sequence.markers.createMarker; }, null)) {
+        throw new Error("Active sequence does not support marker creation.");
+      }
+      time = numeric(firstValue(action, ["time", "start", "seconds", "at"], null), NaN);
+      if (isNaN(time) || time < 0) {
+        throw new Error("Auto Edit marker action requires a non-negative time.");
+      }
+      return true;
+    }
+    if (type === "setSequenceInOut") {
+      start = firstValue(action, ["inPoint", "in", "start"], null);
+      end = firstValue(action, ["outPoint", "out", "end"], null);
+      if (start === null && end === null) {
+        throw new Error("Auto Edit In/Out action requires a range.");
+      }
+      if (start !== null && !sequence.setInPoint) {
+        throw new Error("Active sequence does not support setting In point.");
+      }
+      if (end !== null && !sequence.setOutPoint) {
+        throw new Error("Active sequence does not support setting Out point.");
+      }
+      return true;
+    }
+    if (type === "setWorkArea") {
+      start = firstValue(action, ["start", "inPoint", "workAreaStart"], null);
+      end = firstValue(action, ["end", "outPoint", "workAreaEnd"], null);
+      if (start === null || end === null) {
+        throw new Error("Auto Edit work area action requires start and end.");
+      }
+      if (!sequence.setWorkAreaInPoint || !sequence.setWorkAreaOutPoint) {
+        throw new Error("Active sequence does not support work area changes.");
+      }
+      return true;
+    }
+    if (type === "selectClip") {
+      clipByAction(sequence, action);
+      return true;
+    }
+    throw new Error("Unsupported Auto Edit action type: " + type);
+  }
+
+  function applyAutoEditActions(payload) {
+    var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence);
+    var expectedKey = String(firstValue(payload || {}, ["sequenceKey"], "") || "");
+    var actions = payload && payload.actions ? payload.actions : [];
+    var results = [];
+    var allowedTypes = {
+      addSequenceMarker: true,
+      setSequenceInOut: true,
+      setWorkArea: true,
+      selectClip: true
+    };
+    var type;
+    var i;
+    if (!expectedKey || !identity.sequenceKey || expectedKey !== identity.sequenceKey) {
+      throw new Error("Active sequence changed. Run Auto Edit analysis again.");
+    }
+    if (!isArray(actions)) {
+      throw new Error("Expected an Auto Edit action array.");
+    }
+    if (actions.length > 20) {
+      throw new Error("Too many Auto Edit actions.");
+    }
+    for (i = 0; i < actions.length; i += 1) {
+      type = actions[i] && actions[i].type ? String(actions[i].type) : "";
+      if (!allowedTypes[type] || !autoEditActionAllowedType(type)) {
+        throw new Error("Unsupported Auto Edit action type: " + type);
+      }
+      validateAutoEditActionForSequence(sequence, actions[i]);
+    }
+    for (i = 0; i < actions.length; i += 1) {
+      results.push(applyAction(actions[i]));
+    }
+    return {
+      type: "applyAutoEditActions",
+      sequenceKey: identity.sequenceKey,
+      sequenceID: identity.sequenceID,
+      sequenceName: identity.sequenceName,
+      applied: results.length,
+      failed: 0,
+      errors: [],
+      results: results
+    };
+  }
+
   function applyAction(action) {
     var type = action && action.type ? String(action.type) : "";
     if (!type) {
@@ -8868,6 +9118,14 @@
       }
     },
 
+    applyAutoEditActions: function (jsonString) {
+      try {
+        return ok(applyAutoEditActions(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
     listPremiereEffects: function (jsonString) {
       try {
         return ok(listPremiereEffects(parseJson(jsonString || "{}")));
@@ -8903,6 +9161,22 @@
     applySilenceRanges: function (jsonString) {
       try {
         return ok(applySilenceRanges(parseJson(jsonString)));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    listProjectSequences: function (jsonString) {
+      try {
+        return ok(listProjectSequences(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    openProjectSequence: function (jsonString) {
+      try {
+        return ok(openProjectSequence(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

@@ -47,7 +47,7 @@ test("groups silence ranges by target clip for review list rendering", () => {
   assert.equal(groups[1].summary.removeCount, 1);
 });
 
-test("groups split audio target fragments into one source row and disables scanning", () => {
+test("groups split audio target fragments into one scannable source row", () => {
   const grouped = silenceUi.groupSilenceTargetsBySource([
     {
       id: "a0-c1-s10000-e15000",
@@ -89,7 +89,8 @@ test("groups split audio target fragments into one source row and disables scann
   assert.equal(grouped[0].id, "a0-c1-s10000-e15000");
   assert.equal(grouped[0].splitCount, 2);
   assert.equal(grouped[0].splitClip, true);
-  assert.equal(grouped[0].scanDisabledReason, "splitGroup");
+  assert.equal(grouped[0].scanDisabledReason, "");
+  assert.equal(grouped[0].scanDisabledMessage, "");
   assert.equal(grouped[0].timelineStart, 10);
   assert.equal(grouped[0].timelineEnd, 22);
   assert.equal(grouped[0].duration, 12);
@@ -111,4 +112,70 @@ test("range grouping matches target ids inside a grouped split source row", () =
   assert.equal(groups.length, 1);
   assert.equal(groups[0].target.id, "p1");
   assert.deepEqual(groups[0].ranges.map((range) => range.id), ["r1"]);
+});
+
+test("extracts silence sequence identity from grouped target payloads", () => {
+  const grouped = silenceUi.groupSilenceTargetsBySource([
+    {
+      id: "a0-c1",
+      clipName: "Voice",
+      fileName: "voice.wav",
+      audioTrackIndex: 0,
+      timelineStart: 1,
+      timelineEnd: 3,
+      sequenceKey: "id:sequence-a",
+      sequenceName: "Sequence A"
+    },
+    {
+      id: "a0-c2",
+      clipName: "Voice",
+      fileName: "voice.wav",
+      audioTrackIndex: 0,
+      timelineStart: 5,
+      timelineEnd: 7,
+      sequenceKey: "id:sequence-a",
+      sequenceName: "Sequence A"
+    }
+  ]);
+
+  assert.equal(silenceUi.silenceSequenceKeyFromTargets(grouped), "id:sequence-a");
+  assert.equal(silenceUi.silenceSequenceKeyFromResult({ targets: grouped }), "id:sequence-a");
+  assert.equal(silenceUi.silenceTargetsMatchSequence(grouped, "id:sequence-a"), true);
+  assert.equal(silenceUi.silenceTargetsMatchSequence(grouped, "id:sequence-b"), false);
+});
+
+test("keeps silence target source groups separated by sequence identity", () => {
+  const grouped = silenceUi.groupSilenceTargetsBySource([
+    {
+      id: "old-a0",
+      sequenceKey: "id:seq-old",
+      clipName: "Narration",
+      fileName: "voice.wav",
+      mediaPath: "C:\\media\\voice.wav",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 5,
+      sourceIn: 0,
+      sourceOut: 5,
+      duration: 5
+    },
+    {
+      id: "new-a0",
+      sequenceKey: "id:seq-new",
+      clipName: "Narration",
+      fileName: "voice.wav",
+      mediaPath: "C:\\media\\voice.wav",
+      audioTrackIndex: 0,
+      timelineStart: 10,
+      timelineEnd: 15,
+      sourceIn: 0,
+      sourceOut: 5,
+      duration: 5
+    }
+  ]);
+
+  assert.equal(grouped.length, 2);
+  assert.deepEqual(grouped.map((target) => target.sequenceKey), ["id:seq-old", "id:seq-new"]);
+  assert.deepEqual(grouped.map((target) => target.targetIds), [["old-a0"], ["new-a0"]]);
+  assert.deepEqual(grouped.map((target) => target.splitClip), [false, false]);
 });

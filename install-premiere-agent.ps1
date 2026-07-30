@@ -44,9 +44,12 @@ $requiredFiles = @(
   "client\subtitle-codex-model.js",
   "client\subtitle-ng-model.js",
   "client\tts-text-model.js",
+  "client\tts-provider-worker\main.py",
+  "client\tts-provider-worker\runtime-manifest.json",
   "host\index.jsx",
   "install-whisperx.ps1",
-  "install-supertone3-tts.ps1"
+  "install-supertone3-tts.ps1",
+  "install-cloud-tts.ps1"
 )
 $copyExcludedEntries = @(
   ".git",
@@ -335,6 +338,21 @@ function Install-TtsEngineIfAvailable {
   }
 }
 
+function Install-CloudTtsIfAvailable {
+  if ($SkipTtsSetup) { return }
+  $scriptPath = Join-Path $sourceRoot "install-cloud-tts.ps1"
+  if (!(Test-Path -LiteralPath $scriptPath -PathType Leaf)) { Write-Step "Cloud TTS setup script was not found."; return }
+  try {
+    $powershell = if (Get-Command "powershell.exe" -ErrorAction SilentlyContinue) { "powershell.exe" } else { "pwsh" }
+    & $powershell -NoProfile -ExecutionPolicy Bypass -File $scriptPath -Mode Install
+    if ($LASTEXITCODE -ne 0) { throw "install-cloud-tts.ps1 exited with code $LASTEXITCODE" }
+    Write-Step "Typecast/ElevenLabs runtime setup completed."
+  } catch {
+    Write-Step "Cloud TTS setup failed: $($_.Exception.Message)"
+    Write-Step "TF agent is installed. Run .\install-cloud-tts.ps1 -Mode Install after installing uv."
+  }
+}
+
 try {
   Write-Step "Source: $sourceRoot"
   Write-Step "Destination: $installPath"
@@ -379,6 +397,7 @@ try {
 
   Test-AdobeHosts
   Install-TtsEngineIfAvailable
+  Install-CloudTtsIfAvailable
 
   Write-Host ""
   Write-Step "Installed by $method mode."

@@ -311,7 +311,7 @@ test("utility tool tab exposes folder organization preview before apply", () => 
   const folderPanelEnd = html.indexOf('<section id="utilityChapterPanel"', folderPanelStart);
   const folderPanel = html.slice(folderPanelStart, folderPanelEnd);
   const utilitySubtabIndex = html.indexOf('class="utility-subtab-strip"');
-  const utilityStatusBlockIndex = html.indexOf('class="silence-block utility-status-block"');
+  const utilityStatusBlockIndex = html.indexOf('class="silence-block utility-status-block');
   const utilityIndex = html.indexOf('id="utilityToolButton"');
   const libraryIndex = html.indexOf('id="libraryToolButton"');
 
@@ -333,6 +333,11 @@ test("utility tool tab exposes folder organization preview before apply", () => 
   assert.match(folderPanel, /id="utilityItemCount"/);
   assert.match(folderPanel, /id="utilityModeStatus"/);
   assert.match(folderPanel, /id="utilityLastResult"/);
+  assert.match(folderPanel, /class="silence-block utility-status-block utility-folder-hero"/);
+  assert.match(folderPanel, /class="utility-folder-control-column"/);
+  assert.match(folderPanel, /class="utility-folder-review-column"/);
+  assert.match(folderPanel, /class="utility-folder-mode-tabs"/);
+  assert.match(folderPanel, /class="silence-block utility-folder-result-card"/);
   assert.match(folderPanel, /<div class="utility-workflow-steps"/);
   assert.match(folderPanel, />정리 방식 선택</);
   assert.match(folderPanel, />미리보기 확인</);
@@ -1223,7 +1228,7 @@ test("subtitle tab splits creation and result postprocessing into large subtabs"
   assert.match(css, /\.subtitle-stage-panel\[hidden\]\s*\{[\s\S]*display:\s*none;/);
 });
 
-test("subtitle insights and Frame AI thumbnail subtabs use fresh active captions", () => {
+test("subtitle insights use fresh active captions and Frame AI has no nested tabs", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -1233,7 +1238,6 @@ test("subtitle insights and Frame AI thumbnail subtabs use fresh active captions
   const framePanel = html.slice(framePanelIndex, html.indexOf('id="utilityDetail"', framePanelIndex));
   const subtitleAnalyzeMatch = js.match(/async function analyzeCurrentSubtitleInsights\(\) \{([\s\S]*?)\n  function renderSubtitleInsightResult/);
   const freshSubtitleMatch = js.match(/async function refreshActiveSubtitleResultForAnalysis\(actionLabel\) \{([\s\S]*?)\n  function subtitleInsightEntries/);
-  const thumbnailGenerateMatch = js.match(/async function generateFrameAiThumbnailImage\(\) \{([\s\S]*?)\n  function frameAiStageKey/);
 
   assert.match(reviewPanel, /data-subtitle-subtab="insights"[\s\S]*?>제목\/설명</);
   assert.match(reviewPanel, /data-subtitle-panel="insights"/);
@@ -1254,68 +1258,13 @@ test("subtitle insights and Frame AI thumbnail subtabs use fresh active captions
   assert.match(subtitleAnalyzeMatch[1], /runSubtitleCodexTask/);
   assert.match(subtitleAnalyzeMatch[1], /subtitleCodexModel\.validateSubtitleInsightAnalysis/);
 
-  assert.match(framePanel, /class="frame-ai-subtabs"/);
-  assert.match(framePanel, /data-frame-ai-subtab="image"[\s\S]*?>이미지</);
-  assert.match(framePanel, /data-frame-ai-subtab="thumbnail"[\s\S]*?>썸네일</);
-  assert.match(framePanel, /id="frameAiThumbnailPanel"/);
-  assert.match(framePanel, /id="frameAiThumbnailReferenceUrlInput"/);
-  assert.match(framePanel, /id="frameAiThumbnailPromptInput"/);
-  assert.match(framePanel, /id="refreshFrameAiThumbnailSubtitleButton"/);
-  assert.match(framePanel, /id="generateFrameAiThumbnailButton"/);
-  assert.match(framePanel, /id="frameAiThumbnailSummary"/);
-  assert.match(js, /activeFrameAiSubtab:\s*"image"/);
-  assert.match(js, /function wireFrameAiSubtabs\(\)/);
-  assert.match(js, /function setFrameAiSubtab\(subtab\)/);
-  assert.match(js, /on\(els\.generateFrameAiThumbnailButton,\s*"click",\s*generateFrameAiThumbnailImage\)/);
-  assert.ok(thumbnailGenerateMatch, "Frame AI thumbnail generation flow is missing");
-  assert.match(thumbnailGenerateMatch[1], /refreshActiveSubtitleResultForAnalysis\("프레임 AI 썸네일"\)/);
-  assert.match(js, /function youtubeVideoIdFromUrl/);
-  assert.match(js, /function youtubeThumbnailCandidates/);
-  assert.match(js, /function prepareFrameAiThumbnailReference/);
-  assert.match(js, /function frameAiReferenceDir/);
-  assert.match(js, /frameAiDir\("reference"\)/);
-  assert.match(thumbnailGenerateMatch[1], /codexAdapter\.buildThumbnailUserRequest/);
-  assert.match(thumbnailGenerateMatch[1], /referenceThumbnailUrl/);
-  assert.match(thumbnailGenerateMatch[1], /referenceThumbnailPath/);
-  assert.match(thumbnailGenerateMatch[1], /generateFrameAiImageWithRequest\(thumbnailRequest,\s*\{/);
+  assert.match(framePanel, /class="frame-ai-content"/);
+  assert.doesNotMatch(framePanel, /frame-ai-subtabs|data-frame-ai-subtab|data-frame-ai-panel/);
+  assert.doesNotMatch(framePanel, /id="frameAiThumbnailPanel"|>썸네일</);
+  assert.doesNotMatch(js, /activeFrameAiSubtab|function wireFrameAiSubtabs|function setFrameAiSubtab/);
   assert.match(css, /\.subtitle-insight-panel/);
-  assert.match(css, /\.frame-ai-subtabs/);
-  assert.match(css, /\.frame-ai-thumbnail-panel/);
-});
-
-test("Frame AI thumbnail tab previews generated output and opens the saved folder", () => {
-  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
-  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
-  const framePanelIndex = html.indexOf('id="frameAiImagePanel"');
-  const framePanel = html.slice(framePanelIndex, html.indexOf('id="utilityDetail"', framePanelIndex));
-  const renderMatch = js.match(/function renderFrameAiPanel\(\) \{([\s\S]*?)\n  function frameAiAutoAddEnabled/);
-  const availabilityMatch = js.match(/function refreshFrameAiActionAvailability\(\) \{([\s\S]*?)\n  function setFrameAiGenerating/);
-  const folderOpenMatch = js.match(/function openFrameAiGeneratedFolder\(\) \{([\s\S]*?)\n  function renderFrameAiPanel/);
-
-  assert.match(framePanel, /class="frame-ai-thumbnail-result"/);
-  assert.match(framePanel, /id="frameAiThumbnailGeneratedPreview"/);
-  assert.match(framePanel, /id="frameAiThumbnailGeneratedPreviewButton"/);
-  assert.match(framePanel, /id="openFrameAiGeneratedFolderButton"[^>]*disabled/);
-  assert.match(css, /\.frame-ai-thumbnail-result/);
-  assert.match(css, /\.frame-ai-thumbnail-result-actions/);
-
-  assert.match(js, /"frameAiThumbnailGeneratedPreview"/);
-  assert.match(js, /"frameAiThumbnailGeneratedPreviewButton"/);
-  assert.match(js, /"openFrameAiGeneratedFolderButton"/);
-  assert.match(js, /on\(els\.frameAiThumbnailGeneratedPreviewButton,\s*"click",\s*function \(\) \{ openFrameAiImagePreview\("generated"\); \}\)/);
-  assert.match(js, /on\(els\.openFrameAiGeneratedFolderButton,\s*"click",\s*openFrameAiGeneratedFolder\)/);
-
-  assert.ok(renderMatch, "Frame AI renderer is missing");
-  assert.match(renderMatch[1], /renderFrameAiPreview\(els\.frameAiThumbnailGeneratedPreview,\s*generated\.outputPath \|\| generated\.path \|\| ""\)/);
-  assert.ok(availabilityMatch, "Frame AI action availability updater is missing");
-  assert.match(availabilityMatch[1], /els\.openFrameAiGeneratedFolderButton\.disabled\s*=\s*isBusy \|\| isGenerating \|\| !generatedPath/);
-
-  assert.ok(folderOpenMatch, "Frame AI generated folder opener is missing");
-  assert.match(folderOpenMatch[1], /generatedPath = normalizePath\(state\.frameAiGenerated && \(state\.frameAiGenerated\.outputPath \|\| state\.frameAiGenerated\.path\)\)/);
-  assert.match(folderOpenMatch[1], /node\.fs\.existsSync\(generatedPath\)/);
-  assert.match(folderOpenMatch[1], /node\.path\.dirname\(generatedPath\)/);
-  assert.match(folderOpenMatch[1], /node\.childProcess\.spawn\("explorer\.exe",\s*\[folderPath\]/);
+  assert.match(css, /\.frame-ai-content/);
+  assert.doesNotMatch(css, /\.frame-ai-subtabs|\.frame-ai-subtab|\.frame-ai-thumbnail-panel/);
 });
 
 test("subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable", () => {
@@ -1805,7 +1754,7 @@ test("silence workflow step tabs expose settings and three clickable stages", ()
   const stepMatches = [...html.matchAll(/<button[^>]+class="silence-step[^"]*"[^>]+data-silence-step="([^"]+)"/g)];
 
   assert.ok(flowMatch, "silence step flow is missing");
-  assert.deepEqual(stepMatches.map((match) => match[1]), ["settings", "select", "scan", "review"]);
+  assert.deepEqual(stepMatches.map((match) => match[1]), ["select", "settings", "scan", "review"]);
   assert.doesNotMatch(flowMatch[0], /data-silence-step="apply"/);
   assert.match(js, /function wireSilenceStepTabs\(\)/);
   assert.match(js, /function goToSilenceStep\(step\)/);
@@ -1816,14 +1765,134 @@ test("silence workflow step tabs expose settings and three clickable stages", ()
   assert.match(css, /\.silence-detail\.settings-active\s+\.silence-actions\s*\{[\s\S]*?display:\s*none;/);
 });
 
+test("silence workflow exposes central refresh and clears stale sequence state", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const flowMatch = html.match(/<div class="silence-step-flow"[\s\S]*?<\/div>/);
+  const refreshMatch = html.match(/<button[^>]+id="refreshSilenceGateButton"[\s\S]*?<\/button>/);
+  const clearMatch = js.match(/function clearSilenceTargetsForSequenceChange\((?:options)?\) \{([\s\S]*?)\n  async function refreshSilenceTargets/);
+  const refreshFn = js.match(/async function refreshSilenceTargets\(\) \{([\s\S]*?)\n  function renderSilenceTargets/);
+  const scanFn = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
+  const seekFn = js.match(/async function seekSilenceRange\(rangeId, options\) \{([\s\S]*?)\n  async function applySilenceRemoval/);
+  const applyFn = js.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\n  function silenceRemovalPayload/);
+
+  assert.ok(refreshMatch, "explicit silence sequence apply button is missing");
+  assert.match(refreshMatch[0], /class="primary-action silence-refresh-gate-button"/);
+  assert.match(refreshMatch[0], />선택 시퀀스 적용<\/button>/);
+  assert.doesNotMatch(flowMatch ? flowMatch[0] : "", /id="refreshSilenceGateButton"/);
+  assert.doesNotMatch(html, /id="refreshSilenceSequenceButton"|class="silence-step-actions"/);
+  assert.match(js, /on\(els\.refreshSilenceGateButton,\s*"click",\s*refreshSilenceTargets\)/);
+  assert.match(css, /\.silence-step-flow\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/);
+  assert.doesNotMatch(css, /\.silence-step-actions\s*\{|\.silence-refresh-step/);
+  assert.match(js, /silenceTargetSequenceKey:\s*""/);
+  assert.ok(clearMatch, "silence sequence clear function is missing");
+  assert.match(clearMatch[1], /state\.silenceTargets = \[\]/);
+  assert.match(clearMatch[1], /state\.silencePreview = null/);
+  assert.match(clearMatch[1], /state\.silenceTargetSequenceKey = ""/);
+  assert.match(js, /async function ensureCurrentSilenceTargets\(options\)/);
+  assert.ok(scanFn, "scanSilenceRemoval is missing");
+  assert.match(scanFn[1], /await ensureCurrentSilenceTargets\(\)/);
+  assert.ok(scanFn[1].indexOf("await ensureCurrentSilenceTargets()") < scanFn[1].indexOf("targets = selectedSilenceTargets()"));
+  assert.ok(seekFn, "seekSilenceRange is missing");
+  assert.match(seekFn[1], /sequenceKey:\s*silenceSequenceKeyFromTargets\(state\.silencePreview \? state\.silencePreview\.targets : \[\]\)/);
+  assert.ok(refreshFn, "refreshSilenceTargets is missing");
+  assert.match(refreshFn[1], /clearSilenceTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/);
+  assert.match(refreshFn[1], /sequenceKey = silenceSequenceKeyFromResult\(result\.data\)/);
+  assert.match(refreshFn[1], /state\.silenceTargetSequenceKey = sequenceKey/);
+  assert.ok(applyFn, "applySilenceRemoval is missing");
+  assert.match(applyFn[1], /!silenceTargetsValidatedForSelection\(\)/);
+  assert.match(applyFn[1], /이전 시퀀스의 스캔 결과로는 적용하지 않습니다/);
+  assert.match(applyFn[1], /await ensureCurrentSilencePreviewForAction\(\)/);
+  assert.match(applyFn[1], /handleSilenceSequenceChangedError\(result && result\.error\)/);
+});
+
+test("silence tab gates clip refresh behind explicit sequence selection", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const gateHtml = html.match(/<div id="silenceRefreshGate"[\s\S]*?<\/div>\s*<\/div>/);
+  const openMatch = js.match(/function openSilenceWorkflow\(\) \{([\s\S]*?)\n  function openLibraryWorkflow/);
+  const refreshSequencesMatch = js.match(/async function refreshSilenceSequences\(options\) \{([\s\S]*?)\n  async function openSelectedSilenceSequenceForRefresh/);
+  const openSelectedMatch = js.match(/async function openSelectedSilenceSequenceForRefresh\(\) \{([\s\S]*?)\n  function silenceTargetsValidatedForSelection/);
+  const refreshTargetsMatch = js.match(/async function refreshSilenceTargets\(\) \{([\s\S]*?)\n  function renderSilenceTargets/);
+  const renderGateMatch = js.match(/function renderSilenceRefreshGate\(\) \{([\s\S]*?)\n  function handleSilenceSequenceSelectionChange/);
+  const selectionMatch = js.match(/function handleSilenceSequenceSelectionChange\(\) \{([\s\S]*?)\n  async function refreshSilenceSequences/);
+  const actionMatch = js.match(/function updateSilenceActionAvailability\(\) \{([\s\S]*?)\n  function formatTimeLabel/);
+  const scanMatch = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
+  const detectHostMatch = js.match(/function detectHost\(\) \{([\s\S]*?)\n  function setWorkspaceTab/);
+
+  assert.ok(gateHtml, "silence refresh gate is missing");
+  assert.ok(
+    html.indexOf('id="silenceRefreshGate"') < html.indexOf('class="silence-block silence-defaults-block"'),
+    "silence sequence selection must appear before silence settings"
+  );
+  assert.match(gateHtml[0], /id="silenceSequenceSelect"/);
+  assert.match(gateHtml[0], /id="refreshSilenceSequencesButton"/);
+  assert.match(gateHtml[0], /id="refreshSilenceGateButton"/);
+  assert.match(html, /id="silenceReviewLayout"/);
+  assert.match(html, /id="silenceActions"/);
+  assert.match(js, /silenceProjectSequences:\s*\[\]/);
+  assert.match(js, /silenceSelectedSequenceKey:\s*""/);
+  assert.match(js, /silenceValidatedSequenceKey:\s*""/);
+  assert.match(js, /"silenceRefreshGate"/);
+  assert.match(js, /"silenceSequenceSelect"/);
+  assert.match(js, /"refreshSilenceSequencesButton"/);
+  assert.match(js, /"refreshSilenceGateButton"/);
+  assert.match(js, /on\(els\.silenceToolButton,\s*"click",\s*openSilenceWorkflow\)/);
+  assert.match(js, /on\(els\.refreshSilenceSequencesButton,\s*"click",\s*refreshSilenceSequences\)/);
+  assert.match(js, /on\(els\.refreshSilenceGateButton,\s*"click",\s*refreshSilenceTargets\)/);
+  assert.match(js, /on\(els\.silenceSequenceSelect,\s*"change",\s*handleSilenceSequenceSelectionChange\)/);
+  assert.ok(openMatch, "openSilenceWorkflow is missing");
+  assert.match(openMatch[1], /refreshSilenceSequences\(\{\s*silent:\s*true\s*\}\)/);
+  assert.doesNotMatch(openMatch[1], /refreshSilenceTargets|autoApply/);
+  assert.ok(detectHostMatch, "detectHost is missing");
+  assert.match(detectHostMatch[1], /state\.hostPremiere = true/);
+  assert.match(detectHostMatch[1], /state\.activeTool === "silence"/);
+  assert.match(detectHostMatch[1], /openSilenceWorkflow\(\)/);
+  assert.doesNotMatch(js, /refreshSilenceSequencesAndAutoApply|autoApplySelectedSilenceSequence/);
+  assert.ok(refreshSequencesMatch, "refreshSilenceSequences is missing");
+  assert.match(refreshSequencesMatch[1], /hostJsonCall\("listProjectSequences"/);
+  assert.match(refreshSequencesMatch[1], /state\.silenceProjectSequences = list/);
+  assert.match(refreshSequencesMatch[1], /clearSilenceTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/);
+  assert.match(js, /function silenceSelectedSequenceKey\(\) \{\s*return state\.silenceSelectedSequenceKey \|\| "";\s*\}/);
+  assert.match(js, /!state\.silenceSelectedSequenceKey[\s\S]*state\.silenceTargetSequenceKey !== state\.silenceSelectedSequenceKey/);
+  assert.ok(openSelectedMatch, "openSelectedSilenceSequenceForRefresh is missing");
+  assert.match(openSelectedMatch[1], /hostJsonCall\("openProjectSequence"/);
+  assert.match(openSelectedMatch[1], /state\.silenceCurrentSequenceKey !== selected\.sequenceKey[\s\S]*setSilenceStatus\(/);
+  assert.match(openSelectedMatch[1], /현재 활성 시퀀스가 아닙니다/);
+  assert.match(openSelectedMatch[1], /선택 시퀀스로 전환한 뒤 A1 클립 목록을 불러옵니다/);
+  assert.doesNotMatch(openSelectedMatch[1], /state\.subtitleCurrentSequenceKey|setSubtitleStatus/);
+  assert.ok(refreshTargetsMatch, "refreshSilenceTargets is missing");
+  assert.match(refreshTargetsMatch[1], /await openSelectedSilenceSequenceForRefresh\(\)/);
+  assert.match(refreshTargetsMatch[1], /sequenceKey = silenceSequenceKeyFromResult\(result\.data\)/);
+  assert.match(refreshTargetsMatch[1], /state\.silenceTargetSequenceKey = sequenceKey/);
+  assert.match(refreshTargetsMatch[1], /setSilenceValidatedSequenceFromData\(result\.data\)/);
+  assert.match(refreshTargetsMatch[1], /clearSilenceTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/);
+  assert.ok(renderGateMatch, "renderSilenceRefreshGate is missing");
+  assert.match(renderGateMatch[1], /"선택 시퀀스 적용"/);
+  assert.match(renderGateMatch[1], /els\.silenceRefreshGate\.hidden = false/);
+  assert.match(renderGateMatch[1], /classList\.toggle\("is-verified",\s*!needsGate\)/);
+  assert.match(renderGateMatch[1], /els\.silenceReviewLayout\.hidden = needsGate/);
+  assert.match(renderGateMatch[1], /els\.silenceActions\.hidden = needsGate/);
+  assert.ok(selectionMatch, "silence sequence selection handler is missing");
+  assert.doesNotMatch(selectionMatch[1], /refreshSilenceTargets|autoApply/);
+  assert.ok(actionMatch, "updateSilenceActionAvailability is missing");
+  assert.match(actionMatch[1], /!silenceTargetsValidatedForSelection\(\)/);
+  assert.ok(scanMatch, "scanSilenceRemoval is missing");
+  assert.match(scanMatch[1], /!silenceTargetsValidatedForSelection\(\)/);
+  assert.match(css, /\.silence-refresh-gate/);
+});
+
 test("silence review panels can be resized horizontally", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const layoutRule = css.match(/\.silence-review-layout\s*\{([\s\S]*?)\}/);
   const resizerRule = css.match(/\.silence-panel-resizer\s*\{([\s\S]*?)\}/);
-  const max980Rule = css.match(/@media \(max-width: 980px\)\s*\{([\s\S]*?)\n\}/);
-  const max760Rule = css.match(/@media \(max-width: 760px\)\s*\{[\s\S]*?\.silence-review-layout\s*\{([\s\S]*?)\}/);
+  const responsiveStart = css.lastIndexOf("@media (max-width: 980px)");
+  const responsiveEnd = css.indexOf("@media (max-width: 760px)", responsiveStart);
+  const responsive980 = css.slice(responsiveStart, responsiveEnd);
 
   assert.match(html, /id="silencePanelResizer"/);
   assert.match(html, /class="silence-panel-resizer"/);
@@ -1831,10 +1900,9 @@ test("silence review panels can be resized horizontally", () => {
   assert.match(layoutRule[1], /grid-template-columns:\s*minmax\(220px,\s*var\(--silence-target-panel-w,\s*320px\)\)\s+6px\s+minmax\(0,\s*1fr\);/);
   assert.ok(resizerRule, "silence panel resizer rule is missing");
   assert.match(resizerRule[1], /cursor:\s*col-resize;/);
-  assert.ok(max980Rule, "980px media rule is missing");
-  assert.doesNotMatch(max980Rule[1], /silence-panel-resizer/);
-  assert.ok(max760Rule, "760px silence stack rule is missing");
-  assert.match(max760Rule[1], /grid-template-columns:\s*1fr;/);
+  assert.ok(responsiveStart >= 0 && responsiveEnd > responsiveStart, "980px responsive block is missing");
+  assert.match(responsive980, /\.silence-review-layout\s*\{[\s\S]*?grid-template-columns:\s*1fr;/);
+  assert.match(responsive980, /\.silence-panel-resizer\s*\{[\s\S]*?display:\s*none;/);
   assert.match(js, /"silencePanelResizer"/);
   assert.match(js, /function beginSilencePanelResize\(event\)/);
   assert.match(js, /--silence-target-panel-w/);
@@ -1961,7 +2029,7 @@ test("silence removal filters review ranges by clicked clip and applies only mat
   assert.doesNotMatch(host, /items = collectTrackItems\(sequence,\s*start,\s*end,\s*"inside"\)/);
 });
 
-test("silence target list collapses split source fragments and disables split rows for scanning", () => {
+test("silence target list collapses split source fragments but scans their parts", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -1970,11 +2038,15 @@ test("silence target list collapses split source fragments and disables split ro
   assert.match(js, /groupSilenceTargetsForReview\(result\.data\.targets \|\| \[\]\)/);
   assert.match(js, /function groupSilenceTargetsForReview\(targets\)/);
   assert.match(js, /silenceUiModel\.groupSilenceTargetsBySource/);
-  assert.match(js, /target\.scanDisabledReason/);
-  assert.match(js, /check\.disabled = !!\(target\.scanSkipReason \|\| target\.scanDisabledReason\)/);
+  assert.doesNotMatch(js, /scanDisabledReason\s*=\s*"splitGroup"/);
+  assert.match(js, /check\.disabled = !!target\.scanSkipReason/);
   assert.match(js, /targetSplitCountLabel\(target\)/);
   assert.match(js, /"분할 " \+ target\.splitCount \+ "개"/);
   assert.match(js, /function selectedSilenceTargets\(\)[\s\S]*?!checks\[i\]\.disabled/);
+  assert.match(js, /function flattenSilenceTargetsForScan\(targets\)/);
+  assert.match(js, /targets = flattenSilenceTargetsForScan\(targets\)/);
+  assert.match(js, /previewTargets = groupSilenceTargetsForReview\(targets\)/);
+  assert.match(js, /state\.silencePreview = \{[\s\S]*?targets: previewTargets/);
   assert.match(js, /function firstDefaultSilenceTarget\(targets, defaults\)[\s\S]*?!isSilenceTargetScanDisabled\(targets\[i\]\)/);
   assert.match(js, /function isSilenceTargetScanDisabled\(target\)/);
   assert.match(js, /function rangeMatchesSilenceTarget\(range,\s*target\)[\s\S]*?target\.parts/);
@@ -1994,7 +2066,8 @@ test("silence removal keeps the legacy A1 workflow even when other audio tracks 
   assert.ok(targetItemsMatch, "collectTargetTrackItems is missing");
   assert.ok(razorMatch, "razorTargetTracks is missing");
   assert.match(resolveMatch[1], /defaultPrimaryTargetIds\(targets,\s*options\.scope\)/);
-  assert.match(resolveMatch[1], /resolved\.push\(targets\[0\]\)/);
+  assert.doesNotMatch(resolveMatch[1], /resolved\.push\(targets\[0\]\)/);
+  assert.match(resolveMatch[1], /Selected A1 audio clips were not found in the active sequence/);
   assert.doesNotMatch(resolveMatch[1], /Silence removal now supports A1 only/);
   assert.doesNotMatch(resolveMatch[1], /A2 or lower tracks were ignored/);
   assert.match(razorMatch[1], /if \(Number\(target\.audioTrackIndex \|\| 0\) !== 0\)[\s\S]*?continue;/);
@@ -2228,6 +2301,27 @@ test("silence apply rejects stale sequence targets before deleting timeline item
   assert.match(host, /Active sequence changed\. Refresh silence clips and scan again\./);
   assert.match(js, /function silenceSequenceKeyFromTargets\(targets\)/);
   assert.match(applyClientMatch[1], /sequenceKey:\s*silenceSequenceKeyFromTargets\(state\.silencePreview\.targets\)/);
+});
+
+test("silence seek and apply preserve checked target identity", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const seekHostMatch = host.match(/function seekTimeline\(payload\) \{([\s\S]*?)\n  function mediaPathFromClip/);
+  const targetMapMatch = host.match(/function targetMapFromPayload\(payload\) \{([\s\S]*?)\n  function targetLinkedVideoTrackIndices/);
+  const normalizeMatch = host.match(/function normalizeSilenceRanges\(payload, maxRanges\) \{([\s\S]*?)\n  function applySilenceRanges/);
+  const seekClientMatch = js.match(/async function seekSilenceRange\(rangeId, options\) \{([\s\S]*?)\n  async function applySilenceRemoval/);
+
+  assert.ok(seekHostMatch, "seekTimeline is missing");
+  assert.match(seekHostMatch[1], /expectedKey = String\(firstValue\(payload \|\| \{\}, \["sequenceKey"\]/);
+  assert.match(seekHostMatch[1], /expectedKey && identity\.sequenceKey && expectedKey !== identity\.sequenceKey/);
+  assert.ok(seekClientMatch, "seekSilenceRange is missing");
+  assert.match(seekClientMatch[1], /sequenceKey:\s*silenceSequenceKeyFromTargets\(state\.silencePreview \? state\.silencePreview\.targets : \[\]\)/);
+  assert.ok(targetMapMatch, "targetMapFromPayload is missing");
+  assert.match(targetMapMatch[1], /parts = target\.parts \|\| \[\]/);
+  assert.match(targetMapMatch[1], /map\[String\(parts\[j\]\.id\)\] = parts\[j\]/);
+  assert.ok(normalizeMatch, "normalizeSilenceRanges is missing");
+  assert.match(normalizeMatch[1], /sourceClips:\s*isArray\(item\.sourceClips\) \? item\.sourceClips : \[\]/);
+  assert.match(normalizeMatch[1], /targetIds:\s*isArray\(item\.targetIds\) \? item\.targetIds : \[\]/);
 });
 
 test("silence apply validates target intersection and frame duration before cutting", () => {
@@ -2480,35 +2574,85 @@ test("subtitle controls keep source refresh usable while engine status is checke
 
   assert.match(js, /subtitleEngineBusy:\s*false/);
   assert.match(js, /subtitleSourceBusy:\s*false/);
+  assert.match(js, /subtitleProjectSequences:\s*\[\]/);
+  assert.match(js, /subtitleValidatedSequenceKey:\s*""/);
   assert.match(js, /function setSubtitleEngineBusy\(isBusy\)/);
   assert.match(js, /function setSubtitleSourceBusy\(isBusy\)/);
   assert.ok(openMatch, "openSubtitleWorkflow is missing");
-  assert.match(openMatch[1], /refreshSubtitleSources\(\)/);
+  assert.match(openMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
   assert.match(openMatch[1], /refreshSubtitleEngineStatus\(\)/);
   assert.doesNotMatch(openMatch[1], /!state\.subtitleTargets\.length && !state\.subtitleBusy/);
   assert.ok(availabilityMatch, "subtitle action availability function is missing");
+  assert.match(availabilityMatch[1], /renderSubtitleRefreshGate\(\)/);
   assert.match(availabilityMatch[1], /generateSubtitleButton\.disabled[\s\S]*?subtitleBusy/);
   assert.doesNotMatch(availabilityMatch[1], /generateSubtitleButton\.disabled[\s\S]*?!selectedSubtitleTarget\(\)/);
   assert.match(availabilityMatch[1], /refreshSubtitleSourcesButton\.disabled[\s\S]*?state\.subtitleSourceBusy/);
   assert.match(availabilityMatch[1], /refreshSubtitleStatusButton\.disabled[\s\S]*?state\.subtitleEngineBusy/);
 });
 
-test("subtitle generation button stays usable during source refresh and waits for it", () => {
+test("subtitle sequence list refresh stays visible and requires explicit apply", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const openMatch = js.match(/function openSubtitleWorkflow\(\) \{([\s\S]*?)\n  function openTtsWorkflow/);
+  const renderGateMatch = js.match(/function renderSubtitleRefreshGate\(\) \{([\s\S]*?)\n  function handleSubtitleSequenceSelectionChange/);
+  const selectionMatch = js.match(/function handleSubtitleSequenceSelectionChange\(\) \{([\s\S]*?)\n  function subtitleSequenceChangedError/);
+  const sequenceRefreshMatch = js.match(/async function refreshSubtitleSequences\(options\) \{([\s\S]*?)\n  async function openSelectedSubtitleSequenceForRefresh/);
+  const applyMatch = js.match(/async function applySelectedSubtitleSequence\(options\) \{([\s\S]*?)\n  async function ensureSubtitleTargetMatchesActiveSequence/);
+  const sourceRefreshMatch = js.match(/async function refreshSubtitleSources\((?:options)?\) \{([\s\S]*?)\n  function renderSubtitleSources/);
+
+  assert.match(html, /id="refreshSubtitleSequencesButton"[^>]*>\uBAA9\uB85D \uC0C8\uB85C\uACE0\uCE68<\/button>/);
+  assert.match(html, /id="refreshSubtitleGateButton"[^>]*>\uC120\uD0DD \uC2DC\uD000\uC2A4 \uC801\uC6A9<\/button>/);
+  assert.match(html, /id="subtitleRefreshGateMessage"[^>]*>\uC790\uB9C9 \uC791\uC5C5\uD560 \uC2DC\uD000\uC2A4\uB97C \uC120\uD0DD\uD558\uACE0 \uC801\uC6A9\uD558\uC138\uC694\.<\/span>/);
+  assert.doesNotMatch(html, /\uC120\uD0DD \uC2DC\uD000\uC2A4 \uC0C8\uB85C\uACE0\uCE68/);
+  assert.doesNotMatch(html, /\uC120\uD0DD \uC2DC\uD000\uC2A4\uB85C \uC0C8\uB85C\uACE0\uCE68/);
+  assert.doesNotMatch(js, /subtitleAutoApplyTimer|scheduleSubtitleSequenceAutoApply/);
+  assert.match(js, /on\(els\.refreshSubtitleSequencesButton,\s*"click",\s*refreshSubtitleSequences\)/);
+  assert.match(js, /on\(els\.refreshSubtitleGateButton,\s*"click",\s*applySelectedSubtitleSequence\)/);
+  assert.ok(openMatch, "openSubtitleWorkflow is missing");
+  assert.ok(renderGateMatch, "renderSubtitleRefreshGate is missing");
+  assert.ok(selectionMatch, "subtitle sequence selection handler is missing");
+  assert.ok(sequenceRefreshMatch, "refreshSubtitleSequences is missing");
+  assert.ok(applyMatch, "applySelectedSubtitleSequence is missing");
+  assert.ok(sourceRefreshMatch, "refreshSubtitleSources is missing");
+  assert.match(openMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
+  assert.doesNotMatch(openMatch[1], /applySelectedSubtitleSequence|autoApply/);
+  assert.match(renderGateMatch[1], /els\.subtitleRefreshGate\.hidden\s*=\s*false/);
+  assert.match(renderGateMatch[1], /classList\.toggle\("is-verified",\s*!needsGate\)/);
+  assert.doesNotMatch(renderGateMatch[1], /subtitleRefreshGate\.hidden\s*=\s*!needsGate/);
+  assert.match(renderGateMatch[1], /subtitleSetupGrid\.hidden\s*=\s*needsGate/);
+  assert.match(renderGateMatch[1], /subtitleGenerateActions\.hidden\s*=\s*needsGate/);
+  assert.doesNotMatch(selectionMatch[1], /applySelectedSubtitleSequence|autoApply/);
+  assert.doesNotMatch(sequenceRefreshMatch[1], /shouldAutoApply|scheduleSubtitleSequenceAutoApply/);
+  assert.match(applyMatch[1], /refreshSubtitleSources\(settings\)/);
+  assert.match(sourceRefreshMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
+  assert.match(sourceRefreshMatch[1], /appliedSequence = await openSelectedSubtitleSequenceForRefresh\(\)/);
+  assert.match(sourceRefreshMatch[1], /openedFromInactive/);
+  assert.match(css, /\.subtitle-refresh-gate\.is-verified\s*\{/);
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.subtitle-refresh-gate\.is-verified/);
+});
+
+test("subtitle generation stays gated while sequence sources are refreshing", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const availabilityMatch = js.match(/function refreshSubtitleActionAvailability\(\) \{([\s\S]*?)\n  function setTtsStatus/);
+  const disabledReasonMatch = js.match(/function subtitleGenerationDisabledReason\(\) \{([\s\S]*?)\n  function refreshSubtitleActionAvailability/);
   const refreshMatch = js.match(/async function refreshSubtitleSources\((?:options)?\) \{([\s\S]*?)\n  function renderSubtitleSources/);
   const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
 
   assert.ok(availabilityMatch, "subtitle action availability function is missing");
+  assert.ok(disabledReasonMatch, "subtitle disabled reason function is missing");
   assert.ok(refreshMatch, "refreshSubtitleSources is missing");
   assert.ok(generateMatch, "generateSubtitleFromSelection is missing");
   assert.match(availabilityMatch[1], /subtitleGenerationDisabledReason\(\)/);
-  assert.doesNotMatch(availabilityMatch[1], /generateSubtitleButton\.disabled\s*=\s*[^;]*subtitleSourceBusy/);
+  assert.match(disabledReasonMatch[1], /state\.subtitleSequenceListBusy \|\| state\.subtitleSourceBusy/);
+  assert.match(disabledReasonMatch[1], /subtitleTargetsValidatedForSelection\(\)/);
+  assert.match(availabilityMatch[1], /generateSubtitleButton\.disabled\s*=\s*subtitleBusy \|\| !!generateDisabledReason/);
   assert.match(availabilityMatch[1], /generateSubtitleButton\.title\s*=/);
   assert.match(refreshMatch[1], /state\.subtitleSourceRefreshPromise/);
   assert.match(refreshMatch[1], /return state\.subtitleSourceRefreshPromise/);
   assert.doesNotMatch(generateMatch[1], /state\.subtitleBusy\s*\|\|\s*state\.subtitleSourceBusy/);
-  assert.match(generateMatch[1], /if \(state\.subtitleSourceBusy\) \{[\s\S]*?await refreshSubtitleSources\(/);
+  assert.match(generateMatch[1], /if \(state\.subtitleSourceBusy\) \{[\s\S]*?throw new Error\("시퀀스 새로고침이 끝난 뒤 다시 실행하세요\."\)/);
+  assert.doesNotMatch(generateMatch[1], /await refreshSubtitleSources\(\{\s*allowDuringSubtitleBusy:\s*true\s*\}\)/);
 });
 
 test("subtitle range refresh control is prominent and explains timeline target changes", () => {
@@ -2534,12 +2678,14 @@ test("subtitle target refresh fails closed before generation or caption recognit
 
   assert.ok(ensureFreshMatch, "ensureFreshSubtitleTargetsForAction is missing");
   assert.ok(refreshMatch, "refreshSubtitleSources is missing");
-  assert.match(ensureFreshMatch[1], /현재 타임라인 선택\/중첩 구간을 다시 확인하는 중입니다/);
-  assert.match(ensureFreshMatch[1], /이전 구간으로 진행하지 않았습니다/);
-  assert.match(ensureFreshMatch[1], /최신 구간 확인 완료/);
-  assert.match(refreshMatch[1], /현재 타임라인 선택\/중첩 구간을 다시 확인하는 중입니다/);
-  assert.match(refreshMatch[1], /이전 구간으로 진행하지 않았습니다/);
-  assert.match(refreshMatch[1], /최신 구간 확인 완료/);
+  assert.match(ensureFreshMatch[1], /subtitleTargetsValidatedForSelection\(\)/);
+  assert.match(ensureFreshMatch[1], /throw new Error\(label \+/);
+  assert.match(ensureFreshMatch[1], /targetTitle\(target\)/);
+  assert.match(refreshMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
+  assert.match(refreshMatch[1], /appliedSequence = await openSelectedSubtitleSequenceForRefresh\(\)/);
+  assert.match(refreshMatch[1], /subtitleSequenceChangedError/);
+  assert.match(refreshMatch[1], /clearSubtitleTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/);
+  assert.match(refreshMatch[1], /state\.subtitleTargets\.length/);
 });
 
 test("subtitle split settings are available before generation and can reflow existing results", () => {
@@ -2768,7 +2914,7 @@ test("subtitle history is keyed by saved Premiere project path and isolated per 
   assert.match(loadMatch[1], /record\.projectKey === projectKey/);
 });
 
-test("subtitle generation stores each successful result as a new history run without clearing the previous result first", () => {
+test("subtitle generation prepares a unique run while sequence storage keeps one successful slot", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const uniqueMatch = js.match(/function uniqueSubtitleHistoryRunDir\(context\) \{([\s\S]*?)\n  function subtitleHistoryIndexPath/);
   const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
@@ -2779,11 +2925,11 @@ test("subtitle generation stores each successful result as a new history run wit
   assert.ok(generateMatch, "generateSubtitleFromSelection is missing");
   assert.match(generateMatch[1], /previousSubtitleResult/);
   assert.doesNotMatch(generateMatch[1], /state\.subtitleResult = null;\s*renderSubtitlePreview\(""\)/);
-  assert.match(generateMatch[1], /createSubtitleHistoryRecord\(state\.subtitleResult/);
+  assert.match(generateMatch[1], /createSubtitleHistoryRecord\(/);
   assert.match(generateMatch[1], /saveSubtitleHistoryRecord\(historyRecord\)/);
 });
 
-test("subtitle history auto-restores the last active result and keeps corrupt records from crashing the panel", () => {
+test("subtitle history requires explicit loading and keeps corrupt records from crashing the panel", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const openMatch = js.match(/function openSubtitleWorkflow\(\) \{([\s\S]*?)\n  function openTtsWorkflow/);
   const refreshOnTabMatch = js.match(/function refreshSubtitleProjectHistoryOnTabOpen\(\) \{([\s\S]*?)\n  async function refreshSubtitleProjectHistory/);
@@ -2795,7 +2941,7 @@ test("subtitle history auto-restores the last active result and keeps corrupt re
   assert.ok(refreshOnTabMatch, "refreshSubtitleProjectHistoryOnTabOpen helper is missing");
   assert.match(refreshOnTabMatch[1], /SUBTITLE_HISTORY_TAB_REFRESH_TTL_MS/);
   assert.match(refreshOnTabMatch[1], /subtitleHistoryRefreshPromise/);
-  assert.match(refreshOnTabMatch[1], /refreshSubtitleProjectHistory\(\{ restoreActive: true \}\)/);
+  assert.match(refreshOnTabMatch[1], /refreshSubtitleProjectHistory\(\{ restoreActive: false \}\)/);
   assert.ok(restoreMatch, "restoreSubtitleHistoryRecord helper is missing");
   assert.match(restoreMatch[1], /state\.subtitleResult = restored/);
   assert.match(restoreMatch[1], /state\.subtitlePreviewVariant/);
@@ -2805,6 +2951,33 @@ test("subtitle history auto-restores the last active result and keeps corrupt re
   assert.match(loadMatch[1], /try/);
   assert.match(loadMatch[1], /catch/);
   assert.match(loadMatch[1], /subtitleHistorySkipped/);
+  assert.doesNotMatch(refreshOnTabMatch[1], /restoreActive: true/);
+  assert.doesNotMatch(js.match(/async function refreshSubtitleProjectHistory\(options\) \{([\s\S]*?)\n  \}/)[1], /restoreSubtitleHistoryRecord\(/);
+});
+
+test("explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence", () => {
+  // Given
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const selectionMatch = js.match(/function handleSubtitleSequenceSelectionChange\(\) \{([\s\S]*?)\n  function subtitleSequenceChangedError/);
+  const clearMatch = js.match(/function clearLoadedSubtitleForSequenceChange\(\) \{([\s\S]*?)\n  function handleSubtitleSequenceSelectionChange/);
+  const loadMatch = js.match(/async function loadSubtitleHistoryRecordForSequence\(record\) \{([\s\S]*?)\n  function openSubtitleHistoryLocation/);
+  const clickMatch = js.match(/function handleSubtitleHistoryListClick\(event\) \{([\s\S]*?)\n  function subtitleBackupDir/);
+
+  // Then
+  assert.ok(clearMatch, "clearLoadedSubtitleForSequenceChange is missing");
+  assert.match(clearMatch[1], /state\.subtitleResult = null/);
+  assert.match(clearMatch[1], /state\.activeSubtitleHistoryId = ""/);
+  assert.match(clearMatch[1], /state\.activeSubtitlePreviewIndex = -1/);
+  assert.match(clearMatch[1], /state\.subtitleInsight = null/);
+  assert.match(clearMatch[1], /state\.subtitleNgCandidates = \[\]/);
+  assert.ok(selectionMatch, "subtitle sequence selection handler is missing");
+  assert.match(selectionMatch[1], /clearLoadedSubtitleForSequenceChange\(\)/);
+  assert.ok(loadMatch, "explicit subtitle history loader is missing");
+  assert.match(loadMatch[1], /fetchSubtitleProjectContext\(\)/);
+  assert.match(loadMatch[1], /recordMatchesSequence/);
+  assert.match(loadMatch[1], /restoreSubtitleHistoryRecord\(record\)/);
+  assert.ok(clickMatch, "subtitle history click handler is missing");
+  assert.match(clickMatch[1], /loadSubtitleHistoryRecordForSequence\(record\)/);
 });
 
 test("restored subtitle history is immediately usable for preview, caption import, and SRT export", () => {
@@ -3120,13 +3293,13 @@ test("subtitle range resolve uses the selected payload range without relisting t
   assert.doesNotMatch(resolveHostMatch[1], /listSubtitleRanges\(/);
 });
 
-test("subtitle targets carry sequence identity and stale sequence ranges are refreshed before generation", () => {
+test("subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const rangeObjectMatch = host.match(/function subtitleRangeObject\(sequence, mode, label, start, end, selected, includeSegments(?:, metadata)?\) \{([\s\S]*?)\n  function addSubtitleRange/);
   const listMatch = host.match(/function listSubtitleRanges\(payload\) \{([\s\S]*?)\n  function subtitlePayloadRange/);
   const refreshMatch = js.match(/async function refreshSubtitleSources\((?:options)?\) \{([\s\S]*?)\n  function renderSubtitleSources/);
-  const ensureMatch = js.match(/async function ensureCurrentSubtitleTargets\((?:options)?\) \{([\s\S]*?)\n  async function refreshSubtitleSources/);
+  const ensureMatch = js.match(/async function ensureCurrentSubtitleTargets\((?:options)?\) \{([\s\S]*?)\n\s*async function ensureFreshSubtitleTargetsForAction/);
   const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
 
   assert.ok(rangeObjectMatch, "subtitleRangeObject is missing");
@@ -3135,23 +3308,32 @@ test("subtitle targets carry sequence identity and stale sequence ranges are ref
   assert.ok(ensureMatch, "ensureCurrentSubtitleTargets is missing");
   assert.ok(generateMatch, "generateSubtitleFromSelection is missing");
   assert.match(host, /function sequenceIdentity\(sequence\)/);
+  assert.match(host, /function listProjectSequences\(payload\)/);
+  assert.match(host, /function openProjectSequence\(payload\)/);
+  assert.match(host, /listProjectSequences:\s*function \(jsonString\)/);
+  assert.match(host, /openProjectSequence:\s*function \(jsonString\)/);
   assert.match(rangeObjectMatch[1], /sequenceKey:\s*identity\.sequenceKey/);
   assert.match(rangeObjectMatch[1], /sequenceID:\s*identity\.sequenceID/);
   assert.match(listMatch[1], /sequenceKey:\s*identity\.sequenceKey/);
   assert.match(js, /subtitleTargetSequenceKey:\s*""/);
+  assert.match(js, /subtitleValidatedSequenceKey:\s*""/);
+  assert.match(js, /subtitleSelectedSequenceKey:\s*""/);
   assert.match(js, /function subtitleSequenceKeyFromContext\(context\)/);
   assert.match(js, /function subtitleSequenceKeyFromTarget\(target\)/);
   assert.match(js, /function subtitleTargetMatchesCurrentSequence\(target, context\)/);
-  assert.match(refreshMatch[1], /state\.subtitleTargetSequenceKey\s*=\s*subtitleSequenceKeyFromRangeResult\(result\.data\)/);
+  assert.match(refreshMatch[1], /await openSelectedSubtitleSequenceForRefresh\(\)/);
+  assert.match(refreshMatch[1], /sequenceKey = subtitleSequenceKeyFromRangeResult\(result\.data\)/);
+  assert.match(refreshMatch[1], /state\.subtitleTargetSequenceKey\s*=\s*sequenceKey/);
+  assert.match(refreshMatch[1], /setSubtitleValidatedSequenceFromData\(result\.data\)/);
+  assert.match(refreshMatch[1], /clearSubtitleTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/);
   assert.match(ensureMatch[1], /fetchSubtitleProjectContext\(\)/);
   assert.match(ensureMatch[1], /state\.subtitleTargetSequenceKey !== currentKey/);
-  assert.match(ensureMatch[1], /활성 시퀀스가 바뀌어 자막 구간을 다시 불러옵니다/);
-  assert.match(ensureMatch[1], /await refreshSubtitleSources\((?:settings)?\)/);
-  assert.match(generateMatch[1], /freshTarget = await ensureFreshSubtitleTargetsForAction\("자막 생성"\)/);
-  assert.match(generateMatch[1], /subtitleTargetMatchesCurrentSequence\(target, projectContext\)/);
+  assert.doesNotMatch(ensureMatch[1], /await refreshSubtitleSources/);
+  assert.match(generateMatch[1], /freshTarget = await ensureFreshSubtitleTargetsForAction\(/);
+  assert.match(generateMatch[1], /ensureSubtitleTargetMatchesActiveSequence\(target,/);
 });
 
-test("subtitle creation and sequence-caption recognition refresh timeline selection before running", () => {
+test("subtitle creation and sequence-caption recognition require a validated selected sequence", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const ensureFreshMatch = js.match(/async function ensureFreshSubtitleTargetsForAction\(actionLabel\) \{([\s\S]*?)\n  async function refreshSubtitleSources/);
   const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
@@ -3162,18 +3344,19 @@ test("subtitle creation and sequence-caption recognition refresh timeline select
   assert.ok(ensureFreshMatch, "ensureFreshSubtitleTargetsForAction is missing");
   assert.ok(generateBody, "generateSubtitleFromSelection is missing");
   assert.ok(recognizeBody, "recognizeSequenceCaptions is missing");
-  assert.match(ensureFreshMatch[1], /refreshSubtitleSources\(\{[\s\S]*force:\s*true/);
-  assert.match(ensureFreshMatch[1], /if \(!targets \|\| !targets\.length\) \{/);
-  assert.match(ensureFreshMatch[1], /throw new Error\(/);
-  assert.match(ensureFreshMatch[1], /return \{[\s\S]*target:\s*target,[\s\S]*context:\s*context/);
-  assert.match(generateBody, /freshTarget = await ensureFreshSubtitleTargetsForAction\("자막 생성"\)/);
+  assert.match(ensureFreshMatch[1], /subtitleTargetsValidatedForSelection\(\)/);
+  assert.match(ensureFreshMatch[1], /fetchSubtitleProjectContext\(\)/);
+  assert.match(ensureFreshMatch[1], /selectedSubtitleTarget\(\)/);
+  assert.match(ensureFreshMatch[1], /throw subtitleSequenceChangedError/);
+  assert.doesNotMatch(ensureFreshMatch[1], /refreshSubtitleSources\(\{[\s\S]*force:\s*true/);
+  assert.match(generateBody, /freshTarget = await ensureFreshSubtitleTargetsForAction\(/);
   assert.ok(
-    generateBody.indexOf('ensureFreshSubtitleTargetsForAction("자막 생성")') < generateBody.indexOf("target = freshTarget.target"),
-    "generation must refresh timeline selection before reading the checked subtitle target"
+    generateBody.indexOf("ensureFreshSubtitleTargetsForAction(") < generateBody.indexOf("target = freshTarget.target"),
+    "generation must validate the selected refreshed sequence before reading the checked subtitle target"
   );
   assert.match(generateBody, /target = freshTarget\.target/);
   assert.match(generateBody, /projectContext = freshTarget\.context/);
-  assert.match(recognizeBody, /freshTarget = await ensureFreshSubtitleTargetsForAction\("시퀀스 캡션 인식"\)/);
+  assert.match(recognizeBody, /freshTarget = await ensureFreshSubtitleTargetsForAction\(/);
   assert.match(recognizeBody, /target = freshTarget\.target/);
   assert.match(recognizeBody, /hostJsonCall\("readSequenceCaptions",\s*\{[\s\S]*target:\s*target \|\| \{\}/);
   assert.doesNotMatch(recognizeBody, /hostJsonCall\("readSequenceCaptions",\s*\{\}/);
@@ -3198,7 +3381,7 @@ test("subtitle resolve and caption import reject sequence-mismatched timing targ
   assert.match(resolveClientMatch[1], /sequenceKey:\s*subtitleSequenceKeyFromTarget\(target\)/);
   assert.match(js, /async function ensureSubtitleResultMatchesCurrentSequence\(result\)/);
   assert.match(captionMatch[1], /await ensureSubtitleResultMatchesCurrentSequence\(result\)/);
-  assert.match(js, /현재 활성 시퀀스가 자막을 만들 때와 다릅니다/);
+  assert.match(js, /대상 자막과 현재 Premiere 시퀀스가 다릅니다/);
 });
 
 test("subtitle sequence ranges normalize Premiere tick-string times before building targets", () => {
@@ -3264,7 +3447,8 @@ test("subtitle tab can recognize captions already present on the active sequence
   assert.ok(clientMatch, "recognizeSequenceCaptions client flow is missing");
   assert.match(clientMatch[1], /hostJsonCall\("readSequenceCaptions"/);
   assert.match(clientMatch[1], /현재 자막 결과 .*챕터 마커/);
-  assert.match(clientMatch[1], /state\.subtitleResult\s*=\s*captionResultFromSequence/);
+  assert.match(clientMatch[1], /generatedCaptionResult\s*=\s*captionResultFromSequence/);
+  assert.match(clientMatch[1], /state\.subtitleResult\s*=\s*generatedCaptionResult/);
   assert.match(clientMatch[1], /renderSubtitlePreviewForSelectedVariant\(\)/);
   assert.ok(hostMatch, "readSequenceCaptions host function is missing");
   assert.match(hostMatch[1], /getCaptionTrackCount|getCaptionTrack|captionTracks/);
@@ -3431,7 +3615,11 @@ test("subtitle generation enters busy state before async preparation and always 
 
   assert.ok(body, "generateSubtitleFromSelection is missing");
   assert.ok(busyIndex >= 0, "generation should set subtitle busy");
-  assert.ok(busyIndex < refreshIndex, "generation should block duplicate clicks before source refresh awaits");
+  if (refreshIndex >= 0) {
+    assert.ok(busyIndex < refreshIndex, "generation should block duplicate clicks before source refresh awaits");
+  } else {
+    assert.doesNotMatch(body, /await refreshSubtitleSources\(/);
+  }
   assert.ok(busyIndex < ensureTargetsIndex, "generation should block duplicate clicks before target discovery awaits");
   assert.ok(busyIndex < engineReadyIndex, "generation should block duplicate clicks before engine awaits");
   assert.match(body, /try \{[\s\S]*finally \{[\s\S]*setSubtitleBusy\(false\)/);
@@ -4095,4 +4283,68 @@ test("text highlight feature is removed from panel and host surfaces", () => {
   assert.doesNotMatch(host, /inspectSelectedTextClip/);
   assert.doesNotMatch(host, /applyTextHighlight/);
   assert.doesNotMatch(host, /textHighlight/);
+});
+
+test("sequence-scoped subtitle history loads its model and writes a version 2 atomic index", () => {
+  // Given
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const writeMatch = js.match(/function writeSubtitleHistoryIndex\(context, records\) \{([\s\S]*?)\n  \}/);
+  const loadMatch = js.match(/function loadSubtitleHistoryRecords\(context\) \{([\s\S]*?)\n  function restoreSubtitleHistoryRecord/);
+
+  // When
+  const modelIndex = html.indexOf('<script defer src="./subtitle-history-model.js"></script>');
+  const controllerIndex = html.indexOf('<script defer src="./index.js"></script>');
+
+  // Then
+  assert.ok(modelIndex >= 0, "subtitle history model script is missing");
+  assert.ok(controllerIndex > modelIndex, "subtitle history model must load before index.js");
+  assert.match(js, /TFAgentSubtitleHistoryModel/);
+  assert.ok(writeMatch, "writeSubtitleHistoryIndex(context, records) is missing");
+  assert.match(writeMatch[1], /subtitleHistoryModel\.buildIndex\(/);
+  assert.match(writeMatch[1], /\.tmp-/);
+  assert.match(writeMatch[1], /node\.fs\.renameSync\(tempPath, indexPath\)/);
+  assert.ok(loadMatch, "loadSubtitleHistoryRecords is missing");
+  assert.match(loadMatch[1], /recordsBySequence/);
+  assert.match(loadMatch[1], /collapseRecordsBySequence/);
+  assert.doesNotMatch(loadMatch[1], /activeId:/);
+});
+
+test("subtitle replacement publishes only after sequence history persistence succeeds", () => {
+  // Given
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
+  const recognizeMatch = js.match(/async function recognizeSequenceCaptions\(\) \{([\s\S]*?)\n  async function importGeneratedSubtitle/);
+
+  // When
+  const generateBody = generateMatch && generateMatch[1];
+  const recognizeBody = recognizeMatch && recognizeMatch[1];
+
+  // Then
+  assert.ok(generateBody, "subtitle generation function is missing");
+  assert.ok(generateBody.indexOf("saveSubtitleHistoryRecord(historyRecord)") >= 0);
+  assert.ok(generateBody.indexOf("state.subtitleResult = generatedSubtitleResult") > generateBody.indexOf("saveSubtitleHistoryRecord(historyRecord)"));
+  assert.match(generateBody, /throw new Error\("자막 기록을 저장하지 못했습니다/);
+  assert.ok(recognizeBody, "sequence caption recognition function is missing");
+  assert.ok(recognizeBody.indexOf("saveSubtitleHistoryRecord(historyRecord)") >= 0);
+  assert.ok(recognizeBody.indexOf("state.subtitleResult = generatedCaptionResult") > recognizeBody.indexOf("saveSubtitleHistoryRecord(historyRecord)"));
+});
+
+test("loaded subtitle downstream actions require exact selected and active sequence ownership", () => {
+  // Given
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const guardMatch = js.match(/async function ensureLoadedSubtitleMatchesCurrentSequence\(actionLabel, result\) \{([\s\S]*?)\n  async function ensureSubtitleResultMatchesCurrentSequence/);
+  const exportMatch = js.match(/async function exportSubtitleSrt\(\) \{([\s\S]*?)\n  function importSubtitleBackupText/);
+  const captionMatch = js.match(/async function createCaptionTrackFromSubtitleResult\(result\) \{([\s\S]*?)\n  function captionResultFromSequence/);
+
+  // Then
+  assert.ok(guardMatch, "loaded subtitle sequence guard is missing");
+  assert.match(guardMatch[1], /recordSequenceOwnerKey/);
+  assert.match(guardMatch[1], /sequenceOwnerKey/);
+  assert.match(guardMatch[1], /fetchSubtitleProjectContext\(\)/);
+  assert.match(guardMatch[1], /recordMatchesSequence/);
+  assert.ok(exportMatch, "subtitle export function is missing");
+  assert.match(exportMatch[1], /ensureLoadedSubtitleMatchesCurrentSequence\("SRT 내보내기", result\)/);
+  assert.ok(captionMatch, "caption creation function is missing");
+  assert.match(captionMatch[1], /ensureSubtitleResultMatchesCurrentSequence\(result\)/);
 });

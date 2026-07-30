@@ -1,0 +1,70 @@
+Task 3 — strict TTS provider worker boundary (verifier revision)
+Date: 2026-07-11 Asia/Seoul
+
+Baseline characterization (read-only)
+- client/index.js:18051-18186 constructs inline Python and invokes it with `-c` plus a payload file beside output.
+- client/index.js:19715-19819 inherits the parent environment and buffers stdout/stderr up to 2 MiB each.
+
+Original RED
+- Initial protocol/HTTP test collection failed because the worker modules did not exist (2 collection errors).
+
+Verifier RED
+Command:
+  uv run --with pytest --with pydantic --with "httpx2[http2,brotli,zstd]" --with anyio python -m pytest -q tests/tts_provider_worker
+Observed before verifier fixes:
+- package imports failed because cache/http_client used top-level-only imports;
+- after import repair, concurrent same-key cache writes failed on Windows with PermissionError;
+- a frozen exception failed while an async context manager attached traceback state.
+These failures reproduced the requested package, concurrency, and real-stream boundary defects before implementation changes.
+
+Final GREEN
+Command:
+  uv run --with pytest --with pydantic --with "httpx2[http2,brotli,zstd]" --with anyio python -m pytest -q tests/tts_provider_worker
+Result after cache-concurrency verifier fix: 46 passed in 3.56s.
+
+Second verifier RED
+- Expanded suite produced 13 expected failures before implementation.
+- Failures proved MIME-spoofed/missing-MIME HTML was accepted, Location was followed for 200/401/402/429, command-specific fields leaked across commands, valid provider option envelopes were absent, and empty/cross-provider generation payloads were not modeled correctly.
+
+Cache-concurrency verifier RED
+- Two independent AtomicCache instances writing one root/key failed with Windows PermissionError at temporary.replace(final).
+- Four subprocesses writing one root/key failed with nonzero exits from the same publication race.
+- Both tests failed before the fix and pass afterward; the six-test cache suite passed five consecutive stress runs.
+
+Coverage actually exercised
+- exact status subprocess, malformed JSON, unknown command, missing provider key;
+- frozen Pydantic v1 boundary rejects arbitrary/absolute output paths and extra fields;
+- status/catalog/preview/generate/save_shared have explicit allowed/required fields;
+- generate requires non-empty text and voice ID; preview requires voice ID; save_shared requires ElevenLabs plus owner/voice/name;
+- Typecast generation accepts only its speed/pitch/split/model/output/emotion fields and allowlists;
+- ElevenLabs generation accepts only speed 0.7..1.2 plus bounded stability/similarity/style, speaker boost, normalization, model/output allowlists; Typecast-only fields are rejected;
+- production origin allowlist rejects HTTP/unapproved origins;
+- same-origin redirects are followed up to 3 hops; cross-origin and redirect loops are rejected;
+- real local ThreadingHTTPServer streams an oversized HTML response; cap is enforced during aiter_bytes before full buffering and server/thread cleanup runs in finally;
+- small HTML bodies are rejected by bounded signature sniffing even under application/json, application/octet-stream, or no MIME; valid RIFF binary remains accepted;
+- Location is followed only for 301/302/303/307/308; Location on 200 is ignored and Location on 401/402/429 retains typed status mapping;
+- timeout and 401/402/429 mappings are typed, sanitized, and retryability-scoped;
+- default transport configuration exposes split 5/30/10/10 timeouts, 200/40/30 pool limits, retries=3, HTTP/2, TCP_NODELAY, and redirects disabled in httpx2;
+- concurrent same-instance, two-instance, and four-subprocess same-root/key puts use UUID temp names plus bounded per-key lock files, publish atomically, and leave no temp/lock files;
+- lock coordination has no global registry, treats Windows sharing violations as contention, recovers locks older than 30 seconds, and bounds acquisition/publication/cleanup waits;
+- stale cache removal, hashed cache names, managed-root filename confinement, output byte cap, fsync, atomic replace, and temp cleanup are tested;
+- catalog/preview/generate/save_shared remain typed NOT_IMPLEMENTED after credential checks.
+
+Static and size gates
+- programming no-excuse checker: no violations in 10 files.
+- Ruff: all checks passed.
+- basedpyright production scope: 0 errors, 0 warnings, 0 notes.
+- Largest owned Python file: tests/tts_provider_worker/test_http_boundary.py at 133 pure LOC; largest production file cache.py at 109 pure LOC. All <=250.
+- Direct main.py execution and importlib package/module imports both pass.
+
+Manual secret-isolation QA
+- Direct command: uv run --quiet --with pydantic python client/tts-provider-worker/main.py
+- Request supplied on stdin with dummy inherited TYPECAST_API_KEY.
+- Parsed exactly one stdout JSON envelope containing key-presence booleans only.
+- stderr empty; sentinel absent from request/stdout/stderr; no cache was created.
+
+Cleanup receipt
+- Loopback server shut down and server socket/thread joined in test finally.
+- Manual stdout/stderr temp files removed with Remove-Item -LiteralPath.
+- __pycache__ cleanup performed after verification.
+- No provider call, audio, persistent cache, dist/package/installer artifact, commit, or background process created.

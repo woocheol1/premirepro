@@ -1,0 +1,21 @@
+{
+  "date": "2026-07-11",
+  "scope": [
+    "client/index.js",
+    "client/styles.css",
+    "tests/tts-panel-provider-ui.test.js"
+  ],
+  "checks": {
+    "nodeSyntax": "pass",
+    "ttsPanelProviderUi": { "status": "pass", "passed": 11, "failed": 0 },
+    "panelRegressions": { "status": "pass", "passed": 175, "failed": 0 },
+    "diffCheck": "pass"
+  },
+  "filterIdsPreserved": true,
+  "genderBadge": {
+    "visibleText": ["여성", "남성", "중성", "미분류"],
+    "emoji": false,
+    "tokenBased": true
+  },
+  "unknownUseCaseRenderedWithTextContent": true
+}

@@ -1,0 +1,12 @@
+Task 10 behavioral evidence addendum (current working tree, 2026-07-11)
+
+Generation and explicit shared-save UI contract:
+  node --test tests/tts-provider-generation.test.js
+Result: 3/3 passed. The shared-save test proves the blocking confirm was removed, an inline aria-associated action is exposed only after SHARED_VOICE_SAVE_REQUIRED, saveShared appears exactly once, pending state is consumed before the retry, and the retry enters the normal generation path exactly once.
+
+ElevenLabs adapter generation/preview/save boundary:
+  uv run --with pytest --with anyio --with pydantic --with "httpx2[http2,brotli,zstd]" pytest -q tests/tts_provider_worker/test_elevenlabs.py
+Result: 19/19 passed for the adapter file; the complete worker suite subsequently passed 99/99.
+
+The earlier .omo/evidence/task10-generation.json describes the prior confirm-based implementation and is superseded for shared-save UX by this addendum.
+No live provider call, account mutation, package build, or credit-consuming action was run.

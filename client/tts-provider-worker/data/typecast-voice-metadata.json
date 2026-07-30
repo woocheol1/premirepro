@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "sourceLabel": "auto_movie2/backend/data/voice_metadata.json",
+    "capturedAt": "2026-07-11",
+    "checksum": "sha256:4538bfb69e98311b4a815723cd3213482a66740dbd38ecb3eb8a9536af8bce63"
+  },
+  "voices": [
+    {
+      "voice_id": "tc_5c3c52ca5827e00008dd7f38",
+      "verified_language": "korean",
+      "korean_name": "민상"
+    },
+    {
+      "voice_id": "tc_5c789c32dabcfa0008b0a38e",
+      "verified_language": "korean",
+      "korean_name": "정섭"
+    },
+    {
+      "voice_id": "tc_5c789c32dabcfa0008b0a38d",
+      "verified_language": "korean",
+      "korean_name": "재훈"
+    },
+    {
+      "voice_id": "tc_5c3c52ca5827e00008dd7f3a",
+      "verified_language": "korean",
+      "korean_name": "수진"
+    },
+    {
+      "voice_id": "tc_5c789c337ad86500073a02ce",
+      "verified_language": "korean",
+      "korean_name": "상도"
+    },
+    {
+      "voice_id": "tc_5c789c337ad86500073a02cd",
+      "verified_language": "korean",
+      "korean_name": "금희"
+    },
+    {
+      "voice_id": "tc_5c3c52ca5827e00008dd7f36",
+      "verified_language": "korean",
+      "korean_name": "진혁"
+    },
+    {
+      "voice_id": "tc_5c3c52caea9791000747155e",
+      "verified_language": "korean",
+      "korean_name": "영희"
+    },
+    {
+      "voice_id": "tc_5c789c33dabcfa0008b0a38f",
+      "verified_language": "korean",
+      "korean_name": "지철"
+    },
+    {
+      "voice_id": "tc_5c789c347ad86500073a02cf",
+      "verified_language": "korean",
+      "korean_name": "명희"
+    },
+    {
+      "voice_id": "tc_5ecbbc6099979700087711d8",
+      "verified_language": "korean",
+      "korean_name": "성규"
+    },
+    {
+      "voice_id": "tc_60f7a2946f86ce86906f8a4d",
+      "verified_language": "korean",
+      "korean_name": "노을"
+    },
+    {
+      "voice_id": "tc_61130cd072f7b1a0c044b7f5",
+      "verified_language": "korean",
+      "korean_name": "영규"
+    },
+    {
+      "voice_id": "tc_612ed01c7eb720fddd3ddedf",
+      "verified_language": "korean",
+      "korean_name": "재이"
+    },
+    {
+      "voice_id": "tc_61659cc118732016a95fe7c6",
+      "verified_language": "korean",
+      "korean_name": "하나"
+    },
+    {
+      "voice_id": "tc_64818789444a9ae3e2e9f89d",
+      "verified_language": "korean",
+      "korean_name": "유빈"
+    },
+    {
+      "voice_id": "tc_649408f268febb61286eec85",
+      "verified_language": "korean",
+      "korean_name": "선하"
+    },
+    {
+      "voice_id": "tc_64b8fa1ef1ff6f997055188e",
+      "verified_language": "korean",
+      "korean_name": "근영"
+    },
+    {
+      "voice_id": "tc_64b8fa40ef03762a5fc0e51d",
+      "verified_language": "korean",
+      "korean_name": "근혁"
+    },
+    {
+      "voice_id": "tc_6465b87a4ee2060b333caf80",
+      "verified_language": "korean",
+      "korean_name": "신욱"
+    },
+    {
+      "voice_id": "tc_65e02cf60c83f6b4209f4343",
+      "verified_language": "korean",
+      "korean_name": "최미란"
+    },
+    {
+      "voice_id": "tc_661797310ae4c893f6a25353",
+      "verified_language": "korean",
+      "korean_name": "김봉만"
+    },
+    {
+      "voice_id": "tc_6620d223b5347631a920ba83",
+      "verified_language": "korean",
+      "korean_name": "강춘식"
+    },
+    {
+      "voice_id": "tc_665047498447efe731ed7021",
+      "verified_language": "korean",
+      "korean_name": "윤빈"
+    },
+    {
+      "voice_id": "tc_6731b292d944a485bc406efb",
+      "verified_language": "korean",
+      "korean_name": "영지"
+    },
+    {
+      "voice_id": "tc_6731b32e075b04a9446441a0",
+      "verified_language": "korean",
+      "korean_name": "몽근"
+    },
+    {
+      "voice_id": "tc_6731b34b855f351b98d30ceb",
+      "verified_language": "korean",
+      "korean_name": "현"
+    },
+    {
+      "voice_id": "tc_6731b38f075b04a944644218",
+      "verified_language": "korean",
+      "korean_name": "재경"
+    },
+    {
+      "voice_id": "tc_673eca75a1aae856ff42b80e",
+      "verified_language": "korean",
+      "korean_name": "유리"
+    },
+    {
+      "voice_id": "tc_673ecaa071c8f61f01459243",
+      "verified_language": "korean",
+      "korean_name": "진한"
+    },
+    {
+      "voice_id": "tc_6747f7d2398a837cb27616a1",
+      "verified_language": "korean",
+      "korean_name": "휘민"
+    },
+    {
+      "voice_id": "tc_67512e5af2b6dbabce63f92a",
+      "verified_language": "unknown",
+      "korean_name": "Jeff"
+    },
+    {
+      "voice_id": "tc_67919fb54fd00e0217d2cff0",
+      "verified_language": "korean",
+      "korean_name": "승재"
+    },
+    {
+      "voice_id": "tc_67a447d3c983ca8cea9a78ed",
+      "verified_language": "korean",
+      "korean_name": "로운"
+    },
+    {
+      "voice_id": "tc_67ad583c7848a19031f798f7",
+      "verified_language": "korean",
+      "korean_name": "다빈"
+    },
+    {
+      "voice_id": "tc_677f2ac4934cbfb52bee8a9c",
+      "verified_language": "korean",
+      "korean_name": "미소"
+    },
+    {
+      "voice_id": "tc_64004d0d38436e7e4f15b2d4",
+      "verified_language": "korean",
+      "korean_name": "클립킴"
+    },
+    {
+      "voice_id": "tc_63049449e7dfae64b10c6cb9",
+      "verified_language": "korean",
+      "korean_name": "Agatha"
+    },
+    {
+      "voice_id": "tc_60ad08c829e878c3c7d73965",
+      "verified_language": "korean",
+      "korean_name": "Changbae"
+    },
+    {
+      "voice_id": "tc_673eb45cdc1073aef51e6b90",
+      "verified_language": "korean",
+      "korean_name": "Dean"
+    },
+    {
+      "voice_id": "tc_66860d458ca8b2dc5f72b865",
+      "verified_language": "korean",
+      "korean_name": "Deokhwan"
+    },
+    {
+      "voice_id": "tc_5c3c52c95827e00008dd7f34",
+      "verified_language": "korean",
+      "korean_name": "Duckchun"
+    },
+    {
+      "voice_id": "tc_61d55a84b8c48f42d69b2399",
+      "verified_language": "korean",
+      "korean_name": "Emma"
+    },
+    {
+      "voice_id": "tc_63a3d9d14b235ddd6541a78e",
+      "verified_language": "korean",
+      "korean_name": "Hakchul"
+    },
+    {
+      "voice_id": "tc_640997d2c535f40558c0722c",
+      "verified_language": "korean",
+      "korean_name": "Hideo Watanabe"
+    },
+    {
+      "voice_id": "tc_6359e7dfb7cde4c3329bc9a5",
+      "verified_language": "korean",
+      "korean_name": "Hoon"
+    },
+    {
+      "voice_id": "tc_61945d9c2c11c2c9fd934340",
+      "verified_language": "korean",
+      "korean_name": "Ilho"
+    },
+    {
+      "voice_id": "tc_67e38d8c771b5511659c4534",
+      "verified_language": "korean",
+      "korean_name": "Jongdae"
+    },
+    {
+      "voice_id": "tc_61cd3cc126463f411925e8a6",
+      "verified_language": "korean",
+      "korean_name": "Joonghyun"
+    },
+    {
+      "voice_id": "tc_5d01a52563338e00072b8c9c",
+      "verified_language": "korean",
+      "korean_name": "Juha"
+    },
+    {
+      "voice_id": "tc_5ebea242728f5b00075e6211",
+      "verified_language": "korean",
+      "korean_name": "Jungsoon"
+    },
+    {
+      "voice_id": "tc_6386d6c8e47053047c6af4c5",
+      "verified_language": "korean",
+      "korean_name": "K-Santa"
+    },
+    {
+      "voice_id": "tc_675a73eb789ff3ea6cc80235",
+      "verified_language": "korean",
+      "korean_name": "Kwonil"
+    },
+    {
+      "voice_id": "tc_674808a7602c751359c7b280",
+      "verified_language": "korean",
+      "korean_name": "Lucille"
+    },
+    {
+      "voice_id": "tc_6386d6b4bd1e28def9077e15",
+      "verified_language": "korean",
+      "korean_name": "Mrs. Claus"
+    },
+    {
+      "voice_id": "tc_62d66c2d1523be99355fda02",
+      "verified_language": "korean",
+      "korean_name": "Myungil"
+    },
+    {
+      "voice_id": "tc_66bc600762cab997910b107b",
+      "verified_language": "korean",
+      "korean_name": "Robert"
+    },
+    {
+      "voice_id": "tc_61a6c0031649b652166c4f38",
+      "verified_language": "korean",
+      "korean_name": "Santa"
+    },
+    {
+      "voice_id": "tc_6386d6bf146d8da2a87ae54d",
+      "verified_language": "korean",
+      "korean_name": "Santa Claus"
+    },
+    {
+      "voice_id": "tc_61095ebc03c0e5b98f8ba69c",
+      "verified_language": "korean",
+      "korean_name": "Sindarin"
+    },
+    {
+      "voice_id": "tc_61c2f70c343884babeed840b",
+      "verified_language": "korean",
+      "korean_name": "Sookhee"
+    },
+    {
+      "voice_id": "tc_60ad0841061ee28740ec2e1c",
+      "verified_language": "korean",
+      "korean_name": "Sooni"
+    },
+    {
+      "voice_id": "tc_5ebea13564afaf00087fc2e7",
+      "verified_language": "korean",
+      "korean_name": "Younggil"
+    },
+    {
+      "voice_id": "tc_677627eb0c63239147ab40a4",
+      "verified_language": "korean",
+      "korean_name": "Changhee"
+    },
+    {
+      "voice_id": "tc_5ebea251fcf5110007b77d0f",
+      "verified_language": "korean",
+      "korean_name": "Dahee"
+    },
+    {
+      "voice_id": "tc_6243fb7beec1a1bff3cfe6c4",
+      "verified_language": "korean",
+      "korean_name": "Dasom"
+    },
+    {
+      "voice_id": "tc_618203826672d21ebf37748e",
+      "verified_language": "korean",
+      "korean_name": "Dukgu"
+    },
+    {
+      "voice_id": "tc_641c10bfb62ae5eee6db3f9e",
+      "verified_language": "korean",
+      "korean_name": "Jenna"
+    },
+    {
+      "voice_id": "tc_615c6a4e369566b08b8a7a71",
+      "verified_language": "korean",
+      "korean_name": "Jian"
+    },
+    {
+      "voice_id": "tc_603fa0459441d42bc362eadf",
+      "verified_language": "korean",
+      "korean_name": "Jimmy"
+    },
+    {
+      "voice_id": "tc_5ebea14e433bd200073e0dce",
+      "verified_language": "korean",
+      "korean_name": "Jiwoo"
+    },
+    {
+      "voice_id": "tc_69e0462f3e5413d26878521e",
+      "verified_language": "korean",
+      "korean_name": "Juwan"
+    },
+    {
+      "voice_id": "tc_632a759503f3cb7b9c8a717b",
+      "verified_language": "korean",
+      "korean_name": "Lindsay"
+    },
+    {
+      "voice_id": "tc_6791c4a4c79515dea68b4a75",
+      "verified_language": "korean",
+      "korean_name": "Logan"
+    },
+    {
+      "voice_id": "tc_5c3c52caea9791000747155c",
+      "verified_language": "korean",
+      "korean_name": "Mio"
+    },
+    {
+      "voice_id": "tc_68d49c1e02c83f1fd4cdeaae",
+      "verified_language": "korean",
+      "korean_name": "Miu Kobayashi"
+    },
+    {
+      "voice_id": "tc_699d27e0e061695d6ed39bc6",
+      "verified_language": "korean",
+      "korean_name": "Mongsil"
+    },
+    {
+      "voice_id": "tc_64b8efc5417ceca08a0b8a16",
+      "verified_language": "korean",
+      "korean_name": "Rin Ishida"
+    },
+    {
+      "voice_id": "tc_663c689ada7bbd7f8f1a788a",
+      "verified_language": "korean",
+      "korean_name": "Roro"
+    },
+    {
+      "voice_id": "tc_61659c5818732016a95fe763",
+      "verified_language": "korean",
+      "korean_name": "Ryueun"
+    },
+    {
+      "voice_id": "tc_65c47f4f7e237f1cb0a80380",
+      "verified_language": "korean",
+      "korean_name": "Saeron"
+    },
+    {
+      "voice_id": "tc_66bf0dd95e009c61025eb27f",
+      "verified_language": "korean",
+      "korean_name": "Seoyoon"
+    },
+    {
+      "voice_id": "tc_67b68ff3ba5438793103bfab",
+      "verified_language": "korean",
+      "korean_name": "Soyi"
+    },
+    {
+      "voice_id": "tc_6347828cd3835443f0fcd572",
+      "verified_language": "korean",
+      "korean_name": "Tina"
+    },
+    {
+      "voice_id": "tc_63edf3d68aab086d6b782a55",
+      "verified_language": "korean",
+      "korean_name": "Yejoon"
+    },
+    {
+      "voice_id": "tc_654c83085fa2797667b1c590",
+      "verified_language": "korean",
+      "korean_name": "Yuseong"
+    },
+    {
+      "voice_id": "tc_5d01a52c63338e00072b8c9f",
+      "verified_language": "korean",
+      "korean_name": "Ae-ran"
+    },
+    {
+      "voice_id": "tc_66178f0a3ed12f31b61c45fd",
+      "verified_language": "korean",
+      "korean_name": "Alessandra"
+    },
+    {
+      "voice_id": "tc_642f9d2775cffa2644e0ecc8",
+      "verified_language": "korean",
+      "korean_name": "Amber"
+    },
+    {
+      "voice_id": "tc_5feb213228b7247f8c8eb6d9",
+      "verified_language": "korean",
+      "korean_name": "Anchor Hwa"
+    },
+    {
+      "voice_id": "tc_62ce5451b130717df10ea36e",
+      "verified_language": "korean",
+      "korean_name": "Antonio"
+    },
+    {
+      "voice_id": "tc_699d27c4b4af39da12bfff46",
+      "verified_language": "korean",
+      "korean_name": "Bboddo"
+    },
+    {
+      "voice_id": "tc_63350626a4d11d74fc90e06c",
+      "verified_language": "korean",
+      "korean_name": "Ben"
+    },
+    {
+      "voice_id": "tc_672c5f873e4ac3afd2c02019",
+      "verified_language": "korean",
+      "korean_name": "Bruce"
+    },
+    {
+      "voice_id": "tc_694395d43f2c8d9d43e9a897",
+      "verified_language": "korean",
+      "korean_name": "Byunghun"
+    },
+    {
+      "voice_id": "tc_69a8e49d2e36ab42260be475",
+      "verified_language": "korean",
+      "korean_name": "Callum"
+    },
+    {
+      "voice_id": "tc_6513e3e95ea8304ce7602956",
+      "verified_language": "korean",
+      "korean_name": "Captain Bill"
+    },
+    {
+      "voice_id": "tc_6777666645604e14c7ff8ee5",
+      "verified_language": "korean",
+      "korean_name": "Carl"
+    },
+    {
+      "voice_id": "tc_6620ee743bc61e2f6b79fdd1",
+      "verified_language": "korean",
+      "korean_name": "Carol"
+    },
+    {
+      "voice_id": "tc_67c90d6244cf859417f2fff5",
+      "verified_language": "korean",
+      "korean_name": "Chad"
+    },
+    {
+      "voice_id": "tc_685cdfad4027aeec7d097a28",
+      "verified_language": "korean",
+      "korean_name": "Cheolhoon"
+    },
+    {
+      "voice_id": "tc_603fa172a669dfd23f450abd",
+      "verified_language": "korean",
+      "korean_name": "Classic Narrator"
+    },
+    {
+      "voice_id": "tc_628d9dac4b8771d984874644",
+      "verified_language": "korean",
+      "korean_name": "Daegil"
+    },
+    {
+      "voice_id": "tc_644a05b537254553823492fb",
+      "verified_language": "korean",
+      "korean_name": "Dohee"
+    },
+    {
+      "voice_id": "tc_68f04250d96385a3aa5e8865",
+      "verified_language": "korean",
+      "korean_name": "Donatella"
+    },
+    {
+      "voice_id": "tc_67edd8ff659e800a322a5877",
+      "verified_language": "korean",
+      "korean_name": "Doug"
+    }
+  ]
+}

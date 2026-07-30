@@ -1,0 +1,16 @@
+{
+  "schema_version": 2,
+  "active_work_id": "tts-typecast-elevenlabs-catalog",
+  "works": {
+    "tts-typecast-elevenlabs-catalog": {
+      "work_id": "tts-typecast-elevenlabs-catalog",
+      "active_plan": ".omo/plans/tts-typecast-elevenlabs-catalog.md",
+      "plan_name": "tts-typecast-elevenlabs-catalog",
+      "session_ids": [
+        "codex:root-tts-typecast-elevenlabs-20260711"
+      ],
+      "status": "active",
+      "worktree_path": null
+    }
+  }
+}

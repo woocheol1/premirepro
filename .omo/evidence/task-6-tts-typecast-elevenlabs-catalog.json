@@ -1,0 +1,24 @@
+{
+  "task": 6,
+  "status": "done_claim",
+  "owned_files": [
+    "client/tts-provider-worker/elevenlabs.py",
+    "tests/tts_provider_worker/test_elevenlabs.py"
+  ],
+  "tests": {
+    "targeted": {"passed": 19, "failed": 0},
+    "full_worker_suite": {"passed": 85, "failed": 0}
+  },
+  "static": {
+    "ruff": "pass",
+    "basedpyright_errors": 0,
+    "basedpyright_warnings": 0,
+    "no_excuse_violations": 0,
+    "pure_loc": 234,
+    "diff_check": "pass",
+    "production_secret_sentinel_matches": 0
+  },
+  "network": "mocked_only",
+  "account_mutations": 0,
+  "commit": false
+}

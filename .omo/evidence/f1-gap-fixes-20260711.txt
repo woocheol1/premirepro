@@ -1,0 +1,10 @@
+F1 actionable gap fixes, 2026-07-11
+
+- ElevenLabs official shared preview accepts only HTTPS storage.googleapis.com or the ElevenLabs API origin. CDN requests carry no xi-api-key. Other hosts are discarded and can never be fetched; tests cover official CDN priority and a malicious host.
+- install-cloud-tts.ps1 provides state-driven Status/Install modes, shared managed venv discovery, uv venv/requirements installation, import verification, skip-ready behavior, and precise failing-step messages. Source manifests include worker/runtime/script; bridge remains excluded. No install/package/dist action was executed.
+- Shared-save UX is an inline accessible button associated with the live status. Nothing is saved automatically. A click consumes pending state, calls saveShared once, adopts the returned ID, and re-enters generation once. window.confirm is not used by this flow.
+- Todo 9/10 evidence addenda and existing 375/768/1280 Playwright screenshot references are present.
+
+Verification commands/results are reported to the parent DoneClaim; no live APIs, credits, commit, package, lockfile, or dist artifacts.
+
+Final gates: Python worker 99/99; targeted Node 42/42; TTS regression 26/26; client/index.js syntax passed; five changed PowerShell files parsed successfully.

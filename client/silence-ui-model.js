@@ -85,9 +85,13 @@
 
   function silenceTargetGroupKey(target) {
     var sourceKey = silenceTargetSourceKey(target);
+    var sequenceKey = target && target.sequenceKey ? String(target.sequenceKey || "") : "";
     var track = numberValue(target && target.audioTrackIndex, 0);
+    if (sequenceKey) {
+      sourceKey = "sequence:" + sequenceKey + "|" + sourceKey;
+    }
     if (!sourceKey) {
-      return "id:" + String(target && target.id ? target.id : "") + "|time:" + numberValue(target && target.timelineStart, 0) + "-" + numberValue(target && target.timelineEnd, 0);
+      return "sequence:" + sequenceKey + "|id:" + String(target && target.id ? target.id : "") + "|time:" + numberValue(target && target.timelineStart, 0) + "-" + numberValue(target && target.timelineEnd, 0);
     }
     return "track:" + track + "|" + sourceKey;
   }
@@ -140,13 +144,8 @@
     group.selected = hasSelected;
     group.splitCount = parts.length || 1;
     group.splitClip = group.splitCount > 1 || hasSplit;
-    if (group.splitCount > 1) {
-      group.scanDisabledReason = "splitGroup";
-      group.scanDisabledMessage = "이미 분할됨";
-    } else {
-      group.scanDisabledReason = group.scanDisabledReason || "";
-      group.scanDisabledMessage = group.scanDisabledMessage || "";
-    }
+    group.scanDisabledReason = group.scanDisabledReason || "";
+    group.scanDisabledMessage = group.scanDisabledMessage || "";
     return group;
   }
 
@@ -179,6 +178,75 @@
       finalizeTargetGroup(result[i]);
     }
     return result;
+  }
+
+  function textValue(value) {
+    return String(value === null || value === undefined ? "" : value).replace(/^\s+|\s+$/g, "");
+  }
+
+  function sequenceKeyFromParts(source) {
+    var sequence = source || {};
+    var key = textValue(sequence.sequenceKey);
+    var sequenceID;
+    var sequenceName;
+    var timebase;
+    var zeroPoint;
+    var end;
+    if (key) {
+      return key;
+    }
+    sequenceID = textValue(sequence.sequenceID);
+    if (sequenceID) {
+      return "id:" + sequenceID;
+    }
+    sequenceName = textValue(sequence.sequenceName || sequence.name);
+    if (!sequenceName) {
+      return "";
+    }
+    timebase = textValue(sequence.sequenceTimebase || sequence.timebase);
+    zeroPoint = textValue(sequence.sequenceZeroPoint || sequence.zeroPoint);
+    end = textValue(sequence.sequenceEnd || sequence.end);
+    return "seq:" + sequenceName + "|timebase:" + timebase + "|zero:" + zeroPoint + "|end:" + end;
+  }
+
+  function silenceSequenceKeyFromTarget(target) {
+    var key = sequenceKeyFromParts(target || {});
+    var parts = target && target.parts ? target.parts : [];
+    var i;
+    if (key) {
+      return key;
+    }
+    for (i = 0; i < parts.length; i += 1) {
+      key = silenceSequenceKeyFromTarget(parts[i]);
+      if (key) {
+        return key;
+      }
+    }
+    return "";
+  }
+
+  function silenceSequenceKeyFromTargets(targets) {
+    var list = targets || [];
+    var key;
+    var i;
+    for (i = 0; i < list.length; i += 1) {
+      key = silenceSequenceKeyFromTarget(list[i]);
+      if (key) {
+        return key;
+      }
+    }
+    return "";
+  }
+
+  function silenceSequenceKeyFromResult(data) {
+    var source = data || {};
+    return sequenceKeyFromParts(source) || silenceSequenceKeyFromTargets(source.targets || []);
+  }
+
+  function silenceTargetsMatchSequence(targets, sequenceKey) {
+    var expectedKey = textValue(sequenceKey);
+    var targetKey = silenceSequenceKeyFromTargets(targets || []);
+    return !targetKey || !expectedKey || targetKey === expectedKey;
   }
 
   function targetPartIds(target) {
@@ -271,6 +339,9 @@
     summarizeRanges: summarizeRanges,
     groupRangesByTarget: groupRangesByTarget,
     groupSilenceTargetsBySource: groupSilenceTargetsBySource,
+    silenceSequenceKeyFromResult: silenceSequenceKeyFromResult,
+    silenceSequenceKeyFromTargets: silenceSequenceKeyFromTargets,
+    silenceTargetsMatchSequence: silenceTargetsMatchSequence,
     silenceTargetSourceKey: silenceTargetSourceKey
   };
 });

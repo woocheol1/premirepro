@@ -1,0 +1,74 @@
+Task 2 - TTS Typecast/ElevenLabs catalog model evidence
+Date: 2026-07-11
+
+Scope
+- Created client/tts-voice-catalog-model.js
+- Created tests/tts-voice-catalog-model.test.js
+- Created this evidence receipt
+- No DOM, network, provider calls, package, dist, commit, or release action.
+
+Convention characterization
+- Read client/tts-text-model.js completely.
+- Matched its buildless factory convention: assign the same API to a browser global and module.exports.
+
+RED 1 (module/API missing)
+Command: node --test tests/tts-voice-catalog-model.test.js
+Result: FAIL (exit 1), ERR_MODULE_NOT_FOUND for ../client/tts-voice-catalog-model.js.
+Reason confirmed: desired module did not exist; no production implementation preceded this test.
+
+RED 2 (effective favorite overlay API missing)
+Command: node --test tests/tts-voice-catalog-model.test.js
+Result: FAIL (11 pass, 1 fail), TypeError: model.applyFavoriteState is not a function.
+Reason confirmed: the new behavior test exercised an API not yet implemented.
+
+GREEN
+Command: node --check client/tts-voice-catalog-model.js
+Result: PASS (exit 0, no output).
+Command: node --test tests/tts-voice-catalog-model.test.js
+Result: PASS (12 tests, 12 pass, 0 fail; deterministic built-in Node tests).
+
+Manual-QA data channel
+Command:
+node -e "const m=require('./client/tts-voice-catalog-model.js'); const v=m.parseCatalogEnvelope({ok:true,provider:'typecast',voices:[{id:'ko-news',label:'서울 뉴스',languages:['ko-KR'],gender:'woman',age:'adult',use_cases:['news'],is_favorited:true},{id:'en-ad',label:'London Ad',languages:['en-US'],gender:'man',age:'young',use_cases:['ads']},{id:'multi',label:'Global',languages:['ko','English'],gender:'neutral',use_cases:['education']},{id:'bad'}]},'typecast'); const f=m.applyFavoriteState(v,new Set(['en-ad']),new Set(['ko-news'])); const filtered=m.filterVoices(f,{search:'',language:'english',gender:'male',age:'young_adult',useCase:'advertisement',favoriteOnly:true}); const facets=m.buildFacets(f,'english'); const page=m.getPage(filtered,9,m.getPageSize(640)); console.log(JSON.stringify({ids:filtered.map(x=>x.id),languages:facets.languages.map(x=>[x.id,x.count]),genders:facets.genders.map(x=>[x.id,x.count]),page:{current:page.currentPage,total:page.totalPages,size:page.pageSize,ids:page.items.map(x=>x.id)}}));"
+Output:
+{"ids":["en-ad"],"languages":[["all",4],["korean",1],["english",1],["multilingual",1],["unknown",1]],"genders":[["all",1],["male",1]],"page":{"current":1,"total":1,"size":6,"ids":["en-ad"]}}
+Verdict: PASS. Expected filtered ID en-ad, stable language counts including unknown malformed-metadata voice, English-scoped male facet, 640px page size 6, and stale page clamped to 1.
+
+Adversarial checks
+- Malformed/null/error envelopes rejected; entries without IDs dropped.
+- Stale invalid downstream filters reset and stale pages clamp.
+- Corrupt/non-array storage JSON becomes an empty set; harmless missing IDs remain serialized.
+- Tests have no clock, window, matchMedia, storage singleton, network, or ordering dependency.
+- A first manual command had a PowerShell quoting syntax error after the automated suite passed; it was treated as misleading harness output, corrected, and rerun successfully above.
+- Dirty worktree was inspected before work; unrelated modified/deleted/untracked paths were not edited.
+
+Post-write review and cleanup receipt
+- Pure nonblank/noncomment LOC: client model 231 (warning band, below the 250 defect ceiling); test 100.
+- Single responsibility: pure remote voice catalog state transformations.
+- Boundary: worker envelopes are guarded once; normalized frozen voice records flow internally.
+- Inputs are not mutated; returned arrays/records are frozen, and set operations copy inputs.
+- No tagged-variant switch, type escape hatch, broad runtime dependency, destructive verification, or time dependency.
+- Cleanup: no temporary file, generated package, cache, dist output, or failed-test artifact was created; nothing required deletion.
+- Scoped status contains only the two implementation/test files plus this evidence file.
+
+Verifier remediation - strict RED/GREEN cycle
+RED command: node --test tests/tts-voice-catalog-model.test.js
+RED result: FAIL (12 pass, 3 fail).
+- Invalid language test observed actual `language: "bogus"` instead of expected `"all"`.
+- Invalid provider storage test observed a missing expected exception.
+- Consumer constants test observed undefined `PROVIDERS` (and subsequent constants were not yet reachable).
+These failures directly characterized the three missing behaviors before model edits.
+
+Remediation GREEN
+- `reconcileFilters` now validates language first, resets an invalid value to `all`, builds downstream facets from that valid scope, and resets page to 1.
+- Storage key selection now accepts only `typecast|elevenlabs` and throws `Unsupported voice provider: <value>` otherwise; both read and reload paths share this guard.
+- Exported frozen stable consumer constants: `PROVIDERS`, `LANGUAGE_IDS`, `GENDER_IDS`, `AGE_IDS`, and `DEFAULT_FILTERS`.
+Command: node --check client/tts-voice-catalog-model.js
+Result: PASS (exit 0, no output).
+Command: node --test tests/tts-voice-catalog-model.test.js
+Result: PASS (15 tests, 15 pass, 0 fail).
+Manual-QA command: same exact mixed-fixture `node -e` invocation recorded above.
+Manual-QA output: {"ids":["en-ad"],"languages":[["all",4],["korean",1],["english",1],["multilingual",1],["unknown",1]],"genders":[["all",1],["male",1]],"page":{"current":1,"total":1,"size":6,"ids":["en-ad"]}}
+Manual-QA verdict: PASS, unchanged expected IDs/facets/page values.
+Final pure nonblank/noncomment LOC: client model 239 (warning band, below 250 defect ceiling).
+Remediation cleanup receipt: only the same three owned files changed; no temporary, package, cache, dist, network, provider, or release artifact created; unrelated dirty worktree remains untouched.

@@ -1,0 +1,36 @@
+Task 5 - Typecast adapter and WAV pipeline
+Date: 2026-07-11
+
+TDD RED
+- Command: uv run --with pytest --with pydantic --with "httpx2[http2,brotli,zstd]" pytest -q tests/tts_provider_worker/test_typecast.py tests/tts_provider_worker/test_http_boundary.py
+- Observed expected collection failure: ModuleNotFoundError for client.tts-provider-worker.typecast.
+
+GREEN / regression
+- Command: uv run --with pytest --with pydantic --with "httpx2[http2,brotli,zstd]" pytest -q tests/tts_provider_worker/test_typecast.py tests/tts_provider_worker/test_http_boundary.py tests/tts_provider_worker/test_protocol.py tests/tts_provider_worker/test_cache.py
+- Initial result: 66 passed. Independent verification then identified five functional gaps; focused RED tests reproduced all five before the corrective implementation.
+- Coverage includes bare-array parsing, malformed items, duplicate/missing IDs, snapshot live-ID merge, normalized models/emotions/languages/demographics/use cases, exact documented catalog path, nested Typecast prompt/output payload, range/model/emotion identity checks, deterministic splitting, cache reuse, valid WAV concatenation, incompatible/JSON audio rejection, atomic no-partial output, and sanitized 400/401/402/404/422/429/500 mappings.
+
+Quality gates
+- ruff check on Typecast adapter, shared HTTP boundary, and relevant tests: all checks passed.
+- basedpyright on Typecast adapter and shared HTTP boundary: 0 errors, 0 warnings.
+- programming check-no-excuse-rules.py on both production files: no violations.
+- Corrective focused suite: `pytest -q tests/tts_provider_worker/test_typecast.py` -> 28 passed.
+- Final full worker suite: `pytest -q tests/tts_provider_worker` -> 95 passed.
+- Typecast adapter pure LOC: 241 (limit 250).
+
+Independent-verification corrections
+- Preserves model-to-emotion associations and rejects an emotion that belongs only to another model.
+- Supports only `preset|smart`, validates intensity `0.0..2.0`, and forwards the chosen type/intensity; smart omits `emotion_preset`.
+- Validates cached preview WAV and regenerates invalid cached content before publication.
+- Rejects valid-container WAV files with zero frames and leaves no final output.
+- Hard-caps every provider text chunk at 2,000 characters even when the requested split maximum is 5,000; boundary tests cover 2,000, 2,001, and 5,000 characters.
+- Empty model/emotion values are removed and localized Ads/E-learning use cases are canonicalized.
+
+Manual fixture QA
+- Exercised TypecastAdapter through the real ProviderHttpClient boundary with a local in-memory transport, the repository-owned 106-entry snapshot, AtomicCache, and AtomicOutput.
+- Result: one live voice classified Korean from snapshot verification; two sentence chunks produced two valid WAV responses; concatenated RIFF/WAVE atomically published as manual.wav; four total bounded requests; credential sentinel absent from URLs/results.
+- No live provider request, credit usage, account mutation, provider audio, secret, or persistent temporary artifact was created.
+
+Integration boundary
+- The adapter is independently end-to-end tested but intentionally not dispatched by main.py yet. Task3's SuccessEnvelope currently only accepts StatusResult, so root deferred worker protocol/result dispatch to Todo 9/10 to avoid overlapping Typecast and ElevenLabs contract changes.
+- Authorized overlap: http_client.py and test_http_boundary.py were minimally extended for authenticated GET/POST body/header forwarding and same-origin redirect method/body semantics. Existing GET behavior and all foundation tests remain green.

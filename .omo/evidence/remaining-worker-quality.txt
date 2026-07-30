@@ -1,0 +1,37 @@
+Remaining worker quality gate — 2026-07-11
+
+Scope
+- client/tts-provider-worker/main.py
+- tests/tts_provider_worker/test_main_quality.py
+- tests/tts_provider_worker/test_typecast.py (JsonValue test fixture annotation only)
+
+RED
+- uv run ... python -m pytest -q tests/tts_provider_worker/test_main_quality.py
+- Result: 2 failed, proving the entrypoint still imported asyncio and used object/untyped dispatch.
+
+GREEN / final verification
+- Worker suite: 97 passed in 3.72s.
+- basedpyright full worker: 0 errors, 0 warnings, 0 notes.
+- Ruff production/tests with noqa ignored: All checks passed.
+- no-excuse production/tests: no violations in 15 files.
+- Direct status envelope: version 1, ok true, Typecast key presence true, ElevenLabs false; secret value absent.
+
+Implementation boundary
+- Replaced asyncio.run with anyio.run.
+- Parsed external JSON through a typed Pydantic JsonValue adapter.
+- Replaced raw dict dispatch return with typed CatalogResult, AudioResult, and SavedVoiceResult values.
+- Added structurally typed provider transport replies without changing either adapter protocol.
+- Preserved exhaustive Typecast/ElevenLabs provider and command dispatch.
+- No live provider request, account mutation, lockfile, dist output, commit, or secret persistence.
+
+Remaining violations
+- basedpyright: 0 errors, 0 warnings.
+- Ruff: 0 violations.
+- no-excuse: 0 violations.
+
+F2 zero-value regression
+- RED: both stability=0.0 and similarity=0.0 cases failed because dispatch used boolean `or` defaults.
+- Fix: each option now defaults only when its request value is None.
+- Focused tests: 4 passed.
+- Full worker suite: 99 passed in 6.71s.
+- basedpyright: 0 errors, 0 warnings; Ruff passed; no-excuse passed on 15 files.

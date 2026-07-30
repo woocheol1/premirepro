@@ -6,6 +6,7 @@ This directory stores project-local portable automation harnesses.
 
 - `premiere-extension-docs-ops`: documentation operations for the Adobe official-docs research folder.
 - `premiere-agent-runtime-qa`: runtime, installer, bridge, and UI regression QA for the Premiere Pro CEP extension.
+- `subtitle-sequence-refresh-gate`: focused workflow for subtitle-tab project sequence list selection, explicit refresh gating, and stale multi-sequence state prevention.
 
 ## Contract
 

@@ -1,0 +1,45 @@
+{
+  "task": 4,
+  "status": "done_claim",
+  "date": "2026-07-11",
+  "changed_files": [
+    "client/tts-provider-api.js",
+    "tests/tts-provider-api.test.js",
+    ".omo/evidence/task-4-tts-typecast-elevenlabs-catalog.txt",
+    ".omo/evidence/task-4-tts-typecast-elevenlabs-catalog.json"
+  ],
+  "tdd_red": [
+    { "tests": 9, "failures": 9, "reason": "module absent" },
+    { "tests": 2, "failures": 2, "reason": "unknown result and error body trust boundary missing" },
+    { "tests": 11, "failures": 1, "reason": "idle provider switch did not advance generation" },
+    { "tests": 11, "failures": 1, "reason": "request directory exposed group/other permission bits" }
+  ],
+  "verification": [
+    { "command": "node --check client/tts-provider-api.js", "result": "pass" },
+    { "command": "node --test tests/tts-provider-api.test.js", "result": "11/11 pass" },
+    { "command": "node --test tests/tts-provider-api.test.js tests/tts-voice-catalog-model.test.js tests/tts-panel-provider-ui.test.js", "result": "33/33 pass" },
+    { "command": "node --test --test-name-pattern=\"TTS|tts\" tests/panel-regressions.test.js tests/tts-engine-install.test.js tests/tts-text-model.test.js", "result": "26/26 pass" },
+    { "command": "git diff --check -- client/tts-provider-api.js tests/tts-provider-api.test.js", "result": "pass" }
+  ],
+  "manual_qa": {
+    "surface": "real process client to real worker status command",
+    "provider_credits_used": false,
+    "result": "v1 success, boolean-only status, request cleanup, inactive lifecycle"
+  },
+  "security": {
+    "browser_fetch": false,
+    "bridge_path": false,
+    "production_key_name_literal": false,
+    "stderr_or_raw_worker_error_exposed": false,
+    "request_or_argv_contains_environment": false
+  },
+  "request_permissions": {
+    "directory_mode": "0700",
+    "file_mode": "0600",
+    "posix_effective_stat_assertion_present": true,
+    "posix_effective_stat_executed_on_windows_host": false,
+    "windows_chmod_failure_tolerated": true
+  },
+  "pure_loc": 196,
+  "cleanup": "complete"
+}

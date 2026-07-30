@@ -1,0 +1,21 @@
+{
+  "task": 10,
+  "status": "complete",
+  "implemented": [
+    "provider-scoped generation payloads with voice identity and complete Typecast/ElevenLabs options",
+    "user-confirmed ElevenLabs shared-voice save followed by exactly one generation retry",
+    "backend provider, voice name, source, owner and numeric option validation",
+    "bounded WAV/MP3 signature validation before result persistence and existing Premiere import handoff"
+  ],
+  "verification": {
+    "node_targeted_and_panel_regressions": "192/192 passed",
+    "javascript_syntax": "passed",
+    "python_compileall": "passed",
+    "worker_generation_contract_boundary_probe": "passed",
+    "git_diff_check": "passed (line-ending warnings only)"
+  },
+  "limitations": [
+    "No live provider requests or credit-consuming generation were run.",
+    "The global Python environment lacks the declared httpx2 and trio runtime packages, so the full worker pytest suite was not rerun from that interpreter; adapter suites had passed before this generation integration and the changed contract was compile- and boundary-checked."
+  ]
+}

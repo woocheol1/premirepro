@@ -273,6 +273,14 @@ function Get-TtsStatus {
   return @{ Ready = $false; Detail = "Not installed. Full automatic setup installs it after Python and NVIDIA GPU are ready." }
 }
 
+function Get-CloudTtsStatus {
+  $script = Join-Path $scriptRoot "install-cloud-tts.ps1"
+  if (!(Test-Path -LiteralPath $script -PathType Leaf)) { return @{ Ready = $false; Detail = "install-cloud-tts.ps1 is missing." } }
+  & $script -Mode Status *> $null
+  if ($LASTEXITCODE -eq 0) { return @{ Ready = $true; Detail = "Typecast/ElevenLabs worker dependencies are ready." } }
+  return @{ Ready = $false; Detail = "Not installed. Run install-cloud-tts.ps1 -Mode Install." }
+}
+
 function Get-PythonStatus {
   $py = Get-CommandSource @("py")
   if ($py) {
@@ -326,6 +334,7 @@ function Get-SetupStatus {
     "Node.js" = Get-NodeStatus
     "WhisperX" = Get-WhisperXStatus
     "TTS engine" = Get-TtsStatus
+    "Cloud TTS providers" = Get-CloudTtsStatus
   }
 }
 
@@ -474,6 +483,10 @@ function Install-TtsEngine {
   Invoke-InstallerScript -ScriptName "install-supertone3-tts.ps1"
 }
 
+function Install-CloudTtsRuntime {
+  Invoke-InstallerScript -ScriptName "install-cloud-tts.ps1" -Arguments @("-Mode", "Install")
+}
+
 function Open-Url {
   param([string] $Url)
   try {
@@ -545,6 +558,7 @@ function Invoke-AutomaticSetup {
     Invoke-RequiredSetupStep -Name "Node.js LTS" -Status { Get-NodeStatus } -Install { Install-NodeRuntime -AssumeYes } -Failures $failures
     Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
     Invoke-RequiredSetupStep -Name "TTS voice engine" -Status { Get-TtsStatus } -Install { Install-TtsEngine -AssumeYes } -Failures $failures
+    Invoke-RequiredSetupStep -Name "Typecast/ElevenLabs runtime" -Status { Get-CloudTtsStatus } -Install { Install-CloudTtsRuntime } -Failures $failures
   }
 
   if ($failures.Count -gt 0) {

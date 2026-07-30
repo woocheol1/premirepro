@@ -1,0 +1,56 @@
+{
+  "task": 1,
+  "date": "2026-07-11",
+  "status": "pass",
+  "changedFiles": [
+    "client/tts-provider-worker/data/typecast-voice-metadata.json",
+    "tests/tts-typecast-metadata.test.js",
+    ".omo/evidence/task-1-tts-typecast-elevenlabs-catalog.txt",
+    ".omo/evidence/task-1-tts-typecast-elevenlabs-catalog.json"
+  ],
+  "baseline": {
+    "entries": 106,
+    "unique": 106,
+    "kor": 105,
+    "unclassified": 1,
+    "sha256": "4538bfb69e98311b4a815723cd3213482a66740dbd38ecb3eb8a9536af8bce63"
+  },
+  "red": {
+    "command": "node --test tests/tts-typecast-metadata.test.js",
+    "exitCode": 1,
+    "passed": 3,
+    "failed": 2,
+    "expectedFailure": "ENOENT: missing client/tts-provider-worker/data/typecast-voice-metadata.json"
+  },
+  "green": {
+    "command": "node --test tests/tts-typecast-metadata.test.js",
+    "exitCode": 0,
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0
+  },
+  "manualQa": {
+    "schemaVersion": 1,
+    "total": 106,
+    "korean": 105,
+    "unknown": 1,
+    "unique": 106,
+    "forbiddenFieldCount": 0,
+    "verdict": "PASS"
+  },
+  "adversarial": {
+    "malformedInput": "ruled_out",
+    "duplicateIds": "ruled_out",
+    "staleSnapshotOnly": "ruled_out",
+    "dirtyWorktree": "preserved",
+    "misleadingSuccessOutput": "ruled_out_by_exit_code_and_parsed_counts",
+    "missingProvenance": "ruled_out",
+    "forbiddenData": "ruled_out"
+  },
+  "cleanup": {
+    "temporaryArtifacts": 0,
+    "distributionArtifacts": 0,
+    "commits": 0,
+    "unrelatedFilesEdited": 0
+  }
+}

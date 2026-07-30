@@ -1,0 +1,18 @@
+TTS remote voice card localization and gender badge verification
+Date: 2026-07-11
+
+Scope
+- client/index.js: render-only Korean labels for canonical gender, age, language, and known use-case IDs; safe unknown use-case text is preserved through textContent.
+- client/styles.css: visible token-based female/male/neutral/unknown badge and collision-safe card heading.
+- tests/tts-panel-provider-ui.test.js: renderer and CSS contracts.
+
+Verification
+- node --check client/index.js: PASS
+- node --test tests/tts-panel-provider-ui.test.js: PASS (11/11)
+- node --test tests/panel-regressions.test.js: PASS (175/175)
+- git diff --check -- client/index.js client/styles.css tests/tts-panel-provider-ui.test.js: PASS
+
+Notes
+- Filtering and provider payload values remain canonical IDs; localization is applied only while rendering cards.
+- Provider voice names and unrecognized use-case strings are inserted with textContent, never innerHTML.
+- Badge text is visible Korean text (여성/남성/중성/미분류), not an emoji or icon-only affordance.

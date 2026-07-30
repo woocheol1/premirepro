@@ -1,0 +1,32 @@
+Task 8 - TTS provider/catalog/options UI evidence
+Date: 2026-07-11
+
+TDD
+- Baseline characterization: `node --test tests/tts-panel-provider-ui.test.js` -> PASS (1/1), pinning legacy Supertonic IDs, voice panel, and card/list CSS.
+- RED: desired provider shell tests -> FAIL (1 pass, 4 fail): missing module order, providers/catalog controls, option panels, and responsive/focus CSS.
+- Verifier RED: added a source-order/specificity regression for the complete cascade; it failed because later legacy `.tts-voice-list` changed the effective 375px grid to `repeat(auto-fit, minmax(158px, 1fr))`.
+- Revised GREEN: `node --test tests/tts-panel-provider-ui.test.js` -> PASS (6/6), including the late higher-specificity catalog boundary.
+- Medium-width verifier RED: at 768px the 578px catalog had `scrollWidth: 627px`; the six-track toolbar clipped the favorite-only control. A new cascade regression failed until a post-boundary 900px reflow rule and contained favorite row were added.
+- Final GREEN: UI source suite PASS (7/7).
+
+Automated verification
+- `node --test tests/tts-panel-provider-ui.test.js tests/tts-voice-catalog-model.test.js tests/tts-text-model.test.js` -> PASS (24/24).
+- `node --check client/tts-voice-catalog-model.js` -> PASS.
+- `node --test tests/panel-regressions.test.js --test-name-pattern="TTS|tts"` -> PASS (171/171; this Node version reports unmatched tests as executed despite the trailing option, so the full regression file ran).
+- Structural UI checks cover script ordering, all stable IDs, provider controls, five language values, listbox/option hooks, independent preview/favorite controls, live status, pager label, token-only new catalog CSS, 1/2/3-column breakpoints, overflow containment, and visible focus.
+
+Manual browser QA
+- Served the repository with hidden `python -m http.server 8765 --directory client`; inspected `/client/index.html` using real Chrome stable through the gstack Playwright runtime.
+- Injected a deterministic nine-card fixture containing long Korean names, provider badges, three metadata chips, preview/favorite actions, and focused the first listbox option.
+- 375px: 1 computed column; document/panel/list fit; every card `scrollWidth <= clientWidth` and `scrollHeight <= clientHeight`; visible solid focus outline. Card sample 219x110 client and 219x110 scroll.
+- 768px: 2 computed columns; all overflow gates pass; visible solid focus. Card sample 283x110 client and scroll.
+- 1280px: 3 computed columns; all overflow gates pass; visible solid focus. Card sample 356x114 client and scroll.
+- Refreshed screenshots: `.omo/evidence/verify-task8/tts-375.png`, `tts-768.png`, and `tts-1280.png`.
+- Final toolbar containment: remote catalog client/scroll widths are 221/221, 578/578, and 1090/1090 at 375/768/1280. Every search/filter/favorite field and its input/select bounding rectangle is fully inside the catalog rectangle at all three widths; no control relies on hidden clipping.
+- Chrome contexts closed after each viewport and the browser closed after the run.
+
+Adversarial notes
+- Dirty worktree preserved; patches were restricted to the authorized files and existing unrelated changes were not reverted.
+- CJK labels are constrained by explicit zero-min grid tracks, `overflow-wrap: anywhere`, scoped action sizing, and catalog overflow containment. Narrow legacy engine/current-voice tracks stack at 375px so hidden document overflow cannot mask clipped catalog content.
+- Empty/malformed remote state has a polite live status and zero-count shell; behavior is intentionally deferred to Todo 9.
+- `client/tts-provider-api.js` is referenced in the required order but remains a declared Task 4 dependency. Combined `node --check` is deferred until that owner supplies it; Task 8 did not create it.

@@ -1,0 +1,8 @@
+{
+  "task": 7,
+  "scope": "source-only runtime and package contract",
+  "network_mutation": false,
+  "package_generated": false,
+  "release_generated": false,
+  "deleted_installer_restored": false
+}

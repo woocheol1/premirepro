@@ -1,0 +1,51 @@
+Todo 4 - CEP provider-process client evidence
+Date: 2026-07-11 Asia/Seoul
+
+Scope
+- Added client/tts-provider-api.js (UMD/CommonJS, 196 pure LOC).
+- Added tests/tts-provider-api.test.js.
+- No index.js/html/css/worker/installer/package/lockfile/dist changes.
+
+TDD RED
+1. node --test tests/tts-provider-api.test.js
+   Result: 0/9; all nine tests failed because client/tts-provider-api.js did not exist (expected feature-missing RED).
+2. Added unknown-result/provider-mismatch and arbitrary worker error-body tests, then ran the targeted suite.
+   Result: 2 failures; unsafe/mismatched success was accepted and the sentinel error body surfaced (expected boundary RED).
+3. Added idle provider-switch generation assertion, then ran the suite.
+   Result: 10/11; generation remained 1 instead of advancing to 2 (expected lifecycle RED).
+4. Independent verification found request text/options files used exclusive create without private modes. Added mode/stat assertions before production changes.
+   Result: 10/11; managed request directory exposed group/other permission bits (expected security RED). Production now creates/chmods the directory to 0700 and each request file to 0600; POSIX tests additionally verify effective stat bits.
+
+GREEN / automated QA
+- node --check client/tts-provider-api.js
+  PASS.
+- node --test tests/tts-provider-api.test.js
+  PASS 11/11.
+- node --test tests/tts-provider-api.test.js tests/tts-voice-catalog-model.test.js tests/tts-panel-provider-ui.test.js
+  PASS 33/33.
+- node --test --test-name-pattern="TTS|tts" tests/panel-regressions.test.js tests/tts-engine-install.test.js tests/tts-text-model.test.js
+  PASS 26/26.
+- git diff --check -- client/tts-provider-api.js tests/tts-provider-api.test.js
+  PASS, no whitespace errors.
+- Static boundary scan: no fetch(, bridge path, API-key environment-name literal, localStorage, or console use in production module.
+
+Manual lifecycle QA (no provider request / no credits)
+- Invoked the real client against the real local worker using only the worker status command and current Python runtime.
+- Result: version=1, ok=true, all status values boolean, request directory empty after completion, lifecycle inactive at generation 1.
+- No provider catalog, preview, generation, or account mutation was called.
+
+Adversarial coverage
+- Exact v1 command and one child per request; inherited environment is never serialized into argv/request.
+- Strict one-line stdout; malformed JSON, multiple envelopes, wrong version, unsafe nested keys, provider mismatch, oversized stdout rejected.
+- Worker stderr and arbitrary worker error messages are never surfaced; provider code/provider/retryability remain typed.
+- Nonzero exit, missing worker/runtime, hung process, timeout, Windows process-tree kill, cancellation result, audio cleanup callback, provider-switch token advance, stale completion suppression.
+- Managed request files are bounded, exclusive-created, and removed on success/error/cancel/timeout.
+- Client-created request directories are mode 0700 and request files are mode 0600. chmod is applied defensively; a POSIX chmod failure aborts startup, while Windows ACL/mode incompatibility does not break execution.
+
+Cleanup
+- Fake children all completed or were killed by deterministic tests.
+- Manual temp request directory was removed.
+- No live server, browser, provider process, or temporary repository artifact remains.
+
+Known integration boundary
+- Task 9 must construct this client with the panel's resolved managed Python/worker paths and provide the audio pause/remove/reload callback. This module intentionally owns process lifecycle only.

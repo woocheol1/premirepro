@@ -1,0 +1,58 @@
+{
+  "task": 3,
+  "status": "passed",
+  "red": {
+    "original": "2 missing-module collection errors",
+    "verifier": [
+      "package import failures",
+      "Windows concurrent atomic replace PermissionError",
+      "frozen exception traceback mutation TypeError"
+    ],
+    "second_verifier_failures": 13,
+    "cache_concurrency_failures": 2
+  },
+  "green": {"passed": 46, "failed": 0, "seconds": 3.56},
+  "checks": {
+    "no_excuse_violations": 0,
+    "ruff": "passed",
+    "basedpyright": {"errors": 0, "warnings": 0, "notes": 0},
+    "max_production_pure_loc": 109,
+    "max_owned_pure_loc": 133,
+    "direct_execution": "passed",
+    "package_import": "passed",
+    "manual_status": "passed",
+    "stdout_envelopes": 1,
+    "stderr_empty": true,
+    "secret_absent": true
+  },
+  "network": {
+    "stream_cap_before_buffer": true,
+    "real_loopback_test": true,
+    "same_origin_redirects": true,
+    "max_redirects": 3,
+    "cross_origin_rejected": true,
+    "html_rejected": true,
+    "html_sniff_ignores_mime_spoofing": true,
+    "redirect_statuses": [301, 302, 303, 307, 308],
+    "http2": true,
+    "retries": 3,
+    "tcp_nodelay": true
+  },
+  "cleanup": {
+    "loopback_server_stopped": true,
+    "server_thread_joined": true,
+    "manual_temp_files_removed": true,
+    "persistent_cache_files": 0,
+    "dist_artifacts": 0,
+    "commits": 0
+  },
+  "cache_concurrency": {
+    "two_instances": "passed",
+    "four_subprocesses": "passed",
+    "stress_repetitions": 5,
+    "global_lock_registry": false,
+    "stale_lock_seconds": 30,
+    "temporary_files_remaining": 0,
+    "lock_files_remaining": 0
+  }
+}

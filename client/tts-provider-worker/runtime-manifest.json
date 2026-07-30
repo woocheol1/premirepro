@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "entrypoint": "main.py",
+  "requirements": "requirements.txt",
+  "python": ">=3.10,<3.14",
+  "managed_runtime": {
+    "windows": "tools/python/.venv/Scripts/python.exe",
+    "macos": "tools/python/.venv/bin/python",
+    "linux": "tools/python/.venv/bin/python"
+  },
+  "environment": {
+    "typecast": "TYPECAST_API_KEY",
+    "elevenlabs": "ELEVENLABS_API_KEY"
+  }
+}
