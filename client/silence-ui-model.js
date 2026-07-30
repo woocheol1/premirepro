@@ -70,8 +70,12 @@
   }
 
   function silenceTargetSourceKey(target) {
+    var projectItemNodeId = target && target.sourceProjectItemNodeId ? String(target.sourceProjectItemNodeId || "") : "";
     var path = target && target.mediaPath ? String(target.mediaPath || "") : "";
     var name = target && (target.fileName || target.clipName) ? String(target.fileName || target.clipName || "") : "";
+    if (projectItemNodeId) {
+      return "project-item:" + projectItemNodeId;
+    }
     path = path.replace(/\\/g, "/").toLowerCase();
     name = name.replace(/\\/g, "/").toLowerCase();
     if (path) {
@@ -178,6 +182,41 @@
       finalizeTargetGroup(result[i]);
     }
     return result;
+  }
+
+  function silenceTargetRevision(targets, sequenceKey) {
+    var rows = [];
+    var source = targets || [];
+    var parts;
+    var target;
+    var i;
+    var j;
+    function pushTarget(item) {
+      rows.push([
+        textValue(item && item.id),
+        silenceTargetSourceKey(item),
+        textValue(item && item.audioTrackIndex),
+        textValue(item && item.timelineStart),
+        textValue(item && item.timelineEnd),
+        textValue(item && item.sourceIn),
+        textValue(item && item.sourceOut),
+        textValue(item && item.clipName),
+        textValue(item && item.fileName)
+      ].join("|"));
+    }
+    for (i = 0; i < source.length; i += 1) {
+      target = source[i] || {};
+      parts = target.parts || [];
+      if (parts.length) {
+        for (j = 0; j < parts.length; j += 1) {
+          pushTarget(parts[j]);
+        }
+      } else {
+        pushTarget(target);
+      }
+    }
+    rows.sort();
+    return textValue(sequenceKey) + "::" + rows.join("||");
   }
 
   function textValue(value) {
@@ -342,6 +381,7 @@
     silenceSequenceKeyFromResult: silenceSequenceKeyFromResult,
     silenceSequenceKeyFromTargets: silenceSequenceKeyFromTargets,
     silenceTargetsMatchSequence: silenceTargetsMatchSequence,
-    silenceTargetSourceKey: silenceTargetSourceKey
+    silenceTargetSourceKey: silenceTargetSourceKey,
+    silenceTargetRevision: silenceTargetRevision
   };
 });

@@ -11,11 +11,23 @@ $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
 $env:ORT_LOG_SEVERITY_LEVEL = "3"
 
 $cudaTorchPackages = @("torch==2.8.0+cu126", "torchvision==0.23.0+cu126", "torchaudio==2.8.0+cu126")
+$onnxRuntimeGpuVersion = "1.26.0"
+$onnxRuntimeCpuPackage = "onnxruntime==1.26.0"
+$onnxRuntimeGpuPackage = "onnxruntime-gpu==1.26.0"
+$guidePath = Join-Path $PSScriptRoot "docs\INSTALL-MANUAL-KO.md"
 $ttsSampleTextBase64 = "7JWI64WV7ZWY7IS47JqULiDsg5jtlIwg7J2M7ISx7J6F64uI64ukLg=="
 $ttsSampleText = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($ttsSampleTextBase64))
 $ttsSampleMode = "natural"
 $ttsVoiceIds = @("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5")
 $ttsSampleManifestName = "samples-manifest.json"
+
+trap {
+  Write-Host ""
+  Write-Step ("TTS setup could not finish: " + $_.Exception.Message)
+  Write-Step "The base Premiere panel is still installed and usable."
+  Write-Step "Guide: docs\INSTALL-MANUAL-KO.md"
+  exit 1
+}
 
 function Write-Step {
   param([string]$Message)
@@ -54,6 +66,27 @@ function Invoke-PythonScript {
   }
 }
 
+function Resolve-UvManagedPython {
+  $uv = Get-Command "uv" -ErrorAction SilentlyContinue
+  if (-not $uv) {
+    throw "Compatible Python was not found. The base Premiere panel does not require Python. For TTS, install uv or Python 3.11, then retry. Guide: $guidePath"
+  }
+
+  Write-Step "Compatible system Python was not found. Preparing isolated Python $PythonVersion with uv."
+  $installArgs = @("python", "install", $PythonVersion)
+  Invoke-Checked $uv.Source $installArgs
+  $findArgs = @("python", "find", $PythonVersion)
+  try {
+    $found = @(& $uv.Source @findArgs 2>$null)
+    $foundPath = [string]($found | Select-Object -First 1)
+    if ($LASTEXITCODE -eq 0 -and $foundPath -and (Test-Path -LiteralPath $foundPath.Trim() -PathType Leaf)) {
+      return @{ File = $foundPath.Trim(); Args = @() }
+    }
+  } catch {
+  }
+  throw "uv installed Python $PythonVersion, but its executable could not be resolved. Guide: $guidePath"
+}
+
 function Find-Python {
   $candidates = @()
   if ($IsWindows -or $env:OS -eq "Windows_NT") {
@@ -84,7 +117,7 @@ function Find-Python {
     } catch {
     }
   }
-  throw "Python 3.10, 3.11, 3.12, or 3.13 is required. Install a compatible Python first, then run TTS install/repair again."
+  return Resolve-UvManagedPython
 }
 
 function Resolve-ManagedRoot {
@@ -128,6 +161,8 @@ import torch
 if not torch.cuda.is_available():
     raise SystemExit(2)
 import onnxruntime
+if onnxruntime.__version__ != "$onnxRuntimeGpuVersion":
+    raise SystemExit(4)
 onnxruntime.set_default_logger_severity(3)
 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
     try:
@@ -236,10 +271,10 @@ if (-not $engineReady) {
   Invoke-Checked $venvPython (@("-m", "pip", "install", "--upgrade") + $cudaTorchPackages + @("--index-url", "https://download.pytorch.org/whl/cu126"))
 
   Write-Step "Installing TTS adapter dependencies."
-  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "supertonic", "numpy", "soundfile", "hf-xet", "onnxruntime")
+  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "supertonic", "numpy", "soundfile", "hf-xet", $onnxRuntimeCpuPackage)
 
-  Write-Step "Installing onnxruntime-gpu so the GPU runtime owns the onnxruntime module."
-  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "--force-reinstall", "onnxruntime-gpu", "protobuf<7")
+  Write-Step "Installing CUDA 12 compatible onnxruntime-gpu so it owns the onnxruntime module."
+  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "--force-reinstall", $onnxRuntimeGpuPackage, "protobuf<7")
 
   Write-Step "Verifying supertonic and onnxruntime-gpu CUDA provider."
   $verifyCode = @"
@@ -251,6 +286,8 @@ import torch
 if not torch.cuda.is_available():
     raise SystemExit("PyTorch CUDA runtime is not available.")
 import onnxruntime
+if onnxruntime.__version__ != "$onnxRuntimeGpuVersion":
+    raise SystemExit("Unexpected ONNX Runtime version: " + onnxruntime.__version__)
 onnxruntime.set_default_logger_severity(3)
 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
     try:

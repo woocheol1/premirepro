@@ -7,7 +7,7 @@
 }(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var DEFAULT_EDIT_POLICY = "disableNonSpeaker";
+  var DEFAULT_EDIT_POLICY = "videoOnly";
   var DEFAULT_SOURCE_MODE = "separateAudio";
   var GPU_ONLY = true;
 
@@ -237,11 +237,17 @@
 
   function normalizeRange(options, context) {
     var range = options && options.range ? options.range : {};
+    var mode = trimText(options && options.rangeMode) || trimText(range.mode) || "full";
+    var hasExplicitRange = range.start !== undefined || range.end !== undefined
+      || (options && (options.start !== undefined || options.end !== undefined));
     var start = Math.max(0, numberValue(range.start !== undefined ? range.start : options && options.start, 0));
     var fallbackEnd = Math.max(start, numberValue(context && context.sequenceEnd, start));
     var end = Math.max(start, numberValue(range.end !== undefined ? range.end : options && options.end, fallbackEnd));
+    if (mode !== "full" && !hasExplicitRange) {
+      return { mode: mode };
+    }
     return {
-      mode: trimText(options && options.rangeMode) || trimText(range.mode) || "full",
+      mode: mode,
       start: start,
       end: end
     };
@@ -315,13 +321,16 @@
       sequenceName: trimText(context.sequenceName || context.name || analysis.sequenceName),
       editPolicy: trimText(options && options.editPolicy) || DEFAULT_EDIT_POLICY,
       sourceMode: trimText(analysis.sourceMode) || DEFAULT_SOURCE_MODE,
+      range: normalizeRange({ range: analysis.range || {}, rangeMode: analysis.range && analysis.range.mode }, context),
       applyImmediately: false,
       reviewedSegments: normalizeReviewedSegments(options && options.segments),
       speakerMappings: normalizeSpeakerMappings(options && options.speakerMappings, context),
       analysisMeta: {
         analyzedAt: trimText(analysis.analyzedAt),
         segmentCount: (analysis.segments || []).length || 0,
-        sourceMode: trimText(analysis.sourceMode) || DEFAULT_SOURCE_MODE
+        sourceMode: trimText(analysis.sourceMode) || DEFAULT_SOURCE_MODE,
+        analysisMethod: trimText(analysis.analysisMethod),
+        audioAnalysis: analysis.audioAnalysis || {}
       }
     };
   }

@@ -9,13 +9,26 @@ $entrypoint = Join-Path $worker "main.py"
 $managedRoot = Join-Path $env:LOCALAPPDATA "TFAgent\tools\python"
 $venv = Join-Path $managedRoot ".venv"
 $python = Join-Path $venv "Scripts\python.exe"
+$guidePath = Join-Path $root "docs\INSTALL-MANUAL-KO.md"
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8"
 
 function Write-CloudTts { param([string] $Message) Write-Host "[TF agent cloud TTS] $Message" }
+trap {
+  Write-Host ""
+  Write-CloudTts ("Cloud TTS setup could not finish: " + $_.Exception.Message)
+  Write-CloudTts "The base Premiere panel is still installed and usable."
+  Write-CloudTts "Guide: docs\INSTALL-MANUAL-KO.md"
+  exit 1
+}
 function Test-CloudTtsReady {
   if (!(Test-Path -LiteralPath $python -PathType Leaf)) { return $false }
   $statusRequest = '{"version":1,"command":"status"}'
-  $statusOutput = @($statusRequest | & $python $entrypoint 2>$null)
-  if ($LASTEXITCODE -ne 0 -or $statusOutput.Count -ne 1) { return $false }
+  try {
+    $statusOutput = @($statusRequest | & $python $entrypoint 2>$null)
+    $statusExitCode = $LASTEXITCODE
+  } catch { return $false }
+  if ($statusExitCode -ne 0 -or $statusOutput.Count -ne 1) { return $false }
   try { $status = $statusOutput[0] | ConvertFrom-Json }
   catch { return $false }
   if ($status.version -ne 1 -or $status.ok -ne $true) { return $false }

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { EventEmitter } = require("node:events");
 
 const repoRoot = path.resolve(__dirname, "..");
 
@@ -245,7 +246,7 @@ test("multicam track refresh uses active sequence tracks for speaker mapping", (
   assert.match(js, /speakerMappings:\s*state\.multicamSpeakerMappings/);
 });
 
-test("multicam workflow analyzes mapped track audio instead of clip bounds or fake speaker detection", () => {
+test("multicam workflow compares mapped microphone loudness and keeps diarization unavailable", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
@@ -258,14 +259,22 @@ test("multicam workflow analyzes mapped track audio instead of clip bounds or fa
   assert.ok(analyzeMatch, "host multicam analyzer is missing");
   assert.ok(collectMatch, "host multicam audio candidate collector is missing");
   assert.ok(audioAnalyzeMatch, "client multicam track-audio analyzer is missing");
-  assert.match(detailMatch[0], /트랙별 오디오/);
+  assert.match(html, /<script defer src="\.\/multicam-audio-model\.js"><\/script>/);
+  assert.match(detailMatch[0], /상대 음량/);
   assert.match(detailMatch[0], /컷 후보 생성/);
+  assert.match(detailMatch[0], /id="multicamDominanceDbInput"/);
+  assert.match(detailMatch[0], /id="multicamMinShotInput"/);
+  assert.match(detailMatch[0], /value="videoOnly"/);
+  assert.match(detailMatch[0], /value="switchVideoAndAudio"/);
+  assert.match(detailMatch[0], /value="diarization"[^>]*disabled/);
   assert.doesNotMatch(detailMatch[0], /화자 자동 감지 완료/);
   assert.doesNotMatch(detailMatch[0], />화자 분석</);
-  assert.match(js, /트랙별 오디오를 ffmpeg로 분석/);
-  assert.match(audioAnalyzeMatch[0], /runFfmpegSilencedetect/);
+  assert.match(js, /트랙 간 상대 음량과 음성 활동을 ffmpeg로 분석/);
+  assert.match(audioAnalyzeMatch[0], /runFfmpegMulticamAudioAnalysis/);
   assert.match(audioAnalyzeMatch[0], /sourceSilencesToSpeechTimelineRanges/);
-  assert.match(audioAnalyzeMatch[0], /analysisMethod:\s*"trackAudioActivity"/);
+  assert.match(audioAnalyzeMatch[0], /multicamAudioModel\.buildSpeakerSegments/);
+  assert.match(audioAnalyzeMatch[0], /analysisMethod\s*=\s*"relativeTrackLoudness"/);
+  assert.doesNotMatch(audioAnalyzeMatch[0], /confidence:\s*0\.86/);
   assert.match(host, /diarization:\s*false/);
   assert.match(analyzeMatch[1], /throw new Error\("Speaker diarization setup is required/);
   assert.match(analyzeMatch[1], /analysisMethod:\s*"trackAudioCandidate"/);
@@ -874,6 +883,8 @@ test("Premiere host exposes audio speed pitch action without fake success or dup
 test("Premiere host exposes multicam sequence, seek, and safe cut application functions", () => {
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const applyMatch = host.match(/function applyMulticamCutPlan\(payload\) \{([\s\S]*?)\n  function applyAction/);
+  const trackSetMatch = host.match(/function multicamTrackSet\(mappings,\s*editPolicy\) \{([\s\S]*?)\n  function razorMulticamTracksAt/);
+  const disableMatch = host.match(/function disableMulticamNonSpeakerClips\(sequence,\s*segment,\s*mappings,\s*stats\) \{([\s\S]*?)\n  function applyMulticamCutPlan/);
 
   assert.match(host, /listMulticamSequence:\s*function/);
   assert.match(host, /analyzeMulticamSpeakers:\s*function/);
@@ -886,6 +897,12 @@ test("Premiere host exposes multicam sequence, seek, and safe cut application fu
   assert.match(host, /razorMulticamMappedTracks/);
   assert.match(host, /disableMulticamNonSpeakerClips/);
   assert.ok(applyMatch, "applyMulticamCutPlan function body is missing");
+  assert.ok(trackSetMatch, "multicam track set policy is missing");
+  assert.ok(disableMatch, "multicam disable policy is missing");
+  assert.match(trackSetMatch[1], /editPolicy === "switchVideoAndAudio"/);
+  assert.match(disableMatch[1], /stats\.editPolicy === "switchVideoAndAudio"/);
+  assert.match(applyMatch[1], /editPolicy !== "videoOnly" && editPolicy !== "switchVideoAndAudio"/);
+  assert.match(applyMatch[1], /audioPreserved:\s*editPolicy === "videoOnly"/);
   assert.doesNotMatch(applyMatch[1], /applied:\s*segments\.length/);
   assert.match(applyMatch[1], /disabledClips/);
 });
@@ -991,7 +1008,7 @@ test("subtitle tab exposes compact Codex correction and translation controls", (
   assert.match(html, /id="translateSubtitleButton"/);
   assert.match(html, /id="subtitleCaptionVariantInput"/);
   assert.match(html, />문맥 보정</);
-  assert.match(html, />번역 실행</);
+  assert.match(html, />번역 시작</);
   assert.match(js, /TFAgentSubtitleCodexModel/);
   assert.match(js, /"subtitleCodexStatus"/);
   assert.match(js, /"subtitleCorrectionLanguageInput"/);
@@ -1070,20 +1087,33 @@ test("subtitle next actions separate correction translation caption and file gro
   assert.match(fileGroup, /id="exportSubtitleSrtButton"/);
   assert.match(fileGroup, /id="exportSubtitleBackupButton"/);
   assert.match(fileGroup, /id="importSubtitleBackupButton"/);
+  assert.match(html, /class="subtitle-action-section subtitle-refine-section"/);
+  assert.match(html, />AI 다듬기</);
+  assert.match(captionGroup, />Premiere로 보내기</);
+  assert.match(captionGroup, />Premiere 캡션 만들기</);
   assert.ok(gridRule, "subtitle next action grid CSS rule is missing");
-  assert.match(gridRule[1], /grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*126px\),\s*1fr\)\);/);
+  assert.match(gridRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.ok(groupRule, "subtitle next action group CSS rule is missing");
   assert.match(groupRule[1], /min-width:\s*0;/);
+  assert.match(groupRule[1], /grid-template-columns:\s*minmax\(74px,\s*0\.36fr\)\s+minmax\(0,\s*1fr\);/);
   assert.ok(buttonRule, "subtitle next action button stability rule is missing");
   assert.match(buttonRule[1], /min-width:\s*0;/);
   assert.match(buttonRule[1], /white-space:\s*nowrap;/);
+  assert.match(buttonRule[1], /transform 180ms cubic-bezier\(0\.23,\s*1,\s*0\.32,\s*1\)/);
   assert.ok(fileActionRule, "subtitle file action CSS rule is missing");
   assert.doesNotMatch(fileActionRule[1], /grid-column:\s*1\s*\/\s*-1;/);
+  assert.match(fileActionRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.ok(fileGridRule, "subtitle file button grid CSS rule is missing");
   assert.match(fileGridRule[1], /display:\s*grid;/);
-  assert.match(fileGridRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
-  assert.match(css, /\.subtitle-codex-correct,[\s\S]*?\.subtitle-codex-translate\s*\{[\s\S]*?grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*112px\),\s*1fr\)\);/);
-  assert.match(css, /\.subtitle-codex-caption\s*\{[\s\S]*?grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*112px\),\s*1fr\)\);/);
+  assert.match(fileGridRule[1], /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(css, /\.subtitle-codex-correct,[\s\S]*?\.subtitle-codex-translate\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto;/);
+  assert.match(css, /\.subtitle-codex-caption\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(css, /\.subtitle-next-action-controls button:active:not\(:disabled\),[\s\S]*?transform:\s*scale\(0\.97\);/);
+  assert.match(css, /@media \(hover:\s*hover\) and \(pointer:\s*fine\)/);
+  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.subtitle-next-action-controls button/);
+  assert.match(js, /var hideAction = !!state\.subtitleResult && state\.activeSubtitleStage === "review";/);
+  assert.match(js, /subtitleDockActionButton\.hidden = hideAction/);
+  assert.match(css, /\.subtitle-command-dock\.is-status-only\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.match(js, /on\(els\.correctSubtitleButton,\s*"click",\s*correctCurrentSubtitleWithCodex\)/);
   assert.match(js, /on\(els\.translateSubtitleButton,\s*"click",\s*translateCurrentSubtitleWithCodex\)/);
   assert.match(js, /on\(els\.importSubtitleButton,\s*"click",\s*importGeneratedSubtitle\)/);
@@ -1184,21 +1214,25 @@ test("subtitle tab groups creation preview postprocessing and history in workflo
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-workbench/);
 });
 
-test("subtitle tab splits creation and result postprocessing into large subtabs", () => {
+test("subtitle tab guides sequence generation review and delivery through large workflow steps", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const createTabIndex = html.indexOf('data-subtitle-stage-tab="create"');
+  const generateTabIndex = html.indexOf('data-subtitle-workflow-step="generate"');
   const reviewTabIndex = html.indexOf('data-subtitle-stage-tab="review"');
+  const deliverTabIndex = html.indexOf('data-subtitle-workflow-step="deliver"');
   const createPanelIndex = html.indexOf('data-subtitle-stage-panel="create"');
   const reviewPanelIndex = html.indexOf('data-subtitle-stage-panel="review"');
   const createPanel = html.slice(createPanelIndex, reviewPanelIndex);
   const reviewPanel = html.slice(reviewPanelIndex, html.indexOf('id="ttsDetail"', reviewPanelIndex));
 
-  assert.match(html, /class="subtitle-stage-tabs"/);
+  assert.match(html, /class="subtitle-workflow-stepper"/);
   assert.ok(createTabIndex >= 0, "subtitle creation stage tab is missing");
-  assert.ok(reviewTabIndex > createTabIndex, "result postprocessing tab should follow creation");
-  assert.ok(createPanelIndex > reviewTabIndex, "creation stage panel should follow the stage tablist");
+  assert.ok(generateTabIndex > createTabIndex, "generation step should follow sequence setup");
+  assert.ok(reviewTabIndex > generateTabIndex, "result postprocessing step should follow generation");
+  assert.ok(deliverTabIndex > reviewTabIndex, "delivery step should follow review");
+  assert.ok(createPanelIndex > deliverTabIndex, "creation stage panel should follow the workflow stepper");
   assert.ok(reviewPanelIndex > createPanelIndex, "review stage panel should follow creation");
   assert.match(createPanel, /class="silence-block subtitle-flow-setup"/);
   assert.match(createPanel, /id="subtitleSourceList"/);
@@ -1219,10 +1253,11 @@ test("subtitle tab splits creation and result postprocessing into large subtabs"
   assert.match(reviewPanel, /id="translateSubtitleButton"/);
   assert.match(reviewPanel, /id="importSubtitleButton"/);
   assert.match(js, /function wireSubtitleStageTabs\(\)/);
-  assert.match(js, /function setSubtitleStagePanel\(stage\)/);
+  assert.match(js, /function setSubtitleStagePanel\(stage,\s*options\)/);
   assert.match(js, /wireSubtitleStageTabs\(\)/);
-  assert.match(js, /querySelectorAll\("\[data-subtitle-stage-tab\]"\)/);
-  assert.match(css, /\.subtitle-stage-tabs\s*\{/);
+  assert.match(js, /querySelectorAll\("\[data-subtitle-workflow-step\]"\)/);
+  assert.match(css, /\.subtitle-workflow-stepper\s*\{/);
+  assert.match(css, /\.subtitle-workflow-step\.active\s*\{/);
   assert.match(css, /\.subtitle-stage-tab\.active\s*\{/);
   assert.match(css, /\.subtitle-stage-panel\s*\{/);
   assert.match(css, /\.subtitle-stage-panel\[hidden\]\s*\{[\s\S]*display:\s*none;/);
@@ -1312,7 +1347,7 @@ test("subtitle insight panel exposes platform-ready social copy sections", () =>
   assert.match(css, /\.subtitle-insight-copy-block/);
 });
 
-test("subtitle result preview keeps a balanced capped height", () => {
+test("subtitle result workbench uses a fluid split while preview content stays capped", () => {
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const workbenchRule = css.match(/\.subtitle-workbench\s*\{([\s\S]*?)\}/);
   const resultRule = css.match(/\.subtitle-current-result\s*\{([\s\S]*?)\}/);
@@ -1325,18 +1360,18 @@ test("subtitle result preview keeps a balanced capped height", () => {
   assert.ok(nextActionsRule, "subtitle next actions CSS rule is missing");
   assert.ok(panelRule, "subtitle preview subpanel CSS rule is missing");
   assert.ok(previewRule, "subtitle preview CSS rule is missing");
-  assert.match(workbenchRule[1], /grid-template-columns:\s*minmax\(0,\s*620px\)\s+minmax\(270px,\s*320px\);/);
-  assert.match(workbenchRule[1], /justify-content:\s*start;/);
+  assert.match(workbenchRule[1], /grid-template-columns:\s*minmax\(0,\s*1\.75fr\)\s+minmax\(308px,\s*0\.88fr\);/);
+  assert.match(workbenchRule[1], /justify-content:\s*stretch;/);
   assert.match(workbenchRule[1], /align-items:\s*stretch;/);
-  assert.match(workbenchRule[1], /max-height:\s*min\(520px,\s*calc\(100vh - 160px\)\);/);
-  assert.match(workbenchRule[1], /overflow:\s*hidden;/);
+  assert.match(workbenchRule[1], /max-height:\s*none;/);
+  assert.match(workbenchRule[1], /overflow:\s*visible;/);
   assert.match(resultRule[1], /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\);/);
   assert.match(resultRule[1], /align-content:\s*stretch;/);
-  assert.match(resultRule[1], /min-height:\s*0;/);
-  assert.match(resultRule[1], /max-height:\s*min\(480px,\s*calc\(100vh - 190px\)\);/);
+  assert.match(resultRule[1], /min-height:\s*460px;/);
+  assert.match(resultRule[1], /max-height:\s*none;/);
   assert.match(resultRule[1], /overflow:\s*hidden;/);
-  assert.match(nextActionsRule[1], /max-height:\s*100%;/);
-  assert.match(nextActionsRule[1], /overflow-y:\s*auto;/);
+  assert.match(nextActionsRule[1], /max-height:\s*none;/);
+  assert.match(nextActionsRule[1], /overflow-y:\s*visible;/);
   assert.match(panelRule[1], /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\);/);
   assert.match(panelRule[1], /min-height:\s*0;/);
   assert.match(panelRule[1], /overflow:\s*hidden;/);
@@ -1347,6 +1382,7 @@ test("subtitle result preview keeps a balanced capped height", () => {
   assert.doesNotMatch(previewRule[1], /max-height:\s*min\(260px,/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*max-height:\s*min\(440px,\s*calc\(100vh - 170px\)\);/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-preview\s*\{[\s\S]*min-height:\s*240px;[\s\S]*max-height:\s*min\(520px,\s*calc\(100vh - 230px\)\);/);
+  assert.match(css, /@media \(max-width: 760px\)\s*\{\s*\.subtitle-workbench,\s*\.subtitle-sequence-link,[\s\S]*?grid-template-columns:\s*1fr;/);
 });
 
 test("subtitle correction and translation keep original, corrected, and translated states separated", () => {
@@ -1612,6 +1648,83 @@ test("library preview media plays with audio enabled after user playback", () =>
   assert.match(previewFn[0], /configureLibraryPreviewMedia\(media\)/);
 });
 
+test("library video cards preview in place from hover or the play control", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
+  const startFn = js.match(/function startLibraryCardVideoPreview\(card,\s*thumb,\s*asset,\s*pinned\)[\s\S]*?\n  function stopLibraryCardVideoPreview/);
+  const previewFn = js.match(/function renderLibraryPreview\(\)[\s\S]*?\n  function canPreviewImage/);
+
+  assert.ok(cardFn, "library video card renderer is missing");
+  assert.ok(startFn, "in-card video preview starter is missing");
+  assert.ok(previewFn, "library preview renderer is missing");
+  assert.match(cardFn[0], /play\.className = "asset-play"/);
+  assert.match(cardFn[0], /addEventListener\("mouseenter"/);
+  assert.match(cardFn[0], /startLibraryCardVideoPreview\(button,\s*thumb,\s*asset,\s*false\)/);
+  assert.match(cardFn[0], /toggleLibraryCardVideoPreview\(button,\s*thumb,\s*asset\)/);
+  assert.match(startFn[0], /document\.createElement\("video"\)/);
+  assert.match(startFn[0], /media\.muted = true/);
+  assert.match(startFn[0], /media\.loop = true/);
+  assert.match(startFn[0], /media\.playsInline = true/);
+  assert.match(startFn[0], /media\.play\(\)/);
+  assert.match(previewFn[0], /카드 위에 마우스를 올리거나 재생 버튼을 눌러 바로 미리보세요/);
+  assert.match(css, /\.asset-hover-video\s*\{/);
+  assert.match(css, /\.video-previewing \.asset-hover-video\s*\{[\s\S]*?opacity:\s*1;/);
+  assert.match(css, /\.asset-video-progress > span\s*\{[\s\S]*?transform:\s*scaleX\(0\)/);
+});
+
+test("library compact catalog defaults to a contextual bottom selection dock", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+
+  assert.match(html, /id="libraryDetail" class="[^"]*library-catalog-view/);
+  assert.match(js, /libraryPreviewLayout:\s*"stack"/);
+  assert.match(js, /catalogVersion:\s*2/);
+  assert.match(js, /classList\.toggle\("library-has-selection",\s*!!asset\)/);
+  assert.match(css, /\.library-catalog-view\.library-preview-stack\.library-has-selection \.library-main-panel/);
+  assert.match(css, /\.library-catalog-view\.library-preview-stack:not\(\.library-has-selection\) \.library-preview-panel\s*\{[\s\S]*?display:\s*none;/);
+});
+
+test("library size control scales thumbnail compact and list views", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const applyFn = js.match(/function applyLibraryViewSettings\(\)[\s\S]*?\n  function toggleLibraryPreviewLayout/);
+
+  assert.ok(applyFn, "library view settings renderer is missing");
+  assert.match(applyFn[0], /--asset-card-min/);
+  assert.match(applyFn[0], /--asset-thumb-h/);
+  assert.match(applyFn[0], /--asset-compact-thumb-h/);
+  assert.match(applyFn[0], /--asset-list-thumb-w/);
+  assert.match(applyFn[0], /--asset-list-thumb-h/);
+  assert.match(applyFn[0], /aria-valuetext/);
+  assert.match(css, /\.asset-grid\.view-compact \.asset-card\s*\{[\s\S]*?var\(--asset-compact-thumb-h/);
+  assert.match(css, /\.asset-grid\.view-list \.asset-card\s*\{[\s\S]*?var\(--asset-list-thumb-w/);
+  assert.match(css, /\.asset-grid\.view-list \.asset-thumb\s*\{[\s\S]*?var\(--asset-list-thumb-h/);
+  assert.match(css, /\.library-catalog-view \.asset-grid\.view-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
+test("library source folders activate before scanning and refresh after chooser busy state clears", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const chooseFn = js.match(/async function chooseLibraryFolder\(\)[\s\S]*?\n  async function handleLibraryDirectoryInput/);
+  const addFn = js.match(/function addLibraryFolder\(folderPath,\s*name\)[\s\S]*?\n  function removeActiveLibraryFolder/);
+  const activeFn = js.match(/function setActiveLibraryFolder\(folderPath\)[\s\S]*?\n  function currentLibrarySourcePinTarget/);
+  const refreshFn = js.match(/async function refreshLibraryAssets\(\)[\s\S]*?\n  function scanLibraryFolder/);
+
+  assert.ok(chooseFn, "library chooser handler is missing");
+  assert.ok(addFn, "library source folder activation is missing");
+  assert.ok(activeFn, "library source folder selection is missing");
+  assert.ok(refreshFn, "library refresh handler is missing");
+  assert.match(chooseFn[0], /shouldRefresh = true/);
+  assert.match(chooseFn[0], /finally\s*\{[\s\S]*?setLibraryBusy\(false\)[\s\S]*?\}[\s\S]*?if \(shouldRefresh\)\s*\{[\s\S]*?await refreshLibraryAssets\(\)/);
+  assert.match(addFn[0], /state\.libraryAssets = \[\]/);
+  assert.match(addFn[0], /state\.selectedLibraryAsset = null/);
+  assert.match(addFn[0], /renderLibraryFolders\(\)[\s\S]*?renderLibraryAssets\(\)[\s\S]*?renderLibraryPreview\(\)/);
+  assert.doesNotMatch(activeFn[0], /normalized === state\.activeLibraryFolder/);
+  assert.match(activeFn[0], /state\.libraryPage = 1/);
+  assert.match(refreshFn[0], /await waitForLibraryUiPaint\(\)[\s\S]*?scanLibraryFolder/);
+});
+
 test("library design asset previews use safe SVG inspection and metadata fallbacks", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
 
@@ -1746,7 +1859,7 @@ test("library asset selection does not rerender the whole asset page", () => {
   assert.match(updateMatch[1], /classList\.toggle\("active"/);
 });
 
-test("silence workflow step tabs expose settings and three clickable stages", () => {
+test("silence workflow step tabs expose four guided stages without hiding the workspace", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -1761,8 +1874,24 @@ test("silence workflow step tabs expose settings and three clickable stages", ()
   assert.match(js, /targetStep === "settings"/);
   assert.match(js, /setSilenceAdvancedOpen\(true\)/);
   assert.match(js, /silenceDetail\.classList\.toggle\("settings-active"/);
-  assert.match(css, /\.silence-detail\.settings-active\s+\.silence-review-layout\s*\{[\s\S]*?display:\s*none;/);
-  assert.match(css, /\.silence-detail\.settings-active\s+\.silence-actions\s*\{[\s\S]*?display:\s*none;/);
+  assert.match(html, /class="silence-review-stack"/);
+  assert.match(html, /class="silence-command-dock"/);
+  assert.doesNotMatch(css, /\.silence-detail\.settings-active\s+\.silence-review-layout\s*\{[\s\S]*?display:\s*none;/);
+  assert.doesNotMatch(css, /\.silence-detail\.settings-active\s+\.silence-command-dock\s*\{[\s\S]*?display:\s*none;/);
+});
+
+test("silence settings stay compact and command dock preserves the scan/apply hierarchy", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+
+  assert.match(html, /class="db-head silence-threshold-strip"/);
+  assert.match(html, /class="field db-field silence-threshold-field"/);
+  assert.match(html, /class="field compact-field silence-threshold-input"/);
+  assert.match(css, /\.silence-threshold-strip\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+84px;/);
+  assert.match(css, /\.silence-advanced-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(132px,\s*1\.35fr\)/);
+  assert.match(css, /#scanSilenceButton::before\s*\{[\s\S]*?content:\s*"01";/);
+  assert.match(css, /\.silence-apply-button::before\s*\{[\s\S]*?content:\s*"02";/);
+  assert.match(css, /#openSettingsFromSilenceButton\s*\{[\s\S]*?grid-row:\s*1;/);
 });
 
 test("silence workflow exposes central refresh and clears stale sequence state", () => {
@@ -1772,7 +1901,7 @@ test("silence workflow exposes central refresh and clears stale sequence state",
   const flowMatch = html.match(/<div class="silence-step-flow"[\s\S]*?<\/div>/);
   const refreshMatch = html.match(/<button[^>]+id="refreshSilenceGateButton"[\s\S]*?<\/button>/);
   const clearMatch = js.match(/function clearSilenceTargetsForSequenceChange\((?:options)?\) \{([\s\S]*?)\n  async function refreshSilenceTargets/);
-  const refreshFn = js.match(/async function refreshSilenceTargets\(\) \{([\s\S]*?)\n  function renderSilenceTargets/);
+  const refreshFn = js.match(/async function refreshSilenceTargets\(options\) \{([\s\S]*?)\n  function renderSilenceTargets/);
   const scanFn = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
   const seekFn = js.match(/async function seekSilenceRange\(rangeId, options\) \{([\s\S]*?)\n  async function applySilenceRemoval/);
   const applyFn = js.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\n  function silenceRemovalPayload/);
@@ -1807,7 +1936,7 @@ test("silence workflow exposes central refresh and clears stale sequence state",
   assert.match(applyFn[1], /handleSilenceSequenceChangedError\(result && result\.error\)/);
 });
 
-test("silence tab gates clip refresh behind explicit sequence selection", () => {
+test("silence tab gates sequence and selected-clip workflows behind explicit confirmation", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -1815,7 +1944,7 @@ test("silence tab gates clip refresh behind explicit sequence selection", () => 
   const openMatch = js.match(/function openSilenceWorkflow\(\) \{([\s\S]*?)\n  function openLibraryWorkflow/);
   const refreshSequencesMatch = js.match(/async function refreshSilenceSequences\(options\) \{([\s\S]*?)\n  async function openSelectedSilenceSequenceForRefresh/);
   const openSelectedMatch = js.match(/async function openSelectedSilenceSequenceForRefresh\(\) \{([\s\S]*?)\n  function silenceTargetsValidatedForSelection/);
-  const refreshTargetsMatch = js.match(/async function refreshSilenceTargets\(\) \{([\s\S]*?)\n  function renderSilenceTargets/);
+  const refreshTargetsMatch = js.match(/async function refreshSilenceTargets\(options\) \{([\s\S]*?)\n  function renderSilenceTargets/);
   const renderGateMatch = js.match(/function renderSilenceRefreshGate\(\) \{([\s\S]*?)\n  function handleSilenceSequenceSelectionChange/);
   const selectionMatch = js.match(/function handleSilenceSequenceSelectionChange\(\) \{([\s\S]*?)\n  async function refreshSilenceSequences/);
   const actionMatch = js.match(/function updateSilenceActionAvailability\(\) \{([\s\S]*?)\n  function formatTimeLabel/);
@@ -1871,7 +2000,8 @@ test("silence tab gates clip refresh behind explicit sequence selection", () => 
   assert.match(refreshTargetsMatch[1], /clearSilenceTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/);
   assert.ok(renderGateMatch, "renderSilenceRefreshGate is missing");
   assert.match(renderGateMatch[1], /"선택 시퀀스 적용"/);
-  assert.match(renderGateMatch[1], /els\.silenceRefreshGate\.hidden = false/);
+  assert.match(renderGateMatch[1], /els\.silenceRefreshGate\.hidden = clipMode/);
+  assert.match(renderGateMatch[1], /els\.silenceClipGate\.hidden = !clipMode/);
   assert.match(renderGateMatch[1], /classList\.toggle\("is-verified",\s*!needsGate\)/);
   assert.match(renderGateMatch[1], /els\.silenceReviewLayout\.hidden = needsGate/);
   assert.match(renderGateMatch[1], /els\.silenceActions\.hidden = needsGate/);
@@ -1982,7 +2112,7 @@ test("silence removal filters review ranges by clicked clip and applies only mat
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
 
-  assert.match(html, /id="refreshSilenceTargetsButton"[^>]*>클립 확인<\/button>/);
+  assert.match(html, /id="refreshSilenceTargetsButton"[^>]*class="silence-list-refresh-button"[\s\S]*?목록 새로고침[\s\S]*?<\/button>/);
   assert.match(html, /id="silenceTrackPolicyNotice"/);
   assert.doesNotMatch(html, /id="undoSilenceButton"/);
   assert.doesNotMatch(js, /"undoSilenceButton"/);
@@ -2029,29 +2159,83 @@ test("silence removal filters review ranges by clicked clip and applies only mat
   assert.doesNotMatch(host, /items = collectTrackItems\(sequence,\s*start,\s*end,\s*"inside"\)/);
 });
 
-test("silence target list collapses split source fragments but scans their parts", () => {
+test("silence target row click toggles its checkbox before a scan", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const renderTargets = js.match(/function renderSilenceTargets\(targets, defaults\) \{([\s\S]*?)\n  function firstDefaultSilenceTarget/);
+
+  assert.ok(renderTargets, "renderSilenceTargets is missing");
+  assert.match(renderTargets[1], /main\.addEventListener\("click", function \(\) \{[\s\S]*?setActiveSilenceTarget/);
+  assert.match(renderTargets[1], /if \(!state\.silencePreview\)/);
+  assert.match(renderTargets[1], /targetCheck\.click\(\)/);
+});
+
+test("silence target list collapses split source fragments and scans each original source once", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const scanFn = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
 
   assert.doesNotMatch(html, /id="undoSilenceButton"/);
   assert.match(js, /groupSilenceTargetsForReview\(result\.data\.targets \|\| \[\]\)/);
   assert.match(js, /function groupSilenceTargetsForReview\(targets\)/);
   assert.match(js, /silenceUiModel\.groupSilenceTargetsBySource/);
+  assert.match(host, /sourceProjectItemNodeId:/);
   assert.doesNotMatch(js, /scanDisabledReason\s*=\s*"splitGroup"/);
   assert.match(js, /check\.disabled = !!target\.scanSkipReason/);
   assert.match(js, /targetSplitCountLabel\(target\)/);
   assert.match(js, /"분할 " \+ target\.splitCount \+ "개"/);
   assert.match(js, /function selectedSilenceTargets\(\)[\s\S]*?!checks\[i\]\.disabled/);
   assert.match(js, /function flattenSilenceTargetsForScan\(targets\)/);
-  assert.match(js, /targets = flattenSilenceTargetsForScan\(targets\)/);
-  assert.match(js, /previewTargets = groupSilenceTargetsForReview\(targets\)/);
+  assert.match(js, /async function analyzeSilenceForOriginalTarget\(originalTarget,\s*options,\s*cancelToken\)/);
+  assert.match(js, /sourceSilencesToTimelineRanges\(sourceRanges,\s*parts\[i\],\s*options\)/);
+  assert.ok(scanFn, "scanSilenceRemoval is missing");
+  assert.doesNotMatch(scanFn[1], /targets = flattenSilenceTargetsForScan\(targets\)/);
+  assert.match(scanFn[1], /analysis = await analyzeSilenceForOriginalTarget\(targets\[i\],\s*payload,\s*scanCancelToken\)/);
+  assert.match(js, /return groupSilenceTargetsForReview\(resolved\)/);
+  assert.match(js, /previewTargets = targets\.slice\(\)/);
   assert.match(js, /state\.silencePreview = \{[\s\S]*?targets: previewTargets/);
   assert.match(js, /function firstDefaultSilenceTarget\(targets, defaults\)[\s\S]*?!isSilenceTargetScanDisabled\(targets\[i\]\)/);
   assert.match(js, /function isSilenceTargetScanDisabled\(target\)/);
   assert.match(js, /function rangeMatchesSilenceTarget\(range,\s*target\)[\s\S]*?target\.parts/);
   assert.match(css, /\.silence-row\.scan-disabled/);
   assert.match(css, /\.silence-chip\.disabled-chip/);
+});
+
+test("silence target list syncs once on tab activation and then only by manual refresh", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const refreshFn = js.match(/async function refreshSilenceTargets\(options\) \{([\s\S]*?)\n  function renderSilenceTargets/);
+  const openFn = js.match(/function openSilenceWorkflow\(\) \{([\s\S]*?)\n  function openLibraryWorkflow/);
+  const syncFn = js.match(/function syncSilenceTargetsOnTabOpen\(\) \{([\s\S]*?)\n  function toggleToolButton/);
+  const targetBlock = html.match(/<section class="silence-block silence-target-block"[\s\S]*?<\/section>/);
+
+  assert.match(js, /silenceTargetRevision:\s*""/);
+  assert.match(js, /silenceTargetSyncPromise:\s*null/);
+  assert.doesNotMatch(js, /SILENCE_AUTO_REFRESH_INTERVAL_MS|silenceAutoRefreshTimer|setInterval\(requestSilenceTargetAutoRefresh/);
+  assert.doesNotMatch(js, /handleSilenceHostFocus|startSilenceTargetAutoRefresh|stopSilenceTargetAutoRefresh/);
+  assert.match(js, /window\.addEventListener\("focus",\s*handleSubtitleHostFocus\)/);
+  assert.match(js, /document\.addEventListener\("visibilitychange",\s*handleSubtitleHostFocus\)/);
+  assert.ok(openFn, "openSilenceWorkflow is missing");
+  assert.match(openFn[1], /syncSilenceTargetsOnTabOpen\(\)/);
+  assert.ok(syncFn, "one-time silence tab sync function is missing");
+  assert.match(syncFn[1], /state\.activeTool !== "silence"/);
+  assert.match(syncFn[1], /!silenceTargetsValidatedForSelection\(\)/);
+  assert.match(syncFn[1], /isSilenceClipMode\(\)/);
+  assert.match(syncFn[1], /refreshSilenceTargets\(\{\s*tabSync:\s*true,\s*silent:\s*true\s*\}\)/);
+  assert.ok(refreshFn, "refreshSilenceTargets(options) is missing");
+  assert.match(refreshFn[1], /settings\.tabSync/);
+  assert.match(refreshFn[1], /silenceUiModel\.silenceTargetRevision/);
+  assert.match(refreshFn[1], /if \(settings\.tabSync && revision === state\.silenceTargetRevision\)/);
+  assert.match(refreshFn[1], /selectedSilenceSourceKeys\(\)/);
+  assert.match(refreshFn[1], /defaultTargetIdsForSourceKeys/);
+  assert.ok(targetBlock, "silence target block is missing");
+  assert.match(targetBlock[0], /id="refreshSilenceTargetsButton"[^>]*class="silence-list-refresh-button"/);
+  assert.match(targetBlock[0], /목록 새로고침/);
+  assert.match(html, /id="refreshSilenceSequencesButton"[^>]*class="silence-sequence-refresh-button"[\s\S]*?시퀀스 갱신/);
+  assert.match(css, /\.silence-list-refresh-button\s*\{/);
+  assert.match(css, /\.silence-sequence-refresh-button\s*\{/);
 });
 
 test("silence removal keeps the legacy A1 workflow even when other audio tracks exist", () => {
@@ -2130,7 +2314,7 @@ test("silence scan exposes cancel button and stops ffmpeg process", () => {
   assert.match(scanFn[0], /cancelToken\.child\s*=\s*child/);
   assert.match(scanFn[0], /cancelToken\.cancelled/);
   assert.match(scanFn[0], /무음 스캔을 취소했습니다/);
-  assert.match(js, /analyzeSilenceForTarget\(targets\[i\],\s*payload,\s*scanCancelToken\)/);
+  assert.match(js, /analyzeSilenceForOriginalTarget\(targets\[i\],\s*payload,\s*scanCancelToken\)/);
 });
 
 test("silence cancellation invalidates late scan callbacks and returns the UI to idle", () => {
@@ -2190,7 +2374,7 @@ test("silence scan merges close fragments using the configured edit padding", ()
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const mergeMatch = js.match(/function mergeTimelineRanges\(ranges, mergeGapSeconds\) \{([\s\S]*?)\n  function rangeTargetKey/);
   const gapMatch = js.match(/function silenceRangeMergeGap\(options\) \{([\s\S]*?)\n  function mergeTimelineRanges/);
-  const sourceMatch = js.match(/function sourceSilencesToTimelineRanges\(sourceRanges, target, options\) \{([\s\S]*?)\n  async function analyzeSilenceForTarget/);
+  const sourceMatch = js.match(/function sourceSilencesToTimelineRanges\(sourceRanges, target, options\) \{([\s\S]*?)\n  async function analyzeSilenceForOriginalTarget/);
   const scanMatch = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
 
   assert.match(js, /SILENCE_RANGE_MERGE_GAP_SECONDS\s*=\s*0\.6/);
@@ -2208,13 +2392,13 @@ test("silence scan merges close fragments using the configured edit padding", ()
 
 test("silence scan keeps long-video ranges instead of truncating to the first 180 detections", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const sourceMatch = js.match(/function sourceSilencesToTimelineRanges\(sourceRanges, target, options\) \{([\s\S]*?)\n  async function analyzeSilenceForTarget/);
-  const analyzeMatch = js.match(/async function analyzeSilenceForTarget\(target, options, cancelToken\) \{([\s\S]*?)\n  function createSilenceScanProgressPump/);
+  const sourceMatch = js.match(/function sourceSilencesToTimelineRanges\(sourceRanges, target, options\) \{([\s\S]*?)\n  async function analyzeSilenceForOriginalTarget/);
+  const analyzeMatch = js.match(/async function analyzeSilenceForOriginalTarget\(originalTarget, options, cancelToken\) \{([\s\S]*?)\n  function markSilencePreviewStale/);
   const applyMatch = js.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\n  function silenceRemovalPayload/);
   const optionsMatch = js.match(/function silenceApplyOptions\(options\) \{([\s\S]*?)\n  function setAllSilenceRangeChecks/);
 
   assert.ok(sourceMatch, "source silence mapping is missing");
-  assert.ok(analyzeMatch, "analyzeSilenceForTarget is missing");
+  assert.ok(analyzeMatch, "analyzeSilenceForOriginalTarget is missing");
   assert.ok(applyMatch, "applySilenceRemoval is missing");
   assert.ok(optionsMatch, "silenceApplyOptions is missing");
   assert.match(js, /SILENCE_MAX_APPLY_RANGES\s*=\s*5000/);
@@ -2454,6 +2638,94 @@ test("subtitle engine is wired to WhisperX", () => {
   assert.doesNotMatch(js, /runFasterWhisper/);
 });
 
+test("WhisperX installer exposes staged progress and a usable cancel action", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const progressMatch = html.match(/<div id="subtitleInstallProgress"[\s\S]*?<\/ol>\s*<\/div>/);
+  const availabilityMatch = js.match(/function refreshSubtitleActionAvailability\(\) \{([\s\S]*?)\n  function setTtsStatus/);
+  const installMatch = js.match(/async function installWhisperxFromPanel\(\) \{([\s\S]*?)\n  async function ensureSubtitleEngineReadyForGeneration/);
+
+  assert.ok(progressMatch, "WhisperX install progress surface is missing");
+  assert.match(progressMatch[0], /role="progressbar"/);
+  assert.match(progressMatch[0], /id="subtitleInstallProgressBar"/);
+  assert.match(progressMatch[0], /id="subtitleInstallProgressPercent"/);
+  for (const stage of ["python", "venv", "pip", "torch", "whisperx", "ffmpeg", "verify"]) {
+    assert.match(progressMatch[0], new RegExp(`data-subtitle-install-stage="${stage}"`));
+  }
+  assert.ok(availabilityMatch, "subtitle action availability function is missing");
+  assert.match(availabilityMatch[1], /subtitleInstallProcess/);
+  assert.match(availabilityMatch[1], /설치 중지/);
+  assert.ok(installMatch, "WhisperX install click handler is missing");
+  assert.match(installMatch[1], /cancelWhisperxInstaller\(\)/);
+});
+
+test("WhisperX installer output maps to deterministic user-facing stages", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const functionMatch = js.match(/function subtitleInstallProgressFromOutput\(chunk\) \{[\s\S]*?\n  \}/);
+
+  assert.ok(functionMatch, "subtitleInstallProgressFromOutput is missing");
+  const sandbox = {};
+  vm.runInNewContext(`${functionMatch[0]}; result = subtitleInstallProgressFromOutput;`, sandbox);
+
+  const cases = [
+    ["[WhisperX Install] Python checking", "python", 10],
+    ["[WhisperX Install] Creating or checking venv", "venv", 25],
+    ["[WhisperX Install] Upgrading pip", "pip", 35],
+    ["[WhisperX Install] Installing torch torchvision torchaudio", "torch", 50],
+    ["[WhisperX Install] Installing WhisperX", "whisperx", 70],
+    ["[WhisperX Install] Downloading FFmpeg from https://example.test/ffmpeg.zip", "ffmpeg", 85],
+    ["[WhisperX Install] Installation verification", "verify", 95],
+    ["[WhisperX Install] WhisperX installation completed.", "complete", 100]
+  ];
+
+  for (const [line, stage, percent] of cases) {
+    const actual = sandbox.result(line);
+    assert.equal(actual.stage, stage, line);
+    assert.equal(actual.percent, percent, line);
+    assert.ok(actual.title, line);
+    assert.ok(actual.detail, line);
+  }
+});
+
+test("WhisperX installer unlocks after exit even when close never arrives", async () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const start = js.indexOf("  function runWhisperxInstaller(scriptPath)");
+  const end = js.indexOf("\n  async function installWhisperxFromPanel()", start);
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.pid = 4242;
+  child.kill = () => true;
+  const sandbox = {
+    process: { platform: "win32" },
+    node: { childProcess: { spawn: () => child } },
+    state: {
+      subtitleInstallProcess: null,
+      subtitleInstallCancelRequested: false
+    },
+    SUBTITLE_TRANSCRIBE_TIMEOUT_MS: 5_000,
+    appendLimitedText: (previous, chunk) => String(previous || "") + String(chunk || ""),
+    lastUsefulLine: (text) => String(text || "").trim(),
+    subtitleInstallProgressFromOutput: () => ({ stage: "python", percent: 10, title: "Python 확인", detail: "Python checking" }),
+    setSubtitleInstallProgress: () => {},
+    setSubtitleStatus: () => {},
+    refreshSubtitleActionAvailability: () => {},
+    killWhisperxInstallerProcess: () => true,
+    tailText: (text) => String(text || ""),
+    setTimeout,
+    clearTimeout
+  };
+
+  assert.ok(start >= 0 && end > start, "runWhisperxInstaller source block is missing");
+  vm.runInNewContext(`${js.slice(start, end)}; result = runWhisperxInstaller;`, sandbox);
+  const resultPromise = sandbox.result("install-whisperx.ps1");
+  child.stdout.emit("data", "[WhisperX Install] Python checking\n");
+  child.emit("exit", 0);
+
+  const output = await resultPromise;
+  assert.match(output, /Python checking/);
+});
+
 test("WhisperX transcription is GPU-only", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const detectMatch = js.match(/function detectWhisperxAcceleration\(runner\) \{([\s\S]*?)\n  function managedWhisperxCommandPath/);
@@ -2579,7 +2851,7 @@ test("subtitle controls keep source refresh usable while engine status is checke
   assert.match(js, /function setSubtitleEngineBusy\(isBusy\)/);
   assert.match(js, /function setSubtitleSourceBusy\(isBusy\)/);
   assert.ok(openMatch, "openSubtitleWorkflow is missing");
-  assert.match(openMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
+  assert.match(openMatch[1], /syncSubtitleToActiveSequence\(\{\s*silent:\s*true\s*\}\)/);
   assert.match(openMatch[1], /refreshSubtitleEngineStatus\(\)/);
   assert.doesNotMatch(openMatch[1], /!state\.subtitleTargets\.length && !state\.subtitleBusy/);
   assert.ok(availabilityMatch, "subtitle action availability function is missing");
@@ -2590,7 +2862,7 @@ test("subtitle controls keep source refresh usable while engine status is checke
   assert.match(availabilityMatch[1], /refreshSubtitleStatusButton\.disabled[\s\S]*?state\.subtitleEngineBusy/);
 });
 
-test("subtitle sequence list refresh stays visible and requires explicit apply", () => {
+test("subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -2598,38 +2870,47 @@ test("subtitle sequence list refresh stays visible and requires explicit apply",
   const renderGateMatch = js.match(/function renderSubtitleRefreshGate\(\) \{([\s\S]*?)\n  function handleSubtitleSequenceSelectionChange/);
   const selectionMatch = js.match(/function handleSubtitleSequenceSelectionChange\(\) \{([\s\S]*?)\n  function subtitleSequenceChangedError/);
   const sequenceRefreshMatch = js.match(/async function refreshSubtitleSequences\(options\) \{([\s\S]*?)\n  async function openSelectedSubtitleSequenceForRefresh/);
+  const activeSyncMatch = js.match(/async function syncSubtitleToActiveSequence\(options\) \{([\s\S]*?)\n  async function openSelectedSubtitleSequenceForRefresh/);
   const applyMatch = js.match(/async function applySelectedSubtitleSequence\(options\) \{([\s\S]*?)\n  async function ensureSubtitleTargetMatchesActiveSequence/);
   const sourceRefreshMatch = js.match(/async function refreshSubtitleSources\((?:options)?\) \{([\s\S]*?)\n  function renderSubtitleSources/);
 
   assert.match(html, /id="refreshSubtitleSequencesButton"[^>]*>\uBAA9\uB85D \uC0C8\uB85C\uACE0\uCE68<\/button>/);
+  assert.match(html, /id="syncSubtitleToActiveButton"[^>]*>\uD604\uC7AC \uD0C0\uC784\uB77C\uC778\uC5D0 \uB9DE\uCD94\uAE30<\/button>/);
   assert.match(html, /id="refreshSubtitleGateButton"[^>]*>\uC120\uD0DD \uC2DC\uD000\uC2A4 \uC801\uC6A9<\/button>/);
   assert.match(html, /id="subtitleRefreshGateMessage"[^>]*>\uC790\uB9C9 \uC791\uC5C5\uD560 \uC2DC\uD000\uC2A4\uB97C \uC120\uD0DD\uD558\uACE0 \uC801\uC6A9\uD558\uC138\uC694\.<\/span>/);
   assert.doesNotMatch(html, /\uC120\uD0DD \uC2DC\uD000\uC2A4 \uC0C8\uB85C\uACE0\uCE68/);
   assert.doesNotMatch(html, /\uC120\uD0DD \uC2DC\uD000\uC2A4\uB85C \uC0C8\uB85C\uACE0\uCE68/);
   assert.doesNotMatch(js, /subtitleAutoApplyTimer|scheduleSubtitleSequenceAutoApply/);
   assert.match(js, /on\(els\.refreshSubtitleSequencesButton,\s*"click",\s*refreshSubtitleSequences\)/);
+  assert.match(js, /on\(els\.syncSubtitleToActiveButton,\s*"click",\s*syncSubtitleToActiveSequence\)/);
   assert.match(js, /on\(els\.refreshSubtitleGateButton,\s*"click",\s*applySelectedSubtitleSequence\)/);
   assert.ok(openMatch, "openSubtitleWorkflow is missing");
   assert.ok(renderGateMatch, "renderSubtitleRefreshGate is missing");
   assert.ok(selectionMatch, "subtitle sequence selection handler is missing");
   assert.ok(sequenceRefreshMatch, "refreshSubtitleSequences is missing");
+  assert.ok(activeSyncMatch, "syncSubtitleToActiveSequence is missing");
   assert.ok(applyMatch, "applySelectedSubtitleSequence is missing");
   assert.ok(sourceRefreshMatch, "refreshSubtitleSources is missing");
-  assert.match(openMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
+  assert.match(openMatch[1], /syncSubtitleToActiveSequence\(\{\s*silent:\s*true\s*\}\)/);
   assert.doesNotMatch(openMatch[1], /applySelectedSubtitleSequence|autoApply/);
   assert.match(renderGateMatch[1], /els\.subtitleRefreshGate\.hidden\s*=\s*false/);
   assert.match(renderGateMatch[1], /classList\.toggle\("is-verified",\s*!needsGate\)/);
+  assert.match(renderGateMatch[1], /classList\.toggle\("is-conflict",\s*hasConflict\)/);
   assert.doesNotMatch(renderGateMatch[1], /subtitleRefreshGate\.hidden\s*=\s*!needsGate/);
   assert.match(renderGateMatch[1], /subtitleSetupGrid\.hidden\s*=\s*needsGate/);
   assert.match(renderGateMatch[1], /subtitleGenerateActions\.hidden\s*=\s*needsGate/);
   assert.doesNotMatch(selectionMatch[1], /applySelectedSubtitleSequence|autoApply/);
   assert.doesNotMatch(sequenceRefreshMatch[1], /shouldAutoApply|scheduleSubtitleSequenceAutoApply/);
+  assert.match(sequenceRefreshMatch[1], /settings\.preferActive\s*!==\s*false/);
+  assert.match(activeSyncMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true,\s*preferActive:\s*true\s*\}\)/);
+  assert.match(activeSyncMatch[1], /refreshSubtitleSources\(\{\s*force:\s*true,\s*requireActiveSequence:\s*true\s*\}\)/);
   assert.match(applyMatch[1], /refreshSubtitleSources\(settings\)/);
   assert.match(sourceRefreshMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true\s*\}\)/);
   assert.match(sourceRefreshMatch[1], /appliedSequence = await openSelectedSubtitleSequenceForRefresh\(\)/);
   assert.match(sourceRefreshMatch[1], /openedFromInactive/);
   assert.match(css, /\.subtitle-refresh-gate\.is-verified\s*\{/);
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.subtitle-refresh-gate\.is-verified/);
+  assert.match(css, /\.subtitle-sequence-link\.is-conflict\s*\{/);
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*?\.subtitle-sequence-link/);
 });
 
 test("subtitle generation stays gated while sequence sources are refreshing", () => {
@@ -3013,7 +3294,7 @@ test("subtitle export writes an SRT file through a save dialog rooted at the Pre
   const dialogMatch = js.match(/function showSubtitleSrtSaveDialog\(defaultPath\) \{([\s\S]*?)\n  async function exportSubtitleSrt/);
 
   assert.match(html, /id="exportSubtitleSrtButton"/);
-  assert.match(html, />SRT 내보내기</);
+  assert.match(html, />SRT 저장</);
   assert.doesNotMatch(html, /id="exportSubtitleBackupButton"[^>]*>자막 백업 내보내기/);
   assert.match(js, /"exportSubtitleSrtButton"/);
   assert.match(js, /on\(els\.exportSubtitleSrtButton,\s*"click",\s*exportSubtitleSrt\)/);
@@ -3440,6 +3721,7 @@ test("subtitle tab can recognize captions already present on the active sequence
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const clientMatch = js.match(/async function recognizeSequenceCaptions\(\) \{([\s\S]*?)\n  async function importGeneratedSubtitle/);
   const hostMatch = host.match(/function readSequenceCaptions\(payload\) \{([\s\S]*?)\n  function createCaptionTrack/);
+  const availabilityMatch = js.match(/function refreshSubtitleActionAvailability\(\) \{([\s\S]*?)\n  function setTtsStatus/);
 
   assert.equal((html.match(/id="recognizeSequenceCaptionsButton"/g) || []).length, 1);
   assert.match(html, />시퀀스 캡션 인식</);
@@ -3450,11 +3732,38 @@ test("subtitle tab can recognize captions already present on the active sequence
   assert.match(clientMatch[1], /generatedCaptionResult\s*=\s*captionResultFromSequence/);
   assert.match(clientMatch[1], /state\.subtitleResult\s*=\s*generatedCaptionResult/);
   assert.match(clientMatch[1], /renderSubtitlePreviewForSelectedVariant\(\)/);
+  assert.ok(availabilityMatch, "refreshSubtitleActionAvailability is missing");
+  assert.match(
+    availabilityMatch[1],
+    /recognizeSequenceCaptionsButton\.disabled\s*=\s*subtitleBusy\s*\|\|\s*!!generateDisabledReason\s*\|\|\s*!hasSubtitleResult/
+  );
   assert.ok(hostMatch, "readSequenceCaptions host function is missing");
   assert.match(hostMatch[1], /getCaptionTrackCount|getCaptionTrack|captionTracks/);
   assert.match(hostMatch[1], /supported:\s*!!apiProbe/);
   assert.match(hostMatch[1], /apiProbe\s*\?\s*"활성 시퀀스에서 읽을 수 있는 캡션 트랙이 없습니다\."/);
   assert.match(host, /readSequenceCaptions:\s*function/);
+});
+
+test("WhisperX worker keeps ASR and CPU alignment models warm between short clips", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const workerPath = path.join(repoRoot, "client", "whisperx-worker.py");
+  const worker = fs.existsSync(workerPath) ? fs.readFileSync(workerPath, "utf8") : "";
+  const runMatch = js.match(/async function runWhisperx\(wavPath, options, runDir\) \{([\s\S]*?)\n  function readSubtitlePreview/);
+  const workerRunMatch = js.match(/async function runWhisperxWithWorker\(runner, acceleration, wavPath, options, runDir\) \{([\s\S]*?)\n  function subtitleProgressTextFromChunk/);
+
+  assert.ok(fs.existsSync(workerPath), "persistent WhisperX worker is missing");
+  assert.match(worker, /class WhisperxWorker/);
+  assert.match(worker, /self\.asr_key/);
+  assert.match(worker, /self\.align_models/);
+  assert.match(worker, /load_align_model\(\s*language_code=language,\s*device="cpu"/);
+  assert.match(worker, /while True:/);
+  assert.match(js, /function prewarmWhisperxWorker\(\)/);
+  assert.ok(runMatch, "runWhisperx is missing");
+  assert.match(runMatch[1], /runWhisperxWithWorker/);
+  assert.ok(workerRunMatch, "runWhisperxWithWorker is missing");
+  assert.match(workerRunMatch[1], /sendWhisperxWorkerRequest/);
+  assert.match(workerRunMatch[1], /state\.subtitleProcess = workerProcess/);
+  assert.match(js, /active !== "subtitle" && !state\.subtitleBusy && whisperxWorkerProcess/);
 });
 
 test("subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes", () => {
@@ -3677,7 +3986,8 @@ test("subtitle process progress uses a simple sequential bar and cleans up stale
   assert.match(runProcessMatch[1], /onSoftTimeout/);
   assert.match(runProcessMatch[1], /softTimedOut:\s*softTimedOut/);
   assert.ok(runWhisperxMatch, "runWhisperx is missing");
-  assert.match(runWhisperxMatch[1], /progress\.update\(percent,\s*"WhisperX \\uC804\\uC0AC \\uC9C4\\uD589 \\uC911"\)/);
+  assert.match(runWhisperxMatch[1], /subtitleProgressTextFromChunk\(chunk\)/);
+  assert.match(runWhisperxMatch[1], /progress\.update\(percent,\s*text \|\| "WhisperX 전사 진행 중"\)/);
   assert.match(runWhisperxMatch[1], /onChild:\s*function \(child\) \{[\s\S]*state\.subtitleProcess = child/);
   assert.match(runWhisperxMatch[1], /onDone:\s*function \(\) \{[\s\S]*state\.subtitleProcess = null/);
   assert.match(runWhisperxMatch[1], /softTimeoutMs:\s*SUBTITLE_TRANSCRIBE_TIMEOUT_MS/);

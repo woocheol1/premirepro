@@ -14,8 +14,10 @@
     <script defer src="./tts-text-model.js"></script>
     <script defer src="./tts-voice-catalog-model.js"></script>
     <script defer src="./tts-provider-api.js"></script>
+    <script defer src="./tts-credential-settings.js"></script>
     <script defer src="./audio-tool-model.js"></script>
     <script defer src="./multicam-model.js"></script>
+    <script defer src="./multicam-audio-model.js"></script>
     <script defer src="./codex-adapter.js"></script>
     <script defer src="./utility-subtitle-removal-model.js"></script>
     <script defer src="./index.js"></script>
@@ -665,7 +667,7 @@
             </div>
           </div>
 
-          <div id="libraryDetail" class="tool-detail asset-library-detail">
+          <div id="libraryDetail" class="tool-detail asset-library-detail library-catalog-view">
             <div class="asset-library-layout">
               <aside class="library-folder-panel" aria-label="연결된 폴더">
                 <div class="section-heading">
@@ -746,7 +748,7 @@
                       <span>크기</span>
                       <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="132" />
                     </label>
-                    <button id="toggleLibraryPreviewLayoutButton" class="library-layout-toggle" type="button" title="목록과 미리보기 배치 전환">상하 보기</button>
+                    <button id="toggleLibraryPreviewLayoutButton" class="library-layout-toggle" type="button" title="목록과 미리보기 배치 전환">좌우 보기</button>
                     <button id="pinLibraryCurrentPathButton" class="library-source-pin-button" type="button" title="현재 폴더를 소스 폴더에 추가" disabled>현재 폴더 추가</button>
                   </div>
                 </div>
@@ -822,9 +824,44 @@
 
           <div id="subtitleDetail" class="tool-detail">
             <div class="subtitle-workspace">
-              <nav class="subtitle-stage-tabs" role="tablist" aria-label="자막 작업 단계">
-                <button class="subtitle-stage-tab active" type="button" role="tab" aria-selected="true" data-subtitle-stage-tab="create">자막 만들기</button>
-                <button class="subtitle-stage-tab" type="button" role="tab" aria-selected="false" data-subtitle-stage-tab="review">결과 / 후처리</button>
+              <section id="subtitleRefreshGate" class="subtitle-refresh-gate subtitle-sequence-link" role="status" aria-live="polite">
+                <div id="subtitleSequenceLink" class="subtitle-sequence-link-current">
+                  <span>Premiere 타임라인</span>
+                  <strong id="subtitleActiveTimelineName">활성 시퀀스 확인 중</strong>
+                  <span id="subtitleSequenceSyncStatus">패널 작업 시퀀스와 연결 상태를 확인하고 있습니다.</span>
+                </div>
+                <div class="subtitle-refresh-gate-copy">
+                  <strong id="subtitleRefreshGateTitle">시퀀스 연결</strong>
+                  <span id="subtitleRefreshGateMessage">자막 작업할 시퀀스를 선택하고 적용하세요.</span>
+                </div>
+                <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
+                  <span>작업 시퀀스</span>
+                  <select id="subtitleSequenceSelect"></select>
+                </label>
+                <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
+                  <button id="refreshSubtitleSequencesButton" type="button">목록 새로고침</button>
+                  <button id="syncSubtitleToActiveButton" type="button">현재 타임라인에 맞추기</button>
+                  <button id="refreshSubtitleGateButton" class="primary-action" type="button">선택 시퀀스 적용</button>
+                </div>
+              </section>
+
+              <nav class="subtitle-workflow-stepper" aria-label="자막 작업 단계">
+                <button class="subtitle-workflow-step active" type="button" data-subtitle-workflow-step="sequence" data-subtitle-stage-tab="create" aria-current="step">
+                  <span class="subtitle-workflow-step-index">1</span>
+                  <span class="subtitle-workflow-step-copy"><strong>시퀀스·구간</strong><small>활성 타임라인 연결</small></span>
+                </button>
+                <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="generate">
+                  <span class="subtitle-workflow-step-index">2</span>
+                  <span class="subtitle-workflow-step-copy"><strong>자막 생성</strong><small>WhisperX 설정·실행</small></span>
+                </button>
+                <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="review" data-subtitle-stage-tab="review">
+                  <span class="subtitle-workflow-step-index">3</span>
+                  <span class="subtitle-workflow-step-copy"><strong>검수·보정</strong><small>편집·NG·번역</small></span>
+                </button>
+                <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="deliver">
+                  <span class="subtitle-workflow-step-index">4</span>
+                  <span class="subtitle-workflow-step-copy"><strong>캡션·내보내기</strong><small>트랙·SRT·백업</small></span>
+                </button>
               </nav>
 
               <section class="subtitle-stage-panel active" role="tabpanel" data-subtitle-stage-panel="create" aria-label="자막 만들기">
@@ -840,21 +877,6 @@
                   </div>
                 </div>
 
-                <div id="subtitleRefreshGate" class="subtitle-refresh-gate auto-edit-sequence-gate" role="status" aria-live="polite">
-                  <div class="subtitle-refresh-gate-copy">
-                    <strong id="subtitleRefreshGateTitle">시퀀스 선택</strong>
-                    <span id="subtitleRefreshGateMessage">자막 작업할 시퀀스를 선택하고 적용하세요.</span>
-                  </div>
-                  <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
-                    <span>작업 시퀀스</span>
-                    <select id="subtitleSequenceSelect"></select>
-                  </label>
-                  <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
-                    <button id="refreshSubtitleSequencesButton" type="button">목록 새로고침</button>
-                    <button id="refreshSubtitleGateButton" class="primary-action" type="button">선택 시퀀스 적용</button>
-                  </div>
-                </div>
-
                 <div id="subtitleSetupGrid" class="subtitle-setup-grid">
                   <div class="subtitle-source-column">
                     <div class="subtitle-engine-strip" aria-label="자막 엔진">
@@ -866,6 +888,28 @@
                         <strong>GPU 전용</strong>
                         <span>CUDA / float16 고정</span>
                       </div>
+                    </div>
+
+                    <div id="subtitleInstallProgress" class="subtitle-progress subtitle-install-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-live="polite" hidden>
+                      <div class="subtitle-progress-head">
+                        <div class="subtitle-progress-copy">
+                          <strong id="subtitleInstallProgressStage">설치 대기</strong>
+                          <span id="subtitleInstallProgressText">자동 설치/복구를 시작하면 현재 단계와 결과가 표시됩니다.</span>
+                        </div>
+                        <span id="subtitleInstallProgressPercent" class="subtitle-progress-percent">0%</span>
+                      </div>
+                      <div class="subtitle-progress-track" aria-hidden="true">
+                        <span id="subtitleInstallProgressBar"></span>
+                      </div>
+                      <ol id="subtitleInstallProgressSteps" class="subtitle-progress-steps subtitle-install-progress-steps" aria-label="WhisperX 설치 단계">
+                        <li data-subtitle-install-stage="python">Python</li>
+                        <li data-subtitle-install-stage="venv">venv</li>
+                        <li data-subtitle-install-stage="pip">pip</li>
+                        <li data-subtitle-install-stage="torch">PyTorch</li>
+                        <li data-subtitle-install-stage="whisperx">WhisperX</li>
+                        <li data-subtitle-install-stage="ffmpeg">FFmpeg</li>
+                        <li data-subtitle-install-stage="verify">검증</li>
+                      </ol>
                     </div>
 
                     <div class="subtitle-source-panel" aria-label="자막 구간">
@@ -958,7 +1002,6 @@
                     <li data-subtitle-stage="complete">완료</li>
                   </ol>
                 </div>
-                <p id="subtitleStatus" class="panel-status">WhisperX 설치 후 활성 시퀀스의 오디오를 선택해 실행하세요.</p>
               </section>
               </section>
 
@@ -1077,62 +1120,73 @@
                   </section>
                 </section>
 
-                <aside class="subtitle-next-actions" aria-label="다음 작업">
-                  <section class="silence-block subtitle-codex-block" aria-label="자막 다음 작업">
+                <aside class="subtitle-next-actions" aria-label="자막 결과 작업">
+                  <section class="silence-block subtitle-codex-block" aria-label="자막 결과 작업">
                     <div class="subtitle-codex-layout">
                       <div class="subtitle-codex-copy">
-                        <strong>다음 작업</strong>
+                        <div class="subtitle-codex-heading">
+                          <strong>결과 작업</strong>
+                          <span>필요한 작업만 골라 적용하세요.</span>
+                        </div>
                         <span id="subtitleCodexStatus">Codex CLI 확인 전</span>
                       </div>
                       <div class="subtitle-next-action-grid">
-                        <div class="subtitle-next-action-group subtitle-next-action-correction" data-subtitle-next-action-group="correction">
-                          <div class="subtitle-next-action-title">
-                            <strong>보정</strong>
-                            <span>문맥과 말버릇 정리</span>
+                        <section class="subtitle-action-section subtitle-refine-section" aria-label="AI 다듬기">
+                          <div class="subtitle-action-section-heading">
+                            <strong>AI 다듬기</strong>
+                            <span>선택 사항</span>
                           </div>
-                          <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-correct">
-                            <label class="field compact-field subtitle-correction-field">
-                              <span>보정 언어</span>
-                              <select id="subtitleCorrectionLanguageInput" aria-label="보정 언어">
-                                <option value="ko" selected>한국어</option>
-                                <option value="en">영어</option>
-                                <option value="ja">일본어</option>
-                                <option value="zh-Hans">중국어 간체</option>
-                                <option value="es">스페인어</option>
-                              </select>
-                            </label>
-                            <button id="correctSubtitleButton" type="button">문맥 보정</button>
-                            <label class="checkbox-field subtitle-cleanup-fillers-field">
-                              <input id="subtitleCleanupFillersCheck" type="checkbox" />
-                              <span class="subtitle-cleanup-fillers-copy">
-                                <strong>추임새 정리</strong>
-                                <small>음/어/그/저 등 불필요한 말버릇 정리</small>
-                              </span>
-                            </label>
+                          <div class="subtitle-refine-grid">
+                            <div class="subtitle-next-action-group subtitle-next-action-correction" data-subtitle-next-action-group="correction">
+                              <div class="subtitle-next-action-title">
+                                <strong>문맥 보정</strong>
+                                <span>오인식·말버릇 정리</span>
+                              </div>
+                              <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-correct">
+                                <label class="field compact-field subtitle-correction-field">
+                                  <span>보정 언어</span>
+                                  <select id="subtitleCorrectionLanguageInput" aria-label="보정 언어">
+                                    <option value="ko" selected>한국어</option>
+                                    <option value="en">영어</option>
+                                    <option value="ja">일본어</option>
+                                    <option value="zh-Hans">중국어 간체</option>
+                                    <option value="es">스페인어</option>
+                                  </select>
+                                </label>
+                                <button id="correctSubtitleButton" type="button">보정 시작</button>
+                                <label class="checkbox-field subtitle-cleanup-fillers-field">
+                                  <input id="subtitleCleanupFillersCheck" type="checkbox" />
+                                  <span class="subtitle-cleanup-fillers-copy">
+                                    <strong>추임새 정리</strong>
+                                    <small>음/어/그/저 등 불필요한 말버릇 정리</small>
+                                  </span>
+                                </label>
+                              </div>
+                            </div>
+                            <div class="subtitle-next-action-group subtitle-next-action-translation" data-subtitle-next-action-group="translation">
+                              <div class="subtitle-next-action-title">
+                                <strong>번역</strong>
+                                <span>선택 언어로 변환</span>
+                              </div>
+                              <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-translate">
+                                <label class="field compact-field subtitle-translation-field">
+                                  <span>번역 언어</span>
+                                  <select id="subtitleTranslationLanguageInput" aria-label="번역 언어">
+                                    <option value="en">영어</option>
+                                    <option value="ja">일본어</option>
+                                    <option value="zh-Hans">중국어 간체</option>
+                                    <option value="es">스페인어</option>
+                                  </select>
+                                </label>
+                                <button id="translateSubtitleButton" type="button">번역 시작</button>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                        <div class="subtitle-next-action-group subtitle-next-action-translation" data-subtitle-next-action-group="translation">
-                          <div class="subtitle-next-action-title">
-                            <strong>번역</strong>
-                            <span>선택 언어로 변환</span>
-                          </div>
-                          <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-translate">
-                            <label class="field compact-field subtitle-translation-field">
-                              <span>번역 언어</span>
-                              <select id="subtitleTranslationLanguageInput" aria-label="번역 언어">
-                                <option value="en">영어</option>
-                                <option value="ja">일본어</option>
-                                <option value="zh-Hans">중국어 간체</option>
-                                <option value="es">스페인어</option>
-                              </select>
-                            </label>
-                            <button id="translateSubtitleButton" type="button">번역 실행</button>
-                          </div>
-                        </div>
+                        </section>
                         <div class="subtitle-next-action-group subtitle-next-action-caption" data-subtitle-next-action-group="caption">
                           <div class="subtitle-next-action-title">
-                            <strong>캡션</strong>
-                            <span>타임라인 트랙 생성</span>
+                            <strong>Premiere로 보내기</strong>
+                            <span>타임라인 캡션 트랙</span>
                           </div>
                           <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-caption">
                             <label class="field compact-field subtitle-caption-version-field">
@@ -1152,19 +1206,19 @@
                               </select>
                             </label>
                             <div class="subtitle-caption-run">
-                              <button id="importSubtitleButton" type="button">캡션 트랙 생성</button>
+                              <button id="importSubtitleButton" type="button">Premiere 캡션 만들기</button>
                             </div>
                           </div>
                         </div>
                         <div class="subtitle-next-action-group subtitle-file-actions" data-subtitle-next-action-group="file" aria-label="자막 파일">
                           <div class="subtitle-next-action-title">
                             <strong>파일</strong>
-                            <span>결과 저장과 백업</span>
+                            <span>저장·복구</span>
                           </div>
                           <div class="subtitle-file-button-grid">
-                            <button id="exportSubtitleSrtButton" type="button">SRT 내보내기</button>
-                            <button id="exportSubtitleBackupButton" type="button">백업 내보내기</button>
-                            <button id="importSubtitleBackupButton" type="button">백업 가져오기</button>
+                            <button id="exportSubtitleSrtButton" type="button" aria-label="SRT 파일로 내보내기">SRT 저장</button>
+                            <button id="exportSubtitleBackupButton" type="button" aria-label="자막 백업 내보내기">백업 저장</button>
+                            <button id="importSubtitleBackupButton" type="button" aria-label="자막 백업 가져오기">백업 불러오기</button>
                           </div>
                         </div>
                       </div>
@@ -1183,6 +1237,14 @@
                 <div id="subtitleHistoryList" class="subtitle-history-list empty">시퀀스 목록을 불러오면 자막 상태가 표시됩니다.</div>
               </section>
               </section>
+
+              <div class="subtitle-command-dock">
+                <div class="subtitle-command-status">
+                  <span id="subtitleDockSequenceStatus">활성 타임라인 연결 확인 중</span>
+                  <p id="subtitleStatus" class="panel-status">WhisperX 설치 후 활성 시퀀스의 오디오를 선택해 실행하세요.</p>
+                </div>
+                <button id="subtitleDockActionButton" class="primary-action" type="button">현재 타임라인 연결</button>
+              </div>
             </div>
           </div>
 
@@ -1196,11 +1258,11 @@
                   </div>
                   <div class="multicam-status-actions">
                     <button id="refreshMulticamTracksButton" type="button" title="현재 타임라인 트랙 다시 읽기" aria-label="현재 타임라인 트랙 다시 읽기">트랙 새로고침</button>
-                    <button id="repairMulticamEngineButton" type="button">분석/복구</button>
+                    <button id="repairMulticamEngineButton" type="button">다시 불러오기</button>
                   </div>
                 </div>
                 <div class="multicam-status-grid">
-                  <div>
+                  <div class="multicam-status-item">
                     <span>범위</span>
                     <select id="multicamRangeModeInput" aria-label="멀티캠 분석 범위">
                       <option value="full">전체 시퀀스</option>
@@ -1208,22 +1270,31 @@
                       <option value="selection">선택 구간</option>
                     </select>
                   </div>
-                  <div>
+                  <div class="multicam-status-item">
                     <span>후보 생성</span>
                     <select id="multicamSourceModeInput" aria-label="멀티캠 컷 후보 생성 방식">
-                      <option value="separateAudio">화자별 오디오 트랙(소리 구간)</option>
-                      <option value="diarization">단일 믹스 화자 분리(설정 필요)</option>
+                      <option value="separateAudio">트랙 간 상대 음량·음성 활동</option>
+                      <option value="diarization" disabled>단일 믹스 화자 분리(준비 중)</option>
                     </select>
                   </div>
-                  <div>
+                  <div class="multicam-status-item">
                     <span>적용 방식</span>
                     <select id="multicamEditPolicyInput" aria-label="멀티캠 적용 방식">
-                      <option value="disableNonSpeaker">선택 화자 외 트랙 비활성화</option>
+                      <option value="videoOnly">화자 영상 전환 · 오디오 유지</option>
+                      <option value="switchVideoAndAudio">화자 영상·오디오 함께 전환</option>
                     </select>
                   </div>
-                  <div>
+                  <div class="multicam-status-item">
+                    <span>화자 우위</span>
+                    <input id="multicamDominanceDbInput" type="number" min="1" max="12" step="0.5" value="4" aria-label="멀티캠 화자 우위 데시벨" />
+                  </div>
+                  <div class="multicam-status-item">
+                    <span>최소 샷</span>
+                    <input id="multicamMinShotInput" type="number" min="0.3" max="10" step="0.1" value="1.2" aria-label="멀티캠 최소 샷 초" />
+                  </div>
+                  <div class="multicam-status-item">
                     <span>엔진</span>
-                    <strong id="multicamEngineStatus">트랙별 오디오 대기</strong>
+                    <strong id="multicamEngineStatus">상대 음량 분석 대기</strong>
                   </div>
                 </div>
               </section>
@@ -1246,9 +1317,9 @@
                   <div class="section-heading">
                     <div>
                       <strong>컷 후보 / 리뷰</strong>
-                      <span id="multicamSegmentSummary">트랙별 오디오 소리 구간을 검수하고 적용할 항목만 체크하세요.</span>
+                      <span id="multicamSegmentSummary">SNR과 트랙 간 음량 우위로 선택한 구간을 검수하세요.</span>
                     </div>
-                    <button id="previewMulticamButton" type="button">컷 미리보기</button>
+                    <button id="previewMulticamButton" type="button">적용 항목 확인</button>
                   </div>
                   <div id="multicamSegmentList" class="multicam-segment-list empty">트랙별 오디오 컷 후보가 여기에 표시됩니다. 구간을 누르면 Premiere 타임라인 위치로 이동합니다.</div>
                 </section>
@@ -1258,7 +1329,7 @@
                 <button id="analyzeMulticamButton" class="primary-action" type="button">컷 후보 생성</button>
                 <button id="applyMulticamButton" type="button">멀티캠 컷 적용</button>
               </div>
-              <p id="multicamStatus" class="panel-status">화자별로 분리된 오디오 트랙의 실제 소리 구간을 기준으로 컷 후보를 준비합니다. 단일 믹스 화자 분리는 별도 diarization 설정이 필요합니다.</p>
+              <p id="multicamStatus" class="panel-status">각 마이크의 무음 구간과 노이즈 바닥을 계산한 뒤, 같은 시점의 SNR과 상대 음량이 우세한 화자 영상을 선택합니다. 전사는 컷 판단에 사용하지 않습니다.</p>
             </div>
           </div>
 
@@ -1481,147 +1552,206 @@
 
           <div id="silenceDetail" class="tool-detail silence-detail active">
             <div class="silence-workspace">
+              <section class="silence-block silence-work-mode-switch" aria-label="무음 제거 작업 기준">
+                <div class="silence-work-mode-copy">
+                  <strong>작업 기준</strong>
+                  <span>시퀀스 전체에서 고르거나, 타임라인에서 선택한 연결 클립만 자동 처리합니다.</span>
+                </div>
+                <div class="silence-work-mode-actions" role="group" aria-label="작업 기준 선택">
+                  <button id="silenceSequenceModeButton" class="active" type="button" aria-pressed="true">
+                    <strong>시퀀스 기준</strong>
+                    <span>A1 클립을 직접 선택</span>
+                  </button>
+                  <button id="silenceClipModeButton" type="button" aria-pressed="false">
+                    <strong>선택 클립 기준</strong>
+                    <span>연결 클립 자동화</span>
+                  </button>
+                </div>
+              </section>
+
               <div id="silenceRefreshGate" class="subtitle-refresh-gate auto-edit-sequence-gate silence-refresh-gate" role="status" aria-live="polite">
                 <div class="subtitle-refresh-gate-copy silence-refresh-gate-copy">
                   <strong id="silenceRefreshGateTitle">시퀀스 선택</strong>
                   <span id="silenceRefreshGateMessage">무음 제거할 시퀀스를 선택하고 적용하세요.</span>
                 </div>
-                <label class="field subtitle-sequence-picker auto-edit-sequence-picker silence-sequence-picker">
-                  <span>작업 시퀀스</span>
-                  <select id="silenceSequenceSelect"></select>
-                </label>
+                <div class="silence-sequence-control">
+                  <label class="field subtitle-sequence-picker auto-edit-sequence-picker silence-sequence-picker">
+                    <span>작업 시퀀스</span>
+                    <select id="silenceSequenceSelect"></select>
+                  </label>
+                  <button id="refreshSilenceSequencesButton" class="silence-sequence-refresh-button" type="button" title="프로젝트 시퀀스 목록 갱신" aria-label="프로젝트 시퀀스 목록 갱신">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M20 7v5h-5M4 17v-5h5M6.1 9a7 7 0 0 1 11.2-2L20 9.5M4 14.5 6.7 17a7 7 0 0 0 11.2-2"></path>
+                    </svg>
+                    <span>시퀀스 갱신</span>
+                  </button>
+                </div>
                 <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions silence-refresh-gate-actions">
-                  <button id="refreshSilenceSequencesButton" type="button">목록 새로고침</button>
                   <button id="refreshSilenceGateButton" class="primary-action silence-refresh-gate-button" type="button">선택 시퀀스 적용</button>
                 </div>
               </div>
 
-              <section class="silence-block silence-defaults-block" aria-label="무음 제거 기준">
-                <div class="silence-default-bar">
-                  <div class="silence-default-copy">
-                    <strong>기본 기준으로 실행</strong>
-                    <span id="silenceDefaultSummary">-35 dB · 0.5초 이상 · 앞뒤 0.3초 유지</span>
-                  </div>
-                  <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">세부 설정</button>
+              <div id="silenceClipGate" class="silence-clip-gate" role="status" aria-live="polite" hidden>
+                <div class="silence-clip-gate-copy">
+                  <strong id="silenceClipGateTitle">타임라인 연결 클립 확인</strong>
+                  <span id="silenceClipGateMessage">Premiere 타임라인에서 영상과 연결 오디오를 선택한 뒤 확인하세요.</span>
                 </div>
-
-                <div id="silenceAdvancedPanel" class="silence-advanced-panel" hidden>
-                  <div class="db-head">
-                    <label class="field db-field">
-                      <span>무음 기준 데시벨</span>
-                      <strong id="silenceDbLabel">-35 dB</strong>
-                      <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-35" />
-                    </label>
-                    <label class="field compact-field">
-                      <span>dB 입력</span>
-                      <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
-                    </label>
-                  </div>
-                  <div class="db-ruler" aria-hidden="true">
-                    <div class="db-ruler-track">
-                      <span id="silenceDbMarker" class="db-marker"></span>
-                    </div>
-                    <div class="db-ruler-labels">
-                      <span>-70</span>
-                      <span>-50</span>
-                      <span>-30</span>
-                      <span>-10 dB</span>
-                    </div>
-                  </div>
-
-                  <div class="control-grid silence-advanced-grid">
-                    <label class="field">
-                      <span>분석 대상 기본값</span>
-                      <select id="silenceScopeInput">
-                        <option value="selectedOrFirst">선택 오디오 우선</option>
-                        <option value="selectedOnly">선택 오디오만</option>
-                        <option value="firstAudio">첫 오디오 클립</option>
-                      </select>
-                    </label>
-
-                    <label class="field">
-                      <span>최소 무음 길이(초)</span>
-                      <input id="silenceMinDurationInput" type="number" min="0.05" max="10" step="0.05" value="0.5" />
-                    </label>
-
-                    <label class="field">
-                      <span>앞뒤 여유(초)</span>
-                      <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.3" />
-                    </label>
-
-                    <label class="checkbox-field inline-check">
-                      <input id="silenceRippleCheck" type="checkbox" checked />
-                      <span>삭제 후 뒤쪽 클립 당기기</span>
-                    </label>
-                    <input id="silenceCleanupCheck" type="checkbox" checked hidden />
-                  </div>
+                <div id="silenceClipSelectionSummary" class="silence-clip-selection-summary empty">
+                  선택된 연결 클립이 없습니다.
                 </div>
-              </section>
+                <button id="confirmSilenceClipSelectionButton" class="primary-action" type="button">선택 클립 확인</button>
+              </div>
 
               <div class="silence-step-flow" role="tablist" aria-label="무음 제거 진행 단계">
-                <button class="silence-step active" type="button" role="tab" aria-selected="true" data-silence-step="select">클립 선택</button>
-                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="settings">설정</button>
-                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="scan">무음 스캔</button>
-                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="review">유지 구간 선택</button>
+                <button class="silence-step active" type="button" role="tab" aria-selected="true" data-silence-step="select">
+                  <span>1</span>
+                  <strong id="silenceSelectStepLabel">시퀀스·클립</strong>
+                </button>
+                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="settings">
+                  <span>2</span>
+                  <strong>무음 설정</strong>
+                </button>
+                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="scan">
+                  <span>3</span>
+                  <strong>무음 스캔</strong>
+                </button>
+                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="review">
+                  <span>4</span>
+                  <strong>검토·제거</strong>
+                </button>
               </div>
+
               <div id="silenceReviewLayout" class="silence-review-layout">
                 <section class="silence-block silence-target-block" aria-label="오디오 클립 목록">
                   <div class="section-heading">
                     <div>
-                      <strong>오디오 클립</strong>
+                      <strong id="silenceTargetHeading">A1 오디오 클립</strong>
                       <span id="silenceTargetSummary">목록을 불러오세요.</span>
                     </div>
-                    <button id="refreshSilenceTargetsButton" type="button">클립 확인</button>
+                    <button id="refreshSilenceTargetsButton" class="silence-list-refresh-button" type="button" title="현재 시퀀스의 원본 오디오 클립 목록을 새로고침합니다." aria-label="목록 새로고침">
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M20 7v5h-5M4 17v-5h5M6.1 9a7 7 0 0 1 11.2-2L20 9.5M4 14.5 6.7 17a7 7 0 0 0 11.2-2"></path>
+                      </svg>
+                      <span class="silence-refresh-label">목록 새로고침</span>
+                    </button>
                   </div>
                   <div id="silenceTargetList" class="silence-list empty">활성 시퀀스의 오디오 클립을 불러오면 여기에서 선택할 수 있습니다.</div>
                 </section>
 
                 <button id="silencePanelResizer" class="silence-panel-resizer" type="button" aria-label="오디오 클립 패널 폭 조절"></button>
 
-                <section class="silence-block silence-review-block" aria-label="무음 구간 검토">
-                  <div class="section-heading">
-                    <div>
-                      <strong>클립 정보 / 무음 구간</strong>
-                      <span id="silencePreviewSummary">클립 이름을 누르면 정보가 표시됩니다.</span>
+                <div class="silence-review-stack">
+                  <section class="silence-block silence-defaults-block" aria-label="무음 제거 기준">
+                    <div class="silence-default-bar">
+                      <div class="silence-default-copy">
+                        <strong>무음 기준</strong>
+                        <span id="silenceDefaultSummary">-35 dB · 0.5초 이상 · 앞뒤 0.3초 유지</span>
+                      </div>
+                      <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">설정 변경</button>
                     </div>
-                    <div class="segmented-actions silence-review-actions">
-                      <button id="toggleSilenceListExpandedButton" type="button" aria-pressed="false">넓게 보기</button>
-                      <div class="silence-context-toggles" aria-label="자막 맥락 표시">
-                        <label title="무음 구간 앞의 가장 가까운 자막 표시">
-                          <input id="silenceContextBeforeCheck" type="checkbox" checked />
-                          <span>앞</span>
+
+                    <div id="silenceAdvancedPanel" class="silence-advanced-panel" hidden>
+                      <div class="db-head silence-threshold-strip">
+                        <label class="field db-field silence-threshold-field">
+                          <span>감지 기준</span>
+                          <strong id="silenceDbLabel">-35 dB</strong>
+                          <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-35" />
                         </label>
-                        <label title="무음 구간 뒤의 가장 가까운 자막 표시">
-                          <input id="silenceContextAfterCheck" type="checkbox" checked />
-                          <span>뒤</span>
+                        <label class="field compact-field silence-threshold-input">
+                          <span>직접 입력</span>
+                          <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
                         </label>
                       </div>
-                      <button id="selectAllSilenceRangesButton" type="button">전체 유지</button>
-                      <button id="keepAllSilenceRangesButton" type="button">전체 제거</button>
-                    </div>
-                  </div>
-                  <div id="silenceTargetInfo" class="silence-target-info empty">오디오 클립 이름을 선택하면 정보가 표시됩니다.</div>
-                  <div id="silenceRangeList" class="silence-list range-list empty">스캔 후 유지할 구간만 체크하세요. 구간 행을 누르면 Premiere 타임라인 위치로 이동합니다.</div>
-                </section>
-              </div>
-            </div>
+                      <div class="db-ruler" aria-hidden="true">
+                        <div class="db-ruler-track">
+                          <span id="silenceDbMarker" class="db-marker"></span>
+                        </div>
+                        <div class="db-ruler-labels">
+                          <span>-70</span>
+                          <span>-50</span>
+                          <span>-30</span>
+                          <span>-10 dB</span>
+                        </div>
+                      </div>
 
-                <div id="silenceActions" class="action-row silence-actions">
+                      <div class="control-grid silence-advanced-grid">
+                        <label class="field" id="silenceScopeField">
+                          <span>분석 오디오</span>
+                          <select id="silenceScopeInput">
+                            <option value="selectedOrFirst">선택 오디오 우선</option>
+                            <option value="selectedOnly">선택 오디오만</option>
+                            <option value="firstAudio">첫 오디오 클립</option>
+                          </select>
+                        </label>
+
+                        <label class="field">
+                          <span>최소 길이(초)</span>
+                          <input id="silenceMinDurationInput" type="number" min="0.05" max="10" step="0.05" value="0.5" />
+                        </label>
+
+                        <label class="field">
+                          <span>앞뒤 여유(초)</span>
+                          <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.3" />
+                        </label>
+
+                        <label class="checkbox-field inline-check">
+                          <input id="silenceRippleCheck" type="checkbox" checked />
+                          <span>뒤쪽 클립 당기기</span>
+                        </label>
+                        <input id="silenceCleanupCheck" type="checkbox" checked hidden />
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="silence-block silence-review-block" aria-label="무음 구간 검토">
+                    <div class="section-heading">
+                      <div>
+                        <strong>감지된 무음 구간</strong>
+                        <span id="silencePreviewSummary">클립 이름을 누르면 정보가 표시됩니다.</span>
+                      </div>
+                      <div class="segmented-actions silence-review-actions">
+                        <button id="toggleSilenceListExpandedButton" type="button" aria-pressed="false">넓게 보기</button>
+                        <div class="silence-context-toggles" aria-label="자막 맥락 표시">
+                          <label title="무음 구간 앞의 가장 가까운 자막 표시">
+                            <input id="silenceContextBeforeCheck" type="checkbox" checked />
+                            <span>앞</span>
+                          </label>
+                          <label title="무음 구간 뒤의 가장 가까운 자막 표시">
+                            <input id="silenceContextAfterCheck" type="checkbox" checked />
+                            <span>뒤</span>
+                          </label>
+                        </div>
+                        <button id="selectAllSilenceRangesButton" type="button">전체 유지</button>
+                        <button id="keepAllSilenceRangesButton" type="button">전체 제거</button>
+                      </div>
+                    </div>
+                    <div id="silenceTargetInfo" class="silence-target-info empty">오디오 클립 이름을 선택하면 정보가 표시됩니다.</div>
+                    <div id="silenceRangeList" class="silence-list range-list empty">스캔 후 유지할 구간만 체크하세요. 구간 행을 누르면 Premiere 타임라인 위치로 이동합니다.</div>
+                  </section>
+                </div>
+              </div>
+
+              <div id="silenceActions" class="silence-command-dock">
+                <div class="silence-command-status">
+                  <span id="silenceCommandSummary">클립을 확인하고 무음 스캔을 시작하세요.</span>
+                  <div id="silenceScanProgress" class="silence-scan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+                    <div class="silence-scan-progress-track" aria-hidden="true">
+                      <span id="silenceScanProgressBar"></span>
+                    </div>
+                    <span id="silenceScanProgressText">대기</span>
+                  </div>
+                  <p id="silenceTrackPolicyNotice" class="panel-status subtle-status">시퀀스 기준 무음 제거는 A1 오디오만 처리합니다. 선택 클립 기준은 선택한 영상과 연결 오디오만 임시 중첩에서 검증한 뒤 원본에 반영합니다.</p>
+                  <p id="silenceStatus" class="panel-status">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
+                </div>
+                <div class="silence-command-actions">
                   <button id="scanSilenceButton" class="primary-action" type="button">선택 클립 스캔</button>
                   <button id="cancelSilenceScanButton" type="button" hidden>취소</button>
-                  <button id="applySilenceButton" type="button">유지 구간 제외하고 제거</button>
+                  <button id="applySilenceButton" class="silence-apply-button" type="button">검토한 구간 제거</button>
                   <button id="openSettingsFromSilenceButton" type="button">기본값</button>
                 </div>
-                <div id="silenceScanProgress" class="silence-scan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
-                  <div class="silence-scan-progress-track" aria-hidden="true">
-                    <span id="silenceScanProgressBar"></span>
-                  </div>
-                  <span id="silenceScanProgressText">대기</span>
-                </div>
-                <p id="silenceTrackPolicyNotice" class="panel-status subtle-status">무음 제거는 A1 오디오만 처리합니다. A2/A3가 필요한 작업은 별도 시퀀스에 복제해 무음만 편집한 뒤 다시 가져오세요.</p>
-                <p id="silenceStatus" class="panel-status">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
               </div>
-        </section>
+            </div>
+          </div>
       </section>
 
     </main>
@@ -1673,7 +1803,7 @@
       <div class="settings-header">
         <div>
           <h2>설정</h2>
-          <p>자동 편집 기본값과 사진/미디어 API를 관리합니다.</p>
+          <p>자동 편집 기본값과 미디어·클라우드 TTS API를 관리합니다.</p>
         </div>
         <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">&lt;</button>
       </div>
@@ -1718,6 +1848,43 @@
           <button id="testMediaApiKeysButton" type="button">연결 테스트</button>
         </div>
         <p id="mediaSettingsStatus" class="panel-status">API 키는 로컬 설정에 저장되며 로그에 전체 값이 표시되지 않습니다.</p>
+      </div>
+
+      <div class="settings-section tts-api-settings">
+        <h3>클라우드 TTS API</h3>
+        <p class="settings-section-intro">Typecast와 ElevenLabs 키를 이 PC의 CEP 로컬 설정에 저장하고, 공식 음성 목록 API로 실제 연결을 확인합니다.</p>
+        <div class="tts-api-provider-row">
+          <label class="field media-key-field">
+            <span>
+              Typecast API Key
+              <span class="tts-api-key-meta">
+                <small id="typecastApiKeyMask">미설정</small>
+                <small id="typecastApiConnectionStatus" class="tts-api-connection-status" data-state="idle">미연결</small>
+              </span>
+            </span>
+            <input id="typecastApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" spellcheck="false" />
+          </label>
+          <button type="button" data-tts-api-test="typecast">Typecast 연결 확인</button>
+        </div>
+        <div class="tts-api-provider-row">
+          <label class="field media-key-field">
+            <span>
+              ElevenLabs API Key
+              <span class="tts-api-key-meta">
+                <small id="elevenlabsApiKeyMask">미설정</small>
+                <small id="elevenlabsApiConnectionStatus" class="tts-api-connection-status" data-state="idle">미연결</small>
+              </span>
+            </span>
+            <input id="elevenlabsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" spellcheck="false" />
+          </label>
+          <button type="button" data-tts-api-test="elevenlabs">ElevenLabs 연결 확인</button>
+        </div>
+        <div class="button-row media-settings-actions tts-api-settings-actions">
+          <button id="saveTtsApiKeysButton" class="primary-action" type="button">저장</button>
+          <button id="clearTtsApiKeysButton" type="button">삭제</button>
+          <button id="testTtsApiKeysButton" type="button">전체 연결 테스트</button>
+        </div>
+        <p id="ttsApiSettingsStatus" class="panel-status" role="status" aria-live="polite">키를 입력한 뒤 저장하거나 연결 테스트를 실행하세요.</p>
       </div>
     </aside>
   </body>

@@ -100,6 +100,52 @@ test("groups split audio target fragments into one scannable source row", () => 
   assert.equal(grouped[1].scanDisabledReason, "");
 });
 
+test("groups renamed split fragments by their original project item identity", () => {
+  const grouped = silenceUi.groupSilenceTargetsBySource([
+    {
+      id: "a0-c1",
+      sourceProjectItemNodeId: "project-item-77",
+      clipName: "Narration opening",
+      fileName: "Narration opening",
+      audioTrackIndex: 0,
+      timelineStart: 1,
+      timelineEnd: 4,
+      sourceIn: 0,
+      sourceOut: 3
+    },
+    {
+      id: "a0-c2",
+      sourceProjectItemNodeId: "project-item-77",
+      clipName: "Narration ending",
+      fileName: "Narration ending",
+      audioTrackIndex: 0,
+      timelineStart: 8,
+      timelineEnd: 11,
+      sourceIn: 5,
+      sourceOut: 8
+    }
+  ]);
+
+  assert.equal(grouped.length, 1, "split fragments from one project item must appear as one original clip");
+  assert.deepEqual(grouped[0].targetIds, ["a0-c1", "a0-c2"]);
+  assert.equal(grouped[0].splitCount, 2);
+});
+
+test("silence target revision changes only when the timeline target snapshot changes", () => {
+  const first = [
+    { id: "a0-c1", sourceProjectItemNodeId: "source-1", timelineStart: 0, timelineEnd: 3, sourceIn: 0, sourceOut: 3 },
+    { id: "a0-c2", sourceProjectItemNodeId: "source-1", timelineStart: 5, timelineEnd: 8, sourceIn: 4, sourceOut: 7 }
+  ];
+  const reordered = [first[1], first[0]];
+  const added = first.concat([
+    { id: "a0-c3", sourceProjectItemNodeId: "source-2", timelineStart: 9, timelineEnd: 12, sourceIn: 0, sourceOut: 3 }
+  ]);
+
+  assert.equal(silenceUi.silenceTargetRevision(first, "sequence-1"), silenceUi.silenceTargetRevision(reordered, "sequence-1"));
+  assert.notEqual(silenceUi.silenceTargetRevision(first, "sequence-1"), silenceUi.silenceTargetRevision(added, "sequence-1"));
+  assert.notEqual(silenceUi.silenceTargetRevision(first, "sequence-1"), silenceUi.silenceTargetRevision(first, "sequence-2"));
+});
+
 test("range grouping matches target ids inside a grouped split source row", () => {
   const targets = silenceUi.groupSilenceTargetsBySource([
     { id: "p1", clipName: "Voice", fileName: "voice.wav", audioTrackIndex: 0, timelineStart: 1, timelineEnd: 3, sourceIn: 0, sourceOut: 2 },

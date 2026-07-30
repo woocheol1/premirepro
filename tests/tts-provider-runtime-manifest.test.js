@@ -20,8 +20,9 @@ assert.deepStrictEqual(manifest.environment, {
   elevenlabs: "ELEVENLABS_API_KEY"
 });
 
-assert.match(requirements, /^httpx2\[http2,brotli,zstd\]>=0\.1,<1$/m);
+assert.match(requirements, /^httpx2\[http2,brotli,zstd\]>=2\.0,<3$/m);
 assert.match(requirements, /^pydantic>=2\.10,<3$/m);
+assert.match(requirements, /^typing_extensions>=4\.12,<5$/m);
 assert.doesNotMatch(requirements, /pytest|ruff|pyright|api[_-]?key|token/i);
 assert.ok(fs.existsSync(path.join(worker, manifest.entrypoint)));
 assert.ok(fs.existsSync(path.join(worker, manifest.requirements)));

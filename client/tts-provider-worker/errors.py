@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from typing import ClassVar, final, override
+from typing import ClassVar, final
+
+try:
+    from typing import override
+except ImportError:
+    from typing_extensions import override
 
 
 @final

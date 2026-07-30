@@ -37,6 +37,18 @@ test("standalone uninstall scripts are consolidated into the installer", () => {
   assert.doesNotMatch(cmdText, /-Reinstall/);
 });
 
+test("copy installer skips inaccessible development cache directories", () => {
+  const text = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
+  const copyMatch = text.match(/function Install-WithCopy \{([\s\S]*?)\n\}/);
+
+  assert.ok(copyMatch, "Install-WithCopy is missing");
+  assert.match(
+    copyMatch[1],
+    /\$_\.Name -notlike "\.\*"/,
+    "copy mode must skip dot-prefixed development caches before recursive copying"
+  );
+});
+
 test("installer removes existing extension folders instead of backing them up", () => {
   const text = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
   const removeExistingMatch = text.match(/function Remove-ExistingInstall \{([\s\S]*?)\n\}/);

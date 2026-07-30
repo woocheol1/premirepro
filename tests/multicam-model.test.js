@@ -47,6 +47,28 @@ test("multicam analyze payload records review-first workflow and GPU-only diariz
   assert.equal(payload.sourceMode, "diarization");
   assert.equal(payload.requireDiarization, true);
   assert.equal(payload.speakerMappings[0].speakerLabel, "화자 1");
+  assert.deepEqual(payload.range, { mode: "inOut" });
+});
+
+test("multicam analyze payload preserves host-resolved range modes", () => {
+  // Given
+  const context = {
+    sequenceKey: "id:range-seq",
+    sequenceEnd: 120,
+    videoTracks: { count: 1 },
+    audioTracks: { count: 1 }
+  };
+  const speakerMappings = [{ videoTrackIndex: 0, audioTrackIndex: 0 }];
+
+  // When
+  const full = multicamModel.buildAnalyzePayload({ context, rangeMode: "full", speakerMappings });
+  const inOut = multicamModel.buildAnalyzePayload({ context, rangeMode: "inOut", speakerMappings });
+  const selection = multicamModel.buildAnalyzePayload({ context, rangeMode: "selection", speakerMappings });
+
+  // Then
+  assert.deepEqual(full.range, { mode: "full", start: 0, end: 120 });
+  assert.deepEqual(inOut.range, { mode: "inOut" });
+  assert.deepEqual(selection.range, { mode: "selection" });
 });
 
 test("multicam refresh reconciles speaker mappings by active sequence and audio tracks", () => {
@@ -198,6 +220,35 @@ test("multicam apply payload rejects stale sequence targets before timeline muta
       ]
     });
   }, /Active sequence changed/);
+});
+
+test("multicam apply payload carries the resolved analysis range and video-only policy", () => {
+  // Given
+  const context = {
+    sequenceKey: "id:apply-range",
+    sequenceEnd: 120,
+    videoTracks: { count: 1 },
+    audioTracks: { count: 1 }
+  };
+
+  // When
+  const payload = multicamModel.buildApplyPayload({
+    context,
+    analysis: {
+      sequenceKey: "id:apply-range",
+      range: { mode: "selection", start: 20, end: 40 },
+      analysisMethod: "relativeTrackLoudness",
+      audioAnalysis: { dominanceMarginDb: 4, minShotSeconds: 1.2 }
+    },
+    speakerMappings: [{ speakerId: "speaker-1", videoTrackIndex: 0, audioTrackIndex: 0 }],
+    segments: [{ id: "seg-1", start: 21, end: 24, speakerId: "speaker-1" }]
+  });
+
+  // Then
+  assert.equal(payload.editPolicy, "videoOnly");
+  assert.deepEqual(payload.range, { mode: "selection", start: 20, end: 40 });
+  assert.equal(payload.analysisMeta.analysisMethod, "relativeTrackLoudness");
+  assert.deepEqual(payload.analysisMeta.audioAnalysis, { dominanceMarginDb: 4, minShotSeconds: 1.2 });
 });
 
 test("multicam seek payload targets the clicked segment start time", () => {

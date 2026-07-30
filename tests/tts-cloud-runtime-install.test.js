@@ -26,6 +26,26 @@ test("cloud TTS setup is uv-managed, state-driven, and secret-free", () => {
   assert.doesNotMatch(script, /python -m pip|pip\.exe/);
 });
 
+test("cloud TTS treats missing first-run worker dependencies as not ready", () => {
+  const script = read("install-cloud-tts.ps1");
+  const ready = script.match(/function Test-CloudTtsReady \{([\s\S]*?)\n\}/);
+
+  assert.ok(ready, "Test-CloudTtsReady is missing");
+  assert.match(ready[1], /try\s*\{/);
+  assert.match(ready[1], /catch\s*\{\s*return \$false\s*\}/);
+  assert.match(script, /Cloud TTS setup could not finish/);
+  assert.match(script, /docs\\INSTALL-MANUAL-KO\.md/);
+});
+
+test("cloud TTS worker supports the managed Python 3.11 runtime", () => {
+  const errors = read("client/tts-provider-worker/errors.py");
+  const requirements = read("client/tts-provider-worker/requirements.txt");
+
+  assert.match(errors, /from typing import ClassVar, final/);
+  assert.match(errors, /try:\s+from typing import override\s+except ImportError:\s+from typing_extensions import override/);
+  assert.match(requirements, /typing_extensions>=4\.12,<5/);
+});
+
 test("install and package source manifests carry the worker without bridge", () => {
   for (const name of ["install-premiere-agent.ps1", "package-premiere-agent.ps1", "verify-premiere-agent-package.ps1"]) {
     const source = read(name);

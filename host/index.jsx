@@ -611,6 +611,7 @@
       clipIndex: clipIndex,
       clipName: clipName,
       nodeId: safeValue(function () { return String(clip.nodeId || ""); }, ""),
+      sourceProjectItemNodeId: safeValue(function () { return String(clip.projectItem && clip.projectItem.nodeId ? clip.projectItem.nodeId : ""); }, ""),
       mediaPath: mediaPath,
       fileName: fileNameFromPath(mediaPath) || clipName,
       selected: clipIsSelected(clip),
@@ -710,7 +711,7 @@
     if (selected.length) {
       return selected;
     }
-    return targets && targets.length ? [targets[0].id] : [];
+    return [];
   }
 
   function listSilenceTargets(payload) {
@@ -1565,6 +1566,393 @@
     };
   }
 
+  function collectSelectedSilenceClipItems(sequence, mediaType, tracks) {
+    var result = [];
+    var trackCount = collectionCount(tracks);
+    var track;
+    var clips;
+    var clip;
+    var clipCount;
+    var start;
+    var end;
+    var projectItem;
+    var i;
+    var j;
+    for (i = 0; i < trackCount; i += 1) {
+      track = itemAt(tracks, i);
+      clips = safeValue(function () { return track.clips; }, null);
+      clipCount = collectionCount(clips);
+      for (j = 0; j < clipCount; j += 1) {
+        clip = itemAt(clips, j);
+        if (!clip || !clipIsSelected(clip)) {
+          continue;
+        }
+        start = timeSeconds(safeValue(function () { return clip.start; }, null), NaN);
+        end = timeSeconds(safeValue(function () { return clip.end; }, null), NaN);
+        if (isNaN(start) || isNaN(end) || end <= start) {
+          continue;
+        }
+        projectItem = clipProjectItem(clip);
+        result.push({
+          clip: clip,
+          mediaType: mediaType,
+          trackIndex: i,
+          clipIndex: j,
+          clipName: safeValue(function () { return String(clip.name || ""); }, ""),
+          nodeId: safeValue(function () { return String(clip.nodeId || ""); }, ""),
+          projectItemNodeId: safeValue(function () { return projectItem ? String(projectItem.nodeId || "") : ""; }, ""),
+          timelineStart: start,
+          timelineEnd: end
+        });
+      }
+    }
+    return result;
+  }
+
+  function selectedSilenceClipSnapshot(sequence, includeMediaPath) {
+    var identity = sequenceIdentity(sequence);
+    var videoItems = collectSelectedSilenceClipItems(
+      sequence,
+      "video",
+      safeValue(function () { return sequence.videoTracks; }, null)
+    );
+    var audioItems = collectSelectedSilenceClipItems(
+      sequence,
+      "audio",
+      safeValue(function () { return sequence.audioTracks; }, null)
+    );
+    var items = videoItems.concat(audioItems);
+    var targets = [];
+    var defaultTargetIds = [];
+    var selectionParts = [];
+    var start = NaN;
+    var end = NaN;
+    var overlapStart = NaN;
+    var overlapEnd = NaN;
+    var hasProjectItemIdentity = false;
+    var linkedProjectItemFound = false;
+    var item;
+    var target;
+    var i;
+    var j;
+    if (videoItems.length !== 1 || !audioItems.length) {
+      throw new Error("Select one linked video clip and its audio clip in the active sequence.");
+    }
+    for (i = 0; i < videoItems.length; i += 1) {
+      for (j = 0; j < audioItems.length; j += 1) {
+        if (videoItems[i].projectItemNodeId && audioItems[j].projectItemNodeId) {
+          hasProjectItemIdentity = true;
+          if (videoItems[i].projectItemNodeId === audioItems[j].projectItemNodeId) {
+            linkedProjectItemFound = true;
+          }
+        }
+      }
+    }
+    if (hasProjectItemIdentity && !linkedProjectItemFound) {
+      throw new Error("The selected video and audio do not belong to the same linked source clip.");
+    }
+    for (i = 0; i < items.length; i += 1) {
+      item = items[i];
+      start = isNaN(start) ? item.timelineStart : Math.min(start, item.timelineStart);
+      end = isNaN(end) ? item.timelineEnd : Math.max(end, item.timelineEnd);
+      overlapStart = isNaN(overlapStart) ? item.timelineStart : Math.max(overlapStart, item.timelineStart);
+      overlapEnd = isNaN(overlapEnd) ? item.timelineEnd : Math.min(overlapEnd, item.timelineEnd);
+      selectionParts.push([
+        item.mediaType,
+        item.trackIndex,
+        item.clipIndex,
+        item.nodeId,
+        item.projectItemNodeId,
+        Math.round(item.timelineStart * 1000),
+        Math.round(item.timelineEnd * 1000)
+      ].join(":"));
+    }
+    if (isNaN(overlapStart) || isNaN(overlapEnd) || overlapEnd <= overlapStart + 0.02) {
+      throw new Error("The selected video and audio clips do not overlap as one linked clip group.");
+    }
+    for (i = 0; i < audioItems.length; i += 1) {
+      target = clipTarget(
+        sequence,
+        audioItems[i].clip,
+        audioItems[i].trackIndex,
+        audioItems[i].clipIndex,
+        includeMediaPath
+      );
+      target.workMode = "clip";
+      targets.push(target);
+      defaultTargetIds.push(targets[targets.length - 1].id);
+    }
+    return {
+      sequenceKey: identity.sequenceKey,
+      sequenceID: identity.sequenceID,
+      sequenceName: identity.sequenceName,
+      selectionKey: identity.sequenceKey + "|" + selectionParts.join("|"),
+      selectedItemCount: items.length,
+      selectedVideoCount: videoItems.length,
+      selectedAudioCount: audioItems.length,
+      selectedClipName: videoItems[0].clipName || audioItems[0].clipName || "Selected clip",
+      timelineStart: start,
+      timelineEnd: end,
+      duration: end - start,
+      videoItems: videoItems,
+      audioItems: audioItems,
+      targets: targets,
+      defaultTargetIds: defaultTargetIds
+    };
+  }
+
+  function publicSilenceClipSelection(snapshot) {
+    return {
+      type: "inspectSilenceClipSelection",
+      workMode: "clip",
+      sequenceKey: snapshot.sequenceKey,
+      sequenceID: snapshot.sequenceID,
+      sequenceName: snapshot.sequenceName,
+      selectionKey: snapshot.selectionKey,
+      selectedItemCount: snapshot.selectedItemCount,
+      selectedVideoCount: snapshot.selectedVideoCount,
+      selectedAudioCount: snapshot.selectedAudioCount,
+      selectedClipName: snapshot.selectedClipName,
+      timelineStart: snapshot.timelineStart,
+      timelineEnd: snapshot.timelineEnd,
+      duration: snapshot.duration,
+      targets: snapshot.targets,
+      defaultTargetIds: snapshot.defaultTargetIds
+    };
+  }
+
+  function ensureSilenceClipSelectionMatches(snapshot, payload) {
+    var expectedSelectionKey = String(firstValue(payload || {}, ["selectionKey"], "") || "");
+    ensureSilencePayloadMatchesSequence(requireActiveSequence(), payload || {});
+    if (!expectedSelectionKey || snapshot.selectionKey !== expectedSelectionKey) {
+      throw new Error("Timeline clip selection changed. Confirm the selected linked clip again.");
+    }
+  }
+
+  function inspectSilenceClipSelection() {
+    return publicSilenceClipSelection(selectedSilenceClipSnapshot(requireActiveSequence(), false));
+  }
+
+  function resolveSilenceClipSelection(payload) {
+    var snapshot = selectedSilenceClipSnapshot(requireActiveSequence(), true);
+    ensureSilenceClipSelectionMatches(snapshot, payload || {});
+    return publicSilenceClipSelection(snapshot);
+  }
+
+  function silenceTrackTargetState(sequence) {
+    var result = { video: [], audio: [] };
+    var videoTracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var audioTracks = safeValue(function () { return sequence.audioTracks; }, null);
+    var i;
+    for (i = 0; i < collectionCount(videoTracks); i += 1) {
+      result.video.push(!!safeValue(function () { return itemAt(videoTracks, i).isTargeted(); }, false));
+    }
+    for (i = 0; i < collectionCount(audioTracks); i += 1) {
+      result.audio.push(!!safeValue(function () { return itemAt(audioTracks, i).isTargeted(); }, false));
+    }
+    return result;
+  }
+
+  function setSilenceTrackTargets(sequence, snapshot, savedState) {
+    var videoTracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var audioTracks = safeValue(function () { return sequence.audioTracks; }, null);
+    var selectedVideo = {};
+    var selectedAudio = {};
+    var isRestore = !!savedState;
+    var i;
+    for (i = 0; i < snapshot.videoItems.length; i += 1) {
+      selectedVideo[String(snapshot.videoItems[i].trackIndex)] = true;
+    }
+    for (i = 0; i < snapshot.audioItems.length; i += 1) {
+      selectedAudio[String(snapshot.audioItems[i].trackIndex)] = true;
+    }
+    for (i = 0; i < collectionCount(videoTracks); i += 1) {
+      if (itemAt(videoTracks, i).setTargeted) {
+        itemAt(videoTracks, i).setTargeted(
+          isRestore ? !!savedState.video[i] : !!selectedVideo[String(i)],
+          false
+        );
+      }
+    }
+    for (i = 0; i < collectionCount(audioTracks); i += 1) {
+      if (itemAt(audioTracks, i).setTargeted) {
+        itemAt(audioTracks, i).setTargeted(
+          isRestore ? !!savedState.audio[i] : !!selectedAudio[String(i)],
+          false
+        );
+      }
+    }
+  }
+
+  function createTemporarySilenceSubsequence(sequence, snapshot) {
+    var savedTargets = silenceTrackTargetState(sequence);
+    var originalIn = safeValue(function () {
+      return sequence.getInPointAsTime ? sequence.getInPointAsTime() : sequence.getInPoint();
+    }, null);
+    var originalOut = safeValue(function () {
+      return sequence.getOutPointAsTime ? sequence.getOutPointAsTime() : sequence.getOutPoint();
+    }, null);
+    var temporarySequence;
+    if (!sequence.createSubsequence) {
+      throw new Error("This Premiere Pro host does not support createSubsequence().");
+    }
+    try {
+      setSilenceTrackTargets(sequence, snapshot, null);
+      sequence.setInPoint(snapshot.timelineStart);
+      sequence.setOutPoint(snapshot.timelineEnd);
+      temporarySequence = sequence.createSubsequence(false);
+    } finally {
+      setSilenceTrackTargets(sequence, snapshot, savedTargets);
+      if (originalIn !== null && originalIn !== undefined && sequence.setInPoint) {
+        sequence.setInPoint(originalIn);
+      }
+      if (originalOut !== null && originalOut !== undefined && sequence.setOutPoint) {
+        sequence.setOutPoint(originalOut);
+      }
+    }
+    if (!temporarySequence) {
+      throw new Error("Premiere Pro did not create the temporary silence work sequence.");
+    }
+    safeValue(function () {
+      temporarySequence.name = "TF Silence · " + snapshot.selectedClipName;
+      return true;
+    }, false);
+    return temporarySequence;
+  }
+
+  function openSilenceSequence(sequence) {
+    var project = activeProject();
+    var identity = sequenceIdentity(sequence);
+    if (!project || !project.openSequence || !identity.sequenceID) {
+      throw new Error("Premiere Pro cannot open the temporary silence work sequence.");
+    }
+    project.openSequence(identity.sequenceID);
+    return identity;
+  }
+
+  function copySilencePayload(source) {
+    var result = {};
+    var key;
+    for (key in (source || {})) {
+      if ((source || {}).hasOwnProperty(key)) {
+        result[key] = source[key];
+      }
+    }
+    return result;
+  }
+
+  function nestedSilenceRanges(payload, nestedTargets, offset) {
+    var source = payload && payload.ranges ? payload.ranges : [];
+    var ranges = [];
+    var range;
+    var shifted;
+    var targetIds;
+    var start;
+    var end;
+    var i;
+    var j;
+    for (i = 0; i < source.length; i += 1) {
+      range = source[i] || {};
+      shifted = copySilencePayload(range);
+      start = numeric(range.timelineStart, NaN) - offset;
+      end = numeric(range.timelineEnd, NaN) - offset;
+      targetIds = [];
+      for (j = 0; j < nestedTargets.length; j += 1) {
+        if (silenceRangeIntersectsTarget(shifted, nestedTargets[j], start, end, 0.1)) {
+          targetIds.push(nestedTargets[j].id);
+        }
+      }
+      if (!targetIds.length) {
+        throw new Error("A detected silence range could not be mapped into the temporary sequence.");
+      }
+      shifted.timelineStart = start;
+      shifted.timelineEnd = end;
+      shifted.targetId = targetIds[0];
+      shifted.targetIds = targetIds;
+      ranges.push(shifted);
+    }
+    return ranges;
+  }
+
+  function temporarySilencePayload(payload, temporarySequence, snapshot) {
+    var options = copySilencePayload(payload && payload.options ? payload.options : {});
+    var identity = sequenceIdentity(temporarySequence);
+    var targets = listAudioTargets(temporarySequence, "selectedOrFirst", true);
+    var i;
+    if (!targets.length) {
+      throw new Error("The temporary sequence does not contain the selected linked audio clip.");
+    }
+    for (i = 0; i < targets.length; i += 1) {
+      targets[i].workMode = "clip";
+    }
+    return {
+      options: options,
+      sequenceKey: identity.sequenceKey,
+      targets: targets,
+      target: targets[0],
+      ranges: nestedSilenceRanges(payload || {}, targets, snapshot.timelineStart),
+      detectedRanges: numeric(payload && payload.detectedRanges, 0),
+      keptRanges: numeric(payload && payload.keptRanges, 0),
+      truncated: !!(payload && payload.truncated)
+    };
+  }
+
+  function applySilenceRangesToSelectedClip(payload) {
+    var project = activeProject();
+    var originalSequence = requireActiveSequence();
+    var originalIdentity = sequenceIdentity(originalSequence);
+    var snapshot = selectedSilenceClipSnapshot(originalSequence, true);
+    var temporarySequence = null;
+    var nestedPayload;
+    var nestedStats;
+    var originalPayload = copySilencePayload(payload || {});
+    var originalStats;
+    var expectedRangeCount = silencePayloadRangeCount(payload || {});
+    var temporarySequenceDeleted = false;
+    var originalStarted = false;
+    ensureSilenceClipSelectionMatches(snapshot, payload || {});
+    originalPayload.sequenceKey = originalIdentity.sequenceKey;
+    try {
+      temporarySequence = createTemporarySilenceSubsequence(originalSequence, snapshot);
+      openSilenceSequence(temporarySequence);
+      nestedPayload = temporarySilencePayload(payload || {}, temporarySequence, snapshot);
+      nestedStats = applySilenceRanges(nestedPayload);
+      if (nestedStats.removedRanges < expectedRangeCount) {
+        throw new Error("Temporary sequence validation did not remove every requested silence range.");
+      }
+      openSilenceSequence(originalSequence);
+      originalStarted = true;
+      originalStats = applySilenceRanges(originalPayload);
+      if (originalStats.removedRanges < expectedRangeCount) {
+        throw new Error("Original selected clip did not receive every validated silence cut.");
+      }
+      if (temporarySequence.close) {
+        temporarySequence.close();
+      }
+      temporarySequenceDeleted = !!(project && project.deleteSequence && project.deleteSequence(temporarySequence));
+      if (!temporarySequenceDeleted) {
+        throw new Error("Original selected clip was updated, but the temporary silence sequence could not be deleted. Delete '" + temporarySequence.name + "' manually.");
+      }
+      originalStats.workMode = "clip";
+      originalStats.selectionKey = snapshot.selectionKey;
+      originalStats.temporarySequenceDeleted = temporarySequenceDeleted;
+      originalStats.stagedRemovedRanges = nestedStats.removedRanges;
+      return originalStats;
+    } catch (error) {
+      safeValue(function () {
+        openSilenceSequence(originalSequence);
+        return true;
+      }, false);
+      if (!originalStarted && temporarySequence && project && project.deleteSequence) {
+        safeValue(function () {
+          temporarySequenceDeleted = !!project.deleteSequence(temporarySequence);
+          return temporarySequenceDeleted;
+        }, false);
+      }
+      throw error;
+    }
+  }
+
   function findAudioTarget(sequence, scope) {
     var targets = listAudioTargets(sequence, scope, true);
     var ids = defaultTargetIds(targets, scope);
@@ -1679,19 +2067,53 @@
       }
       return "";
     }, "");
-    return formatted || manualTimecode(sequence, seconds);
+    return /^\d+[:;]\d{2}[:;]\d{2}[:;]\d{2}$/.test(formatted)
+      ? formatted
+      : manualTimecode(sequence, seconds);
+  }
+
+  function qeRazorTimecode(sequence, qeSequence, seconds) {
+    var player = safeValue(function () {
+      return sequence && sequence.getPlayerPosition ? sequence.getPlayerPosition() : null;
+    }, null);
+    var originalTicks = player && player.ticks !== undefined
+      ? String(player.ticks)
+      : (player && player.seconds !== undefined ? ticksFromSeconds(Number(player.seconds)) : "");
+    var targetTicks = ticksFromSeconds(seconds);
+    var timecode = "";
+    if (!sequence || !sequence.setPlayerPosition || !originalTicks) {
+      throw new Error("Premiere sequence playhead is not available for an exact QE razor timecode.");
+    }
+    try {
+      sequence.setPlayerPosition(targetTicks);
+      timecode = safeValue(function () {
+        return qeSequence && qeSequence.CTI && qeSequence.CTI.timecode
+          ? String(qeSequence.CTI.timecode)
+          : "";
+      }, "");
+    } finally {
+      sequence.setPlayerPosition(originalTicks);
+    }
+    if (!timecode) {
+      throw new Error("Premiere QE did not report a razor timecode at " + seconds + " seconds.");
+    }
+    return timecode;
   }
 
   function razorTrack(track, timecode) {
+    var beforeCount;
+    var afterCount;
     if (!track || !track.razor) {
       return false;
     }
-    track.razor(timecode, true);
-    return true;
+    beforeCount = Number(safeValue(function () { return track.numItems; }, -1));
+    track.razor(timecode);
+    afterCount = Number(safeValue(function () { return track.numItems; }, -1));
+    return beforeCount >= 0 && afterCount > beforeCount;
   }
 
   function razorAllTracks(sequence, seconds) {
-    var timecode = timecodeForSequence(sequence, seconds);
+    var timecode;
     var qeSequence;
     var count;
     var i;
@@ -1708,6 +2130,7 @@
     if (!qeSequence) {
       throw new Error("Premiere QE timeline API is not available for razor cuts.");
     }
+    timecode = qeRazorTimecode(sequence, qeSequence, seconds);
     count = Number(safeValue(function () { return qeSequence.numVideoTracks; }, 0));
     for (i = 0; i < count; i += 1) {
       if (razorTrack(safeValue(function () { return qeSequence.getVideoTrackAt(i); }, null), timecode)) {
@@ -1739,7 +2162,6 @@
     if (!hasIds) {
       return razorAllTracks(sequence, seconds);
     }
-    timecode = timecodeForSequence(sequence, seconds);
     safeValue(function () {
       if (app.enableQE) {
         app.enableQE();
@@ -1752,6 +2174,7 @@
     if (!qeSequence) {
       throw new Error("Premiere QE timeline API is not available for razor cuts.");
     }
+    timecode = qeRazorTimecode(sequence, qeSequence, seconds);
     for (id in ids) {
       if (!ids.hasOwnProperty(id)) {
         continue;
@@ -1761,7 +2184,9 @@
         continue;
       }
       if (Number(target.audioTrackIndex || 0) !== 0) {
-        continue;
+        if (String(target.workMode || "") !== "clip") {
+          continue;
+        }
       }
       trackIndex = integerNumber(target.audioTrackIndex, 0, 0, 9999);
       if (!seenTracks["audio:" + trackIndex]) {
@@ -1981,7 +2406,9 @@
         continue;
       }
       if (Number(target.audioTrackIndex || 0) !== 0) {
-        continue;
+        if (String(target.workMode || "") !== "clip") {
+          continue;
+        }
       }
       trackIndex = integerNumber(target.audioTrackIndex, 0, 0, 9999);
       track = itemAt(audioTracks, trackIndex);
@@ -2112,6 +2539,12 @@
       layersTouched: 0,
       shiftedClips: 0,
       gapFixes: 0,
+      razoredRanges: 0,
+      resumedCutRanges: 0,
+      domRefreshMisses: 0,
+      domRefreshRetryRanges: [],
+      failedRanges: [],
+      needsDomRefreshRetry: false,
       processingOrder: "back-to-front",
       sourceClip: payload && payload.targets && payload.targets.length
         ? String(payload.targets.length) + " clips"
@@ -2131,6 +2564,13 @@
     var removedItems;
     var endCutFailed;
     var startCutSkipped;
+    var retryIndex;
+    function appendRangeSuffix(target, startIndex) {
+      var suffixIndex;
+      for (suffixIndex = startIndex; suffixIndex < ranges.length; suffixIndex += 1) {
+        target.push(ranges[suffixIndex]);
+      }
+    }
     if (!ranges.length) {
       return stats;
     }
@@ -2147,45 +2587,58 @@
         ensureSilenceRangeCanDelete(range, targetMap, start, end, frameDuration);
       } catch (rangeError) {
         stats.errors.push(String(rangeError));
-        continue;
+        appendRangeSuffix(stats.failedRanges, i);
+        break;
+      }
+      items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);
+      if (items.length) {
+        stats.resumedCutRanges += 1;
       }
       endCutFailed = false;
       startCutSkipped = false;
-      try {
+      if (!items.length) {
         try {
-          razorTargetTracks(sequence, range, end, targetMap);
-        } catch (endRazorError) {
-          endCutFailed = true;
-          if (!range.touchesTimelineEnd) {
-            throw endRazorError;
+          try {
+            razorTargetTracks(sequence, range, end, targetMap);
+          } catch (endRazorError) {
+            endCutFailed = true;
+            if (!range.touchesTimelineEnd) {
+              throw endRazorError;
+            }
+            if (stats.errors.length < 12) {
+              stats.errors.push("tail end razor skipped " + end + ": " + String(endRazorError));
+            }
           }
-          if (stats.errors.length < 12) {
-            stats.errors.push("tail end razor skipped " + end + ": " + String(endRazorError));
+          if (!range.touchesTimelineStart && start > 0.001) {
+            razorTargetTracks(sequence, range, start, targetMap);
+          } else {
+            startCutSkipped = true;
           }
+        } catch (razorError) {
+          stats.errors.push("razor " + start + "-" + end + ": " + String(razorError));
+          appendRangeSuffix(stats.failedRanges, i);
+          break;
         }
-        if (!range.touchesTimelineStart && start > 0.001) {
-          razorTargetTracks(sequence, range, start, targetMap);
-        } else {
-          startCutSkipped = true;
+        stats.razoredRanges += 1;
+        items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);
+        if (!items.length && startCutSkipped) {
+          items = collectTargetTrackItems(sequence, range, start - 0.25, end, "inside", targetMap);
         }
-      } catch (razorError) {
-        stats.errors.push("razor " + start + "-" + end + ": " + String(razorError));
-        continue;
-      }
-      items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);
-      if (!items.length && startCutSkipped) {
-        items = collectTargetTrackItems(sequence, range, start - 0.25, end, "inside", targetMap);
-      }
-      if (!items.length && range.touchesTimelineEnd && endCutFailed) {
-        items = collectTargetTrackItems(sequence, range, start, end + 0.25, "inside", targetMap);
+        if (!items.length && range.touchesTimelineEnd && endCutFailed) {
+          items = collectTargetTrackItems(sequence, range, start, end + 0.25, "inside", targetMap);
+        }
       }
       if (!items.length) {
+        stats.domRefreshMisses += 1;
         stats.errors.push("No timeline items found inside " + start + "-" + end + ".");
-        continue;
+        appendRangeSuffix(stats.domRefreshRetryRanges, i);
+        break;
       }
       removedItems = removeItems(items, stats, ripple);
-      if (!removedItems) {
-        continue;
+      if (removedItems !== items.length) {
+        stats.errors.push("Only " + removedItems + " of " + items.length + " linked timeline items were removed for " + start + "-" + end + ".");
+        appendRangeSuffix(stats.failedRanges, i);
+        break;
       }
       if (ripple) {
         stats.gapFixes += 1;
@@ -2195,6 +2648,9 @@
     }
     stats.layersTouched = stats.clipsTouched;
     stats.removedDuration = Math.round(stats.removedDuration * 1000) / 1000;
+    stats.needsDomRefreshRetry = stats.domRefreshRetryRanges.length > 0 &&
+      stats.failedRanges.length === 0 &&
+      stats.removedRanges + stats.domRefreshRetryRanges.length === ranges.length;
     return stats;
   }
 
@@ -8668,12 +9124,14 @@
     return sortMulticamSegments(result);
   }
 
-  function multicamTrackSet(mappings) {
+  function multicamTrackSet(mappings, editPolicy) {
     var set = { video: {}, audio: {} };
     var i;
     for (i = 0; i < (mappings || []).length; i += 1) {
       set.video[String(mappings[i].videoTrackIndex)] = true;
-      set.audio[String(mappings[i].audioTrackIndex)] = true;
+      if (editPolicy === "switchVideoAndAudio") {
+        set.audio[String(mappings[i].audioTrackIndex)] = true;
+      }
     }
     return set;
   }
@@ -8720,8 +9178,7 @@
     return hits;
   }
 
-  function razorMulticamMappedTracks(sequence, segment, mappings) {
-    var set = multicamTrackSet(mappings);
+  function razorMulticamMappedTracks(sequence, segment, set) {
     var frameDuration = sequenceFrameDurationSeconds(sequence);
     var hits = 0;
     if (segment.start > frameDuration) {
@@ -8808,11 +9265,13 @@
       } else {
         stats.enabledClips += changed;
       }
-      changed = disableMulticamTrackItems(sequence, "audio", mapping.audioTrackIndex, segment.start, segment.end, disabled, seen);
-      if (disabled) {
-        stats.disabledClips += changed;
-      } else {
-        stats.enabledClips += changed;
+      if (stats.editPolicy === "switchVideoAndAudio") {
+        changed = disableMulticamTrackItems(sequence, "audio", mapping.audioTrackIndex, segment.start, segment.end, disabled, seen);
+        if (disabled) {
+          stats.disabledClips += changed;
+        } else {
+          stats.enabledClips += changed;
+        }
       }
     }
   }
@@ -8823,13 +9282,15 @@
     var mappings = normalizeMulticamMappings(payload || {}, sequence);
     var range = multicamRangeFromPayload(sequence, payload || {});
     var segments = normalizeMulticamReviewedSegments(payload || {}, mappings, range);
-    var editPolicy = String(firstValue(payload || {}, ["editPolicy"], "disableNonSpeaker") || "disableNonSpeaker");
+    var editPolicy = String(firstValue(payload || {}, ["editPolicy"], "videoOnly") || "videoOnly");
+    var trackSet = multicamTrackSet(mappings, editPolicy);
     var stats = {
       type: "applyMulticamCutPlan",
       sequenceKey: identity.sequenceKey,
       sequenceID: identity.sequenceID,
       sequenceName: identity.sequenceName,
       editPolicy: editPolicy,
+      audioPreserved: editPolicy === "videoOnly",
       requestedSegments: segments.length,
       appliedSegments: 0,
       failedSegments: 0,
@@ -8841,12 +9302,12 @@
       analysisMeta: payload && payload.analysisMeta ? payload.analysisMeta : {}
     };
     var i;
-    if (editPolicy !== "disableNonSpeaker") {
-      throw new Error("Unsupported multicam edit policy. Only disableNonSpeaker is currently supported.");
+    if (editPolicy !== "videoOnly" && editPolicy !== "switchVideoAndAudio") {
+      throw new Error("Unsupported multicam edit policy. Use videoOnly or switchVideoAndAudio.");
     }
     for (i = 0; i < segments.length; i += 1) {
       try {
-        stats.razorCuts += razorMulticamMappedTracks(sequence, segments[i], mappings);
+        stats.razorCuts += razorMulticamMappedTracks(sequence, segments[i], trackSet);
         disableMulticamNonSpeakerClips(sequence, segments[i], mappings, stats);
         stats.appliedSegments += 1;
         stats.results.push({
@@ -9193,6 +9654,30 @@
     resolveSilenceTargets: function (jsonString) {
       try {
         return ok(resolveSilenceTargets(parseJson(jsonString)));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    inspectSilenceClipSelection: function (jsonString) {
+      try {
+        return ok(inspectSilenceClipSelection(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    resolveSilenceClipSelection: function (jsonString) {
+      try {
+        return ok(resolveSilenceClipSelection(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    applySilenceRangesToSelectedClip: function (jsonString) {
+      try {
+        return ok(applySilenceRangesToSelectedClip(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

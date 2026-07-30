@@ -40,6 +40,7 @@ $requiredFiles = @(
   "client\audio-tool-model.js",
   "client\media-search-model.js",
   "client\multicam-model.js",
+  "client\multicam-audio-model.js",
   "client\silence-ui-model.js",
   "client\subtitle-codex-model.js",
   "client\subtitle-ng-model.js",
@@ -258,7 +259,7 @@ function Install-WithCopy {
   New-Item -ItemType Directory -Force -Path $installPath | Out-Null
 
   Get-ChildItem -LiteralPath $sourceRoot -Force | Where-Object {
-    $_.Name -notin $copyExcludedEntries
+    $_.Name -notin $copyExcludedEntries -and $_.Name -notlike ".*"
   } | ForEach-Object {
     $destination = Join-Path $installPath $_.Name
     Copy-Item -LiteralPath $_.FullName -Destination $destination -Recurse -Force
@@ -314,7 +315,8 @@ function Test-AdobeHosts {
 
 function Install-TtsEngineIfAvailable {
   if ($SkipTtsSetup) {
-    Write-Step "TTS automatic setup skipped."
+    Write-Step "Optional Python, WhisperX, and TTS setup skipped. The base Premiere panel does not require Python."
+    Write-Step "Optional setup guide: $(Join-Path $sourceRoot 'docs\INSTALL-MANUAL-KO.md')"
     return
   }
 

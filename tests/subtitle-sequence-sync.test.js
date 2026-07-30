@@ -1,0 +1,65 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const repoRoot = path.join(__dirname, "..");
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
+}
+
+test("subtitle guided workbench exposes active Premiere timeline binding", () => {
+  const html = read("client/index.html");
+  const js = read("client/index.js");
+  const css = read("client/styles.css");
+  const openMatch = js.match(/function openSubtitleWorkflow\(\) \{([\s\S]*?)\n  function openMulticamWorkflow/);
+
+  assert.match(html, /class="subtitle-workflow-stepper"/);
+  assert.match(html, /data-subtitle-workflow-step="sequence"/);
+  assert.match(html, /data-subtitle-workflow-step="generate"/);
+  assert.match(html, /data-subtitle-workflow-step="review"/);
+  assert.match(html, /data-subtitle-workflow-step="deliver"/);
+  assert.match(html, /id="subtitleSequenceLink"/);
+  assert.match(html, /id="subtitleActiveTimelineName"/);
+  assert.match(html, /id="subtitleSequenceSyncStatus"/);
+  assert.match(html, /id="syncSubtitleToActiveButton"/);
+  assert.match(css, /\.subtitle-workflow-stepper\s*\{/);
+  assert.match(css, /\.subtitle-sequence-link\s*\{/);
+  assert.match(css, /\.subtitle-sequence-link\.is-conflict\s*\{/);
+  assert.ok(openMatch, "openSubtitleWorkflow is missing");
+  assert.match(openMatch[1], /syncSubtitleToActiveSequence\(\{\s*silent:\s*true\s*\}\)/);
+});
+
+test("subtitle sequence refresh follows a changed active timeline and invalidates stale work", () => {
+  const js = read("client/index.js");
+  const refreshMatch = js.match(/async function refreshSubtitleSequences\(options\) \{([\s\S]*?)\n  async function openSelectedSubtitleSequenceForRefresh/);
+  const syncMatch = js.match(/async function syncSubtitleToActiveSequence\(options\) \{([\s\S]*?)\n  async function openSelectedSubtitleSequenceForRefresh/);
+
+  assert.ok(refreshMatch, "refreshSubtitleSequences is missing");
+  assert.ok(syncMatch, "syncSubtitleToActiveSequence is missing");
+  assert.match(refreshMatch[1], /previousCurrentKey/);
+  assert.match(refreshMatch[1], /activeChanged/);
+  assert.match(refreshMatch[1], /selected = subtitleSequenceOptionByKey\(activeKey/);
+  assert.match(refreshMatch[1], /setSubtitleSelectedSequence\(selected\)/);
+  assert.match(refreshMatch[1], /clearLoadedSubtitleForSequenceChange\(\)/);
+  assert.match(syncMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true,\s*preferActive:\s*true\s*\}\)/);
+  assert.match(syncMatch[1], /refreshSubtitleSources\(\{\s*force:\s*true,\s*requireActiveSequence:\s*true\s*\}\)/);
+  assert.match(
+    syncMatch[1],
+    /state\.subtitleSequenceSyncBusy\s*=\s*false;[\s\S]*?refreshSubtitleActionAvailability\(\)/,
+    "completed timeline sync must release generation controls"
+  );
+});
+
+test("subtitle range refresh verifies selected, returned, and currently active sequence keys", () => {
+  const js = read("client/index.js");
+  const refreshMatch = js.match(/async function refreshSubtitleSources\((?:options)?\) \{([\s\S]*?)\n  function renderSubtitleSources/);
+
+  assert.ok(refreshMatch, "refreshSubtitleSources is missing");
+  assert.match(refreshMatch[1], /context = await fetchSubtitleProjectContext\(\)/);
+  assert.match(refreshMatch[1], /activeKey = subtitleSequenceKeyFromContext\(context\)/);
+  assert.match(refreshMatch[1], /sequenceKey !== activeKey/);
+  assert.match(refreshMatch[1], /state\.subtitleSelectedSequenceKey !== activeKey/);
+  assert.match(refreshMatch[1], /subtitleSequenceChangedError/);
+});
