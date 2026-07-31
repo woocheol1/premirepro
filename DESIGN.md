@@ -25,7 +25,7 @@ TF Agent is a dense Premiere Pro CEP panel for timeline operations. The UI prior
 
 ## 5. Components
 - Tool blocks use `.silence-block` with dark surfaces and a thin border.
-- Primary commands use `.primary-action`; secondary commands stay neutral unless state requires accent or danger.
+- Primary commands use `.primary-action`: a dark surface with light text and an orange border/tint, never a solid orange fill with dark text. Secondary commands stay neutral unless state requires accent or danger.
 - Step controls use `.silence-step`; non-tab workflow actions may share the shell but must not declare `data-silence-step`.
 - Lists use `.silence-list` and `.silence-row` with active/disabled state classes rather than one-off styling.
 - Silence-removal scope choices use `.silence-work-mode-switch`: two explicit pressed-state cards for sequence and selected-linked-clip modes.
@@ -39,6 +39,7 @@ TF Agent is a dense Premiere Pro CEP panel for timeline operations. The UI prior
 - TTS generation options are provider-scoped panels: Supertonic retains its fixed settings; Typecast and ElevenLabs controls remain hidden until their provider is active.
 - The library uses `.library-catalog-view`: a compact source sidebar, breadcrumb/filter rows, a dense mixed folder-and-asset grid, and a contextual bottom selection dock that stays hidden until an asset is selected.
 - Previewable video assets use `.asset-hover-video` inside the normal asset card. Muted hover playback and the explicit play control share the same in-card progress treatment; video is never split into a separate catalog section.
+- `.library-size-field` keeps thumbnail sizing as an 8px stepped range with five tick anchors, compact small/default/maximum labels, a live pixel readout, and a 132px default-size reset.
 
 ## 6. Interaction States
 - Disabled controls reduce opacity and use `not-allowed`.
@@ -53,3 +54,4 @@ TF Agent is a dense Premiere Pro CEP panel for timeline operations. The UI prior
 - Fixed workflow controls must use stable grid tracks so labels and disabled states do not resize the panel unexpectedly.
 - TTS voice catalogs render exactly three rows per page: one column/3 voices below 640px, two columns/6 voices from 640px, and three columns/9 voices from 1024px. Every grid track uses `minmax(0, 1fr)`, CJK labels may truncate or wrap inside their card, and catalog shells must never create horizontal page overflow.
 - The library selection dock remains horizontal above 980px and stacks below that breakpoint; the asset grid keeps at least two columns where width permits and never creates horizontal page overflow.
+- The library size control stays available in narrow CEP panels by spanning the full toolbar row below 620px.

@@ -1687,21 +1687,35 @@ test("library compact catalog defaults to a contextual bottom selection dock", (
 });
 
 test("library size control scales thumbnail compact and list views", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const applyFn = js.match(/function applyLibraryViewSettings\(\)[\s\S]*?\n  function toggleLibraryPreviewLayout/);
 
+  assert.match(html, /id="libraryThumbSizeRange"[^>]*min="92"[^>]*max="220"[^>]*step="8"[^>]*list="libraryThumbSizeSteps"/);
+  assert.match(html, /id="libraryThumbSizeValue"[^>]*>보통 · 132px<\/output>/);
+  assert.match(html, /id="libraryThumbSizeSteps"[\s\S]*?value="92"[\s\S]*?value="132"[\s\S]*?value="164"[\s\S]*?value="196"[\s\S]*?value="220"/);
+  assert.match(html, /id="libraryThumbSizeScale"[^>]*>[\s\S]*?작게[\s\S]*?보통[\s\S]*?최대/);
   assert.ok(applyFn, "library view settings renderer is missing");
   assert.match(applyFn[0], /--asset-card-min/);
   assert.match(applyFn[0], /--asset-thumb-h/);
   assert.match(applyFn[0], /--asset-compact-thumb-h/);
   assert.match(applyFn[0], /--asset-list-thumb-w/);
   assert.match(applyFn[0], /--asset-list-thumb-h/);
-  assert.match(applyFn[0], /aria-valuetext/);
+  assert.match(js, /function libraryThumbSizeStageLabel\(value\)/);
+  assert.match(js, /function renderLibraryThumbSizeFeedback\(value\)/);
+  assert.match(js, /function normalizeLibraryThumbSize\(value\)[\s\S]*?92 \+ \(Math\.round\(\(clamped - 92\) \/ 8\) \* 8\)/);
+  assert.match(js, /state\.libraryThumbSize = normalizeLibraryThumbSize\(stored && stored\.size\)/);
+  assert.match(js, /function resetLibraryThumbSize\(\)[\s\S]*?libraryThumbSizeRange\.value = "132"[\s\S]*?updateLibraryViewSettings\(\)/);
+  assert.match(js, /on\(els\.libraryThumbSizeRange,\s*"dblclick",\s*resetLibraryThumbSize\)/);
+  assert.match(js, /aria-valuetext/);
+  assert.match(js, /localStorage\.setItem\(LIBRARY_VIEW_STORAGE_KEY/);
   assert.match(css, /\.asset-grid\.view-compact \.asset-card\s*\{[\s\S]*?var\(--asset-compact-thumb-h/);
   assert.match(css, /\.asset-grid\.view-list \.asset-card\s*\{[\s\S]*?var\(--asset-list-thumb-w/);
   assert.match(css, /\.asset-grid\.view-list \.asset-thumb\s*\{[\s\S]*?var\(--asset-list-thumb-h/);
   assert.match(css, /\.library-catalog-view \.asset-grid\.view-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(css, /\.library-catalog-view \.library-size-field > \.library-size-scale\s*\{[\s\S]*?repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.library-catalog-view \.library-size-field\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-column:\s*1\s*\/\s*-1;/);
 });
 
 test("library source folders activate before scanning and refresh after chooser busy state clears", () => {
@@ -2215,7 +2229,7 @@ test("silence target list syncs once on tab activation and then only by manual r
   assert.match(js, /silenceTargetSyncPromise:\s*null/);
   assert.doesNotMatch(js, /SILENCE_AUTO_REFRESH_INTERVAL_MS|silenceAutoRefreshTimer|setInterval\(requestSilenceTargetAutoRefresh/);
   assert.doesNotMatch(js, /handleSilenceHostFocus|startSilenceTargetAutoRefresh|stopSilenceTargetAutoRefresh/);
-  assert.match(js, /window\.addEventListener\("focus",\s*handleSubtitleHostFocus\)/);
+  assert.doesNotMatch(js, /window\.addEventListener\("focus",\s*handleSubtitleHostFocus\)/);
   assert.match(js, /document\.addEventListener\("visibilitychange",\s*handleSubtitleHostFocus\)/);
   assert.ok(openFn, "openSilenceWorkflow is missing");
   assert.match(openFn[1], /syncSilenceTargetsOnTabOpen\(\)/);
@@ -2223,9 +2237,11 @@ test("silence target list syncs once on tab activation and then only by manual r
   assert.match(syncFn[1], /state\.activeTool !== "silence"/);
   assert.match(syncFn[1], /!silenceTargetsValidatedForSelection\(\)/);
   assert.match(syncFn[1], /isSilenceClipMode\(\)/);
-  assert.match(syncFn[1], /refreshSilenceTargets\(\{\s*tabSync:\s*true,\s*silent:\s*true\s*\}\)/);
+  assert.match(syncFn[1], /refreshSilenceTargets\(\{[\s\S]*?tabSync:\s*true,[\s\S]*?silent:\s*true,[\s\S]*?expectedSequenceKey:\s*state\.silenceSelectedSequenceKey/);
   assert.ok(refreshFn, "refreshSilenceTargets(options) is missing");
   assert.match(refreshFn[1], /settings\.tabSync/);
+  assert.match(refreshFn[1], /settings\.expectedSequenceKey/);
+  assert.match(refreshFn[1], /state\.silenceSelectedSequenceKey !== settings\.expectedSequenceKey/);
   assert.match(refreshFn[1], /silenceUiModel\.silenceTargetRevision/);
   assert.match(refreshFn[1], /if \(settings\.tabSync && revision === state\.silenceTargetRevision\)/);
   assert.match(refreshFn[1], /selectedSilenceSourceKeys\(\)/);
@@ -2874,10 +2890,12 @@ test("subtitle sequence binding follows the active Premiere timeline and keeps e
   const applyMatch = js.match(/async function applySelectedSubtitleSequence\(options\) \{([\s\S]*?)\n  async function ensureSubtitleTargetMatchesActiveSequence/);
   const sourceRefreshMatch = js.match(/async function refreshSubtitleSources\((?:options)?\) \{([\s\S]*?)\n  function renderSubtitleSources/);
 
-  assert.match(html, /id="refreshSubtitleSequencesButton"[^>]*>\uBAA9\uB85D \uC0C8\uB85C\uACE0\uCE68<\/button>/);
-  assert.match(html, /id="syncSubtitleToActiveButton"[^>]*>\uD604\uC7AC \uD0C0\uC784\uB77C\uC778\uC5D0 \uB9DE\uCD94\uAE30<\/button>/);
-  assert.match(html, /id="refreshSubtitleGateButton"[^>]*>\uC120\uD0DD \uC2DC\uD000\uC2A4 \uC801\uC6A9<\/button>/);
-  assert.match(html, /id="subtitleRefreshGateMessage"[^>]*>\uC790\uB9C9 \uC791\uC5C5\uD560 \uC2DC\uD000\uC2A4\uB97C \uC120\uD0DD\uD558\uACE0 \uC801\uC6A9\uD558\uC138\uC694\.<\/span>/);
+  assert.match(html, /id="refreshSubtitleSequencesButton"[^>]*>\uC2DC\uD000\uC2A4 \uBAA9\uB85D \uAC31\uC2E0<\/button>/);
+  assert.match(html, /id="syncSubtitleToActiveButton"[^>]*>\uC5F4\uB9B0 \uD0C0\uC784\uB77C\uC778 \uC0AC\uC6A9<\/button>/);
+  assert.match(html, /id="refreshSubtitleGateButton"[^>]*>\uC774 \uC2DC\uD000\uC2A4\uB85C \uC791\uC5C5<\/button>/);
+  assert.match(html, /id="subtitleSelectedSequenceSummary"/);
+  assert.match(css, /\.subtitle-sequence-link-current strong\s*\{[^}]*overflow-wrap:\s*anywhere;[^}]*white-space:\s*normal/);
+  assert.doesNotMatch(css, /\.subtitle-sequence-link-current strong\s*\{[^}]*text-overflow:\s*ellipsis/);
   assert.doesNotMatch(html, /\uC120\uD0DD \uC2DC\uD000\uC2A4 \uC0C8\uB85C\uACE0\uCE68/);
   assert.doesNotMatch(html, /\uC120\uD0DD \uC2DC\uD000\uC2A4\uB85C \uC0C8\uB85C\uACE0\uCE68/);
   assert.doesNotMatch(js, /subtitleAutoApplyTimer|scheduleSubtitleSequenceAutoApply/);
@@ -4657,4 +4675,22 @@ test("loaded subtitle downstream actions require exact selected and active seque
   assert.match(exportMatch[1], /ensureLoadedSubtitleMatchesCurrentSequence\("SRT 내보내기", result\)/);
   assert.ok(captionMatch, "caption creation function is missing");
   assert.match(captionMatch[1], /ensureSubtitleResultMatchesCurrentSequence\(result\)/);
+});
+
+test("shared primary actions use a dark high-contrast surface across tabs", () => {
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const primaryActionMatch = css.match(/(?:^|\n)\.primary-action\s*\{([\s\S]*?)\n\}/);
+  const scanActionMatch = css.match(/\.silence-command-actions #scanSilenceButton\s*\{([\s\S]*?)\n\}/);
+
+  assert.ok(primaryActionMatch, "shared primary action CSS is missing");
+  assert.match(primaryActionMatch[1], /border:\s*1px solid rgba\(255,\s*176,\s*58,\s*0\.72\) !important/);
+  assert.match(primaryActionMatch[1], /var\(--surface-3\) !important/);
+  assert.match(primaryActionMatch[1], /color:\s*var\(--text\) !important/);
+  assert.doesNotMatch(primaryActionMatch[1], /background:\s*var\(--accent\)|color:\s*#[0-9a-f]{3,8}/i);
+  assert.match(css, /\.primary-action:hover:not\(:disabled\),[\s\S]*?border-color:\s*var\(--accent\) !important/);
+
+  assert.ok(scanActionMatch, "silence scan action CSS is missing");
+  assert.match(scanActionMatch[1], /var\(--surface-3\) !important/);
+  assert.match(scanActionMatch[1], /color:\s*var\(--text\) !important/);
+  assert.doesNotMatch(scanActionMatch[1], /linear-gradient\([^)]*var\(--accent\)[^)]*\)|color:\s*var\(--bg\)/);
 });

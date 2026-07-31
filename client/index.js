@@ -60,7 +60,7 @@
   var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;
   var SILENCE_RANGE_MERGE_GAP_SECONDS = 0.6;
   var SILENCE_MAX_APPLY_RANGES = 5000;
-  var SILENCE_DOM_REFRESH_DELAY_MS = 120;
+  var SILENCE_DOM_REFRESH_DELAY_MS = 1000;
   var SUBTITLE_ALLOWED_MODELS = ["large-v3-turbo", "medium"];
   var SUBTITLE_DEFAULT_MODEL = "large-v3-turbo";
   var SUBTITLE_ENGINE_PYTHON_PACKAGE = "whisperx";
@@ -1009,6 +1009,11 @@
       "autoEditSequenceGate",
       "autoEditSequenceGateTitle",
       "autoEditSequenceGateMessage",
+      "autoEditStepAnalyze",
+      "autoEditStepGenerate",
+      "autoEditStepApply",
+      "autoEditConnectionBadge",
+      "autoEditReviewBadge",
       "autoEditSequenceSelect",
       "refreshAutoEditSequencesButton",
       "autoEditModeInput",
@@ -1024,6 +1029,10 @@
       "autoEditSequenceSummary",
       "autoEditProposalSummary",
       "autoEditActionList",
+      "autoEditClipMetric",
+      "autoEditCaptionMetric",
+      "autoEditActionMetric",
+      "autoEditNextStep",
       "frameAiThumbnailPanel",
       "frameAiThumbnailReferenceUrlInput",
       "frameAiThumbnailPromptInput",
@@ -1127,6 +1136,7 @@
       "libraryExtensionFilter",
       "libraryViewModeInput",
       "libraryThumbSizeRange",
+      "libraryThumbSizeValue",
       "toggleLibraryPreviewLayoutButton",
       "pinLibraryCurrentPathButton",
       "refreshLibraryButton",
@@ -1219,6 +1229,7 @@
       "subtitleActiveTimelineName",
       "subtitleSequenceSyncStatus",
       "subtitleSequenceSelect",
+      "subtitleSelectedSequenceSummary",
       "refreshSubtitleSequencesButton",
       "syncSubtitleToActiveButton",
       "refreshSubtitleGateButton",
@@ -1578,6 +1589,7 @@
     });
     on(els.libraryViewModeInput, "change", updateLibraryViewSettings);
     on(els.libraryThumbSizeRange, "input", updateLibraryViewSettings);
+    on(els.libraryThumbSizeRange, "dblclick", resetLibraryThumbSize);
     on(els.toggleLibraryPreviewLayoutButton, "click", toggleLibraryPreviewLayout);
     on(els.toggleLibraryInfoButton, "click", toggleLibraryPreviewInfo);
     on(els.pinLibraryCurrentPathButton, "click", pinCurrentLibraryPathAsSourceFolder);
@@ -1710,7 +1722,6 @@
     });
     window.addEventListener("resize", renderTtsVoices);
     window.addEventListener("beforeunload", cleanupRemoteTtsOperation);
-    window.addEventListener("focus", handleSubtitleHostFocus);
     document.addEventListener("visibilitychange", handleSubtitleHostFocus);
     wireTtsSubtabs();
     wireMediaViewTabs();
@@ -6411,7 +6422,23 @@
     var row;
     var title;
     var meta;
+    var check;
+    var copy;
+    var detail;
+    var empty;
+    var emptyIcon;
+    var emptyTitle;
+    var emptyCopy;
     var audioMeta;
+    if (els.autoEditClipMetric) {
+      els.autoEditClipMetric.textContent = scan ? String(scan.clipCount || 0) : "—";
+    }
+    if (els.autoEditCaptionMetric) {
+      els.autoEditCaptionMetric.textContent = scan ? String((scan.captions || []).length) : "—";
+    }
+    if (els.autoEditActionMetric) {
+      els.autoEditActionMetric.textContent = proposal ? String(actions.length) : "—";
+    }
     if (els.autoEditSequenceSummary) {
       if (scan) {
         els.autoEditSequenceSummary.textContent = String(scan.sequenceName || "활성 시퀀스") + " · 클립 " + String(scan.clipCount || 0) + "개 · 자막 " + String((scan.captions || []).length) + "개 · " + String(scan.captionSource || "자막 없음");
@@ -6436,17 +6463,41 @@
     }
     list.classList.toggle("empty", !actions.length);
     if (!actions.length) {
-      list.textContent = "적용할 액션이 없습니다.";
+      empty = document.createElement("div");
+      empty.className = "auto-edit-empty-state";
+      emptyIcon = document.createElement("span");
+      emptyIcon.className = "auto-edit-empty-icon";
+      emptyIcon.setAttribute("aria-hidden", "true");
+      emptyIcon.textContent = scan ? "AI" : "⌁";
+      emptyTitle = document.createElement("strong");
+      emptyTitle.textContent = scan ? "분석이 완료되었습니다" : "시퀀스를 분석하면 편집 맥락이 여기에 나타납니다";
+      emptyCopy = document.createElement("small");
+      emptyCopy.textContent = scan ? "제안 생성을 눌러 안전 액션을 검토하세요." : "원본 클립은 변경하지 않습니다.";
+      empty.appendChild(emptyIcon);
+      empty.appendChild(emptyTitle);
+      empty.appendChild(emptyCopy);
+      list.appendChild(empty);
       return;
     }
     for (i = 0; i < actions.length; i += 1) {
       row = document.createElement("div");
       row.className = "silence-row auto-edit-action-row";
+      check = document.createElement("span");
+      check.className = "auto-edit-action-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      copy = document.createElement("div");
+      copy.className = "auto-edit-action-copy";
       title = document.createElement("strong");
       meta = document.createElement("span");
+      detail = document.createElement("small");
       title.textContent = autoEditActionTitle(actions[i], i);
       meta.textContent = autoEditActionMeta(actions[i]);
-      row.appendChild(title);
+      detail.textContent = "검토된 안전 액션";
+      copy.appendChild(title);
+      copy.appendChild(detail);
+      row.appendChild(check);
+      row.appendChild(copy);
       row.appendChild(meta);
       list.appendChild(row);
     }
@@ -6486,8 +6537,40 @@
 
   function renderAutoEditPanel() {
     var scan = state.autoEditScan;
+    var validated = autoEditScanValidatedForSelection();
+    var proposal = state.autoEditProposal;
+    var applied = state.autoEditLastResult;
     var runner = findCodexRunner();
     renderAutoEditSequenceGate();
+    [
+      { element: els.autoEditStepAnalyze, number: "1", current: !validated, complete: validated },
+      { element: els.autoEditStepGenerate, number: "2", current: validated && !proposal && !applied, complete: !!proposal || !!applied },
+      { element: els.autoEditStepApply, number: "3", current: !!proposal && !applied, complete: !!applied }
+    ].forEach(function (step) {
+      if (!step.element) {
+        return;
+      }
+      step.element.classList.toggle("is-current", step.current);
+      step.element.classList.toggle("is-complete", step.complete);
+      step.element.querySelector(".auto-edit-stage-number").textContent = step.complete ? "✓" : step.number;
+    });
+    if (els.autoEditConnectionBadge) {
+      els.autoEditConnectionBadge.textContent = state.hostPremiere === false ? "Premiere 연결 필요" : "Premiere 연결됨";
+      els.autoEditConnectionBadge.classList.toggle("is-ready", state.hostPremiere !== false);
+    }
+    if (els.autoEditReviewBadge) {
+      els.autoEditReviewBadge.textContent = applied ? "적용 완료" : proposal ? "검토 필요" : validated ? "분석 완료" : "아직 분석 전";
+      els.autoEditReviewBadge.classList.toggle("is-ready", validated || !!proposal || !!applied);
+    }
+    if (els.autoEditNextStep) {
+      els.autoEditNextStep.textContent = applied
+        ? "적용 결과를 확인했습니다."
+        : proposal
+          ? "다음 단계: 안전 액션 확인 후 시퀀스에 적용"
+          : validated
+            ? "다음 단계: 분석 결과를 바탕으로 Codex 제안 생성"
+            : "다음 단계: 시퀀스 분석";
+    }
     if (els.autoEditStateLabel) {
       els.autoEditStateLabel.textContent = autoEditStateLabel();
     }
@@ -7817,7 +7900,11 @@
         state.silenceTargetSyncPromise) {
       return;
     }
-    refreshPromise = refreshSilenceTargets({ tabSync: true, silent: true });
+    refreshPromise = refreshSilenceTargets({
+      tabSync: true,
+      silent: true,
+      expectedSequenceKey: state.silenceSelectedSequenceKey
+    });
     state.silenceTargetSyncPromise = refreshPromise;
     Promise.resolve(refreshPromise).then(function () {
       state.silenceTargetSyncPromise = null;
@@ -8309,7 +8396,7 @@
     }
     state.libraryViewMode = stored && /^(thumb|compact|list)$/.test(stored.mode) ? stored.mode : "thumb";
     state.libraryBrowseMode = stored && /^(folder|all)$/.test(stored.browseMode) ? stored.browseMode : "folder";
-    state.libraryThumbSize = clampNumberValue(stored && stored.size, 132, 92, 220);
+    state.libraryThumbSize = normalizeLibraryThumbSize(stored && stored.size);
     state.libraryPageSize = clampPageSize(stored && stored.pageSize, 120);
     state.librarySidebarWidth = clampNumberValue(stored && stored.sidebarWidth, 220, 168, 360);
     state.libraryPreviewWidth = clampNumberValue(stored && stored.previewWidth, 320, 250, 640);
@@ -8377,11 +8464,54 @@
     return /^(all|video|image|audio|project|other)$/.test(type) ? type : "all";
   }
 
+  function normalizeLibraryThumbSize(value) {
+    var clamped = clampNumberValue(value, 132, 92, 220);
+    return 92 + (Math.round((clamped - 92) / 8) * 8);
+  }
+
+  function libraryThumbSizeStageLabel(value) {
+    var size = normalizeLibraryThumbSize(value);
+    if (size <= 108) {
+      return "작게";
+    }
+    if (size <= 148) {
+      return "보통";
+    }
+    if (size <= 180) {
+      return "크게";
+    }
+    if (size < 220) {
+      return "매우 크게";
+    }
+    return "최대";
+  }
+
+  function renderLibraryThumbSizeFeedback(value) {
+    var size = normalizeLibraryThumbSize(value);
+    var stage = libraryThumbSizeStageLabel(size);
+    if (els.libraryThumbSizeValue) {
+      els.libraryThumbSizeValue.textContent = stage + " · " + String(size) + "px";
+      els.libraryThumbSizeValue.title = "현재 크기 " + String(size) + "픽셀";
+    }
+    if (els.libraryThumbSizeRange) {
+      els.libraryThumbSizeRange.setAttribute("aria-valuetext", stage + " " + String(size) + "픽셀");
+      els.libraryThumbSizeRange.title = "현재 " + stage + " " + String(size) + "픽셀 · 더블클릭하면 기본 크기로 복원";
+    }
+  }
+
+  function resetLibraryThumbSize() {
+    if (!els.libraryThumbSizeRange) {
+      return;
+    }
+    els.libraryThumbSizeRange.value = "132";
+    updateLibraryViewSettings();
+  }
+
   function updateLibraryViewSettings() {
     state.libraryViewMode = els.libraryViewModeInput && /^(thumb|compact|list)$/.test(els.libraryViewModeInput.value)
       ? els.libraryViewModeInput.value
       : "thumb";
-    state.libraryThumbSize = clampNumberValue(els.libraryThumbSizeRange ? els.libraryThumbSizeRange.value : 132, 132, 92, 220);
+    state.libraryThumbSize = normalizeLibraryThumbSize(els.libraryThumbSizeRange ? els.libraryThumbSizeRange.value : 132);
     saveLibraryViewSettings();
     applyLibraryViewSettings();
     renderLibraryAssets();
@@ -8408,11 +8538,13 @@
 
   function applyLibraryViewSettings() {
     var grid = els.libraryAssetGrid;
-    var size = state.libraryThumbSize || 132;
+    var size = normalizeLibraryThumbSize(state.libraryThumbSize);
+    state.libraryThumbSize = size;
     var thumbHeight = Math.max(70, Math.round(size * 0.72));
     var compactThumbHeight = Math.max(32, Math.round(size * 0.3));
     var listThumbWidth = Math.max(44, Math.round(size * 0.44));
     var listThumbHeight = Math.max(36, Math.round(size * 0.34));
+    renderLibraryThumbSizeFeedback(size);
     if (!grid || !grid.classList || !grid.style) {
       return;
     }
@@ -8423,10 +8555,6 @@
     grid.style.setProperty("--asset-compact-thumb-h", String(compactThumbHeight) + "px");
     grid.style.setProperty("--asset-list-thumb-w", String(listThumbWidth) + "px");
     grid.style.setProperty("--asset-list-thumb-h", String(listThumbHeight) + "px");
-    if (els.libraryThumbSizeRange) {
-      els.libraryThumbSizeRange.setAttribute("aria-valuetext", String(size) + "픽셀");
-      els.libraryThumbSizeRange.title = "목록 미리보기 크기 " + String(size) + "픽셀";
-    }
     if (els.libraryDetail && els.libraryDetail.style) {
       els.libraryDetail.style.setProperty("--library-sidebar-w", String(state.librarySidebarWidth || 204) + "px");
       els.libraryDetail.style.setProperty("--library-preview-w", String(state.libraryPreviewWidth || 320) + "px");
@@ -14694,6 +14822,11 @@
         setSilenceStatus(result && result.error ? result.error : "오디오 클립 목록을 불러오지 못했습니다.", true);
         return false;
       }
+      if (settings.tabSync &&
+          settings.expectedSequenceKey &&
+          state.silenceSelectedSequenceKey !== settings.expectedSequenceKey) {
+        return false;
+      }
       sequenceKey = silenceSequenceKeyFromResult(result.data);
       if (state.silenceSelectedSequenceKey && sequenceKey && state.silenceSelectedSequenceKey !== sequenceKey) {
         if (settings.tabSync) {
@@ -15777,6 +15910,19 @@
     }
   }
 
+  async function rollbackSilenceRemoval(transactionId) {
+    var raw = await hostJsonCall("rollbackSilenceRemovalTransaction", {
+      transactionId: transactionId
+    }, HOST_ACTION_TIMEOUT_MS);
+    var result = parseHostResult(raw);
+    if (!result || !result.ok || !result.data || !result.data.rollbackVerified) {
+      throw new Error(result && result.error
+        ? result.error
+        : "실패한 무음 작업 시퀀스를 삭제하고 원본 시퀀스를 복구하지 못했습니다.");
+    }
+    return result.data;
+  }
+
   async function applySilenceRemoval() {
     var payload;
     var currentSignature;
@@ -15794,6 +15940,13 @@
     var sumFields;
     var statIndex;
     var statName;
+    var errorIndex;
+    var passFailedRanges;
+    var transactionId;
+    var transactionResult;
+    var rollbackResult;
+    var primaryError;
+    var rollbackError;
     if (state.silenceBusy) {
       return;
     }
@@ -15839,9 +15992,10 @@
     payload = state.silencePreview.options;
     setSilenceBusy(true);
     updateSilenceStepFlow("review");
-    setSilenceStatus(isSilenceClipMode() ?
-      "선택 클립을 임시 중첩에서 검증한 뒤 원본 위치에 " + ranges.length + "개 무음 컷을 반영하는 중입니다." :
-      "스캔된 A1 클립 전체에서 유지 구간 " + (state.silencePreview.detectedRanges - ranges.length) + "개를 제외하고 " + ranges.length + "개 구간을 뒤쪽부터 제거하는 중입니다.");
+    setSilenceStatus(
+      "원본 시퀀스는 보존하고 보호 복제본에서 " + ranges.length +
+      "개 무음 구간을 뒤쪽부터 제거·검증하는 중입니다."
+    );
     try {
       applyPayload = {
         options: silenceApplyOptions(payload),
@@ -15855,83 +16009,139 @@
         keptRanges: state.silencePreview.detectedRanges - ranges.length,
         truncated: state.silencePreview.truncated
       };
-      if (isSilenceClipMode()) {
-        raw = await hostJsonCall("applySilenceRangesToSelectedClip", applyPayload, HOST_ACTION_TIMEOUT_MS);
+      raw = await hostJsonCall("beginSilenceRemovalTransaction", applyPayload, HOST_ACTION_TIMEOUT_MS);
+      transactionResult = parseHostResult(raw);
+      if (!transactionResult || !transactionResult.ok || !transactionResult.data || !transactionResult.data.transactionId) {
+        throw new Error(transactionResult && transactionResult.error
+          ? transactionResult.error
+          : "무음 제거 작업 전 타임라인 상태를 저장하지 못했습니다.");
+      }
+      transactionId = String(transactionResult.data.transactionId);
+      applyPayload.transactionId = transactionId;
+      applyPayload.sequenceKey = String(transactionResult.data.stagedSequenceKey || "");
+      remainingRanges = ranges;
+      aggregateData = null;
+      hostPasses = 0;
+      stalledPasses = 0;
+      sumFields = ["removedRanges", "removedDuration", "clipsTouched", "layersTouched", "shiftedClips", "gapFixes", "razoredRanges", "resumedCutRanges", "domRefreshMisses"];
+      while (remainingRanges.length && hostPasses <= ranges.length && stalledPasses < 3) {
+        applyPayload.ranges = remainingRanges;
+        raw = await hostJsonCall("applySilenceRanges", applyPayload, HOST_ACTION_TIMEOUT_MS);
         result = parseHostResult(raw);
-      } else {
-        remainingRanges = ranges;
-        aggregateData = null;
-        hostPasses = 0;
-        stalledPasses = 0;
-        sumFields = ["removedRanges", "removedDuration", "clipsTouched", "layersTouched", "shiftedClips", "gapFixes"];
-        while (remainingRanges.length && hostPasses <= ranges.length && stalledPasses < 3) {
-          applyPayload.ranges = remainingRanges;
-          raw = await hostJsonCall("applySilenceRanges", applyPayload, HOST_ACTION_TIMEOUT_MS);
-          result = parseHostResult(raw);
-          if (!result || !result.ok || !result.data) {
-            break;
-          }
-          passData = result.data;
-          passRemoved = Number(passData.removedRanges || 0);
-          stalledPasses = passRemoved > 0 ? 0 : stalledPasses + 1;
-          if (!aggregateData) {
-            aggregateData = {};
-            for (statName in passData) {
-              if (Object.prototype.hasOwnProperty.call(passData, statName)) {
-                aggregateData[statName] = passData[statName];
-              }
+        if (!result || !result.ok || !result.data) {
+          break;
+        }
+        passData = result.data;
+        passRemoved = Number(passData.removedRanges || 0);
+        stalledPasses = passRemoved > 0 ? 0 : stalledPasses + 1;
+        if (!aggregateData) {
+          aggregateData = {};
+          for (statName in passData) {
+            if (Object.prototype.hasOwnProperty.call(passData, statName)) {
+              aggregateData[statName] = passData[statName];
             }
-            for (statIndex = 0; statIndex < sumFields.length; statIndex += 1) {
-              aggregateData[sumFields[statIndex]] = 0;
-            }
-            aggregateData.errors = [];
           }
           for (statIndex = 0; statIndex < sumFields.length; statIndex += 1) {
-            statName = sumFields[statIndex];
-            aggregateData[statName] += Number(passData[statName] || 0);
+            aggregateData[sumFields[statIndex]] = 0;
           }
-          remainingRanges = passData.needsDomRefreshRetry && passData.domRefreshRetryRanges
-            ? passData.domRefreshRetryRanges : [];
-          aggregateData.needsDomRefreshRetry = remainingRanges.length > 0;
-          aggregateData.domRefreshRetryRanges = remainingRanges;
-          hostPasses += 1;
-          if (remainingRanges.length) {
-            setSilenceStatus("컷 반영 완료. 남은 무음 구간 " + remainingRanges.length + "개를 뒤쪽부터 제거하는 중입니다.");
-            await delay(SILENCE_DOM_REFRESH_DELAY_MS);
-          }
+          aggregateData.errors = [];
+          aggregateData.retryDiagnostics = [];
+          aggregateData.failedRanges = [];
         }
-        if (result && result.ok && aggregateData) {
-          result.data = aggregateData;
+        for (statIndex = 0; statIndex < sumFields.length; statIndex += 1) {
+          statName = sumFields[statIndex];
+          aggregateData[statName] += Number(passData[statName] || 0);
+        }
+        for (errorIndex = 0; errorIndex < (passData.errors || []).length; errorIndex += 1) {
+          aggregateData.errors.push(passData.errors[errorIndex]);
+        }
+        for (errorIndex = 0; errorIndex < (passData.retryDiagnostics || []).length; errorIndex += 1) {
+          aggregateData.retryDiagnostics.push(passData.retryDiagnostics[errorIndex]);
+        }
+        passFailedRanges = passData.failedRanges || [];
+        for (errorIndex = 0; errorIndex < passFailedRanges.length; errorIndex += 1) {
+          aggregateData.failedRanges.push(passFailedRanges[errorIndex]);
+        }
+        if (passFailedRanges.length) {
+          remainingRanges = [];
+          aggregateData.needsDomRefreshRetry = false;
+          aggregateData.domRefreshRetryRanges = [];
+          break;
+        }
+        remainingRanges = passData.needsDomRefreshRetry && passData.domRefreshRetryRanges
+          ? passData.domRefreshRetryRanges : [];
+        aggregateData.needsDomRefreshRetry = remainingRanges.length > 0;
+        aggregateData.domRefreshRetryRanges = remainingRanges;
+        hostPasses += 1;
+        if (remainingRanges.length) {
+          setSilenceStatus("보호 복제본에서 컷 반영 완료. 남은 무음 구간 " + remainingRanges.length + "개를 뒤쪽부터 제거하는 중입니다.");
+          await delay(SILENCE_DOM_REFRESH_DELAY_MS);
         }
       }
-      if (result && result.ok && (!result.data || Number(result.data.removedRanges || 0) !== ranges.length)) {
-        result = {
-          ok: false,
-          error: "무음 컷은 반영됐지만 요청한 구간을 모두 제거하지 못했습니다. 실행 취소 후 다시 스캔하세요."
-        };
+      if (result && result.ok && aggregateData) {
+        result.data = aggregateData;
       }
-      if (result && result.ok) {
-        setSilenceStatus(formatSilenceResult(result.data));
-        addMessage("system", "무음 구간 제거 완료\n" + formatSilenceResult(result.data));
-        if (isSilenceClipMode()) {
-          clearSilenceTargetsForSequenceChange({ keepSelectedSequence: true });
-          renderSilenceWorkMode();
-        } else {
-          state.silencePreview = null;
-          renderSilenceRanges([]);
-          updateSilenceStepFlow("select");
-        }
+      if (!result || !result.ok || !result.data) {
+        throw new Error(result && result.error ? result.error : "무음 구간 제거 호스트 호출이 실패했습니다.");
+      }
+      if (result.data.failedRanges && result.data.failedRanges.length) {
+        throw new Error("무음 제거 중 " + result.data.failedRanges.length + "개 범위가 실패했습니다: " +
+          (result.data.errors && result.data.errors.length ? result.data.errors.join(" / ") : "원인을 확인하지 못했습니다."));
+      }
+      if (Number(result.data.removedRanges || 0) !== ranges.length) {
+        throw new Error("요청 " + ranges.length + "개 중 " + Number(result.data.removedRanges || 0) +
+          "개만 제거되어 전체 작업을 취소합니다." +
+          (result.data.errors && result.data.errors.length ? " " + result.data.errors.join(" / ") : ""));
+      }
+      raw = await hostJsonCall("commitSilenceRemovalTransaction", {
+        transactionId: transactionId
+      }, HOST_ACTION_TIMEOUT_MS);
+      transactionResult = parseHostResult(raw);
+      if (!transactionResult || !transactionResult.ok || !transactionResult.data || !transactionResult.data.committed) {
+        throw new Error(transactionResult && transactionResult.error
+          ? transactionResult.error
+          : "작업 후 실제 트랙 검증에서 무음 구간 " +
+            Number(transactionResult && transactionResult.data && transactionResult.data.verification
+              ? transactionResult.data.verification.remainingRanges || 0 : 0) +
+            "개가 남아 전체 작업을 취소합니다.");
+      }
+      transactionId = "";
+      result.data.postVerification = transactionResult.data.verification;
+      result.data.backupSequenceName = transactionResult.data.backupSequenceName || "";
+      setSilenceStatus(formatSilenceResult(result.data));
+      addMessage("system", "무음 구간 제거 완료\n" + formatSilenceResult(result.data));
+      clearSilenceTargetsForSequenceChange({ keepSelectedSequence: true });
+      if (isSilenceClipMode()) {
+        renderSilenceWorkMode();
       } else {
-        if (handleSilenceSequenceChangedError(result && result.error)) {
-          return;
-        }
-        setSilenceStatus(result && result.error ? result.error : "무음 구간 제거에 실패했습니다.", true);
+        renderSilenceWorkMode();
       }
     } catch (error) {
-      if (handleSilenceSequenceChangedError(error)) {
-        return;
+      primaryError = errorMessage(error);
+      rollbackResult = null;
+      rollbackError = "";
+      if (transactionId) {
+        setSilenceStatus("무음 제거 실패를 감지했습니다. 이번 작업을 자동으로 원상 복구하는 중입니다.", true);
+        try {
+          rollbackResult = await rollbackSilenceRemoval(transactionId);
+          transactionId = "";
+        } catch (rollbackFailure) {
+          rollbackError = errorMessage(rollbackFailure);
+        }
       }
-      setSilenceStatus("무음 구간 제거에 실패했습니다: " + errorMessage(error), true);
+      if (rollbackResult && rollbackResult.rollbackVerified) {
+        setSilenceStatus(
+          "무음 제거에 실패해 실패한 무음 작업 시퀀스를 삭제했습니다. 원본 타임라인은 변경되지 않았습니다.\n원인: " +
+          primaryError,
+          true
+        );
+      } else if (rollbackError) {
+        setSilenceStatus("무음 제거에 실패했고 보호 복제본 정리도 완료하지 못했습니다. 원본 시퀀스를 직접 확인하세요.\n원인: " +
+          primaryError + "\n복구 오류: " + rollbackError, true);
+      } else if (!handleSilenceSequenceChangedError(result && result.error) &&
+          !handleSilenceSequenceChangedError(error)) {
+        setSilenceStatus("무음 구간 제거에 실패했습니다: " + primaryError, true);
+      }
     } finally {
       setSilenceBusy(false);
     }
@@ -15985,10 +16195,14 @@
     if (result.keptRanges) {
       lines.push("유지 " + result.keptRanges + "구간, 처리 순서 " + (result.processingOrder || "back-to-front"));
     }
-    if (result.workMode === "clip") {
-      lines.push(result.temporarySequenceDeleted ?
-        "임시 중첩 검증 완료 · 원본 위치 반영 · 임시 중첩 제거 완료" :
-        "임시 중첩 검증과 원본 반영 완료 · 임시 중첩 정리 필요");
+    if (result.postVerification) {
+      lines.push(
+        "실제 트랙 재검증: 요청 " + (result.postVerification.requestedRanges || 0) +
+        "구간, 남음 " + (result.postVerification.remainingRanges || 0) + "구간"
+      );
+    }
+    if (result.backupSequenceName) {
+      lines.push("보존된 원본 시퀀스: " + result.backupSequenceName);
     }
     if (result.truncated) {
       lines.push("잘라낼 구간이 많아 앞쪽 일부만 처리했습니다.");
@@ -20289,36 +20503,36 @@
       return "Premiere Pro에서 패널을 다시 열어 시퀀스 목록을 확인하세요.";
     }
     if (state.subtitleSequenceListBusy) {
-      return "프로젝트 시퀀스 목록을 불러오는 중입니다.";
+      return "프로젝트 시퀀스를 불러오고 있습니다.";
     }
     if (state.subtitleSequenceSyncBusy) {
-      return "Premiere의 현재 타임라인과 자막 작업 시퀀스를 연결하는 중입니다.";
+      return "Premiere에서 현재 열린 타임라인을 확인하고 있습니다.";
     }
     if (state.subtitleSourceBusy) {
-      return "선택한 시퀀스를 열고 자막 생성 구간을 새로고침하는 중입니다.";
+      return "선택한 시퀀스를 열고 자막 생성 구간을 준비하고 있습니다.";
     }
     if (!state.subtitleProjectSequences.length) {
-      return "프로젝트 시퀀스 목록을 먼저 새로고침하세요.";
+      return "‘시퀀스 목록 갱신’을 눌러 작업할 시퀀스를 불러오세요.";
     }
     if (!state.subtitleCurrentSequenceKey) {
-      return "Premiere 타임라인에 시퀀스를 연 뒤 현재 타임라인에 맞추기를 실행하세요.";
+      return "Premiere에서 타임라인을 열거나 ‘열린 타임라인 사용’을 눌러 확인하세요.";
     }
     if (!subtitleSelectedSequenceKey()) {
-      return "작업할 시퀀스를 선택하세요.";
+      return "자막을 만들 시퀀스를 선택하세요.";
     }
     if (!subtitleSequenceKeysLinked()) {
-      return "패널 선택과 Premiere의 현재 타임라인이 다릅니다. 적용할 시퀀스를 열거나 현재 타임라인에 맞추세요.";
+      return "선택한 작업 시퀀스와 현재 열린 타임라인이 다릅니다. ‘이 시퀀스로 작업’을 눌러 전환하세요.";
     }
     if (state.subtitleValidatedSequenceKey && state.subtitleValidatedSequenceKey !== subtitleSelectedSequenceKey()) {
-      return "선택한 시퀀스가 마지막 적용된 시퀀스와 다릅니다. 선택 시퀀스 적용 후 생성할 수 있습니다.";
+      return "새로 선택한 시퀀스를 작업 대상으로 적용해야 자막을 생성할 수 있습니다.";
     }
     if (!state.subtitleValidatedSequenceKey) {
-      return (selectedName ? selectedName + " 기준으로 " : "") + "선택 시퀀스를 적용해야 자막 생성 옵션이 열립니다.";
+      return (selectedName ? "‘" + selectedName + "’을 " : "선택한 시퀀스를 ") + "자막 작업 시퀀스로 적용하세요.";
     }
     if (subtitleTargetsValidatedForSelection()) {
-      return "Premiere 현재 타임라인과 자막 작업 시퀀스가 연결되었습니다.";
+      return "현재 열린 타임라인과 자막 작업 시퀀스가 일치합니다. 바로 자막 작업을 시작할 수 있습니다.";
     }
-    return "시퀀스 상태를 다시 확인해야 합니다. 선택 시퀀스 적용 후 생성할 수 있습니다.";
+    return "시퀀스 연결 상태를 다시 확인한 뒤 작업 시퀀스로 적용하세요.";
   }
 
   function renderSubtitleSequenceOptions() {
@@ -20391,22 +20605,31 @@
     if (els.subtitleActiveTimelineName) {
       els.subtitleActiveTimelineName.textContent = activeName;
     }
+    if (els.subtitleSelectedSequenceSummary) {
+      els.subtitleSelectedSequenceSummary.textContent = state.subtitleSelectedSequenceName
+        ? "선택한 시퀀스: " + state.subtitleSelectedSequenceName
+        : "자막을 만들 시퀀스를 선택하세요.";
+    }
     if (els.subtitleSequenceSyncStatus) {
       els.subtitleSequenceSyncStatus.textContent = state.subtitleSequenceSyncBusy
-        ? "Premiere 타임라인 확인 중"
+        ? "현재 열린 타임라인을 확인하고 있습니다."
         : (hasConflict
-          ? "불일치 · 작업을 시작할 수 없습니다."
-          : (linked ? (needsGate ? "일치 · 구간 확인 필요" : "연결됨 · 작업 가능") : "연결할 타임라인을 확인하세요."));
+          ? "현재 타임라인과 선택한 시퀀스가 다릅니다."
+          : (linked
+            ? (needsGate
+              ? "현재 타임라인과 일치하며 자막 구간 적용이 필요합니다."
+              : "현재 타임라인과 연결되어 자막 작업을 시작할 수 있습니다.")
+            : "현재 열린 타임라인을 확인하세요."));
     }
     if (els.syncSubtitleToActiveButton) {
       els.syncSubtitleToActiveButton.disabled = !!state.subtitleSequenceSyncBusy || !!state.subtitleSequenceListBusy || !!state.subtitleSourceBusy || state.hostPremiere === false;
       els.syncSubtitleToActiveButton.textContent = state.subtitleSequenceSyncBusy
         ? "타임라인 확인 중"
-        : (linked ? "현재 타임라인 다시 확인" : "현재 타임라인에 맞추기");
+        : (linked ? "연결 다시 확인" : "열린 타임라인 사용");
     }
     if (els.refreshSubtitleGateButton) {
       els.refreshSubtitleGateButton.disabled = !!state.subtitleSourceBusy || !!state.subtitleSequenceListBusy || !!state.subtitleSequenceSyncBusy || !subtitleSelectedSequenceKey() || state.hostPremiere === false;
-      els.refreshSubtitleGateButton.textContent = state.subtitleSourceBusy ? "적용 중" : "선택 시퀀스 적용";
+      els.refreshSubtitleGateButton.textContent = state.subtitleSourceBusy ? "시퀀스 적용 중" : "이 시퀀스로 작업";
       els.refreshSubtitleGateButton.title = message;
     }
     renderSubtitleWorkflowStepper();

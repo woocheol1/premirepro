@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhisperX 15초 자막 타이밍 QA</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "Noto Sans KR", sans-serif; }
+    body { margin: 0; background: #101416; color: #eef3f4; }
+    main { max-width: 1060px; margin: 0 auto; padding: 32px; }
+    .head { display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+    .badge { padding: 8px 14px; border-radius: 999px; background: #173f32; color: #8ef0bd; font-weight: 800; }
+    .grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 18px; margin-top: 22px; }
+    .panel { background: #171d20; border: 1px solid #304047; border-radius: 14px; padding: 18px; }
+    .caption { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid #2a3439; }
+    .caption:last-child { border: 0; }
+    .time { color: #ffb342; font-variant-numeric: tabular-nums; font-weight: 750; }
+    .text { font-size: 17px; }
+    .meta { color: #9fb0b7; font-size: 13px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #0f1315; padding: 14px; border-radius: 10px; color: #cfe0e5; max-height: 430px; overflow: auto; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    h2 { font-size: 16px; margin: 0 0 12px; color: #cfe0e5; }
+    .rule { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+    .rule div { background: #13191c; border-radius: 10px; padding: 10px; }
+    .rule strong { display: block; color: #ffb342; }
+    .payload { font-size: 12px; }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .caption { grid-template-columns: 1fr; }
+      .rule { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="head">
+      <div>
+        <h1>WhisperX 15초 자막 타이밍 QA</h1>
+        <div class="meta">최대 15자 · 일부 word timestamp 누락 · 미리보기/SRT/캡션 공통 엔트리</div>
+      </div>
+      <div class="badge" id="status">검증 중</div>
+    </div>
+    <div class="rule">
+      <div><strong id="count">-</strong>자막 수</div>
+      <div><strong id="max">-</strong>최대 글자</div>
+      <div><strong id="range">-</strong>부모 범위</div>
+      <div><strong id="overlap">-</strong>겹침</div>
+    </div>
+    <div class="grid">
+      <section class="panel">
+        <h2>결과 미리보기</h2>
+        <div id="preview"></div>
+      </section>
+      <section class="panel">
+        <h2>SRT 내보내기</h2>
+        <pre id="srt"></pre>
+        <h2>Premiere 캡션 전달 엔트리</h2>
+        <pre class="payload" id="payload"></pre>
+      </section>
+    </div>
+  </main>
+  <script src="/client/subtitle-ng-model.js?qa=20260731-word-timing"></script>
+  <script>
+    (function () {
+      var raw = JSON.stringify({
+        segments: [{
+          start: 0,
+          end: 15,
+          text: "먼저 짧게 말하고, 뒤에서는 WhisperX 2026 타임코드를 정확하게 맞춥니다",
+          words: [
+            { word: "먼저", start: 0.2, end: 0.4 },
+            { word: "짧게", start: 0.45, end: 0.7 },
+            { word: "말하고,", start: 0.75, end: 1.1 },
+            { word: "뒤에서는" },
+            { word: "WhisperX", start: 5.2, end: 5.8 },
+            { word: "2026" },
+            { word: "타임코드를", start: 7.1, end: 8 },
+            { word: "정확하게", start: 11.2, end: 12 },
+            { word: "맞춥니다", start: 13.4, end: 14.8 }
+          ]
+        }]
+      });
+      var model = window.TFAgentSubtitleNgModel;
+      var result = model.reflowWhisperxJsonText(raw, {
+        mode: "maxChars",
+        maxChars: 15,
+        timingStartPadding: 0,
+        timingEndPadding: 0,
+        fillGaps: false
+      });
+      var preview = document.getElementById("preview");
+      result.entries.forEach(function (entry) {
+        var row = document.createElement("div");
+        var time = document.createElement("div");
+        var content = document.createElement("div");
+        var text = document.createElement("div");
+        var meta = document.createElement("div");
+        row.className = "caption";
+        time.className = "time";
+        text.className = "text";
+        meta.className = "meta";
+        time.innerHTML = model.secondsToSrtTime(entry.start) + "<br>" + model.secondsToSrtTime(entry.end);
+        text.textContent = entry.text;
+        meta.textContent = entry.text.length + "자 · source " + entry.sourceIndex;
+        content.appendChild(text);
+        content.appendChild(meta);
+        row.appendChild(time);
+        row.appendChild(content);
+        preview.appendChild(row);
+      });
+      var valid = result.entries.every(function (entry, index) {
+        return entry.text.length <= 15 &&
+          entry.start >= 0 &&
+          entry.end <= 15 &&
+          entry.start < entry.end &&
+          (index === 0 || result.entries[index - 1].end <= entry.start);
+      });
+      var preserved = result.entries.map(function (entry) {
+        return entry.text;
+      }).join("").replace(/\s+/g, "") === JSON.parse(raw).segments[0].text.replace(/\s+/g, "");
+      var captionPayload = result.entries.map(function (entry) {
+        return { start: entry.start, end: entry.end, text: entry.text };
+      });
+      document.getElementById("status").textContent = valid && preserved ? "PASS · 동기화 정상" : "FAIL";
+      document.getElementById("count").textContent = result.entries.length;
+      document.getElementById("max").textContent = Math.max.apply(null, result.entries.map(function (entry) {
+        return entry.text.length;
+      })) + " / 15";
+      document.getElementById("range").textContent = result.entries[0].start.toFixed(3) + "–" +
+        result.entries[result.entries.length - 1].end.toFixed(3);
+      document.getElementById("overlap").textContent = valid ? "없음" : "발견";
+      document.getElementById("srt").textContent = result.srt;
+      document.getElementById("payload").textContent = JSON.stringify(captionPayload, null, 2);
+      window.__subtitleTimingQa = {
+        valid: valid,
+        preserved: preserved,
+        result: result,
+        captionPayload: captionPayload
+      };
+    })();
+  </script>
+</body>
+</html>

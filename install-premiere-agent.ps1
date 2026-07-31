@@ -93,9 +93,26 @@ function Test-ReparsePoint {
   return (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
 }
 
+function Get-InstallerProcessTreeIds {
+  $result = @{}
+  $processId = [int] $PID
+
+  while ($processId -gt 0 -and !$result.ContainsKey($processId)) {
+    $result[$processId] = $true
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+    if (!$process -or [int] $process.ParentProcessId -le 0) {
+      break
+    }
+    $processId = [int] $process.ParentProcessId
+  }
+
+  return $result
+}
+
 function Stop-PremiereAgentProcesses {
+  $installerProcessTreeIds = Get-InstallerProcessTreeIds
   $processes = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' OR Name = 'CEPHtmlEngine.exe' OR Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object {
-    $_.CommandLine -and (
+    !$installerProcessTreeIds.ContainsKey([int] $_.ProcessId) -and $_.CommandLine -and (
       $_.CommandLine -like "*com.dnal.premiereagent*" -or
       $_.CommandLine -like "*com.dnal.premiereagent.panel*" -or
       $_.CommandLine -like "*com.dnal.aeagent*" -or

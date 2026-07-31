@@ -59,6 +59,16 @@ test("installer removes existing extension folders instead of backing them up", 
   assert.doesNotMatch(removeExistingMatch[1], /backup-/);
 });
 
+test("installer process cleanup never terminates its own launcher process tree", () => {
+  const text = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
+  const stopMatch = text.match(/function Stop-PremiereAgentProcesses \{([\s\S]*?)\n\}/);
+
+  assert.ok(stopMatch, "Stop-PremiereAgentProcesses is missing");
+  assert.match(text, /function Get-InstallerProcessTreeIds/);
+  assert.match(stopMatch[1], /\$installerProcessTreeIds = Get-InstallerProcessTreeIds/);
+  assert.match(stopMatch[1], /!\$installerProcessTreeIds\.ContainsKey\(\[int\] \$_\.ProcessId\)/);
+});
+
 test("single installer preserves CEP browser storage for saved panel settings", () => {
   const text = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
 

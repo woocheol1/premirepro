@@ -2072,32 +2072,10 @@
       : manualTimecode(sequence, seconds);
   }
 
-  function qeRazorTimecode(sequence, qeSequence, seconds) {
-    var player = safeValue(function () {
-      return sequence && sequence.getPlayerPosition ? sequence.getPlayerPosition() : null;
-    }, null);
-    var originalTicks = player && player.ticks !== undefined
-      ? String(player.ticks)
-      : (player && player.seconds !== undefined ? ticksFromSeconds(Number(player.seconds)) : "");
-    var targetTicks = ticksFromSeconds(seconds);
-    var timecode = "";
-    if (!sequence || !sequence.setPlayerPosition || !originalTicks) {
-      throw new Error("Premiere sequence playhead is not available for an exact QE razor timecode.");
-    }
-    try {
-      sequence.setPlayerPosition(targetTicks);
-      timecode = safeValue(function () {
-        return qeSequence && qeSequence.CTI && qeSequence.CTI.timecode
-          ? String(qeSequence.CTI.timecode)
-          : "";
-      }, "");
-    } finally {
-      sequence.setPlayerPosition(originalTicks);
-    }
-    if (!timecode) {
-      throw new Error("Premiere QE did not report a razor timecode at " + seconds + " seconds.");
-    }
-    return timecode;
+  function qeRazorTimecode(sequence, seconds) {
+    var frameDuration = sequenceFrameDurationSeconds(sequence);
+    var probeSeconds = Number(seconds) + (frameDuration * 0.25);
+    return manualTimecode(sequence, probeSeconds);
   }
 
   function razorTrack(track, timecode) {
@@ -2130,7 +2108,7 @@
     if (!qeSequence) {
       throw new Error("Premiere QE timeline API is not available for razor cuts.");
     }
-    timecode = qeRazorTimecode(sequence, qeSequence, seconds);
+    timecode = qeRazorTimecode(sequence, seconds);
     count = Number(safeValue(function () { return qeSequence.numVideoTracks; }, 0));
     for (i = 0; i < count; i += 1) {
       if (razorTrack(safeValue(function () { return qeSequence.getVideoTrackAt(i); }, null), timecode)) {
@@ -2153,9 +2131,11 @@
     var qeSequence;
     var seenTracks = {};
     var hits = 0;
+    var resolvedTracks = 0;
     var id;
     var target;
     var trackIndex;
+    var qeTrack;
     var videoTrackIndices;
     var videoTrackIndex;
     var v;
@@ -2174,7 +2154,7 @@
     if (!qeSequence) {
       throw new Error("Premiere QE timeline API is not available for razor cuts.");
     }
-    timecode = qeRazorTimecode(sequence, qeSequence, seconds);
+    timecode = qeRazorTimecode(sequence, seconds);
     for (id in ids) {
       if (!ids.hasOwnProperty(id)) {
         continue;
@@ -2191,7 +2171,11 @@
       trackIndex = integerNumber(target.audioTrackIndex, 0, 0, 9999);
       if (!seenTracks["audio:" + trackIndex]) {
         seenTracks["audio:" + trackIndex] = true;
-        if (razorTrack(safeValue(function () { return qeSequence.getAudioTrackAt(trackIndex); }, null), timecode)) {
+        qeTrack = safeValue(function () { return qeSequence.getAudioTrackAt(trackIndex); }, null);
+        if (qeTrack && qeTrack.razor) {
+          resolvedTracks += 1;
+        }
+        if (razorTrack(qeTrack, timecode)) {
           hits += 1;
         }
       }
@@ -2202,12 +2186,16 @@
           continue;
         }
         seenTracks["video:" + videoTrackIndex] = true;
-        if (razorTrack(safeValue(function () { return qeSequence.getVideoTrackAt(videoTrackIndex); }, null), timecode)) {
+        qeTrack = safeValue(function () { return qeSequence.getVideoTrackAt(videoTrackIndex); }, null);
+        if (qeTrack && qeTrack.razor) {
+          resolvedTracks += 1;
+        }
+        if (razorTrack(qeTrack, timecode)) {
           hits += 1;
         }
       }
     }
-    if (!hits) {
+    if (!resolvedTracks) {
       throw new Error("Target audio track was not found for razor cuts.");
     }
     return hits;
@@ -2226,6 +2214,7 @@
 
   function collectTrackItemsFromTrack(track, mediaType, trackIndex, start, end, mode, result, seen) {
     var tolerance = 0.04;
+    var minimumOverlap = 0.001;
     var clips = safeValue(function () { return track.clips; }, null);
     var clipCount = collectionCount(clips);
     var clip;
@@ -2245,7 +2234,7 @@
       }
       include = mode === "after"
         ? clipStart >= end - tolerance
-        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + tolerance;
+        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + minimumOverlap;
       if (include) {
         addTrackItem(result, seen, {
           mediaType: mediaType,
@@ -2427,6 +2416,83 @@
     return result;
   }
 
+  function expectedTargetTrackKeys(sequence, range, targetMap) {
+    var ids = rangeTargetIdSet(range);
+    var result = {};
+    var id;
+    var target;
+    var trackIndex;
+    var videoTrackIndices;
+    var i;
+    for (id in ids) {
+      if (!ids.hasOwnProperty(id)) {
+        continue;
+      }
+      target = targetMap && targetMap[id] ? targetMap[id] : null;
+      if (!target) {
+        continue;
+      }
+      if (Number(target.audioTrackIndex || 0) !== 0 && String(target.workMode || "") !== "clip") {
+        continue;
+      }
+      trackIndex = integerNumber(target.audioTrackIndex, 0, 0, 9999);
+      result["audio:" + trackIndex] = true;
+      videoTrackIndices = targetLinkedVideoTrackIndices(sequence, target);
+      for (i = 0; i < videoTrackIndices.length; i += 1) {
+        result["video:" + videoTrackIndices[i]] = true;
+      }
+    }
+    return result;
+  }
+
+  function targetItemsCoverRange(items, expectedKeys, start, end, tolerance) {
+    var coverage = {};
+    var expectedCount = 0;
+    var key;
+    var item;
+    var list;
+    var cursor;
+    var i;
+    var j;
+    var pad = Math.max(0.02, numeric(tolerance, 0.04));
+    for (key in expectedKeys) {
+      if (expectedKeys.hasOwnProperty(key)) {
+        expectedCount += 1;
+        coverage[key] = [];
+      }
+    }
+    if (!expectedCount) {
+      return false;
+    }
+    for (i = 0; i < items.length; i += 1) {
+      item = items[i];
+      key = item.mediaType + ":" + item.trackIndex;
+      if (coverage[key]) {
+        coverage[key].push(item);
+      }
+    }
+    for (key in coverage) {
+      if (!coverage.hasOwnProperty(key) || !coverage[key].length) {
+        return false;
+      }
+      list = coverage[key];
+      list.sort(function (left, right) { return left.start - right.start; });
+      cursor = start;
+      for (j = 0; j < list.length; j += 1) {
+        if (list[j].start > cursor + pad) {
+          return false;
+        }
+        if (list[j].end > cursor) {
+          cursor = list[j].end;
+        }
+      }
+      if (cursor < end - pad) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function silenceRangeIntersectsTarget(range, target, start, end, tolerance) {
     var targetStart = numeric(target && target.timelineStart, NaN);
     var targetEnd = numeric(target && target.timelineEnd, NaN);
@@ -2518,13 +2584,560 @@
     return ranges;
   }
 
+  var silenceRemovalTransactions = {};
+  var silenceRemovalTransactionCounter = 0;
+
+  function silenceProjectItemNodeId(projectItem) {
+    return safeValue(function () {
+      return projectItem && (projectItem.nodeId !== undefined || projectItem.nodeID !== undefined)
+        ? String(projectItem.nodeId !== undefined ? projectItem.nodeId : projectItem.nodeID)
+        : "";
+    }, "");
+  }
+
+  function silenceTimeFingerprint(value) {
+    var ticks = safeValue(function () {
+      return value && value.ticks !== undefined ? String(value.ticks) : "";
+    }, "");
+    if (ticks) {
+      return ticks;
+    }
+    return String(Math.round(timeSeconds(value, 0) * 1000000));
+  }
+
+  function silenceTrackSnapshot(tracks) {
+    var result = [];
+    var trackCount = collectionCount(tracks);
+    var track;
+    var clips;
+    var clipCount;
+    var clip;
+    var projectItem;
+    var trackItems;
+    var i;
+    var j;
+    for (i = 0; i < trackCount; i += 1) {
+      track = itemAt(tracks, i);
+      clips = safeValue(function () { return track && track.clips; }, null);
+      clipCount = collectionCount(clips);
+      trackItems = [];
+      for (j = 0; j < clipCount; j += 1) {
+        clip = itemAt(clips, j);
+        if (!clip) {
+          continue;
+        }
+        projectItem = safeValue(function () { return clip.projectItem; }, null);
+        trackItems.push([
+          safeValue(function () { return String(clip.name || ""); }, ""),
+          silenceProjectItemNodeId(projectItem),
+          silenceTimeFingerprint(safeValue(function () { return clip.start; }, null)),
+          silenceTimeFingerprint(safeValue(function () { return clip.end; }, null)),
+          silenceTimeFingerprint(safeValue(function () { return clip.inPoint; }, null)),
+          silenceTimeFingerprint(safeValue(function () { return clip.outPoint; }, null))
+        ]);
+      }
+      result.push({
+        index: i,
+        name: safeValue(function () { return String(track && track.name || ""); }, ""),
+        clips: trackItems
+      });
+    }
+    return result;
+  }
+
+  function silenceTimelineSnapshot(sequence) {
+    return {
+      sequenceKey: sequenceIdentity(sequence).sequenceKey,
+      videoTracks: silenceTrackSnapshot(safeValue(function () { return sequence.videoTracks; }, null)),
+      audioTracks: silenceTrackSnapshot(safeValue(function () { return sequence.audioTracks; }, null))
+    };
+  }
+
+  function silenceTimelineFingerprint(sequence) {
+    return stringify(silenceTimelineSnapshot(sequence));
+  }
+
+  function silenceTargetSourceChecks(sequence, payload) {
+    var maxRanges = silencePayloadRangeCount(payload || {}) || 1;
+    var ranges = normalizeSilenceRanges(payload || {}, maxRanges);
+    var targetMap = targetMapFromPayload(payload || {});
+    var checks = [];
+    var ids;
+    var id;
+    var target;
+    var timelineStart;
+    var timelineEnd;
+    var sourceIn;
+    var sourceOut;
+    var scale;
+    var overlapStart;
+    var overlapEnd;
+    var videoTracks;
+    var i;
+    for (i = 0; i < ranges.length; i += 1) {
+      ids = rangeTargetIdSet(ranges[i]);
+      for (id in ids) {
+        if (!ids.hasOwnProperty(id)) {
+          continue;
+        }
+        target = targetMap[id];
+        timelineStart = numeric(target && target.timelineStart, NaN);
+        timelineEnd = numeric(target && target.timelineEnd, NaN);
+        sourceIn = numeric(target && target.sourceIn, NaN);
+        sourceOut = numeric(target && target.sourceOut, NaN);
+        if (isNaN(timelineStart) || isNaN(timelineEnd) || isNaN(sourceIn) || isNaN(sourceOut) ||
+            timelineEnd <= timelineStart || sourceOut <= sourceIn) {
+          checks.push({
+            rangeId: ranges[i].id,
+            targetId: id,
+            invalid: true
+          });
+          continue;
+        }
+        overlapStart = Math.max(ranges[i].start, timelineStart);
+        overlapEnd = Math.min(ranges[i].end, timelineEnd);
+        if (overlapEnd <= overlapStart) {
+          continue;
+        }
+        scale = (sourceOut - sourceIn) / (timelineEnd - timelineStart);
+        videoTracks = targetLinkedVideoTrackIndices(sequence, target);
+        checks.push({
+          rangeId: ranges[i].id,
+          targetId: id,
+          projectItemNodeId: String(target.sourceProjectItemNodeId || ""),
+          clipName: String(target.clipName || ""),
+          audioTrackIndex: integerNumber(target.audioTrackIndex, 0, 0, 9999),
+          videoTrackIndices: videoTracks,
+          sourceStart: sourceIn + ((overlapStart - timelineStart) * scale),
+          sourceEnd: sourceIn + ((overlapEnd - timelineStart) * scale)
+        });
+      }
+    }
+    return checks;
+  }
+
+  function silenceClipSourceCheckDetail(clip, check, tolerance) {
+    var projectItem = safeValue(function () { return clip && clip.projectItem; }, null);
+    var nodeId = silenceProjectItemNodeId(projectItem);
+    var clipIn;
+    var clipOut;
+    var overlap;
+    if (check.projectItemNodeId && nodeId !== check.projectItemNodeId) {
+      return false;
+    }
+    if (!check.projectItemNodeId && check.clipName &&
+        safeValue(function () { return String(clip && clip.name || ""); }, "") !== check.clipName) {
+      return false;
+    }
+    clipIn = timeSeconds(safeValue(function () { return clip && clip.inPoint; }, null), NaN);
+    clipOut = timeSeconds(safeValue(function () { return clip && clip.outPoint; }, null), NaN);
+    if (isNaN(clipIn) || isNaN(clipOut)) {
+      return {
+        clipName: safeValue(function () { return String(clip && clip.name || ""); }, ""),
+        clipIn: null,
+        clipOut: null,
+        timelineStart: timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN),
+        timelineEnd: timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN),
+        overlap: null,
+        unknownSourceBounds: true
+      };
+    }
+    overlap = Math.min(clipOut, check.sourceEnd) - Math.max(clipIn, check.sourceStart);
+    if (overlap <= tolerance) {
+      return null;
+    }
+    return {
+      clipName: safeValue(function () { return String(clip && clip.name || ""); }, ""),
+      clipIn: clipIn,
+      clipOut: clipOut,
+      timelineStart: timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN),
+      timelineEnd: timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN),
+      overlap: overlap,
+      unknownSourceBounds: false
+    };
+  }
+
+  function silenceClipMatchesSourceCheck(clip, check, tolerance) {
+    return !!silenceClipSourceCheckDetail(clip, check, tolerance);
+  }
+
+  function silenceTrackSourceCheckDetail(track, check, tolerance) {
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var detail;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      detail = silenceClipSourceCheckDetail(itemAt(clips, i), check, tolerance);
+      if (detail) {
+        return detail;
+      }
+    }
+    return null;
+  }
+
+  function silenceTrackContainsSourceCheck(track, check, tolerance) {
+    return !!silenceTrackSourceCheckDetail(track, check, tolerance);
+  }
+
+  function silenceTargetTrackSignature(track, check) {
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var result = [];
+    var clip;
+    var projectItem;
+    var nodeId;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      projectItem = safeValue(function () { return clip && clip.projectItem; }, null);
+      nodeId = silenceProjectItemNodeId(projectItem);
+      if ((check.projectItemNodeId && nodeId === check.projectItemNodeId) ||
+          (!check.projectItemNodeId && check.clipName === safeValue(function () { return String(clip && clip.name || ""); }, ""))) {
+        result.push([
+          silenceTimeFingerprint(safeValue(function () { return clip.start; }, null)),
+          silenceTimeFingerprint(safeValue(function () { return clip.end; }, null))
+        ]);
+      }
+    }
+    return stringify(result);
+  }
+
+  function verifySilenceSourceChecks(sequence, checks, requestedRanges) {
+    var frameDuration = sequenceFrameDurationSeconds(sequence);
+    var tolerance = Math.max(0.001, frameDuration * 0.75);
+    var audioTracks = safeValue(function () { return sequence.audioTracks; }, null);
+    var videoTracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var remainingMap = {};
+    var remainingDetails = [];
+    var alignmentIssues = [];
+    var check;
+    var audioTrack;
+    var videoTrack;
+    var audioDetail;
+    var videoDetail;
+    var audioSignature;
+    var videoSignature;
+    var v;
+    var i;
+    for (i = 0; i < checks.length; i += 1) {
+      check = checks[i];
+      if (check.invalid) {
+        remainingMap[check.rangeId] = true;
+        remainingDetails.push({ rangeId: check.rangeId, targetId: check.targetId, reason: "invalid-source-map" });
+        continue;
+      }
+      audioTrack = itemAt(audioTracks, check.audioTrackIndex);
+      audioDetail = audioTrack ? silenceTrackSourceCheckDetail(audioTrack, check, tolerance) : null;
+      if (!audioTrack || audioDetail) {
+        remainingMap[check.rangeId] = true;
+        remainingDetails.push({
+          rangeId: check.rangeId,
+          targetId: check.targetId,
+          track: "audio:" + check.audioTrackIndex,
+          sourceStart: check.sourceStart,
+          sourceEnd: check.sourceEnd,
+          clip: audioDetail
+        });
+      }
+      audioSignature = silenceTargetTrackSignature(audioTrack, check);
+      for (v = 0; v < check.videoTrackIndices.length; v += 1) {
+        videoTrack = itemAt(videoTracks, check.videoTrackIndices[v]);
+        videoDetail = videoTrack ? silenceTrackSourceCheckDetail(videoTrack, check, tolerance) : null;
+        if (!videoTrack || videoDetail) {
+          remainingMap[check.rangeId] = true;
+          remainingDetails.push({
+            rangeId: check.rangeId,
+            targetId: check.targetId,
+            track: "video:" + check.videoTrackIndices[v],
+            sourceStart: check.sourceStart,
+            sourceEnd: check.sourceEnd,
+            clip: videoDetail
+          });
+        }
+        videoSignature = silenceTargetTrackSignature(videoTrack, check);
+        if (audioSignature !== videoSignature) {
+          alignmentIssues.push({
+            targetId: check.targetId,
+            audioTrackIndex: check.audioTrackIndex,
+            videoTrackIndex: check.videoTrackIndices[v]
+          });
+        }
+      }
+    }
+    var remainingRangeIds = [];
+    var rangeId;
+    for (rangeId in remainingMap) {
+      if (remainingMap.hasOwnProperty(rangeId)) {
+        remainingRangeIds.push(rangeId);
+      }
+    }
+    remainingRangeIds.sort();
+    return {
+      verified: remainingRangeIds.length === 0 && alignmentIssues.length === 0,
+      requestedRanges: requestedRanges,
+      remainingRanges: remainingRangeIds.length,
+      remainingRangeIds: remainingRangeIds,
+      remainingDetails: remainingDetails.slice(0, 100),
+      alignmentIssues: alignmentIssues.slice(0, 20)
+    };
+  }
+
+  function silenceTransaction(payload, requireExisting) {
+    var transactionId = String(payload && payload.transactionId || "");
+    var transaction = transactionId ? silenceRemovalTransactions[transactionId] : null;
+    if (requireExisting && !transaction) {
+      throw new Error("Silence removal transaction was not found: " + transactionId);
+    }
+    return transaction;
+  }
+
+  function silenceSequenceByKey(project, sequenceKey) {
+    var sequences = safeValue(function () { return project && project.sequences; }, null);
+    var count = collectionCount(sequences);
+    var sequence;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      sequence = itemAt(sequences, i);
+      if (sequence && sequenceIdentity(sequence).sequenceKey === sequenceKey) {
+        return sequence;
+      }
+    }
+    return null;
+  }
+
+  function createSilenceStagingSequence(originalSequence, transactionId) {
+    var project = activeProject();
+    var sequences = safeValue(function () { return project && project.sequences; }, null);
+    var beforeKeys = {};
+    var cloneResult;
+    var stagedSequence = null;
+    var candidate;
+    var identity;
+    var count;
+    var i;
+    if (!project || !originalSequence || !originalSequence.clone) {
+      throw new Error("This Premiere Pro host cannot clone the active sequence for safe silence removal.");
+    }
+    count = collectionCount(sequences);
+    for (i = 0; i < count; i += 1) {
+      candidate = itemAt(sequences, i);
+      identity = candidate ? sequenceIdentity(candidate) : null;
+      if (identity && identity.sequenceKey) {
+        beforeKeys[identity.sequenceKey] = true;
+      }
+    }
+    cloneResult = originalSequence.clone();
+    if (cloneResult && typeof cloneResult === "object" &&
+        sequenceIdentity(cloneResult).sequenceKey !== sequenceIdentity(originalSequence).sequenceKey) {
+      stagedSequence = cloneResult;
+    }
+    sequences = safeValue(function () { return project.sequences; }, null);
+    count = collectionCount(sequences);
+    if (!stagedSequence) {
+      for (i = 0; i < count; i += 1) {
+        candidate = itemAt(sequences, i);
+        identity = candidate ? sequenceIdentity(candidate) : null;
+        if (identity && identity.sequenceKey && !beforeKeys[identity.sequenceKey]) {
+          stagedSequence = candidate;
+          break;
+        }
+      }
+    }
+    if (!stagedSequence) {
+      candidate = safeValue(function () { return project.activeSequence; }, null);
+      if (candidate &&
+          sequenceIdentity(candidate).sequenceKey !== sequenceIdentity(originalSequence).sequenceKey) {
+        stagedSequence = candidate;
+      }
+    }
+    if (!stagedSequence) {
+      throw new Error("Premiere Pro did not return the cloned silence staging sequence.");
+    }
+    stagedSequence.name = "TF Silence staging " + transactionId;
+    openSilenceSequence(stagedSequence);
+    return stagedSequence;
+  }
+
+  function deleteSilenceStagingSequence(transaction) {
+    var project = activeProject();
+    var originalSequence = silenceSequenceByKey(project, transaction.originalSequenceKey) ||
+      transaction.originalSequence;
+    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
+      transaction.stagedSequence;
+    var deleted = false;
+    if (!originalSequence) {
+      throw new Error("The original sequence disappeared during silence removal.");
+    }
+    openSilenceSequence(originalSequence);
+    if (stagedSequence) {
+      safeValue(function () {
+        if (stagedSequence.close) {
+          stagedSequence.close();
+        }
+        return true;
+      }, false);
+      if (!project || !project.deleteSequence) {
+        throw new Error("Premiere Pro cannot delete the failed silence staging sequence.");
+      }
+      safeValue(function () {
+        project.deleteSequence(stagedSequence);
+        return true;
+      }, false);
+      deleted = !silenceSequenceByKey(project, transaction.stagedSequenceKey);
+      if (!deleted) {
+        throw new Error("The failed silence staging sequence could not be deleted.");
+      }
+    } else {
+      deleted = true;
+    }
+    originalSequence.name = transaction.originalSequenceName;
+    return {
+      originalSequence: originalSequence,
+      stagedSequenceDeleted: deleted
+    };
+  }
+
+  function beginSilenceRemovalTransaction(payload) {
+    var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence);
+    var snapshot;
+    var sourceChecks;
+    var transactionId;
+    var transaction;
+    var stagedSequence;
+    var stagedIdentity;
+    ensureSilencePayloadMatchesSequence(sequence, payload || {});
+    if (String(payload && payload.workMode || "") === "clip") {
+      ensureSilenceClipSelectionMatches(selectedSilenceClipSnapshot(sequence, true), payload || {});
+    }
+    snapshot = silenceTimelineSnapshot(sequence);
+    sourceChecks = silenceTargetSourceChecks(sequence, payload || {});
+    silenceRemovalTransactionCounter += 1;
+    transactionId = "silence-" + new Date().getTime() + "-" + silenceRemovalTransactionCounter;
+    stagedSequence = createSilenceStagingSequence(sequence, transactionId);
+    stagedIdentity = sequenceIdentity(stagedSequence);
+    transaction = {
+      transactionId: transactionId,
+      originalSequence: sequence,
+      originalSequenceKey: identity.sequenceKey,
+      originalSequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
+      stagedSequence: stagedSequence,
+      stagedSequenceKey: stagedIdentity.sequenceKey,
+      beforeSnapshot: snapshot,
+      beforeFingerprint: stringify(snapshot),
+      sourceChecks: sourceChecks,
+      requestedRanges: silencePayloadRangeCount(payload || {})
+    };
+    silenceRemovalTransactions[transactionId] = transaction;
+    return {
+      transactionId: transactionId,
+      originalSequenceKey: transaction.originalSequenceKey,
+      stagedSequenceKey: transaction.stagedSequenceKey,
+      stagedSequenceName: safeValue(function () { return String(stagedSequence.name || ""); }, ""),
+      beforeFingerprint: transaction.beforeFingerprint,
+      rollbackMode: "delete-staging-sequence"
+    };
+  }
+
+  function inspectSilenceRemovalTransaction(payload) {
+    var transaction = silenceTransaction(payload, true);
+    var project = activeProject();
+    var originalSequence = silenceSequenceByKey(project, transaction.originalSequenceKey) ||
+      transaction.originalSequence;
+    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey);
+    var originalFingerprint = originalSequence ? silenceTimelineFingerprint(originalSequence) : "";
+    return {
+      transactionId: transaction.transactionId,
+      originalUnchanged: originalFingerprint === transaction.beforeFingerprint,
+      originalFingerprint: originalFingerprint,
+      stagingSequenceExists: !!stagedSequence,
+      stagedSequenceKey: transaction.stagedSequenceKey,
+      rollbackMode: "delete-staging-sequence"
+    };
+  }
+
+  function rollbackSilenceRemovalTransaction(payload) {
+    var transaction = silenceTransaction(payload, true);
+    var deleted = deleteSilenceStagingSequence(transaction);
+    var restoredFingerprint = silenceTimelineFingerprint(deleted.originalSequence);
+    if (restoredFingerprint !== transaction.beforeFingerprint) {
+      throw new Error("The original sequence changed while the silence staging sequence was active.");
+    }
+    delete silenceRemovalTransactions[transaction.transactionId];
+    return {
+      transactionId: transaction.transactionId,
+      restored: true,
+      rolledBack: true,
+      rollbackVerified: true,
+      originalUnchanged: true,
+      stagedSequenceDeleted: deleted.stagedSequenceDeleted,
+      rollbackMode: "delete-staging-sequence"
+    };
+  }
+
+  function commitSilenceRemovalTransaction(payload) {
+    var transaction = silenceTransaction(payload, true);
+    var project = activeProject();
+    var originalSequence = silenceSequenceByKey(project, transaction.originalSequenceKey) ||
+      transaction.originalSequence;
+    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
+      transaction.stagedSequence;
+    var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence);
+    var verification;
+    var backupName;
+    if (!originalSequence || silenceTimelineFingerprint(originalSequence) !== transaction.beforeFingerprint) {
+      throw new Error("The original sequence changed before silence removal verification.");
+    }
+    if (!stagedSequence || identity.sequenceKey !== transaction.stagedSequenceKey) {
+      throw new Error("The silence staging sequence is no longer active.");
+    }
+    verification = verifySilenceSourceChecks(stagedSequence, transaction.sourceChecks, transaction.requestedRanges);
+    if (verification.verified) {
+      backupName = transaction.originalSequenceName + " [TF silence original]";
+      try {
+        originalSequence.name = backupName;
+        stagedSequence.name = transaction.originalSequenceName;
+        openSilenceSequence(stagedSequence);
+      } catch (renameError) {
+        safeValue(function () {
+          originalSequence.name = transaction.originalSequenceName;
+          return true;
+        }, false);
+        throw renameError;
+      }
+      delete silenceRemovalTransactions[transaction.transactionId];
+    }
+    return {
+      transactionId: transaction.transactionId,
+      committed: verification.verified,
+      verification: verification,
+      activeSequenceKey: sequenceIdentity(stagedSequence).sequenceKey,
+      activeSequenceName: safeValue(function () { return String(stagedSequence.name || ""); }, ""),
+      backupSequenceKey: sequenceIdentity(originalSequence).sequenceKey,
+      backupSequenceName: verification.verified ? backupName : "",
+      finalSnapshot: verification.verified ? silenceTimelineSnapshot(stagedSequence) : null,
+      preservedOriginalSnapshot: verification.verified ? silenceTimelineSnapshot(originalSequence) : null,
+      rollbackMode: "delete-staging-sequence"
+    };
+  }
+
   function applySilenceRanges(payload) {
     var sequence = requireActiveSequence();
+    var transaction = silenceTransaction(payload || {}, false);
     var frameDuration = sequenceFrameDurationSeconds(sequence);
     var options = payload && payload.options ? payload.options : payload || {};
     var maxRanges = integerNumber(options.maxRanges, 5000, 1, 10000);
     if (silencePayloadRangeCount(payload || {}) > maxRanges) {
       throw new Error("Too many silence ranges to remove safely (" + silencePayloadRangeCount(payload || {}) + "/" + maxRanges + "). Increase minimum silence length or lower the dB threshold and scan again.");
+    }
+    if (payload && payload.transactionId) {
+      if (!transaction) {
+        throw new Error("Silence removal transaction was not found: " + String(payload.transactionId));
+      }
+      if (sequenceIdentity(sequence).sequenceKey !== transaction.stagedSequenceKey) {
+        throw new Error("The silence staging sequence is no longer active.");
+      }
     }
     var ranges = normalizeSilenceRanges(payload || {}, maxRanges);
     var ripple = booleanValue(options.ripple, true);
@@ -2542,6 +3155,7 @@
       razoredRanges: 0,
       resumedCutRanges: 0,
       domRefreshMisses: 0,
+      retryDiagnostics: [],
       domRefreshRetryRanges: [],
       failedRanges: [],
       needsDomRefreshRetry: false,
@@ -2564,7 +3178,8 @@
     var removedItems;
     var endCutFailed;
     var startCutSkipped;
-    var retryIndex;
+    var expectedKeys;
+    var deferRemovals = false;
     function appendRangeSuffix(target, startIndex) {
       var suffixIndex;
       for (suffixIndex = startIndex; suffixIndex < ranges.length; suffixIndex += 1) {
@@ -2574,7 +3189,9 @@
     if (!ranges.length) {
       return stats;
     }
-    ensureSilencePayloadMatchesSequence(sequence, payload);
+    if (!transaction) {
+      ensureSilencePayloadMatchesSequence(sequence, payload);
+    }
     for (i = 0; i < ranges.length; i += 1) {
       range = ranges[i];
       start = snapSecondsToFrame(sequence, range.start);
@@ -2590,9 +3207,12 @@
         appendRangeSuffix(stats.failedRanges, i);
         break;
       }
+      expectedKeys = expectedTargetTrackKeys(sequence, range, targetMap);
       items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);
-      if (items.length) {
+      if (targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {
         stats.resumedCutRanges += 1;
+      } else {
+        items = [];
       }
       endCutFailed = false;
       startCutSkipped = false;
@@ -2627,12 +3247,20 @@
         if (!items.length && range.touchesTimelineEnd && endCutFailed) {
           items = collectTargetTrackItems(sequence, range, start, end + 0.25, "inside", targetMap);
         }
+        if (!targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {
+          items = [];
+        }
       }
       if (!items.length) {
         stats.domRefreshMisses += 1;
-        stats.errors.push("No timeline items found inside " + start + "-" + end + ".");
-        appendRangeSuffix(stats.domRefreshRetryRanges, i);
-        break;
+        stats.retryDiagnostics.push("No timeline items found inside " + start + "-" + end + ".");
+        stats.domRefreshRetryRanges.push(range);
+        deferRemovals = true;
+        continue;
+      }
+      if (deferRemovals) {
+        stats.domRefreshRetryRanges.push(range);
+        continue;
       }
       removedItems = removeItems(items, stats, ripple);
       if (removedItems !== items.length) {
@@ -9622,6 +10250,38 @@
     applySilenceRanges: function (jsonString) {
       try {
         return ok(applySilenceRanges(parseJson(jsonString)));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    beginSilenceRemovalTransaction: function (jsonString) {
+      try {
+        return ok(beginSilenceRemovalTransaction(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    inspectSilenceRemovalTransaction: function (jsonString) {
+      try {
+        return ok(inspectSilenceRemovalTransaction(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    rollbackSilenceRemovalTransaction: function (jsonString) {
+      try {
+        return ok(rollbackSilenceRemovalTransaction(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    commitSilenceRemovalTransaction: function (jsonString) {
+      try {
+        return ok(commitSilenceRemovalTransaction(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

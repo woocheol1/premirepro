@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TF agent · 자동 편집 시안</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111516;
+      --panel: #171c1e;
+      --panel-2: #1c2224;
+      --line: #2d373a;
+      --line-soft: #242d2f;
+      --text: #f5f7f7;
+      --muted: #899598;
+      --cyan: #65d3df;
+      --cyan-soft: #17383d;
+      --amber: #d99b3d;
+      --amber-soft: #3c2b16;
+      --green: #5fc28e;
+      --green-soft: #183429;
+      --red: #dd786f;
+      --ease-out: cubic-bezier(.23, 1, .32, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 1180px; min-height: 100%; background: var(--bg); }
+    body {
+      color: var(--text);
+      font: 13px/1.45 "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      letter-spacing: -.01em;
+    }
+    button, select { font: inherit; }
+    button {
+      color: inherit;
+      border: 1px solid var(--line);
+      background: #202628;
+      cursor: pointer;
+      transition: transform 140ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
+    }
+    button:active { transform: scale(.97); }
+    @media (hover: hover) and (pointer: fine) {
+      button:hover { border-color: #4a5a5e; background: #252d2f; }
+    }
+
+    .app { min-height: 100vh; display: grid; grid-template-rows: 60px 1fr; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; border-bottom: 1px solid var(--line); background: #181d1f;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; }
+    .brand-mark {
+      width: 25px; height: 25px; display: grid; place-items: center; border-radius: 7px;
+      color: #0f1718; background: var(--cyan); font-size: 11px;
+    }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-button { width: 36px; height: 36px; border-radius: 9px; font-weight: 900; }
+    .shell { display: grid; grid-template-columns: 126px 1fr; min-height: 0; }
+    .rail {
+      padding: 10px; border-right: 1px solid var(--line); background: #151a1b;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .back { height: 30px; border-radius: 7px; color: #aab4b6; margin-bottom: 1px; }
+    .nav {
+      min-height: 67px; display: grid; place-items: center; gap: 2px; padding: 8px 4px;
+      border-radius: 9px; border: 1px solid transparent; background: #1a2022; color: #dce3e4;
+    }
+    .nav.active { border-color: #8d6123; background: #242522; }
+    .nav-icon {
+      width: 29px; height: 29px; display: grid; place-items: center; border-radius: 7px;
+      background: #213a3f; color: var(--cyan); font-size: 10px; font-weight: 900;
+    }
+    .nav.active .nav-icon { color: #ffc25e; background: #50391d; }
+    .nav strong { font-size: 12px; }
+    .workspace { min-width: 0; padding: 18px 22px 22px; }
+    .concept { display: none; max-width: 1500px; margin: 0 auto; }
+    .concept.active { display: block; }
+    .page-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 16px;
+    }
+    .eyebrow { color: var(--cyan); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; font-weight: 900; }
+    h1 { font-size: 22px; line-height: 1.2; margin: 5px 0 6px; letter-spacing: -.03em; }
+    .page-head p { color: var(--muted); margin: 0; }
+    .concept-switcher { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 10px; background: #151a1b; }
+    .concept-switcher button { border: 0; border-radius: 7px; padding: 8px 12px; color: var(--muted); background: transparent; }
+    .concept-switcher button.on { background: #293235; color: var(--text); }
+
+    .card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 15px 16px; border-bottom: 1px solid var(--line-soft); }
+    .card-head strong { display: block; font-size: 14px; }
+    .card-head span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 99px; padding: 5px 9px; color: #b8c2c4; font-size: 10px; font-weight: 800; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(95,194,142,.12); }
+    .primary { border-color: #a26d25; background: #9b6927; color: #fff7e6; font-weight: 900; }
+    .cyan-action { border-color: #287681; background: #205d65; color: #e8fcff; font-weight: 900; }
+    .danger { border-color: #76433e; color: #f1a39b; background: #291c1b; font-weight: 800; }
+    .ghost { background: transparent; color: #aab5b7; }
+    .button-lg { min-height: 42px; border-radius: 8px; padding: 0 17px; }
+    .button-sm { min-height: 32px; border-radius: 7px; padding: 0 11px; }
+    .field { display: grid; gap: 6px; }
+    .field > span { color: #aeb8ba; font-size: 11px; font-weight: 800; }
+    select {
+      height: 40px; width: 100%; padding: 0 36px 0 12px; color: #e9eeee;
+      border: 1px solid var(--line); border-radius: 8px; background: #1c2224;
+    }
+    .status-ok { color: var(--green); }
+    .muted { color: var(--muted); }
+    .mono { font-variant-numeric: tabular-nums; }
+
+    /* Concept 1 */
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; overflow: hidden; }
+    .step { position: relative; padding: 14px 16px 14px 48px; border-right: 1px solid var(--line); background: #171c1e; }
+    .step:last-child { border-right: 0; }
+    .step-no { position: absolute; left: 15px; top: 14px; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); font-weight: 900; }
+    .step.current { background: linear-gradient(100deg, rgba(217,155,61,.14), rgba(217,155,61,.03)); }
+    .step.current .step-no { color: #211707; border-color: var(--amber); background: var(--amber); }
+    .step.done .step-no { color: #0f2018; border-color: var(--green); background: var(--green); }
+    .step strong { display: block; }
+    .step small { color: var(--muted); }
+    .guided-grid { display: grid; grid-template-columns: minmax(340px, .83fr) minmax(560px, 1.4fr); gap: 14px; }
+    .setup-body { padding: 16px; }
+    .sequence-box { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+    .sequence-meta { grid-column: 1 / -1; display: flex; gap: 12px; color: var(--muted); font-size: 10px; }
+    .setup-body .field { margin-top: 14px; }
+    .mode-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .mode-option { padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: #1b2123; }
+    .mode-option.selected { border-color: #9b6927; background: #2a241a; }
+    .mode-option strong { display: block; font-size: 12px; }
+    .mode-option span { color: var(--muted); font-size: 10px; }
+    .full-action { width: 100%; margin-top: 14px; }
+    .review-body { padding: 16px; }
+    .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .metric { padding: 11px; border: 1px solid var(--line-soft); border-radius: 9px; background: #1b2123; }
+    .metric b { display: block; font-size: 18px; }
+    .metric span { color: var(--muted); font-size: 10px; }
+    .empty-preview { min-height: 248px; display: grid; place-items: center; text-align: center; border: 1px dashed #374346; border-radius: 10px; color: var(--muted); background: #151a1b; }
+    .empty-preview svg { width: 35px; height: 35px; margin-bottom: 8px; color: #506064; }
+    .review-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+
+    /* Concept 2 */
+    .context-bar { display: grid; grid-template-columns: minmax(240px, 1.2fr) auto auto; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .context-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .sequence-avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--cyan-soft); color: var(--cyan); font-weight: 900; }
+    .context-title strong { display: block; }
+    .context-title span { color: var(--muted); font-size: 10px; }
+    .timeline-layout { display: grid; grid-template-columns: 270px minmax(500px, 1fr) 310px; gap: 12px; }
+    .stack { display: grid; gap: 12px; align-content: start; }
+    .compact-body { padding: 14px; }
+    .compact-body .field + .field { margin-top: 13px; }
+    .run-stack { display: grid; gap: 7px; margin-top: 15px; }
+    .run-item { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; padding: 9px; border: 1px solid var(--line-soft); border-radius: 8px; }
+    .run-item i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 10px; background: #243033; color: var(--muted); }
+    .run-item.ready i { background: var(--green-soft); color: var(--green); }
+    .run-item.active i { background: var(--amber-soft); color: #efb455; }
+    .run-item small { color: var(--muted); }
+    .timeline-card { min-height: 530px; overflow: hidden; }
+    .timeline-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+    .ruler { height: 40px; margin: 10px 16px 0; display: grid; grid-template-columns: repeat(9, 1fr); color: #718084; font-size: 9px; }
+    .ruler span { border-left: 1px solid #2c3638; padding-left: 5px; }
+    .tracks { position: relative; padding: 0 16px 16px; }
+    .playhead { position: absolute; top: -12px; bottom: 12px; left: 44%; width: 1px; background: var(--amber); z-index: 3; }
+    .playhead::before { content: ""; position: absolute; top: -3px; left: -4px; border: 4px solid transparent; border-top-color: var(--amber); }
+    .track { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .track-label { color: var(--muted); font-size: 10px; font-weight: 900; }
+    .track-line { position: relative; height: 56px; border-radius: 7px; background: #131819; overflow: hidden; }
+    .clip { position: absolute; top: 5px; bottom: 5px; border: 1px solid #376f77; border-radius: 5px; background: #1e4b51; }
+    .clip.alt { border-color: #735b34; background: #4a3921; }
+    .clip.audio { top: 11px; bottom: 11px; border-color: #37654e; background: repeating-linear-gradient(90deg, #1f4938 0 3px, #193a2e 3px 6px); }
+    .marker { position: absolute; top: 0; bottom: 0; width: 2px; background: #dd786f; }
+    .marker::after { content: attr(data-label); position: absolute; left: 4px; top: 5px; white-space: nowrap; color: #e29c96; font-size: 8px; }
+    .insight { padding: 11px; border-bottom: 1px solid var(--line-soft); }
+    .insight:last-child { border-bottom: 0; }
+    .insight-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .insight strong { font-size: 11px; }
+    .insight p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .timecode { color: var(--cyan); font-size: 9px; font-weight: 800; }
+
+    /* Concept 3 */
+    .command-grid { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 14px; }
+    .summary-strip { display: grid; grid-template-columns: 1.5fr repeat(3, .7fr); gap: 1px; overflow: hidden; margin-bottom: 14px; background: var(--line); }
+    .summary-cell { padding: 14px 16px; background: var(--panel); }
+    .summary-cell small { display: block; color: var(--muted); margin-bottom: 3px; }
+    .summary-cell strong { font-size: 16px; }
+    .proposal-list { padding: 8px 10px 10px; }
+    .proposal-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 92px 90px; align-items: center; gap: 10px; padding: 12px 8px; border-bottom: 1px solid var(--line-soft); }
+    .proposal-row:last-child { border-bottom: 0; }
+    .check { width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid #397c65; border-radius: 5px; color: var(--green); background: var(--green-soft); font-weight: 900; font-size: 10px; }
+    .proposal-main strong { display: block; }
+    .proposal-main span { color: var(--muted); font-size: 10px; }
+    .action-type { padding: 5px 7px; border-radius: 6px; background: #222b2d; color: #aebabc; font-size: 9px; font-weight: 900; text-align: center; }
+    .proposal-time { color: #b9c2c4; font-size: 10px; text-align: right; }
+    .sticky-apply { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border-top: 1px solid var(--line); background: #151a1b; }
+    .safe-note { display: flex; align-items: center; gap: 8px; color: #9aa6a8; font-size: 10px; }
+    .safe-shield { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--green-soft); color: var(--green); }
+    .side-section { padding: 14px; border-bottom: 1px solid var(--line-soft); }
+    .side-section:last-child { border-bottom: 0; }
+    .side-section h3 { margin: 0 0 11px; font-size: 12px; }
+    .progress-line { display: grid; grid-template-columns: 20px 1fr; gap: 9px; margin-bottom: 13px; }
+    .progress-line:last-child { margin-bottom: 0; }
+    .progress-dot { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 9px; font-weight: 900; }
+    .progress-line.current .progress-dot { background: var(--amber); color: #211707; }
+    .progress-line strong { display: block; font-size: 11px; }
+    .progress-line span { color: var(--muted); font-size: 9px; }
+    .warning { padding: 10px; border: 1px solid #594b2d; border-radius: 8px; color: #d8c08e; background: #282318; font-size: 10px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
+      button:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">TF</span> TF agent</div>
+      <div class="top-actions"><button class="icon-button">FX</button><button class="icon-button">⚙</button></div>
+    </header>
+    <div class="shell">
+      <aside class="rail">
+        <button class="back">‹</button>
+        <button class="nav"><span class="nav-icon">IMG</span><strong>Frame AI</strong></button>
+        <button class="nav active"><span class="nav-icon">AE</span><strong>자동 편집</strong></button>
+        <button class="nav"><span class="nav-icon">dB</span><strong>무음 제거</strong></button>
+        <button class="nav"><span class="nav-icon">CC</span><strong>자막</strong></button>
+        <button class="nav"><span class="nav-icon">MC</span><strong>멀티캠</strong></button>
+        <button class="nav"><span class="nav-icon">TTS</span><strong>TTS</strong></button>
+        <button class="nav"><span class="nav-icon">Ut</span><strong>유틸리티</strong></button>
+        <button class="nav"><span class="nav-icon">Lib</span><strong>라이브러리</strong></button>
+      </aside>
+      <main class="workspace">
+        <section class="concept active" data-concept="1">
+          <div class="page-head">
+            <div><span class="eyebrow">Concept 01 · Guided workflow</span><h1>안전한 자동 편집, 한 단계씩</h1><p>처음 쓰는 사용자도 현재 위치와 다음 행동을 놓치지 않는 단계 중심 구조입니다.</p></div>
+            <div class="concept-switcher"><button class="on" data-switch="1">01 단계형</button><button data-switch="2">02 타임라인형</button><button data-switch="3">03 검토 큐형</button></div>
+          </div>
+          <div class="card stepper">
+            <div class="step current"><span class="step-no">1</span><strong>시퀀스 분석</strong><small>대상과 편집 모드 설정</small></div>
+            <div class="step"><span class="step-no">2</span><strong>제안 생성</strong><small>Codex 안전 액션 생성</small></div>
+            <div class="step"><span class="step-no">3</span><strong>검토 및 적용</strong><small>영향 확인 후 Premiere 반영</small></div>
+          </div>
+          <div class="guided-grid">
+            <section class="card">
+              <div class="card-head"><div><strong>1. 분석 설정</strong><span>프로젝트 시퀀스와 제안 범위를 선택하세요.</span></div><span class="pill"><span class="dot"></span> Premiere 연결됨</span></div>
+              <div class="setup-body">
+                <div class="sequence-box">
+                  <label class="field"><span>작업 시퀀스</span><select><option>유튜브_에피소드_07_v3</option></select></label>
+                  <button class="button-sm ghost">↻ 새로고침</button>
+                  <div class="sequence-meta"><span>07:42:18</span><span>비디오 3</span><span>오디오 5</span><span>자막 24</span></div>
+                </div>
+                <div class="field"><span>편집 모드</span>
+                  <div class="mode-options">
+                    <div class="mode-option selected"><strong>마커 중심</strong><span>중요 지점에 검토 마커 추가</span></div>
+                    <div class="mode-option"><strong>작업 구간 포함</strong><span>작업 영역까지 함께 제안</span></div>
+                  </div>
+                </div>
+                <button class="button-lg primary full-action">시퀀스 분석 시작</button>
+              </div>
+            </section>
+            <section class="card">
+              <div class="card-head"><div><strong>분석 미리보기</strong><span>분석이 끝나면 시퀀스 요약과 생성 가능한 액션을 표시합니다.</span></div><span class="pill">아직 분석 전</span></div>
+              <div class="review-body">
+                <div class="metric-row">
+                  <div class="metric"><b>—</b><span>전체 클립</span></div><div class="metric"><b>—</b><span>자막</span></div>
+                  <div class="metric"><b>—</b><span>마커 후보</span></div><div class="metric"><b>3</b><span>허용 액션 유형</span></div>
+                </div>
+                <div class="empty-preview">
+                  <div>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V5m0 14h16M7 15l3-4 3 2 4-6" stroke-width="1.5"/></svg>
+                    <strong>시퀀스를 분석하면 편집 맥락이 여기에 나타납니다</strong><br>
+                    <span>원본 클립은 변경하지 않습니다.</span>
+                  </div>
+                </div>
+                <div class="review-footer"><span class="muted">다음 단계: 분석 결과를 바탕으로 Codex 제안 생성</span><button class="button-lg" disabled>제안 생성</button></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="concept" data-concept="2">
+          <div class="page-head">
+            <div><span class="eyebrow">Concept 02 · Timeline intelligence</span><h1>타임라인 위에서 이해하는 자동 편집</h1><p>숙련 편집자가 시간축과 제안 근거를 한눈에 훑는 밀도 높은 작업 구조입니다.</p></div>
+            <div class="concept-switcher"><button data-switch="1">01 단계형</button><button class="on" data-switch="2">02 타임라인형</button><button data-switch="3">03 검토 큐형</button></div>
+          </div>
+          <div class="card context-bar">
+            <div class="context-title"><span class="sequence-avatar">SQ</span><div><strong>유튜브_에피소드_07_v3</strong><span>07:42:18 · 1920×1080 · 29.97fps</span></div></div>
+            <span class="pill"><span class="dot"></span> 현재 타임라인과 일치</span>
+            <button class="button-sm ghost">시퀀스 변경</button>
+          </div>
+          <div class="timeline-layout">
+            <div class="stack">
+              <section class="card">
+                <div class="card-head"><div><strong>자동 편집 실행</strong><span>분석 설정과 진행 상태</span></div></div>
+                <div class="compact-body">
+                  <label class="field"><span>편집 모드</span><select><option>마커 중심 제안</option></select></label>
+                  <div class="run-stack">
+                    <div class="run-item ready"><i>✓</i><div><strong>시퀀스 연결</strong><small>프로젝트 데이터 확인</small></div><span class="status-ok">완료</span></div>
+                    <div class="run-item active"><i>2</i><div><strong>시퀀스 분석</strong><small>클립·자막 맥락 추출</small></div><span>준비</span></div>
+                    <div class="run-item"><i>3</i><div><strong>Codex 제안</strong><small>안전 액션만 생성</small></div><span class="muted">대기</span></div>
+                  </div>
+                  <button class="button-lg primary full-action">분석 실행</button>
+                </div>
+              </section>
+              <section class="card compact-body"><strong>안전 정책</strong><p class="muted">클립 삭제·이동·비활성화는 제안하거나 실행하지 않습니다.</p></section>
+            </div>
+            <section class="card timeline-card">
+              <div class="timeline-toolbar"><div><strong>시퀀스 맵</strong> <span class="muted">분석 전 미리보기</span></div><div><button class="button-sm ghost">−</button> <button class="button-sm ghost">+</button></div></div>
+              <div class="ruler"><span>00:00</span><span>01:00</span><span>02:00</span><span>03:00</span><span>04:00</span><span>05:00</span><span>06:00</span><span>07:00</span><span>07:42</span></div>
+              <div class="tracks">
+                <div class="playhead"></div>
+                <div class="track"><span class="track-label">V1</span><div class="track-line"><i class="clip" style="left:2%;width:22%"></i><i class="clip alt" style="left:25%;width:18%"></i><i class="clip" style="left:44%;width:30%"></i><i class="clip alt" style="left:75%;width:22%"></i></div></div>
+                <div class="track"><span class="track-label">V2</span><div class="track-line"><i class="clip alt" style="left:10%;width:12%"></i><i class="clip" style="left:52%;width:14%"></i><i class="clip alt" style="left:80%;width:8%"></i></div></div>
+                <div class="track"><span class="track-label">A1</span><div class="track-line"><i class="clip audio" style="left:2%;width:95%"></i></div></div>
+                <div class="track"><span class="track-label">CC</span><div class="track-line"><i class="clip" style="left:4%;width:9%"></i><i class="clip" style="left:15%;width:13%"></i><i class="clip" style="left:31%;width:16%"></i><i class="clip" style="left:50%;width:11%"></i><i class="marker" data-label="후킹 문장" style="left:18%"></i><i class="marker" data-label="전환 후보" style="left:65%"></i></div></div>
+              </div>
+            </section>
+            <section class="card">
+              <div class="card-head"><div><strong>인사이트</strong><span>분석 후 시간순으로 정렬</span></div><span class="pill">0개 선택</span></div>
+              <div class="insight"><div class="insight-top"><strong>인트로 후킹 구간</strong><span class="timecode">00:00:12</span></div><p>첫 핵심 자막과 B-roll 전환 지점</p></div>
+              <div class="insight"><div class="insight-top"><strong>챕터 전환 후보</strong><span class="timecode">00:02:48</span></div><p>발화 주제와 화면 구성이 함께 변경됨</p></div>
+              <div class="insight"><div class="insight-top"><strong>작업 영역 제안</strong><span class="timecode">00:00–06:58</span></div><p>아웃트로 이전까지 검토 범위 설정</p></div>
+              <div class="compact-body"><button class="button-lg cyan-action full-action" disabled>선택한 제안 적용</button></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="concept" data-concept="3">
+          <div class="page-head">
+            <div><span class="eyebrow">Concept 03 · Review command center</span><h1>제안을 빠르게 검토하고 안전하게 적용</h1><p>분석 이후 반복 검토가 많은 사용자를 위해 액션 큐와 영향 범위를 중심에 둔 구조입니다.</p></div>
+            <div class="concept-switcher"><button data-switch="1">01 단계형</button><button data-switch="2">02 타임라인형</button><button class="on" data-switch="3">03 검토 큐형</button></div>
+          </div>
+          <div class="card summary-strip">
+            <div class="summary-cell"><small>작업 시퀀스</small><strong>유튜브_에피소드_07_v3</strong></div>
+            <div class="summary-cell"><small>분석 결과</small><strong>클립 42</strong></div>
+            <div class="summary-cell"><small>안전 액션</small><strong>6개</strong></div>
+            <div class="summary-cell"><small>예상 영향</small><strong>마커 5 · 영역 1</strong></div>
+          </div>
+          <div class="command-grid">
+            <section class="card">
+              <div class="card-head"><div><strong>Codex 편집 제안</strong><span>적용할 액션만 선택하세요. 모든 항목은 되돌릴 수 있습니다.</span></div><div><button class="button-sm ghost">전체 해제</button> <button class="button-sm">제안 다시 생성</button></div></div>
+              <div class="proposal-list">
+                <div class="proposal-row"><span class="check">✓</span><div class="proposal-main"><strong>인트로 후킹 문장 표시</strong><span>첫 핵심 메시지가 시작되는 지점에 검토 마커 추가</span></div><span class="action-type">마커 추가</span><span class="proposal-time mono">00:00:12:08</span></div>
+                <div class="proposal-row"><span class="check">✓</span><div class="proposal-main"><strong>제품 화면 전환 후보</strong><span>B-roll이 시작되는 시점에 전환 검토 마커 추가</span></div><span class="action-type">마커 추가</span><span class="proposal-time mono">00:01:26:17</span></div>
+                <div class="proposal-row"><span class="check">✓</span><div class="proposal-main"><strong>챕터 2 시작점</strong><span>발화 주제가 변경되는 위치를 챕터 후보로 표시</span></div><span class="action-type">마커 추가</span><span class="proposal-time mono">00:02:48:03</span></div>
+                <div class="proposal-row"><span class="check">✓</span><div class="proposal-main"><strong>핵심 데모 클립 선택</strong><span>프로그램 모니터에서 바로 확인할 수 있도록 대상 선택</span></div><span class="action-type">클립 선택</span><span class="proposal-time mono">V1 · Clip 18</span></div>
+                <div class="proposal-row"><span class="check">✓</span><div class="proposal-main"><strong>최종 검토 범위 설정</strong><span>인트로 시작부터 아웃트로 직전까지 작업 영역 지정</span></div><span class="action-type">작업 영역</span><span class="proposal-time mono">00:00–06:58</span></div>
+              </div>
+              <div class="sticky-apply">
+                <div class="safe-note"><span class="safe-shield">✓</span><span><strong>5개 안전 액션 선택됨</strong><br>삭제·이동·비활성화 액션 없음</span></div>
+                <div><button class="button-lg ghost">취소</button> <button class="button-lg primary">시퀀스에 5개 적용</button></div>
+              </div>
+            </section>
+            <aside class="card">
+              <div class="card-head"><div><strong>실행 상태</strong><span>자동 편집 작업 흐름</span></div><span class="pill"><span class="dot"></span> 검토 중</span></div>
+              <div class="side-section">
+                <div class="progress-line"><span class="progress-dot">✓</span><div><strong>시퀀스 연결</strong><span>유튜브_에피소드_07_v3</span></div></div>
+                <div class="progress-line"><span class="progress-dot">✓</span><div><strong>분석 완료</strong><span>클립 42 · 자막 24</span></div></div>
+                <div class="progress-line"><span class="progress-dot">✓</span><div><strong>제안 생성 완료</strong><span>Codex 안전 액션 6개</span></div></div>
+                <div class="progress-line current"><span class="progress-dot">4</span><div><strong>검토 및 적용</strong><span>5개 선택됨</span></div></div>
+              </div>
+              <div class="side-section">
+                <h3>편집 모드</h3>
+                <label class="field"><span>제안 범위</span><select><option>마커 중심 제안</option></select></label>
+              </div>
+              <div class="side-section">
+                <h3>Codex 요약</h3>
+                <p class="muted">핵심 메시지와 챕터 전환을 중심으로 검토 포인트를 구성했습니다. 원본 미디어와 클립 위치는 변경하지 않습니다.</p>
+                <div class="warning">적용 후 Premiere Pro의 실행 취소로 한 번에 되돌릴 수 있습니다.</div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    (function () {
+      function show(value) {
+        document.querySelectorAll(".concept").forEach(function (node) {
+          node.classList.toggle("active", node.getAttribute("data-concept") === value);
+        });
+        history.replaceState(null, "", "?concept=" + value);
+      }
+      document.addEventListener("click", function (event) {
+        var target = event.target.closest("[data-switch]");
+        if (target) show(target.getAttribute("data-switch"));
+      });
+      show(new URLSearchParams(location.search).get("concept") || "1");
+    }());
+  </script>
+</body>
+</html>

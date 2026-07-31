@@ -20,6 +20,21 @@ const SAMPLE_SRT = [
   "테스트 문장입니다"
 ].join("\n");
 
+function compactSubtitleText(value) {
+  return String(value || "").replace(/\s+/g, "");
+}
+
+function assertMonotonicCaptionTiming(entries, parentStart, parentEnd) {
+  entries.forEach((entry, index) => {
+    assert.ok(entry.start >= parentStart, `entry ${index + 1} starts before its parent`);
+    assert.ok(entry.end <= parentEnd, `entry ${index + 1} ends after its parent`);
+    assert.ok(entry.start < entry.end, `entry ${index + 1} must have a positive duration`);
+    if (index > 0) {
+      assert.ok(entries[index - 1].end <= entry.start, `entry ${index + 1} overlaps the previous entry`);
+    }
+  });
+}
+
 test("normalizes subtitle split settings to supported modes and ranges", () => {
   assert.deepEqual(subtitle.SPLIT_MODES, ["semantic", "sentence", "punctuation", "maxChars"]);
   assert.equal(subtitle.DEFAULT_SPLIT_SETTINGS.mode, "semantic");
@@ -67,7 +82,7 @@ test("semantic mode keeps entries under max character count", () => {
   assert.ok(result.entries.every((entry) => entry.text.length <= 12));
 });
 
-test("semantic mode prefers phrase boundaries instead of blind max-character slicing", () => {
+test("semantic and max-character modes prefer phrase boundaries instead of blind slicing", () => {
   const entries = [{
     index: 1,
     start: 0,
@@ -86,7 +101,8 @@ test("semantic mode prefers phrase boundaries instead of blind max-character sli
 
   assert.ok(semantic.every((entry) => entry.text.length <= 44));
   assert.equal(semantic[0].text, "Today we explain the setup clearly,");
-  assert.notEqual(semantic[0].text, maxChars[0].text);
+  assert.ok(maxChars.every((entry) => entry.text.length <= 44));
+  assert.equal(maxChars[0].text, "Today we explain the setup clearly,");
 });
 
 test("semantic mode uses WhisperX word timing for split caption boundaries", () => {
@@ -147,6 +163,191 @@ test("WhisperX JSON word timestamps drive split caption timings", () => {
   assert.equal(result.entries[1].end, 3.4);
   assert.match(result.srt, /00:00:00,400 --> 00:00:01,200/);
   assert.match(result.srt, /00:00:02,000 --> 00:00:03,400/);
+});
+
+test("max-character reflow follows uneven WhisperX word timing and natural phrase boundaries", () => {
+  const json = JSON.stringify({
+    segments: [{
+      start: 0,
+      end: 10,
+      text: "먼저 짧게 말하고, 뒤에서는 훨씬 길게 설명합니다",
+      words: [
+        { word: "먼저", start: 0.2, end: 0.4 },
+        { word: "짧게", start: 0.45, end: 0.7 },
+        { word: "말하고,", start: 0.75, end: 1.1 },
+        { word: "뒤에서는", start: 5.2, end: 5.7 },
+        { word: "훨씬", start: 5.8, end: 6.2 },
+        { word: "길게", start: 6.3, end: 6.8 },
+        { word: "설명합니다", start: 7.1, end: 9.6 }
+      ]
+    }]
+  });
+
+  const result = subtitle.reflowWhisperxJsonText(json, {
+    mode: "maxChars",
+    maxChars: 15
+  });
+
+  assert.deepEqual(result.entries.map((entry) => entry.text), [
+    "먼저 짧게 말하고,",
+    "뒤에서는 훨씬 길게",
+    "설명합니다"
+  ]);
+  assert.deepEqual(result.entries.map((entry) => [entry.start, entry.end]), [
+    [0.2, 1.1],
+    [5.2, 6.8],
+    [7.1, 9.6]
+  ]);
+  assert.ok(result.entries.every((entry) => entry.text.length <= 15));
+  assert.notEqual(result.entries[0].end, 10 / result.entries.length);
+  assertMonotonicCaptionTiming(result.entries, 0, 10);
+});
+
+test("partial WhisperX word timestamps retain every word and interpolate only missing intervals", () => {
+  const sourceText = "앞부분은 짧게 말하고 뒷부분은 길게 말합니다";
+  const json = JSON.stringify({
+    segments: [{
+      start: 0,
+      end: 10,
+      text: sourceText,
+      words: [
+        { word: "앞부분은", start: 0.2, end: 0.8 },
+        { word: "짧게" },
+        { word: "말하고", start: 1.1, end: 1.6 },
+        { word: "뒷부분은" },
+        { word: "길게", start: 6.8, end: 7.4 },
+        { word: "말합니다", start: 8.5, end: 9.6 }
+      ]
+    }]
+  });
+
+  const result = subtitle.reflowWhisperxJsonText(json, {
+    mode: "maxChars",
+    maxChars: 15
+  });
+
+  assert.equal(result.sourceEntries[0].words.length, 6);
+  assert.deepEqual(
+    result.sourceEntries[0].words.map((word) => [word.text, word.start, word.end]),
+    [
+      ["앞부분은", 0.2, 0.8],
+      ["짧게", 0.8, 1.1],
+      ["말하고", 1.1, 1.6],
+      ["뒷부분은", 1.6, 6.8],
+      ["길게", 6.8, 7.4],
+      ["말합니다", 8.5, 9.6]
+    ]
+  );
+  assert.equal(compactSubtitleText(result.entries.map((entry) => entry.text).join(" ")), compactSubtitleText(sourceText));
+  assertMonotonicCaptionTiming(result.entries, 0, 10);
+});
+
+test("missing word timestamps use parent-bounded text-weighted fallback instead of equal caption durations", () => {
+  const json = JSON.stringify({
+    segments: [{
+      start: 0,
+      end: 10,
+      text: "짧게 아주아주아주긴표현 마지막",
+      words: [
+        { word: "짧게" },
+        { word: "아주아주아주긴표현" },
+        { word: "마지막" }
+      ]
+    }]
+  });
+
+  const result = subtitle.reflowWhisperxJsonText(json, {
+    mode: "maxChars",
+    maxChars: 15
+  });
+
+  assert.deepEqual(result.entries.map((entry) => entry.text), [
+    "짧게 아주아주아주긴표현",
+    "마지막"
+  ]);
+  assert.equal(result.entries[0].start, 0);
+  assert.equal(result.entries[0].end, 7.857);
+  assert.equal(result.entries[1].start, 7.857);
+  assert.equal(result.entries[1].end, 10);
+  assert.notEqual(result.entries[0].end, 5);
+  assertMonotonicCaptionTiming(result.entries, 0, 10);
+});
+
+test("word-aware max-character reflow preserves mixed no-space source text", () => {
+  const sourceText = "한국어English2026혼합문장을테스트합니다";
+  const json = JSON.stringify({
+    segments: [{
+      start: 0,
+      end: 6,
+      text: sourceText,
+      words: [
+        { word: "한국어", start: 0, end: 1 },
+        { word: "English", start: 1.1, end: 2 },
+        { word: "2026", start: 2.1, end: 3 },
+        { word: "혼합문장을", start: 3.1, end: 4.5 },
+        { word: "테스트합니다", start: 4.6, end: 6 }
+      ]
+    }]
+  });
+
+  const result = subtitle.reflowWhisperxJsonText(json, {
+    mode: "maxChars",
+    maxChars: 10
+  });
+
+  assert.equal(result.entries.map((entry) => entry.text).join(""), sourceText);
+  assert.ok(result.entries.every((entry) => entry.text.length <= 10));
+  assertMonotonicCaptionTiming(result.entries, 0, 6);
+});
+
+test("punctuation tokens stay with spoken text and never become a leading caption", () => {
+  const json = JSON.stringify({
+    segments: [{
+      start: 0,
+      end: 4,
+      text: "ABCDEFGHIJKLMNO, 다음 단계",
+      words: [
+        { word: "ABCDEFGHIJKLMNO", start: 0, end: 1.5 },
+        { word: ",", start: 1.5, end: 1.6 },
+        { word: "다음", start: 2, end: 2.5 },
+        { word: "단계", start: 2.6, end: 3.2 }
+      ]
+    }]
+  });
+
+  const result = subtitle.reflowWhisperxJsonText(json, {
+    mode: "maxChars",
+    maxChars: 15
+  });
+
+  assert.equal(compactSubtitleText(result.entries.map((entry) => entry.text).join("")), "ABCDEFGHIJKLMNO,다음단계");
+  assert.ok(result.entries.every((entry) => entry.text.length <= 15));
+  assert.ok(result.entries.every((entry) => !/^[,.?!。？！、，；：]/.test(entry.text)));
+  assertMonotonicCaptionTiming(result.entries, 0, 4);
+});
+
+test("changing max-character settings always reflows the original WhisperX word timeline", () => {
+  const json = JSON.stringify({
+    segments: [{
+      start: 1,
+      end: 9,
+      text: "원본 단어 시간을 기준으로 다시 분할합니다",
+      words: [
+        { word: "원본", start: 1.2, end: 1.8 },
+        { word: "단어", start: 2, end: 2.5 },
+        { word: "시간을", start: 3.4, end: 4.2 },
+        { word: "기준으로", start: 5, end: 5.8 },
+        { word: "다시", start: 6.5, end: 6.9 },
+        { word: "분할합니다", start: 7.2, end: 8.6 }
+      ]
+    }]
+  });
+  const first = subtitle.reflowWhisperxJsonText(json, { mode: "maxChars", maxChars: 15 });
+  subtitle.reflowWhisperxJsonText(json, { mode: "maxChars", maxChars: 8 });
+  const restored = subtitle.reflowWhisperxJsonText(json, { mode: "maxChars", maxChars: 15 });
+
+  assert.deepEqual(restored.entries, first.entries);
+  assert.equal(restored.srt, first.srt);
 });
 
 test("parses WhisperX SRT timestamps that use dot milliseconds for Japanese output", () => {

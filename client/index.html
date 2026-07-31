@@ -188,13 +188,28 @@
 
           <div id="autoEditDetail" class="tool-detail auto-edit-detail">
             <div class="auto-edit-workspace">
+              <div class="auto-edit-stage-strip" aria-label="자동 편집 진행 단계">
+                <div id="autoEditStepAnalyze" class="auto-edit-stage is-current">
+                  <span class="auto-edit-stage-number">1</span>
+                  <span><strong>시퀀스 분석</strong><small>대상과 편집 모드 설정</small></span>
+                </div>
+                <div id="autoEditStepGenerate" class="auto-edit-stage">
+                  <span class="auto-edit-stage-number">2</span>
+                  <span><strong>제안 생성</strong><small>Codex 안전 액션 생성</small></span>
+                </div>
+                <div id="autoEditStepApply" class="auto-edit-stage">
+                  <span class="auto-edit-stage-number">3</span>
+                  <span><strong>검토 및 적용</strong><small>영향 확인 후 Premiere 반영</small></span>
+                </div>
+              </div>
               <div class="auto-edit-grid">
                 <section class="silence-block auto-edit-controls" aria-label="자동 편집 실행">
                   <div class="section-heading">
                     <div>
-                      <strong>실행</strong>
-                      <span>분석, 제안 생성, 적용을 분리해서 진행합니다.</span>
+                      <strong>1. 분석 설정</strong>
+                      <span>프로젝트 시퀀스와 제안 범위를 선택하세요.</span>
                     </div>
+                    <span id="autoEditConnectionBadge" class="auto-edit-connection-badge">Premiere 확인 중</span>
                   </div>
                   <div id="autoEditSequenceGate" class="subtitle-refresh-gate auto-edit-sequence-gate" role="status" aria-live="polite">
                     <div class="subtitle-refresh-gate-copy auto-edit-sequence-gate-copy">
@@ -206,7 +221,7 @@
                       <select id="autoEditSequenceSelect"></select>
                     </label>
                     <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
-                      <button id="refreshAutoEditSequencesButton" type="button">목록 새로고침</button>
+                      <button id="refreshAutoEditSequencesButton" type="button" title="프로젝트 시퀀스 목록 갱신">↻ 새로고침</button>
                     </div>
                   </div>
                   <label class="field-label" for="autoEditModeInput">편집 모드</label>
@@ -215,23 +230,46 @@
                     <option value="rangeMarkers">작업 구간 포함</option>
                   </select>
                   <div class="utility-actions auto-edit-actions">
-                    <button id="scanAutoEditSequenceButton" class="primary-action" type="button">시퀀스 분석</button>
-                    <button id="generateAutoEditProposalButton" type="button" disabled>제안 생성</button>
-                    <button id="applyAutoEditProposalButton" class="danger-outline-action" type="button" disabled>시퀀스에 적용</button>
+                    <button id="scanAutoEditSequenceButton" class="primary-action" type="button">시퀀스 분석 시작</button>
                   </div>
-                  <p class="panel-status subtle-status">적용 전 오른쪽 제안 요약을 확인하세요. 삭제/이동/비활성화 액션은 v1에서 사용하지 않습니다.</p>
+                  <div class="auto-edit-safety-note">
+                    <span aria-hidden="true">✓</span>
+                    <p><strong>원본을 변경하지 않는 안전 제안</strong>삭제·이동·비활성화 액션은 생성하거나 실행하지 않습니다.</p>
+                  </div>
                 </section>
 
                 <section class="silence-block auto-edit-review" aria-label="자동 편집 제안 검토">
                   <div class="section-heading">
                     <div>
-                      <strong>검토</strong>
-                      <span>Codex가 반환한 안전 액션만 목록에 표시합니다.</span>
+                      <strong>분석 및 제안 검토</strong>
+                      <span>분석 맥락과 Codex가 반환한 안전 액션만 표시합니다.</span>
+                    </div>
+                    <span id="autoEditReviewBadge" class="auto-edit-review-badge">아직 분석 전</span>
+                  </div>
+                  <div class="auto-edit-metrics" aria-label="자동 편집 분석 요약">
+                    <div><strong id="autoEditClipMetric">—</strong><span>전체 클립</span></div>
+                    <div><strong id="autoEditCaptionMetric">—</strong><span>자막</span></div>
+                    <div><strong id="autoEditActionMetric">—</strong><span>안전 액션</span></div>
+                    <div><strong>4</strong><span>허용 액션 유형</span></div>
+                  </div>
+                  <div class="auto-edit-summary-stack">
+                    <div id="autoEditSequenceSummary" class="utility-preview-summary">아직 분석된 시퀀스가 없습니다.</div>
+                    <div id="autoEditProposalSummary" class="utility-preview-summary">제안 생성 후 적용할 액션을 확인할 수 있습니다.</div>
+                  </div>
+                  <div id="autoEditActionList" class="auto-edit-action-list silence-list empty" aria-live="polite">
+                    <div class="auto-edit-empty-state">
+                      <span class="auto-edit-empty-icon" aria-hidden="true">⌁</span>
+                      <strong>시퀀스를 분석하면 편집 맥락이 여기에 나타납니다</strong>
+                      <small>원본 클립은 변경하지 않습니다.</small>
                     </div>
                   </div>
-                  <div id="autoEditSequenceSummary" class="utility-preview-summary">아직 분석된 시퀀스가 없습니다.</div>
-                  <div id="autoEditProposalSummary" class="utility-preview-summary">제안 생성 후 적용할 액션을 확인할 수 있습니다.</div>
-                  <div id="autoEditActionList" class="auto-edit-action-list silence-list empty" aria-live="polite">적용할 액션이 없습니다.</div>
+                  <div class="auto-edit-review-footer">
+                    <p id="autoEditNextStep">다음 단계: 시퀀스 분석</p>
+                    <div class="auto-edit-review-actions">
+                      <button id="generateAutoEditProposalButton" type="button" disabled>제안 생성</button>
+                      <button id="applyAutoEditProposalButton" class="primary-action" type="button" disabled>시퀀스에 적용</button>
+                    </div>
+                  </div>
                 </section>
               </div>
             </div>
@@ -745,8 +783,23 @@
                       </select>
                     </label>
                     <label class="field library-size-field">
-                      <span>크기</span>
-                      <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="132" />
+                      <span class="library-size-head">
+                        <span>크기</span>
+                        <output id="libraryThumbSizeValue" for="libraryThumbSizeRange">보통 · 132px</output>
+                      </span>
+                      <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="132" list="libraryThumbSizeSteps" aria-label="목록 미리보기 크기" aria-describedby="libraryThumbSizeScale" />
+                      <datalist id="libraryThumbSizeSteps">
+                        <option value="92" label="작게"></option>
+                        <option value="132" label="보통"></option>
+                        <option value="164" label="크게"></option>
+                        <option value="196" label="매우 크게"></option>
+                        <option value="220" label="최대"></option>
+                      </datalist>
+                      <span id="libraryThumbSizeScale" class="library-size-scale">
+                        <span>작게</span>
+                        <span>보통</span>
+                        <span>최대</span>
+                      </span>
                     </label>
                     <button id="toggleLibraryPreviewLayoutButton" class="library-layout-toggle" type="button" title="목록과 미리보기 배치 전환">좌우 보기</button>
                     <button id="pinLibraryCurrentPathButton" class="library-source-pin-button" type="button" title="현재 폴더를 소스 폴더에 추가" disabled>현재 폴더 추가</button>
@@ -826,22 +879,23 @@
             <div class="subtitle-workspace">
               <section id="subtitleRefreshGate" class="subtitle-refresh-gate subtitle-sequence-link" role="status" aria-live="polite">
                 <div id="subtitleSequenceLink" class="subtitle-sequence-link-current">
-                  <span>Premiere 타임라인</span>
-                  <strong id="subtitleActiveTimelineName">활성 시퀀스 확인 중</strong>
-                  <span id="subtitleSequenceSyncStatus">패널 작업 시퀀스와 연결 상태를 확인하고 있습니다.</span>
+                  <span>현재 열린 Premiere 타임라인</span>
+                  <strong id="subtitleActiveTimelineName">Premiere 시퀀스 확인 중</strong>
+                  <span id="subtitleSequenceSyncStatus">자막 작업 시퀀스와 일치하는지 확인하고 있습니다.</span>
                 </div>
                 <div class="subtitle-refresh-gate-copy">
-                  <strong id="subtitleRefreshGateTitle">시퀀스 연결</strong>
-                  <span id="subtitleRefreshGateMessage">자막 작업할 시퀀스를 선택하고 적용하세요.</span>
+                  <strong id="subtitleRefreshGateTitle">자막 작업 시퀀스 연결</strong>
+                  <span id="subtitleRefreshGateMessage">작업할 시퀀스를 선택한 뒤 한 번만 적용하세요.</span>
                 </div>
                 <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
-                  <span>작업 시퀀스</span>
-                  <select id="subtitleSequenceSelect"></select>
+                  <span>자막 작업 시퀀스</span>
+                  <select id="subtitleSequenceSelect" aria-describedby="subtitleSelectedSequenceSummary"></select>
+                  <small id="subtitleSelectedSequenceSummary" class="subtitle-selected-sequence-summary">선택한 시퀀스의 전체 이름이 여기에 표시됩니다.</small>
                 </label>
                 <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
-                  <button id="refreshSubtitleSequencesButton" type="button">목록 새로고침</button>
-                  <button id="syncSubtitleToActiveButton" type="button">현재 타임라인에 맞추기</button>
-                  <button id="refreshSubtitleGateButton" class="primary-action" type="button">선택 시퀀스 적용</button>
+                  <button id="refreshSubtitleSequencesButton" class="subtitle-sequence-secondary-action" type="button">시퀀스 목록 갱신</button>
+                  <button id="syncSubtitleToActiveButton" class="subtitle-sequence-secondary-action" type="button">열린 타임라인 사용</button>
+                  <button id="refreshSubtitleGateButton" class="primary-action subtitle-sequence-apply-action" type="button">이 시퀀스로 작업</button>
                 </div>
               </section>
 

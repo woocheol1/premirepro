@@ -88,7 +88,12 @@ test("silence tab exposes sequence and selected-clip work modes", () => {
   assert.match(js, /on\(els\.confirmSilenceClipSelectionButton,\s*"click",\s*confirmSilenceClipSelection\)/);
   assert.match(js, /hostJsonCall\("inspectSilenceClipSelection"/);
   assert.match(js, /hostJsonCall\("resolveSilenceClipSelection"/);
-  assert.match(js, /hostJsonCall\("applySilenceRangesToSelectedClip"/);
+  assert.match(js, /hostJsonCall\("beginSilenceRemovalTransaction"/);
+  assert.match(js, /applyPayload\.sequenceKey = String\(transactionResult\.data\.stagedSequenceKey/);
+  assert.doesNotMatch(
+    js.match(/async function applySilenceRemoval\(\) \{[\s\S]*?\n  function silenceRemovalPayload/)[0],
+    /hostJsonCall\("applySilenceRangesToSelectedClip"/
+  );
   assert.match(css, /\.silence-work-mode-switch/);
   assert.match(css, /\.silence-command-dock/);
 });

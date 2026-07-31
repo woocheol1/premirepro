@@ -303,17 +303,23 @@
     var text = wordText(word);
     var start = Number(word && word.start !== undefined ? word.start : NaN);
     var end = Number(word && word.end !== undefined ? word.end : NaN);
-    if (!text || !isFinite(start) || !isFinite(end) || end <= start) {
+    if (!text) {
       return null;
+    }
+    start = isFinite(start) ? Number(start.toFixed(3)) : null;
+    end = isFinite(end) ? Number(end.toFixed(3)) : null;
+    if (start !== null && end !== null && end <= start) {
+      start = null;
+      end = null;
     }
     return {
       text: text,
-      start: Number(start.toFixed(3)),
-      end: Number(end.toFixed(3))
+      start: start,
+      end: end
     };
   }
 
-  function normalizeWordList(words) {
+  function rawWordList(words) {
     var result = [];
     var item;
     var i;
@@ -326,25 +332,174 @@
         result.push(item);
       }
     }
-    result.sort(function (a, b) {
-      return a.start - b.start;
-    });
     return result;
+  }
+
+  function compactWordText(value) {
+    return trimText(value).replace(/\s+/g, "");
+  }
+
+  function endpointWeight(pointIndex, words) {
+    var wordIndex;
+    if (pointIndex < 0 || pointIndex >= words.length * 2 || pointIndex % 2 === 0) {
+      return 0;
+    }
+    wordIndex = Math.floor(pointIndex / 2);
+    return Math.max(1, words[wordIndex].text.length);
+  }
+
+  function resolveWordTimes(words, bounds) {
+    var lower = Number(bounds && bounds.start);
+    var upper = Number(bounds && bounds.end);
+    var points = [];
+    var result = [];
+    var lastAnchor;
+    var leftIndex;
+    var leftTime;
+    var rightIndex;
+    var rightTime;
+    var totalWeight;
+    var cumulativeWeight;
+    var weight;
+    var duration;
+    var minDuration;
+    var latestStart;
+    var latestEnd;
+    var previousEnd;
+    var start;
+    var end;
+    var i;
+    var j;
+    if (!isFinite(lower)) {
+      lower = 0;
+    }
+    if (!isFinite(upper) || upper <= lower) {
+      upper = lower + 0.001;
+    }
+    for (i = 0; i < words.length; i += 1) {
+      points.push(words[i].start === null ? null : Math.max(lower, Math.min(upper, words[i].start)));
+      points.push(words[i].end === null ? null : Math.max(lower, Math.min(upper, words[i].end)));
+    }
+    lastAnchor = lower;
+    for (i = 0; i < points.length; i += 1) {
+      if (points[i] !== null) {
+        if (points[i] < lastAnchor) {
+          points[i] = null;
+        } else {
+          lastAnchor = points[i];
+        }
+      }
+    }
+    leftIndex = -1;
+    leftTime = lower;
+    for (rightIndex = 0; rightIndex <= points.length; rightIndex += 1) {
+      rightTime = rightIndex === points.length ? upper : points[rightIndex];
+      if (rightTime === null) {
+        continue;
+      }
+      totalWeight = 0;
+      for (j = leftIndex + 1; j <= rightIndex; j += 1) {
+        totalWeight += endpointWeight(j, words);
+      }
+      cumulativeWeight = 0;
+      for (j = leftIndex + 1; j < rightIndex; j += 1) {
+        weight = endpointWeight(j, words);
+        cumulativeWeight += totalWeight > 0 ? weight : 1;
+        points[j] = leftTime + (rightTime - leftTime) * (
+          cumulativeWeight / (totalWeight > 0 ? totalWeight : rightIndex - leftIndex)
+        );
+      }
+      leftIndex = rightIndex;
+      leftTime = rightTime;
+    }
+    duration = upper - lower;
+    minDuration = Math.min(0.001, duration / Math.max(1, words.length));
+    previousEnd = lower;
+    for (i = 0; i < words.length; i += 1) {
+      latestStart = upper - minDuration * (words.length - i);
+      latestEnd = upper - minDuration * (words.length - i - 1);
+      start = Math.max(lower, previousEnd, Number(points[i * 2]));
+      start = Math.min(start, latestStart);
+      end = Math.max(start + minDuration, Number(points[i * 2 + 1]));
+      end = Math.min(end, latestEnd);
+      result.push({
+        text: words[i].text,
+        start: Number(start.toFixed(3)),
+        end: Number(end.toFixed(3))
+      });
+      previousEnd = end;
+    }
+    return result;
+  }
+
+  function alignWordLayout(words, sourceText) {
+    var source = trimText(sourceText);
+    var positions = [];
+    var cursor = 0;
+    var position;
+    var i;
+    if (!source || compactWordText(source) !== compactWordText(words.map(function (word) {
+      return word.text;
+    }).join(""))) {
+      return !source;
+    }
+    for (i = 0; i < words.length; i += 1) {
+      position = source.indexOf(words[i].text, cursor);
+      if (position < 0) {
+        return false;
+      }
+      positions.push({
+        start: position,
+        end: position + words[i].text.length
+      });
+      cursor = position + words[i].text.length;
+    }
+    for (i = 0; i < words.length; i += 1) {
+      words[i].layout = true;
+      words[i].before = i === 0 ? source.slice(0, positions[i].start) : "";
+      words[i].after = source.slice(
+        positions[i].end,
+        i < words.length - 1 ? positions[i + 1].start : source.length
+      );
+    }
+    return true;
+  }
+
+  function normalizeWordList(words, bounds, sourceText) {
+    var raw = rawWordList(words);
+    var resolved;
+    if (!raw.length) {
+      return [];
+    }
+    resolved = resolveWordTimes(raw, bounds);
+    if (!alignWordLayout(resolved, sourceText)) {
+      return [];
+    }
+    return resolved;
   }
 
   function composeWordText(words) {
     var parts = [];
+    var usesLayout = words && words.length;
     var i;
     for (i = 0; i < (words || []).length; i += 1) {
       if (words[i] && words[i].text) {
-        parts.push(words[i].text);
+        usesLayout = usesLayout && words[i].layout === true;
+        parts.push(words[i]);
       }
     }
-    return trimText(parts.join(" ").replace(/\s+/g, " "));
+    if (usesLayout) {
+      return trimText(parts.map(function (word, index) {
+        return (index === 0 ? word.before || "" : "") + word.text + (word.after || "");
+      }).join(""));
+    }
+    return trimText(parts.map(function (word) {
+      return word.text;
+    }).join(" ").replace(/\s+/g, " "));
   }
 
   function wordEndsWithPunctuation(word, punctuation) {
-    var text = word && word.text ? word.text : "";
+    var text = word && word.text ? trimText(word.text + (word.after || "")) : "";
     var chars = punctuation && punctuation.length ? punctuation : DEFAULT_PUNCTUATION;
     var i;
     for (i = 0; i < chars.length; i += 1) {
@@ -353,6 +508,31 @@
       }
     }
     return false;
+  }
+
+  function isPunctuationOnlyText(text) {
+    return /^[.?!,;:。？！、，；：…]+$/.test(trimText(text));
+  }
+
+  function mergePunctuationWords(words) {
+    var result = [];
+    var previous;
+    var word;
+    var i;
+    for (i = 0; i < (words || []).length; i += 1) {
+      word = Object.assign({}, words[i]);
+      if (result.length && isPunctuationOnlyText(word.text)) {
+        previous = result[result.length - 1];
+        previous.text += (previous.layout ? previous.after || "" : "") + word.text;
+        previous.end = word.end;
+        if (previous.layout && word.layout) {
+          previous.after = word.after || "";
+        }
+      } else {
+        result.push(word);
+      }
+    }
+    return result;
   }
 
   function wordListLength(words) {
@@ -366,21 +546,32 @@
     var result = [];
     var offset = 0;
     var part;
+    var take;
+    var remainder;
     var start;
     var end;
     if (value.length <= limit) {
       return [word];
     }
     while (offset < value.length) {
-      part = value.slice(offset, offset + limit);
+      take = Math.min(limit, value.length - offset);
+      remainder = value.slice(offset + take);
+      if (remainder && isPunctuationOnlyText(remainder) && take > 1) {
+        take -= Math.min(remainder.length, take - 1);
+      }
+      part = value.slice(offset, offset + take);
       start = Number((word.start + duration * (offset / value.length)).toFixed(3));
       end = Number((word.start + duration * ((offset + part.length) / value.length)).toFixed(3));
-      result.push({
+      result.push(Object.assign({
         text: part,
         start: start,
         end: Math.max(start + 0.001, end)
-      });
-      offset += limit;
+      }, word.layout ? {
+        layout: true,
+        before: offset === 0 ? word.before || "" : "",
+        after: offset + take >= value.length ? word.after || "" : ""
+      } : {}));
+      offset += take;
     }
     return result;
   }
@@ -402,8 +593,18 @@
   function entryFromWordChunk(sourceEntry, words, index) {
     var first = words && words.length ? words[0] : null;
     var last = words && words.length ? words[words.length - 1] : null;
-    var start = first ? first.start : Number(sourceEntry.start || 0);
-    var end = last ? last.end : Number(sourceEntry.end || start + 0.001);
+    var parentStart = Number(sourceEntry.start || 0);
+    var parentEnd = Number(sourceEntry.end || parentStart + 0.001);
+    var start = first ? first.start : parentStart;
+    var end = last ? last.end : parentEnd;
+    if (!isFinite(parentStart)) {
+      parentStart = 0;
+    }
+    if (!isFinite(parentEnd) || parentEnd <= parentStart) {
+      parentEnd = parentStart + 0.001;
+    }
+    start = Math.max(parentStart, Math.min(parentEnd, start));
+    end = Math.max(start + 0.001, Math.min(parentEnd, end));
     return {
       index: index || 1,
       sourceIndex: sourceEntry.sourceIndex || sourceEntry.index,
@@ -416,7 +617,7 @@
   function semanticWordChunksForEntry(entry, words, settings) {
     var normalized = normalizeSubtitleSplitSettings(settings);
     var limit = normalized.maxChars;
-    var sourceWords = expandLongTimedWords(words, limit);
+    var sourceWords = expandLongTimedWords(mergePunctuationWords(words), limit);
     var chunks = [];
     var current = [];
     var breakIndex = -1;
@@ -461,42 +662,87 @@
     return chunks.length ? chunks : [entryFromWordChunk(entry, sourceWords, 1)];
   }
 
+  function appendTimedWordGroup(chunks, entry, words, settings) {
+    var parts;
+    var i;
+    if (!words.length) {
+      return;
+    }
+    parts = wordListLength(words) > settings.maxChars
+      ? semanticWordChunksForEntry(entry, words, settings)
+      : [entryFromWordChunk(entry, words, 1)];
+    for (i = 0; i < parts.length; i += 1) {
+      parts[i].index = chunks.length + 1;
+      chunks.push(parts[i]);
+    }
+  }
+
+  function normalizeCaptionTimingSequence(entries, sourceEntry) {
+    var lower = Number(sourceEntry && sourceEntry.start);
+    var upper = Number(sourceEntry && sourceEntry.end);
+    var duration;
+    var minDuration;
+    var previousEnd;
+    var latestStart;
+    var latestEnd;
+    var start;
+    var end;
+    var i;
+    if (!isFinite(lower)) {
+      lower = 0;
+    }
+    if (!isFinite(upper) || upper <= lower) {
+      upper = lower + 0.001;
+    }
+    duration = upper - lower;
+    minDuration = Math.min(0.001, duration / Math.max(1, entries.length));
+    previousEnd = lower;
+    for (i = 0; i < entries.length; i += 1) {
+      latestStart = upper - minDuration * (entries.length - i);
+      latestEnd = upper - minDuration * (entries.length - i - 1);
+      start = Math.max(lower, previousEnd, Number(entries[i].start));
+      start = Math.min(start, latestStart);
+      end = Math.max(start + minDuration, Number(entries[i].end));
+      end = Math.min(end, latestEnd);
+      entries[i].start = Number(start.toFixed(3));
+      entries[i].end = Number(end.toFixed(3));
+      previousEnd = end;
+    }
+    return entries;
+  }
+
   function timedWordChunksForEntry(entry, settings) {
-    var words = normalizeWordList(entry && entry.words);
+    var words = normalizeWordList(entry && entry.words, entry, entry && entry.text);
     var normalized = normalizeSubtitleSplitSettings(settings);
     var punctuation = normalized.mode === "sentence" ? SENTENCE_PUNCTUATION : normalized.punctuation;
     var chunks = [];
     var current = [];
-    var currentLength = 0;
-    var nextLength;
     var word;
     var i;
     if (!words.length) {
       return timedChunksForEntry(entry, settings);
     }
-    if (normalized.mode === "semantic") {
-      return semanticWordChunksForEntry(entry, words, normalized);
+    if (normalized.mode === "semantic" || normalized.mode === "maxChars") {
+      return normalizeCaptionTimingSequence(
+        semanticWordChunksForEntry(entry, words, normalized),
+        entry
+      );
     }
     for (i = 0; i < words.length; i += 1) {
       word = words[i];
-      nextLength = currentLength + (currentLength ? 1 : 0) + word.text.length;
-      if (normalized.mode === "maxChars" && current.length && nextLength > normalized.maxChars) {
-        chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
-        current = [];
-        currentLength = 0;
-      }
       current.push(word);
-      currentLength += (currentLength ? 1 : 0) + word.text.length;
       if ((normalized.mode === "sentence" || normalized.mode === "punctuation") && wordEndsWithPunctuation(word, punctuation)) {
-        chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+        appendTimedWordGroup(chunks, entry, current, normalized);
         current = [];
-        currentLength = 0;
       }
     }
     if (current.length) {
-      chunks.push(entryFromWordChunk(entry, current, chunks.length + 1));
+      appendTimedWordGroup(chunks, entry, current, normalized);
     }
-    return chunks.length ? chunks : [entryFromWordChunk(entry, words, 1)];
+    return normalizeCaptionTimingSequence(
+      chunks.length ? chunks : [entryFromWordChunk(entry, words, 1)],
+      entry
+    );
   }
 
   function splitEntryText(text, settings) {
@@ -509,13 +755,13 @@
     } else if (normalized.mode === "punctuation") {
       chunks = splitByPunctuation(text, normalized.punctuation);
     } else {
-      chunks = splitByMaxChars(text, normalized.maxChars);
+      chunks = splitBySemantic(text, normalized.maxChars);
     }
     chunks = chunks.filter(Boolean);
     if (normalized.mode === "sentence" || normalized.mode === "punctuation") {
       chunks = chunks.reduce(function (result, chunk) {
         if (chunk.length > normalized.maxChars) {
-          return result.concat(splitByMaxChars(chunk, normalized.maxChars));
+          return result.concat(splitBySemantic(chunk, normalized.maxChars));
         }
         result.push(chunk);
         return result;
@@ -634,10 +880,12 @@
     var segments;
     var entries = [];
     var segment;
+    var rawWords;
     var words;
     var start;
     var end;
     var i;
+    var j;
     try {
       data = typeof text === "string" ? JSON.parse(text || "{}") : text;
     } catch (_) {
@@ -646,15 +894,28 @@
     segments = data && Array.isArray(data.segments) ? data.segments : [];
     for (i = 0; i < segments.length; i += 1) {
       segment = segments[i] || {};
-      words = normalizeWordList(segment.words);
-      start = Number(segment.start !== undefined ? segment.start : (words.length ? words[0].start : 0));
-      end = Number(segment.end !== undefined ? segment.end : (words.length ? words[words.length - 1].end : start + 0.001));
+      rawWords = rawWordList(segment.words);
+      start = Number(segment.start !== undefined ? segment.start : NaN);
+      end = Number(segment.end !== undefined ? segment.end : NaN);
       if (!isFinite(start)) {
-        start = words.length ? words[0].start : 0;
+        start = 0;
+        for (j = 0; j < rawWords.length; j += 1) {
+          if (rawWords[j].start !== null) {
+            start = rawWords[j].start;
+            break;
+          }
+        }
       }
       if (!isFinite(end) || end <= start) {
-        end = words.length ? words[words.length - 1].end : start + 0.001;
+        end = start + 0.001;
+        for (j = rawWords.length - 1; j >= 0; j -= 1) {
+          if (rawWords[j].end !== null && rawWords[j].end > start) {
+            end = rawWords[j].end;
+            break;
+          }
+        }
       }
+      words = normalizeWordList(rawWords, { start: start, end: end }, segment.text);
       entries.push({
         index: entries.length + 1,
         start: Number(start.toFixed(3)),
