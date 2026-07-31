@@ -727,18 +727,6 @@
                   <button id="chooseLibraryFolderButton" type="button">탐색</button>
                   <button id="removeLibraryFolderButton" type="button">제거</button>
                 </div>
-                <div class="library-favorites-panel" aria-label="즐겨찾기">
-                  <div class="library-favorites-heading">
-                    <strong>즐겨찾기</strong>
-                    <span id="libraryFavoriteSummary">기본 0개</span>
-                  </div>
-                  <div class="library-favorite-controls">
-                    <select id="libraryFavoriteGroupInput" aria-label="즐겨찾기 폴더"></select>
-                    <button id="addLibraryFavoriteGroupButton" type="button" title="즐겨찾기 폴더 추가" aria-label="즐겨찾기 폴더 추가">+</button>
-                    <button id="removeLibraryFavoriteGroupButton" type="button" title="즐겨찾기 폴더 삭제" aria-label="즐겨찾기 폴더 삭제">-</button>
-                  </div>
-                  <button id="libraryFavoritesOnlyButton" class="library-favorites-toggle" type="button" aria-pressed="false">☆ 즐겨찾기 보기</button>
-                </div>
               </aside>
               <button id="librarySidebarResizer" class="library-resizer library-sidebar-resizer" type="button" aria-label="폴더 패널 크기 조절"></button>
 
@@ -776,7 +764,6 @@
                         <option value="all">확장자</option>
                       </select>
                     </label>
-                    <button id="toggleLibraryPreviewLayoutButton" class="library-layout-toggle" type="button" title="목록과 미리보기 배치 전환">좌우 보기</button>
                     <button id="pinLibraryCurrentPathButton" class="library-source-pin-button" type="button" title="현재 폴더를 소스 폴더에 추가" disabled>현재 폴더 추가</button>
                   </div>
                 </div>
@@ -867,20 +854,10 @@
 
           <div id="subtitleDetail" class="tool-detail">
             <div class="subtitle-workspace">
-              <section id="subtitleRefreshGate" class="subtitle-refresh-gate subtitle-sequence-link" role="status" aria-live="polite">
-                <div id="subtitleSequenceLink" class="subtitle-sequence-link-current">
-                  <span>현재 열린 Premiere 타임라인</span>
-                  <strong id="subtitleActiveTimelineName">Premiere 시퀀스 확인 중</strong>
-                  <span id="subtitleSequenceSyncStatus">자막 작업 시퀀스와 일치하는지 확인하고 있습니다.</span>
-                </div>
-                <div class="subtitle-refresh-gate-copy">
-                  <strong id="subtitleRefreshGateTitle">자막 작업 시퀀스 연결</strong>
-                  <span id="subtitleRefreshGateMessage">작업할 시퀀스를 선택한 뒤 한 번만 적용하세요.</span>
-                </div>
+              <section id="subtitleRefreshGate" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="자막 작업 시퀀스">
                 <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
                   <span>자막 작업 시퀀스</span>
-                  <select id="subtitleSequenceSelect" aria-describedby="subtitleSelectedSequenceSummary"></select>
-                  <small id="subtitleSelectedSequenceSummary" class="subtitle-selected-sequence-summary">선택한 시퀀스의 전체 이름이 여기에 표시됩니다.</small>
+                  <select id="subtitleSequenceSelect"></select>
                 </label>
                 <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
                   <button id="refreshSubtitleSequencesButton" class="subtitle-sequence-secondary-action" type="button">시퀀스 목록 갱신</button>
@@ -912,7 +889,7 @@
                     <span>구간, 언어, 분리 방식을 정한 뒤 생성합니다.</span>
                   </div>
                   <div class="subtitle-engine-actions">
-                    <button id="refreshSubtitleStatusButton" type="button">상태 확인</button>
+                    <button id="refreshSubtitleStatusButton" type="button" aria-haspopup="dialog" aria-controls="subtitleStatusModal">상태 확인</button>
                     <button id="installSubtitleEngineButton" class="primary-action" type="button">WhisperX 자동 설치/복구</button>
                   </div>
                 </div>
@@ -1078,6 +1055,7 @@
                       <button class="active" type="button" role="tab" aria-selected="true" data-subtitle-preview-variant="processed">원본</button>
                       <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="corrected" disabled>보정본</button>
                       <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="translated" disabled>번역본</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="bilingual" disabled>이중 언어</button>
                     </div>
                     <div id="subtitlePreview" class="subtitle-preview empty" role="list" aria-label="자막 미리보기">아직 생성된 자막이 없습니다.</div>
                   </section>
@@ -1248,19 +1226,19 @@
                       </div>
                       <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-caption">
                         <label class="field compact-field subtitle-caption-version-field">
-                          <span>한국어 기준</span>
-                          <select id="subtitleCaptionVariantInput" aria-label="캡션 트랙으로 가져올 한국어 자막 버전">
+                          <span>메인 자막</span>
+                          <select id="subtitleCaptionVariantInput" aria-label="캡션 트랙으로 가져올 메인 언어 자막 버전">
                             <option value="processed">원본</option>
-                            <option value="corrected">보정</option>
+                            <option value="corrected">보정본</option>
                           </select>
                         </label>
                         <label class="field compact-field subtitle-caption-mode-field">
                           <span>캡션 방식</span>
                           <select id="subtitleCaptionModeInput" aria-label="캡션 트랙 생성 방식">
-                            <option value="korean">한국어만</option>
-                            <option value="translated">번역본만</option>
-                            <option value="bilingual">한 캡션 2줄</option>
-                            <option value="separate">트랙 분리</option>
+                            <option value="korean">메인 언어만</option>
+                            <option value="translated">번역 언어만</option>
+                            <option value="bilingual">이중 언어 2줄</option>
+                            <option value="separate">언어별 트랙 분리</option>
                           </select>
                         </label>
                         <div class="subtitle-caption-run">
@@ -1800,6 +1778,53 @@
       </section>
 
     </main>
+
+    <div id="subtitleStatusModal" class="subtitle-status-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subtitleStatusModalTitle" hidden>
+      <section class="subtitle-status-modal" aria-describedby="subtitleStatusModalDescription" tabindex="-1">
+        <header class="subtitle-status-modal-header">
+          <div>
+            <h2 id="subtitleStatusModalTitle">자막 상태</h2>
+            <p id="subtitleStatusModalDescription">타임라인 연결과 자막 실행 환경을 한곳에서 확인합니다.</p>
+          </div>
+          <button id="closeSubtitleStatusModalButton" type="button">닫기</button>
+        </header>
+        <div id="subtitleStatusOverall" class="subtitle-status-overall">
+          <strong id="subtitleRefreshGateTitle">상태 확인 중</strong>
+          <span id="subtitleRefreshGateMessage">현재 자막 작업 상태를 확인하고 있습니다.</span>
+        </div>
+        <div class="subtitle-status-grid">
+          <section id="subtitleSequenceLink" class="subtitle-status-card">
+            <span>현재 열린 Premiere 타임라인</span>
+            <strong id="subtitleActiveTimelineName">Premiere 시퀀스 확인 중</strong>
+            <small id="subtitleSequenceSyncStatus">자막 작업 시퀀스와 일치하는지 확인하고 있습니다.</small>
+          </section>
+          <section class="subtitle-status-card">
+            <span>자막 작업 시퀀스</span>
+            <strong id="subtitleSelectedSequenceSummary">선택한 시퀀스 없음</strong>
+            <small>상단 작업 시퀀스 선택에서 변경할 수 있습니다.</small>
+          </section>
+          <section class="subtitle-status-card">
+            <span>WhisperX</span>
+            <strong id="subtitleStatusWhisperx">상태 확인 전</strong>
+            <small id="subtitleStatusGpu">GPU 상태 확인 전</small>
+          </section>
+          <section class="subtitle-status-card">
+            <span>Codex CLI</span>
+            <strong id="subtitleStatusCodex">상태 확인 전</strong>
+            <small>문맥 보정과 번역에 사용됩니다.</small>
+          </section>
+          <section class="subtitle-status-card subtitle-status-result-card">
+            <span>현재 자막 결과</span>
+            <strong id="subtitleStatusResult">생성된 자막 없음</strong>
+            <small id="subtitleStatusTranslation">번역본 없음</small>
+          </section>
+        </div>
+        <footer class="subtitle-status-modal-actions">
+          <button id="refreshSubtitleModalStatusButton" type="button">모든 상태 새로고침</button>
+          <button id="confirmSubtitleStatusModalButton" class="primary-action" type="button">확인</button>
+        </footer>
+      </section>
+    </div>
 
     <div id="effectPaletteHostOverlay" class="effect-palette-host-overlay" role="dialog" aria-modal="true" aria-label="Premiere effects and presets" hidden>
       <section class="effect-palette-host-shell">

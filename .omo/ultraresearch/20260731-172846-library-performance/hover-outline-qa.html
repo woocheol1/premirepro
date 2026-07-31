@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Library hover outline QA</title>
+  <link rel="stylesheet" href="../../../client/styles.css">
+  <style>
+    :root {
+      --bg: #151719;
+      --line: #33383b;
+      --muted: #92999e;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+      background: #151719;
+      color: #f3f3f3;
+      font: 13px Arial, sans-serif;
+    }
+
+    .library-catalog-view {
+      display: block;
+    }
+
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 190px);
+      gap: 18px;
+    }
+
+    .library-catalog-view .asset-card {
+      width: 190px;
+      height: 132px;
+    }
+
+    .qa-thumbnail {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.08), transparent 50%),
+        #3d4042;
+    }
+
+    .qa-folder {
+      position: absolute;
+      left: 30px;
+      right: 30px;
+      top: 25px;
+      height: 62px;
+      border-radius: 5px;
+      background: #56595b;
+    }
+
+    .qa-label {
+      position: absolute;
+      z-index: 11;
+      left: 8px;
+      right: 8px;
+      bottom: 7px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="library-catalog-view">
+    <div class="qa-grid">
+      <button id="hoverTarget" class="asset-card" type="button">
+        <span class="qa-thumbnail"></span>
+        <span class="qa-folder"></span>
+        <span class="qa-label">마우스 호버 카드</span>
+      </button>
+      <button class="asset-card active" type="button">
+        <span class="qa-thumbnail"></span>
+        <span class="qa-folder"></span>
+        <span class="qa-label">선택 카드</span>
+      </button>
+    </div>
+  </main>
+</body>
+</html>

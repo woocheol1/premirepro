@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>Library hover video QA</title>
+  <link rel="stylesheet" href="../../../client/styles.css">
+  <style>
+    :root {
+      --bg: #161718;
+      --surface: #1d2021;
+      --surface-2: #242829;
+      --line: #343b3d;
+      --line-strong: #465053;
+      --text: #f2f0ea;
+      --muted: #a8aaa4;
+      --muted-2: #747a78;
+      --cyan: #56c7d8;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px;
+      background: var(--bg);
+      color: var(--text);
+      font: 13px "Segoe UI", sans-serif;
+    }
+
+    .library-catalog-view {
+      display: block;
+    }
+
+    .library-catalog-view .asset-card {
+      width: 220px;
+      height: 172px;
+    }
+  </style>
+</head>
+<body>
+  <main class="library-catalog-view">
+    <div id="videoCard" class="asset-card" data-kind="video" role="button" tabindex="0">
+      <span id="videoThumb" class="asset-thumb">
+        <span class="asset-kind">VID</span>
+        <span class="asset-video-progress"><span></span></span>
+        <span class="asset-video-time">0:00</span>
+      </span>
+      <span class="asset-info">
+        <strong>hover-video-qa.mp4</strong>
+        <em>영상 / .mp4</em>
+      </span>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var card = document.getElementById("videoCard");
+      var thumb = document.getElementById("videoThumb");
+
+      function startPreview() {
+        var media = document.createElement("video");
+        media.className = "asset-hover-video";
+        media.src = "./hover-video-qa.mp4";
+        media.muted = true;
+        media.defaultMuted = true;
+        media.loop = true;
+        media.playsInline = true;
+        media.preload = "metadata";
+        media.setAttribute("aria-hidden", "true");
+        thumb.insertBefore(media, thumb.firstChild);
+        card.classList.add("video-previewing");
+        media.play();
+      }
+
+      function stopPreview() {
+        var media = card.querySelector(".asset-hover-video");
+        card.classList.remove("video-previewing");
+        if (!media) {
+          return;
+        }
+        media.pause();
+        media.removeAttribute("src");
+        media.load();
+        media.parentNode.removeChild(media);
+      }
+
+      card.addEventListener("mouseenter", startPreview);
+      card.addEventListener("mouseleave", stopPreview);
+      card.addEventListener("focusin", startPreview);
+      card.addEventListener("focusout", stopPreview);
+    }());
+  </script>
+</body>
+</html>
