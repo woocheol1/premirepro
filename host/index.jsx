@@ -5255,7 +5255,7 @@
     payload.requireEmptyTimelineTrack = true;
     payload.allowCreateVideoTrack = true;
     payload.forceNewVideoTrack = true;
-    result = addLibraryAssetToTimeline(JSON.stringify(payload));
+    result = addLibraryAssetToTimeline(stringify(payload));
     return {
       path: result.path,
       savedImagePath: result.path,
@@ -5364,7 +5364,7 @@
     payload.preferEmptyAudioTrack = false;
     payload.requireEmptyTimelineTrack = true;
     payload.allowCreateVideoTrack = true;
-    result = addLibraryAssetToTimeline(JSON.stringify(payload));
+    result = addLibraryAssetToTimeline(stringify(payload));
     return {
       path: result.path,
       generatedOutputPath: result.path,
