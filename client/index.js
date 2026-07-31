@@ -15179,7 +15179,7 @@
     if (selectedKey) {
       select.value = selectedKey;
     }
-    if (!select.value && list.length) {
+    if (!select.value && list.length && !state.silenceSequenceListBusy) {
       setSilenceSelectedSequence(list[0]);
       select.value = list[0].sequenceKey || list[0].sequenceID || "0";
     }
@@ -15460,26 +15460,26 @@
     if (!settings.tabSync && state.silenceTargetSyncPromise) {
       await state.silenceTargetSyncPromise;
     }
-    if (state.silenceBusy) {
+    if (state.silenceBusy && !settings.committedRefresh) {
       return false;
     }
     if (isSilenceClipMode()) {
-      return settings.tabSync ? false : confirmSilenceClipSelection();
+      return settings.tabSync || settings.committedRefresh ? false : confirmSilenceClipSelection();
     }
     if (settings.tabSync && (!silenceTargetsValidatedForSelection() || state.activeTool !== "silence")) {
       return false;
     }
-    if (!settings.tabSync) {
+    if (!settings.tabSync && !settings.committedRefresh) {
       clearSilenceTargetsForSequenceChange({ keepSelectedSequence: true });
       setSilenceBusy(true);
       hideSilenceScanProgress();
       setSilenceStatus("활성 시퀀스의 오디오 클립을 불러오는 중입니다.");
     }
     try {
-      if (!settings.tabSync && !state.silenceProjectSequences.length) {
+      if (!settings.tabSync && !settings.committedRefresh && !state.silenceProjectSequences.length) {
         await refreshSilenceSequences({ silent: true });
       }
-      if (!settings.tabSync) {
+      if (!settings.tabSync && !settings.committedRefresh) {
         await openSelectedSilenceSequenceForRefresh();
       }
       payload = silenceRemovalPayload();
@@ -15531,18 +15531,20 @@
       renderSilenceRefreshGate();
       renderSilenceRanges([]);
       updateSilenceStepFlow(state.silenceTargets.length ? "scan" : "select");
-      setSilenceStatus((settings.tabSync ? "탭을 열어 확인한 원본 오디오 " : "원본 A1 오디오 ") +
-        state.silenceTargets.length + "개를 불러왔습니다." + silenceTrackWarningMessage(result.data));
+      if (!settings.silent) {
+        setSilenceStatus((settings.tabSync ? "탭을 열어 확인한 원본 오디오 " : "원본 A1 오디오 ") +
+          state.silenceTargets.length + "개를 불러왔습니다." + silenceTrackWarningMessage(result.data));
+      }
       return true;
     } catch (error) {
-      if (settings.tabSync) {
+      if (settings.tabSync || settings.committedRefresh) {
         return false;
       }
       setSilenceStatus("오디오 클립 목록을 불러오지 못했습니다: " + errorMessage(error), true);
       clearSilenceTargetsForSequenceChange({ keepSelectedSequence: true });
       return false;
     } finally {
-      if (!settings.tabSync) {
+      if (!settings.tabSync && !settings.committedRefresh) {
         setSilenceBusy(false);
       }
     }
@@ -16617,6 +16619,8 @@
     var rollbackResult;
     var primaryError;
     var rollbackError;
+    var committedSequence;
+    var completionText;
     if (state.silenceBusy) {
       return;
     }
@@ -16778,14 +16782,25 @@
       transactionId = "";
       result.data.postVerification = transactionResult.data.verification;
       result.data.backupSequenceName = transactionResult.data.backupSequenceName || "";
-      setSilenceStatus(formatSilenceResult(result.data));
-      addMessage("system", "무음 구간 제거 완료\n" + formatSilenceResult(result.data));
-      clearSilenceTargetsForSequenceChange({ keepSelectedSequence: true });
-      if (isSilenceClipMode()) {
-        renderSilenceWorkMode();
-      } else {
-        renderSilenceWorkMode();
-      }
+      committedSequence = {
+        sequenceKey: String(transactionResult.data.activeSequenceKey || ""),
+        sequenceName: String(transactionResult.data.activeSequenceName || ""),
+        active: true
+      };
+      setSilenceSelectedSequence(committedSequence);
+      setSilenceCurrentSequenceFromData(committedSequence);
+      setSilenceValidatedSequenceFromData(committedSequence);
+      state.silenceTargetSequenceKey = committedSequence.sequenceKey;
+      state.silenceTargetSequenceName = committedSequence.sequenceName;
+      state.silencePreview = null;
+      await refreshSilenceSequences({ silent: true });
+      await refreshSilenceTargets({ committedRefresh: true, silent: true });
+      renderSilenceRanges([]);
+      updateSilenceStepFlow(state.silenceTargets.length ? "scan" : "select");
+      renderSilenceRefreshGate();
+      completionText = formatSilenceResult(result.data);
+      setSilenceStatus(completionText);
+      addMessage("system", "무음 구간 제거 완료\n" + completionText);
     } catch (error) {
       primaryError = errorMessage(error);
       rollbackResult = null;

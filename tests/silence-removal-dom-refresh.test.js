@@ -1192,3 +1192,29 @@ test("client silence coordinator begins a transaction, verifies the real tracks,
   assert.doesNotMatch(rollback[1], /undoLastAction|expectedFingerprint/);
   assert.match(apply[1], /실패한 무음 작업 시퀀스를 삭제/);
 });
+
+test("client silence coordinator keeps the committed sequence and completion result visible", () => {
+  const client = read("client/index.js");
+  const apply = client.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\n  function silenceRemovalPayload/);
+  const refresh = client.match(/async function refreshSilenceTargets\(options\) \{([\s\S]*?)\n  function renderSilenceTargets/);
+  const renderOptions = client.match(/function renderSilenceSequenceOptions\(\) \{([\s\S]*?)\n  function renderSilenceRefreshGate/);
+
+  assert.ok(apply, "applySilenceRemoval is missing");
+  assert.ok(refresh, "refreshSilenceTargets is missing");
+  assert.ok(renderOptions, "renderSilenceSequenceOptions is missing");
+  assert.doesNotMatch(
+    apply[1],
+    /clearSilenceTargetsForSequenceChange\(\{ keepSelectedSequence: true \}\)/,
+    "successful removal must not reset the workflow to the sequence-selection gate"
+  );
+  assert.match(apply[1], /transactionResult\.data\.activeSequenceKey/);
+  assert.match(apply[1], /setSilenceSelectedSequence\(committedSequence\)/);
+  assert.match(apply[1], /await refreshSilenceSequences\(\{ silent: true \}\)/);
+  assert.match(apply[1], /await refreshSilenceTargets\(\{ committedRefresh: true, silent: true \}\)/);
+  assert.match(refresh[1], /settings\.committedRefresh/);
+  assert.match(
+    renderOptions[1],
+    /if \(!select\.value && list\.length && !state\.silenceSequenceListBusy\)/,
+    "a stale sequence list must not replace the committed active sequence while refresh is loading"
+  );
+});
