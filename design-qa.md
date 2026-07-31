@@ -3,24 +3,33 @@
 ## Artifacts
 
 - Source visual truth:
+  - `C:\Users\PC\AppData\Local\Temp\codex-clipboard-gnQi7R.png` (`798 × 799`, small-window layout defect reference)
+  - `C:\Users\PC\AppData\Local\Temp\codex-clipboard-BhYVRc.png` (`772 × 789`, final folder-catalog color and geometry reference)
   - `C:\Users\PC\AppData\Local\Temp\codex-clipboard-ShtRdv.png` (`768 × 745`, dense card grid)
   - `C:\Users\PC\AppData\Local\Temp\codex-clipboard-easNUi.png` (`766 × 789`, AEVIEWER MOGRT grid)
 - Browser-rendered implementation:
+  - `.omo/evidence/library-responsive-qa/798x799-final.png` (`798 × 799`, compact source workbench and expanded asset browser)
+  - `.omo/evidence/library-responsive-qa/reference-vs-final.png` (`1596 × 839`, same-size before/after comparison)
+  - `.omo/evidence/library-responsive-qa/620x720-list.png` (`620 × 720`, narrow list mode)
+  - `.omo/evidence/library-responsive-qa/480x720-verified.png` (`480 × 720`, minimum practical compact catalog)
+  - `.omo/evidence/library-visual-fidelity/catalog-current.png` (`772 × 789`, production CSS and ImageGen assets)
+  - `.omo/evidence/library-visual-fidelity/reference-vs-current.png` (`1544 × 829`, same-size side-by-side comparison)
   - `.omo/evidence/library-aeviewer-qa/card-1048x555.jpg` (`1048 × 555`)
   - `.omo/evidence/library-aeviewer-qa/list-1048x555.jpg` (`1048 × 555`)
   - `.omo/evidence/library-aeviewer-qa/card-768x757.jpg` (`768 × 757`)
   - `.omo/evidence/library-aeviewer-qa/card-375x757.jpg` (`375 × 757`)
-- CSS viewport / density: `1048 × 555`, `768 × 757`, and `375 × 757`; device scale factor `1`.
+- CSS viewport / density: final folder comparison `772 × 789`; existing responsive checks at `1048 × 555`, `768 × 757`, and `375 × 757`; device scale factor `1`.
 - State: dark theme, connected source folders, mixed folder/GIF/MOGRT/MP4/PNG catalog, card and list views.
 - Normalization: source images are catalog-only crops, while the implementation evidence includes the existing TF agent shell. The comparison therefore judges the shared catalog region and its controls rather than treating shell chrome as design drift.
 
 ## Findings
 
 - No actionable P0, P1, or P2 differences remain.
+- Small-window usability: at `798 × 799`, the source area fell from roughly 380px in the defect reference to 176px, while the scrollable catalog grew to 442px. At `620 × 720` and `480 × 720`, the toolbar is 113px, the pager is 70px, and the catalog retains 303px without document-level horizontal overflow.
 - Fonts and typography: the implementation keeps the product's existing Korean UI font stack and compact weights. Asset names truncate instead of colliding with badges or adjacent columns.
 - Spacing and layout rhythm: square cards, one-pixel separators, tight metadata, and a dense grid match the supplied catalog direction. The 1048-pixel view shows no toolbar overlap. The 768- and 375-pixel views keep the pager, size slider, and view selector visible without horizontal overflow.
-- Colors and visual tokens: the established charcoal surfaces, subtle dividers, amber active controls, and cyan selection treatment remain consistent with the existing TF agent design system.
-- Image quality and asset fidelity: thumbnails use the real PNG, GIF, video frame, or MOGRT preview media. No placeholder illustration, custom SVG, emoji, or CSS-drawn substitute replaces a source asset.
+- Colors and visual tokens: the final folder catalog uses the reference's measured `rgb(38, 38, 38)` canvas and `rgb(26, 26, 26)` one-pixel dividers. Selection is a complete one-pixel blue outline, with no amber thumbnail tint.
+- Image quality and asset fidelity: folder and parent cards use transparent ImageGen PNG assets optimized to 512px; media cards continue to use the real PNG, GIF, video frame, or MOGRT preview media. No text symbol, emoji, handcrafted SVG, or CSS-drawn substitute is visible.
 - Copy and content: visible controls use `설정`, `닫기`, `카드형`, and `리스트형`. MOGRT files carry an explicit `MOGRT` badge.
 - Interaction states: GIF creates its animated hover layer; MP4 and MOGRT hover videos played with `paused=false` and advancing `currentTime`; source-folder drag reorder persisted after reload; card/list pressed state changed correctly.
 - Accessibility: the two view choices expose a named `role="group"` and `aria-pressed`; source folders expose drag-purpose labels; the settings trigger and close control have exact Korean accessible names.
@@ -28,6 +37,7 @@
 ## Full-view comparison evidence
 
 - The dense source grid, AEVIEWER MOGRT grid, and `card-1048x555.jpg` were opened together in one comparison input.
+- The final `772 × 789` source and implementation were also placed side by side in `reference-vs-current.png`; background, three-column geometry, 172px rows, centered labels, folder scale, up arrow, separators, and selected state were judged from that single comparison.
 - Card borders, radii, thumbnail prominence, small format badges, and row density follow the references.
 - The implementation intentionally retains the TF agent source-folder rail, toolbar, and bottom pager because those are existing product navigation and controls outside the catalog-only reference crop.
 
@@ -39,11 +49,25 @@
 
 ## Comparison history
 
-- Pass 1: no actionable P0/P1/P2 visual mismatch was found, so no post-comparison visual correction iteration was required.
+- Pass 1: detected the inherited amber folder-thumbnail gradient, undersized folder silhouette, oversized up arrow, and incomplete selected border.
+- Pass 2: replaced the inherited tint with the measured flat canvas, corrected image scale/color, matched the 172px row, and changed selection to a complete blue outline. No actionable P0/P1/P2 mismatch remains.
+- Responsive pass 1: capped the stacked source area and split its controls into a two-column workbench; the `798 × 799` catalog became immediately usable.
+- Responsive pass 2: the first `620px` layout still spent 148px on filters and 125px on the pager. The final pass changed filters to three columns and reduced the pager to a 70px two-row control, restoring another 90px to the catalog.
 
 ## Manual interaction evidence
 
-- Primary interactions tested: open Library, switch card/list, drag a source folder below another source folder, reload and verify order, hover GIF, hover MP4, hover MOGRT, open Settings, close Settings.
+- Primary interactions tested: open Library, render real folder entries through the production scanner, switch card/list and verify `aria-pressed`, move the thumbnail slider from 92px to 164px and verify its live accessible value, confirm generated folder/up asset URLs, drag a source folder below another source folder, reload and verify order, hover GIF, hover MP4, hover MOGRT, open Settings, close Settings.
+- Responsive browser matrix: `1280 × 900`, `1024 × 768`, `980 × 800`, `798 × 799`, `760 × 640`, `760 × 500`, `620 × 720`, `480 × 720`, and `375 × 667`. All nine reported zero document-level horizontal overflow.
 - Browser console errors: none.
 
-final result: passed
+## Border-state correction pass
+
+- Source visual truth:
+  - `C:\Users\PC\AppData\Local\Temp\codex-clipboard-rdRrna.png` (`768 × 837`, bottom-only blue asset-hover indicator)
+  - `C:\Users\PC\AppData\Local\Temp\codex-clipboard-IAVK1H.png` (`488 × 128`, bottom-only orange card/list selection indicator)
+- [P2] The asset hover inset shadow was painted below the card's opaque thumbnail and information children, leaving only fragments of the intended outline visible. It was replaced with a four-sided inset outline above card content.
+- [P2] The active card/list segment intentionally used a bottom-only inset shadow. It was replaced with a four-sided inset accent outline and raised stacking order.
+- Automated evidence: the panel regression suite checks both exact four-sided state declarations and passes.
+- Browser-rendered implementation screenshot: unavailable because the connected Browser session was no longer available after the CSS fix. A same-state post-fix capture and console check remain required.
+
+final result: blocked

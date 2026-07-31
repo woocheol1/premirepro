@@ -16,10 +16,10 @@ test("subtitle guided workbench exposes active Premiere timeline binding", () =>
   const openMatch = js.match(/function openSubtitleWorkflow\(\) \{([\s\S]*?)\n  function openMulticamWorkflow/);
 
   assert.match(html, /class="subtitle-workflow-stepper"/);
-  assert.match(html, /data-subtitle-workflow-step="sequence"/);
-  assert.match(html, /data-subtitle-workflow-step="generate"/);
+  assert.match(html, /data-subtitle-workflow-step="create"/);
   assert.match(html, /data-subtitle-workflow-step="review"/);
   assert.match(html, /data-subtitle-workflow-step="deliver"/);
+  assert.doesNotMatch(html, /data-subtitle-workflow-step="sequence"|data-subtitle-workflow-step="generate"/);
   assert.match(html, /id="subtitleSequenceLink"/);
   assert.match(html, /id="subtitleActiveTimelineName"/);
   assert.match(html, /id="subtitleSequenceSyncStatus"/);
@@ -31,22 +31,39 @@ test("subtitle guided workbench exposes active Premiere timeline binding", () =>
   assert.match(openMatch[1], /syncSubtitleToActiveSequence\(\{\s*silent:\s*true\s*\}\)/);
 });
 
-test("subtitle review keeps actions and sequence records in isolated tabs", () => {
+test("subtitle review integrates actions with preview and isolates secondary tabs", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
-  const reviewMatch = html.match(/<section class="subtitle-stage-panel"[^>]*data-subtitle-stage-panel="review"[\s\S]*?<\/section>\s*<div class="subtitle-command-dock">/);
+  const reviewMatch = html.match(/<section class="subtitle-stage-panel"[^>]*data-subtitle-stage-panel="review"[\s\S]*?<section class="subtitle-stage-panel subtitle-delivery-stage"/);
 
   assert.ok(reviewMatch, "subtitle review stage markup is missing");
   assert.match(reviewMatch[0], /data-subtitle-subtab="preview"/);
   assert.match(reviewMatch[0], /data-subtitle-subtab="words"/);
   assert.match(reviewMatch[0], /data-subtitle-subtab="insights"/);
-  assert.match(reviewMatch[0], /data-subtitle-subtab="actions"/);
   assert.match(reviewMatch[0], /data-subtitle-subtab="history"/);
+  assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="actions"/);
   assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="ngCandidates"/);
-  assert.match(reviewMatch[0], /data-subtitle-panel="actions" hidden/);
+  assert.match(reviewMatch[0], /id="subtitlePreviewTab"[^>]*aria-controls="subtitlePreviewPanel subtitleActionsPanel"/);
+  assert.match(reviewMatch[0], /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview">/);
   assert.match(reviewMatch[0], /data-subtitle-panel="history" hidden/);
-  assert.match(js, /\^\(preview\|words\|insights\|actions\|history\)\$/);
+  assert.doesNotMatch(reviewMatch[0], /id="importSubtitleButton"|id="exportSubtitleSrtButton"/);
+  assert.match(js, /\^\(preview\|words\|insights\|history\)\$/);
   assert.doesNotMatch(js, /tab === "ngCandidates"/);
+});
+
+test("subtitle delivery stage exclusively exposes caption and file export controls", () => {
+  const html = read("client/index.html");
+  const deliveryMatch = html.match(/<section class="subtitle-stage-panel subtitle-delivery-stage"[^>]*data-subtitle-stage-panel="deliver"[\s\S]*?<div class="subtitle-command-dock">/);
+
+  assert.ok(deliveryMatch, "subtitle delivery stage markup is missing");
+  assert.match(deliveryMatch[0], /class="silence-block subtitle-delivery-panel"/);
+  assert.match(deliveryMatch[0], /id="subtitleCaptionVariantInput"/);
+  assert.match(deliveryMatch[0], /id="subtitleCaptionModeInput"/);
+  assert.match(deliveryMatch[0], /id="importSubtitleButton"/);
+  assert.match(deliveryMatch[0], /id="exportSubtitleSrtButton"/);
+  assert.match(deliveryMatch[0], /id="exportSubtitleBackupButton"/);
+  assert.match(deliveryMatch[0], /id="importSubtitleBackupButton"/);
+  assert.doesNotMatch(deliveryMatch[0], /id="correctSubtitleButton"|id="translateSubtitleButton"|id="subtitlePreviewPanel"/);
 });
 
 test("subtitle sequence refresh follows a changed active timeline and invalidates stale work", () => {

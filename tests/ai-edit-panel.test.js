@@ -2064,7 +2064,7 @@ test("current frame AI image timeline add uses generated output path at playhead
   assert.match(host, /captureCurrentFrameImage:\s*function/);
   assert.ok(hostAddMatch, "addFrameAiImageToTimeline host helper is missing");
   assert.match(hostAddMatch[1], /payload\.mode\s*=\s*"insert"/);
-  assert.match(hostAddMatch[1], /addLibraryAssetToTimeline\(JSON\.stringify\(payload\)\)/);
+  assert.match(hostAddMatch[1], /addLibraryAssetToTimeline\(stringify\(payload\)\)/);
   assert.doesNotMatch(hostAddMatch[1], /overwriteClip|replaceClip|replace/);
   assert.match(host, /addFrameAiImageToTimeline:\s*function/);
 });

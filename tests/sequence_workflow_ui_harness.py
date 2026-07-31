@@ -574,7 +574,8 @@ def verify_responsive_layout(page, artifact_dir: Path) -> None:
         sequence_gate.screenshot(
             path=artifact_dir / f"subtitle-sequence-header-{label}.png"
         )
-        page.get_by_role("tab", name="결과 작업").click()
+        page.get_by_role("tab", name="미리보기").click()
+        expect(page.locator("#subtitlePreviewPanel")).to_be_visible()
         page.locator(".subtitle-next-actions").scroll_into_view_if_needed()
         page.wait_for_timeout(50)
         layout = page.evaluate(
@@ -599,6 +600,19 @@ def verify_responsive_layout(page, artifact_dir: Path) -> None:
         assert max(layout["controlOverflows"], default=0) <= 1, layout
         page.screenshot(
             path=artifact_dir / f"sequence-workflow-{label}.png",
+            full_page=False,
+        )
+        page.get_by_role("tab", name="제목/설명").click()
+        expect(page.locator("#subtitlePreviewPanel")).to_be_hidden()
+        expect(page.locator("#subtitleActionsPanel")).to_be_hidden()
+        expect(page.locator("#refreshSubtitleInsightsButton")).to_have_count(0)
+        expect(page.locator("#analyzeSubtitleInsightsButton")).to_be_enabled()
+        workspace_overflow = page.locator(
+            ".subtitle-current-result"
+        ).evaluate("(element) => element.scrollWidth - element.clientWidth")
+        assert workspace_overflow <= 1, workspace_overflow
+        page.screenshot(
+            path=artifact_dir / f"sequence-workflow-insights-{label}.png",
             full_page=False,
         )
     page.get_by_role("tab", name="시퀀스별 자막").click()

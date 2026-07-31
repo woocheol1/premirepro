@@ -20,7 +20,6 @@
     <script defer src="./multicam-audio-model.js"></script>
     <script defer src="./codex-adapter.js"></script>
     <script defer src="./utility-subtitle-removal-model.js"></script>
-    <script defer src="./library-visual-qa.js"></script>
     <script defer src="./index.js"></script>
   </head>
   <body>
@@ -891,20 +890,16 @@
               </section>
 
               <nav class="subtitle-workflow-stepper" aria-label="자막 작업 단계">
-                <button class="subtitle-workflow-step active" type="button" data-subtitle-workflow-step="sequence" data-subtitle-stage-tab="create" aria-current="step">
+                <button class="subtitle-workflow-step active" type="button" data-subtitle-workflow-step="create" data-subtitle-stage-tab="create" aria-current="step">
                   <span class="subtitle-workflow-step-index">1</span>
-                  <span class="subtitle-workflow-step-copy"><strong>시퀀스·구간</strong><small>활성 타임라인 연결</small></span>
-                </button>
-                <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="generate">
-                  <span class="subtitle-workflow-step-index">2</span>
-                  <span class="subtitle-workflow-step-copy"><strong>자막 생성</strong><small>WhisperX 설정·실행</small></span>
+                  <span class="subtitle-workflow-step-copy"><strong>자막 만들기</strong><small>구간·설정·생성</small></span>
                 </button>
                 <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="review" data-subtitle-stage-tab="review">
-                  <span class="subtitle-workflow-step-index">3</span>
-                  <span class="subtitle-workflow-step-copy"><strong>검수·보정</strong><small>편집·NG·번역</small></span>
+                  <span class="subtitle-workflow-step-index">2</span>
+                  <span class="subtitle-workflow-step-copy"><strong>검수·보정</strong><small>미리보기·보정·번역</small></span>
                 </button>
-                <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="deliver">
-                  <span class="subtitle-workflow-step-index">4</span>
+                <button class="subtitle-workflow-step" type="button" data-subtitle-workflow-step="deliver" data-subtitle-stage-tab="deliver">
+                  <span class="subtitle-workflow-step-index">3</span>
                   <span class="subtitle-workflow-step-copy"><strong>캡션·내보내기</strong><small>트랙·SRT·백업</small></span>
                 </button>
               </nav>
@@ -1051,22 +1046,20 @@
               </section>
               </section>
 
-              <section class="subtitle-stage-panel" role="tabpanel" data-subtitle-stage-panel="review" aria-label="결과 / 후처리" hidden>
-              <input id="subtitleBackupFileInput" type="file" accept=".json,application/json" hidden />
+              <section class="subtitle-stage-panel" role="tabpanel" data-subtitle-stage-panel="review" aria-label="검수 및 보정" hidden>
 
               <div class="subtitle-workbench">
                 <section class="silence-block subtitle-current-result" aria-label="현재 자막 결과">
                   <div class="section-heading subtitle-result-heading">
                     <div>
                       <strong>현재 결과</strong>
-                      <span>필요한 화면만 열어 검수, 후처리, 시퀀스 기록 관리를 이어갑니다.</span>
+                      <span>미리보기와 결과 작업을 함께 보며 검수하고, 필요한 정보는 탭으로 전환합니다.</span>
                     </div>
                   </div>
                   <nav class="subtitle-subtabs" role="tablist" aria-label="자막 검수">
-                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel" aria-selected="true" data-subtitle-subtab="preview">미리보기</button>
+                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">미리보기</button>
                     <button id="subtitleWordsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleWordsPanel" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
                     <button id="subtitleInsightsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleInsightsPanel" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
-                    <button id="subtitleActionsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleActionsPanel" aria-selected="false" data-subtitle-subtab="actions">결과 작업</button>
                     <button id="subtitleHistoryTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleHistoryPanel" aria-selected="false" data-subtitle-subtab="history">시퀀스별 자막</button>
                   </nav>
 
@@ -1119,11 +1112,10 @@
                     <div class="section-heading subtitle-insight-heading">
                       <div>
                         <strong>제목/설명</strong>
-                        <span id="subtitleInsightStatus">현재 활성 자막을 분석하면 제목과 설명 핵심이 표시됩니다.</span>
+                        <span id="subtitleInsightStatus">현재 결과를 분석하면 제목과 설명 핵심이 표시됩니다.</span>
                       </div>
                       <div class="subtitle-insight-actions">
-                        <button id="refreshSubtitleInsightsButton" type="button">자막 새로고침</button>
-                        <button id="analyzeSubtitleInsightsButton" class="primary-action" type="button">분석</button>
+                        <button id="analyzeSubtitleInsightsButton" class="primary-action" type="button">현재 결과 분석</button>
                       </div>
                     </div>
                     <div id="subtitleInsightCommonMessage" class="subtitle-insight-common empty">분석 후 공통 핵심 메시지가 표시됩니다.</div>
@@ -1154,17 +1146,17 @@
                     <div id="subtitleInsightPlatformOutput" class="subtitle-insight-platform-output empty">플랫폼별 제목, 설명, 캡션, 해시태그가 여기에 표시됩니다.</div>
                   </section>
 
-                  <section id="subtitleActionsPanel" class="subtitle-subpanel subtitle-next-actions subtitle-actions-panel" role="tabpanel" aria-labelledby="subtitleActionsTab" data-subtitle-panel="actions" hidden>
-                  <section class="silence-block subtitle-codex-block" aria-label="자막 결과 작업">
+                  <aside id="subtitleActionsPanel" class="subtitle-subpanel subtitle-next-actions subtitle-actions-panel" aria-label="자막 검수 및 보정" data-subtitle-panel="preview">
+                  <section class="silence-block subtitle-codex-block" aria-label="자막 검수 및 보정">
                     <div class="subtitle-codex-layout">
                       <div class="subtitle-codex-copy">
                         <div class="subtitle-codex-heading">
-                          <strong>결과 작업</strong>
-                          <span>필요한 작업만 골라 적용하세요.</span>
+                          <strong>검수·보정</strong>
+                          <span>문맥 보정이나 번역이 필요할 때만 적용하세요.</span>
                         </div>
                         <span id="subtitleCodexStatus">Codex CLI 확인 전</span>
                       </div>
-                      <div class="subtitle-next-action-grid">
+                      <div class="subtitle-next-action-grid subtitle-review-action-grid">
                         <section class="subtitle-action-section subtitle-refine-section" aria-label="AI 다듬기">
                           <div class="subtitle-action-section-heading">
                             <strong>AI 다듬기</strong>
@@ -1217,48 +1209,10 @@
                             </div>
                           </div>
                         </section>
-                        <div class="subtitle-next-action-group subtitle-next-action-caption" data-subtitle-next-action-group="caption">
-                          <div class="subtitle-next-action-title">
-                            <strong>Premiere로 보내기</strong>
-                            <span>타임라인 캡션 트랙</span>
-                          </div>
-                          <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-caption">
-                            <label class="field compact-field subtitle-caption-version-field">
-                              <span>한국어 기준</span>
-                              <select id="subtitleCaptionVariantInput" aria-label="캡션 트랙으로 가져올 한국어 자막 버전">
-                                <option value="processed">원본</option>
-                                <option value="corrected">보정</option>
-                              </select>
-                            </label>
-                            <label class="field compact-field subtitle-caption-mode-field">
-                              <span>캡션 방식</span>
-                              <select id="subtitleCaptionModeInput" aria-label="캡션 트랙 생성 방식">
-                                <option value="korean">한국어만</option>
-                                <option value="translated">번역본만</option>
-                                <option value="bilingual">한 캡션 2줄</option>
-                                <option value="separate">트랙 분리</option>
-                              </select>
-                            </label>
-                            <div class="subtitle-caption-run">
-                              <button id="importSubtitleButton" type="button">Premiere 캡션 만들기</button>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="subtitle-next-action-group subtitle-file-actions" data-subtitle-next-action-group="file" aria-label="자막 파일">
-                          <div class="subtitle-next-action-title">
-                            <strong>파일</strong>
-                            <span>저장·복구</span>
-                          </div>
-                          <div class="subtitle-file-button-grid">
-                            <button id="exportSubtitleSrtButton" type="button" aria-label="SRT 파일로 내보내기">SRT 저장</button>
-                            <button id="exportSubtitleBackupButton" type="button" aria-label="자막 백업 내보내기">백업 저장</button>
-                            <button id="importSubtitleBackupButton" type="button" aria-label="자막 백업 가져오기">백업 불러오기</button>
-                          </div>
-                        </div>
                       </div>
                     </div>
                   </section>
-                  </section>
+                  </aside>
 
                   <section id="subtitleHistoryPanel" class="silence-block subtitle-subpanel subtitle-history-block subtitle-records-block" role="tabpanel" aria-labelledby="subtitleHistoryTab" data-subtitle-panel="history" hidden>
                     <div class="section-heading subtitle-history-heading">
@@ -1271,6 +1225,62 @@
                   </section>
                 </section>
               </div>
+              </section>
+
+              <section class="subtitle-stage-panel subtitle-delivery-stage" role="tabpanel" data-subtitle-stage-panel="deliver" aria-label="캡션 및 내보내기" hidden>
+                <input id="subtitleBackupFileInput" type="file" accept=".json,application/json" hidden />
+                <section class="silence-block subtitle-delivery-panel" aria-label="캡션 및 파일 내보내기">
+                  <div class="section-heading subtitle-delivery-heading">
+                    <div>
+                      <strong>캡션·내보내기</strong>
+                      <span>검수된 현재 결과를 Premiere 캡션 트랙 또는 파일로 내보냅니다.</span>
+                    </div>
+                  </div>
+                  <div class="subtitle-delivery-summary">
+                    <strong>현재 검수 결과 사용</strong>
+                    <span>원본·보정본·번역본과 캡션 방식을 선택한 뒤 내보내세요.</span>
+                  </div>
+                  <div class="subtitle-delivery-grid">
+                    <section class="subtitle-next-action-group subtitle-next-action-caption subtitle-delivery-card" data-subtitle-next-action-group="caption">
+                      <div class="subtitle-next-action-title">
+                        <strong>Premiere로 보내기</strong>
+                        <span>타임라인 캡션 트랙</span>
+                      </div>
+                      <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-caption">
+                        <label class="field compact-field subtitle-caption-version-field">
+                          <span>한국어 기준</span>
+                          <select id="subtitleCaptionVariantInput" aria-label="캡션 트랙으로 가져올 한국어 자막 버전">
+                            <option value="processed">원본</option>
+                            <option value="corrected">보정</option>
+                          </select>
+                        </label>
+                        <label class="field compact-field subtitle-caption-mode-field">
+                          <span>캡션 방식</span>
+                          <select id="subtitleCaptionModeInput" aria-label="캡션 트랙 생성 방식">
+                            <option value="korean">한국어만</option>
+                            <option value="translated">번역본만</option>
+                            <option value="bilingual">한 캡션 2줄</option>
+                            <option value="separate">트랙 분리</option>
+                          </select>
+                        </label>
+                        <div class="subtitle-caption-run">
+                          <button id="importSubtitleButton" type="button">Premiere 캡션 만들기</button>
+                        </div>
+                      </div>
+                    </section>
+                    <section class="subtitle-next-action-group subtitle-file-actions subtitle-delivery-card" data-subtitle-next-action-group="file" aria-label="자막 파일">
+                      <div class="subtitle-next-action-title">
+                        <strong>파일 내보내기</strong>
+                        <span>SRT 저장·백업 복구</span>
+                      </div>
+                      <div class="subtitle-file-button-grid">
+                        <button id="exportSubtitleSrtButton" type="button" aria-label="SRT 파일로 내보내기">SRT 저장</button>
+                        <button id="exportSubtitleBackupButton" type="button" aria-label="자막 백업 내보내기">백업 저장</button>
+                        <button id="importSubtitleBackupButton" type="button" aria-label="자막 백업 가져오기">백업 불러오기</button>
+                      </div>
+                    </section>
+                  </div>
+                </section>
               </section>
 
               <div class="subtitle-command-dock">

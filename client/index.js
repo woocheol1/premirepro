@@ -318,7 +318,7 @@
     subtitleNgCandidates: [],
     subtitleSplitSettings: subtitleNgModel.normalizeSubtitleSplitSettings({}),
     activeSubtitleStage: "create",
-    activeSubtitleWorkflowStep: "sequence",
+    activeSubtitleWorkflowStep: "create",
     activeSubtitleSubtab: "preview",
     activeSubtitlePreviewIndex: -1,
     subtitleProjectContext: null,
@@ -1265,7 +1265,6 @@
       "showSubtitleCorrectionDiffButton",
       "subtitlePreview",
       "subtitleInsightStatus",
-      "refreshSubtitleInsightsButton",
       "analyzeSubtitleInsightsButton",
       "copySubtitleInsightTitlesButton",
       "copySubtitleInsightDescriptionButton",
@@ -1691,7 +1690,6 @@
     on(els.subtitleCaptionModeInput, "change", handleSubtitleCaptionModeChange);
     on(els.subtitlePreviewVariantTabs, "click", handleSubtitlePreviewVariantTabClick);
     on(els.showSubtitleCorrectionDiffButton, "click", showSubtitleCorrectionDiffModal);
-    on(els.refreshSubtitleInsightsButton, "click", refreshSubtitleInsightsFromActiveCaptions);
     on(els.analyzeSubtitleInsightsButton, "click", analyzeCurrentSubtitleInsights);
     on(els.copySubtitleInsightTitlesButton, "click", copySubtitleInsightTitles);
     on(els.copySubtitleInsightDescriptionButton, "click", copySubtitleInsightDescription);
@@ -1878,17 +1876,16 @@
         setSubtitleWorkflowStep(event.currentTarget.getAttribute("data-subtitle-workflow-step"), { focus: true });
       });
     }
-    setSubtitleWorkflowStep(state.activeSubtitleWorkflowStep || "sequence");
+    setSubtitleWorkflowStep(state.activeSubtitleWorkflowStep || "create");
   }
 
   function subtitleStageForWorkflowStep(step) {
-    return /^(review|deliver)$/.test(String(step || "")) ? "review" : "create";
+    return /^(review|deliver)$/.test(String(step || "")) ? String(step) : "create";
   }
 
   function renderSubtitleWorkflowStepper() {
     var buttons = document.querySelectorAll("[data-subtitle-workflow-step]");
-    var activeStep = state.activeSubtitleWorkflowStep || "sequence";
-    var sequenceReady = subtitleTargetsValidatedForSelection() && subtitleSequenceKeysLinked();
+    var activeStep = state.activeSubtitleWorkflowStep || "create";
     var hasResult = !!state.subtitleResult;
     var hasReviewedResult = hasResult && (
       subtitleVariantHasEntries(ensureSubtitleVariants(state.subtitleResult).corrected) ||
@@ -1900,8 +1897,7 @@
     var i;
     for (i = 0; i < buttons.length; i += 1) {
       step = buttons[i].getAttribute("data-subtitle-workflow-step");
-      complete = (step === "sequence" && sequenceReady) ||
-        (step === "generate" && hasResult) ||
+      complete = (step === "create" && hasResult) ||
         (step === "review" && hasReviewedResult);
       buttons[i].classList.toggle("active", step === activeStep);
       buttons[i].classList.toggle("is-complete", complete);
@@ -1910,18 +1906,16 @@
   }
 
   function focusSubtitleWorkflowStep(step) {
-    var target = step === "sequence"
-      ? els.subtitleRefreshGate
-      : (step === "generate"
-        ? els.subtitleSetupGrid
-        : (step === "deliver" ? document.querySelector(".subtitle-next-actions") : document.querySelector(".subtitle-current-result")));
+    var target = step === "create"
+      ? els.subtitleSetupGrid
+      : (step === "deliver" ? document.querySelector(".subtitle-delivery-panel") : document.querySelector(".subtitle-current-result"));
     if (target && target.scrollIntoView) {
       target.scrollIntoView({ block: "start", behavior: "smooth" });
     }
   }
 
   function setSubtitleWorkflowStep(step, options) {
-    var target = /^(sequence|generate|review|deliver)$/.test(String(step || "")) ? String(step || "") : "sequence";
+    var target = /^(create|review|deliver)$/.test(String(step || "")) ? String(step || "") : "create";
     state.activeSubtitleWorkflowStep = target;
     setSubtitleStagePanel(subtitleStageForWorkflowStep(target), { preserveWorkflowStep: true });
     if (target === "review") {
@@ -1935,13 +1929,13 @@
   }
 
   function setSubtitleStagePanel(stage, options) {
-    var target = /^(create|review)$/.test(String(stage || "")) ? String(stage || "") : "create";
+    var target = /^(create|review|deliver)$/.test(String(stage || "")) ? String(stage || "") : "create";
     var panels = document.querySelectorAll("[data-subtitle-stage-panel]");
     var active;
     var i;
     state.activeSubtitleStage = target;
     if (!(options && options.preserveWorkflowStep)) {
-      state.activeSubtitleWorkflowStep = target === "review" ? "review" : (state.subtitleResult ? "generate" : "sequence");
+      state.activeSubtitleWorkflowStep = target;
     }
     for (i = 0; i < panels.length; i += 1) {
       active = panels[i].getAttribute("data-subtitle-stage-panel") === target;
@@ -1961,13 +1955,13 @@
       return;
     }
     if (!state.subtitleResult) {
-      setSubtitleWorkflowStep("generate", { focus: true });
+      setSubtitleWorkflowStep("create", { focus: true });
       if (els.generateSubtitleButton && !els.generateSubtitleButton.disabled) {
         generateSubtitleFromSelection();
       }
       return;
     }
-    if (state.activeSubtitleWorkflowStep !== "deliver") {
+    if (state.activeSubtitleStage !== "deliver") {
       setSubtitleWorkflowStep(state.activeSubtitleStage === "create" ? "review" : "deliver", { focus: true });
       return;
     }
@@ -2002,7 +1996,7 @@
   }
 
   function setSubtitleSubtab(target) {
-    var tab = /^(preview|words|insights|actions|history)$/.test(String(target || "")) ? String(target || "") : "preview";
+    var tab = /^(preview|words|insights|history)$/.test(String(target || "")) ? String(target || "") : "preview";
     var buttons = document.querySelectorAll("[data-subtitle-subtab]");
     var panels = document.querySelectorAll("[data-subtitle-panel]");
     var active;
@@ -8664,7 +8658,7 @@
     var grid = els.libraryAssetGrid;
     var size = normalizeLibraryThumbSize(state.libraryThumbSize);
     state.libraryThumbSize = size;
-    var thumbHeight = Math.max(70, Math.round(size * 0.64));
+    var thumbHeight = Math.max(70, Math.round(size * 0.68));
     var compactThumbHeight = Math.max(32, Math.round(size * 0.3));
     var listThumbWidth = Math.max(44, Math.round(size * 0.44));
     var listThumbHeight = Math.max(36, Math.round(size * 0.34));
@@ -17335,6 +17329,7 @@
     var generateDisabledReason = subtitleGenerationDisabledReason();
     var generationRunning = subtitleBusy && !!state.subtitleGenerationCancelToken;
     var variants = ensureSubtitleVariants(state.subtitleResult);
+    var hasSubtitleContent = subtitleInsightEntries().length > 0;
     var hasCorrected = subtitleVariantHasEntries(variants.corrected);
     var hasTranslated = subtitleVariantHasEntries(variants.translated);
     var previewButtons;
@@ -17399,11 +17394,8 @@
     if (els.translateSubtitleButton) {
       els.translateSubtitleButton.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
     }
-    if (els.refreshSubtitleInsightsButton) {
-      els.refreshSubtitleInsightsButton.disabled = subtitleBusy || codexBusy || state.hostPremiere === false;
-    }
     if (els.analyzeSubtitleInsightsButton) {
-      els.analyzeSubtitleInsightsButton.disabled = subtitleBusy || codexBusy || state.hostPremiere === false;
+      els.analyzeSubtitleInsightsButton.disabled = subtitleBusy || codexBusy || !hasSubtitleContent;
     }
     if (els.copySubtitleInsightTitlesButton) {
       els.copySubtitleInsightTitlesButton.disabled = !subtitleInsightHasTitles(state.subtitleInsight);
@@ -21385,7 +21377,7 @@
     var activeName = state.subtitleCurrentSequenceName || "열린 시퀀스 없음";
     var buttonLabel = "현재 타임라인 연결";
     var disabled = state.hostPremiere === false || !!state.subtitleSequenceSyncBusy || !!state.subtitleSourceBusy || !!state.subtitleBusy;
-    var hideAction = !!state.subtitleResult && state.activeSubtitleStage === "review";
+    var hideAction = !!state.subtitleResult && state.activeSubtitleStage === "deliver";
     if (els.subtitleDockSequenceStatus) {
       els.subtitleDockSequenceStatus.textContent = linked
         ? "Premiere · " + activeName + " · 연결됨"
@@ -21398,10 +21390,10 @@
       buttonLabel = "자막 생성";
     } else if (state.activeSubtitleStage === "create") {
       buttonLabel = "결과 검수";
-    } else if (state.activeSubtitleWorkflowStep !== "deliver") {
+    } else if (state.activeSubtitleStage === "review") {
       buttonLabel = "캡션·내보내기";
     } else {
-      buttonLabel = "다음 작업 보기";
+      buttonLabel = "내보내기 옵션";
     }
     if (els.subtitleDockActionButton) {
       els.subtitleDockActionButton.textContent = buttonLabel;
@@ -23445,16 +23437,19 @@
     setSubtitleBusy(true);
     setSubtitleCodexBusy(true);
     setSubtitleCodexStage("correcting", "제목/설명 분석 중");
-    setSubtitleInsightStatus("현재 활성 자막을 최신으로 읽는 중입니다.");
+    setSubtitleInsightStatus("현재 자막 결과를 분석하는 중입니다.");
     try {
-      result = await refreshActiveSubtitleResultForAnalysis("제목/설명 분석");
+      result = state.subtitleResult;
+      if (!result) {
+        throw new Error("분석할 자막 결과가 없습니다.");
+      }
       entries = subtitleInsightEntries();
       if (!entries.length) {
         throw new Error("분석할 자막 내용이 없습니다.");
       }
       prompt = subtitleCodexModel.buildSubtitleInsightPrompt(entries, {
         sequenceName: result && result.target ? result.target.sequenceName : "",
-        sourceLabel: "active sequence captions"
+        sourceLabel: "current subtitle result"
       });
       setSubtitleInsightStatus("Codex CLI로 제목/설명 핵심을 분석하는 중입니다.");
       output = await runSubtitleCodexTask(prompt, "제목/설명 분석 중");
@@ -23463,7 +23458,7 @@
       renderSubtitleInsightResult();
       renderFrameAiThumbnailSummary();
       setSubtitleCodexStage("corrected", "제목/설명 분석 완료");
-      setSubtitleInsightStatus("제목/설명 분석 완료: 활성 자막 " + String(entries.length) + "개 반영");
+      setSubtitleInsightStatus("제목/설명 분석 완료: 현재 결과 " + String(entries.length) + "개 반영");
     } catch (error) {
       state.subtitleInsight = null;
       renderSubtitleInsightResult();
@@ -23764,36 +23759,6 @@
     if (els.subtitleInsightStatus) {
       els.subtitleInsightStatus.textContent = text || "";
       els.subtitleInsightStatus.classList.toggle("error-text", !!isError);
-    }
-  }
-
-  async function refreshSubtitleInsightsFromActiveCaptions() {
-    var result;
-    var entries;
-    if (state.subtitleBusy || state.subtitleCodexBusy) {
-      return;
-    }
-    setSubtitleBusy(true);
-    setSubtitleInsightStatus("현재 활성 자막을 최신으로 읽는 중입니다.");
-    try {
-      result = await refreshActiveSubtitleResultForAnalysis("자막 분석");
-      entries = subtitleInsightEntries();
-      if (!entries.length) {
-        throw new Error("활성 시퀀스에서 분석할 자막이 없습니다.");
-      }
-      state.subtitleInsight = subtitleInsightFromEntries(entries, {
-        sequenceName: result && result.target ? result.target.sequenceName : ""
-      });
-      state.frameAiThumbnailSubtitleInsight = state.subtitleInsight;
-      renderSubtitleInsightResult();
-      renderFrameAiThumbnailSummary();
-      setSubtitleInsightStatus("활성 자막 " + String(entries.length) + "개를 반영했습니다. 더 정교한 결과는 분석을 실행하세요.");
-    } catch (error) {
-      state.subtitleInsight = null;
-      renderSubtitleInsightResult();
-      setSubtitleInsightStatus("자막 새로고침 실패: " + errorMessage(error), true);
-    } finally {
-      setSubtitleBusy(false);
     }
   }
 

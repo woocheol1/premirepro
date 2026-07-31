@@ -18,7 +18,11 @@ def inject_harness(index_js):
     openPasteImageModal: openPasteImageModal,
     closePasteImageModal: closePasteImageModal,
     openPasteImagePreview: openPasteImagePreview,
-    closePasteImagePreview: closePasteImagePreview
+    closePasteImagePreview: closePasteImagePreview,
+    addSelectedPasteImageToTimeline: addSelectedPasteImageToTimeline,
+    setHostJsonCall: function (handler) {
+      hostJsonCall = handler;
+    }
   };
 """
     marker = "\n})();"
@@ -91,6 +95,29 @@ def main():
         page.locator(".paste-image-candidate-card").nth(1).click()
         assert page.evaluate("window.__TFAgentPasteHarness.state.pasteSelectedCandidateId") == "candidate-1"
         page.screenshot(path=str(artifact_dir / "paste-modal-preview.png"), full_page=True)
+
+        page.evaluate(
+            """() => {
+              window.__TFAgentPasteHarness.setHostJsonCall((name, payload) => {
+                window.__TFAgentPasteHostCall = { name, payload };
+                return Promise.resolve(JSON.stringify({
+                  ok: true,
+                  data: {
+                    path: payload.path,
+                    sequenceName: "Harness Sequence",
+                    videoTrackIndex: 1,
+                    clipAdded: true
+                  }
+                }));
+              });
+            }"""
+        )
+        page.click("#addSelectedPasteImageButton")
+        expect(page.locator("#pasteImageModal")).to_be_hidden()
+        page.wait_for_function("window.__TFAgentPasteHostCall")
+        assert page.evaluate("window.__TFAgentPasteHostCall.name") == "addPastedImageToTimeline"
+        assert page.evaluate("window.__TFAgentPasteHarness.state.pasteLastError") == ""
+        assert page.evaluate("window.__TFAgentPasteHarness.state.pasteLastResult.path").endswith("shot-2.png")
         browser.close()
 
 

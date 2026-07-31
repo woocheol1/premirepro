@@ -519,7 +519,7 @@ test("paste sidebar action opens image selection modal before timeline insert", 
   assert.match(videoTrackMatch[0], /findEmptyVideoTrackIndex\(videoTracks/);
   assert.match(videoTrackMatch[0], /createVideoTrackIfSupported\(sequence,\s*videoTracks\)/);
   assert.match(videoTrackMatch[0], /빈 비디오 트랙을 찾거나 만들지 못했습니다/);
-  assert.match(host, /addLibraryAssetToTimeline\(JSON\.stringify\(payload\)\)/);
+  assert.match(host, /addLibraryAssetToTimeline\(stringify\(payload\)\)/);
   assert.doesNotMatch(host.match(/function addPastedImageToTimeline\(jsonString\)[\s\S]*?\n  function /)?.[0] || "", /overwriteClip/);
   assert.match(host, /addPastedImageToTimeline:\s*function/);
   assert.ok(pasteActionMatch, "Paste sidebar action handler is missing");
@@ -1073,34 +1073,46 @@ test("subtitle correction language selection drives Codex prompt and corrected m
   assert.match(correctionMatch[1], /languageLabel:\s*language\.label/);
 });
 
-test("subtitle next actions separate correction translation caption and file groups", () => {
+test("subtitle review actions and delivery controls live in separate stage panels", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const correctionMatch = js.match(/async function correctCurrentSubtitleWithCodex\(\) \{([\s\S]*?)\n  async function translateCurrentSubtitleWithCodex/);
-  const nextActionsIndex = html.indexOf('class="subtitle-next-actions"');
+  const reviewPanelIndex = html.indexOf('data-subtitle-stage-panel="review"');
+  const deliveryPanelIndex = html.indexOf('data-subtitle-stage-panel="deliver"');
+  const commandDockIndex = html.indexOf('class="subtitle-command-dock"', deliveryPanelIndex);
+  const reviewPanel = html.slice(reviewPanelIndex, deliveryPanelIndex);
+  const deliveryPanel = html.slice(deliveryPanelIndex, commandDockIndex);
+  const nextActionsIndex = html.indexOf('id="subtitleActionsPanel"');
   const historyIndex = html.indexOf('id="subtitleHistoryList"');
-  const groupSlice = (group, nextGroup) => {
-    const start = html.indexOf(`data-subtitle-next-action-group="${group}"`);
+  const groupSlice = (source, group, nextGroup) => {
+    const start = source.indexOf(`data-subtitle-next-action-group="${group}"`);
     const end = nextGroup
-      ? html.indexOf(`data-subtitle-next-action-group="${nextGroup}"`, start)
-      : html.indexOf("</aside>", start);
+      ? source.indexOf(`data-subtitle-next-action-group="${nextGroup}"`, start)
+      : source.length;
     assert.notEqual(start, -1, `${group} group is missing`);
     assert.ok(end > start, `${group} group should end before the next workflow area`);
-    return html.slice(start, end);
+    return source.slice(start, end);
   };
-  const correctionGroup = groupSlice("correction", "translation");
-  const translationGroup = groupSlice("translation", "caption");
-  const captionGroup = groupSlice("caption", "file");
-  const fileGroup = groupSlice("file");
-  const gridRule = css.match(/\.subtitle-next-action-grid\s*\{([\s\S]*?)\}/);
+  const correctionGroup = groupSlice(reviewPanel, "correction", "translation");
+  const translationGroup = groupSlice(reviewPanel, "translation");
+  const captionGroup = groupSlice(deliveryPanel, "caption", "file");
+  const fileGroup = groupSlice(deliveryPanel, "file");
+  const reviewGridRule = css.match(/\.subtitle-review-action-grid\s*\{([\s\S]*?)\}/);
+  const deliveryGridRule = css.match(/\.subtitle-delivery-grid\s*\{([\s\S]*?)\}/);
+  const deliveryCardRule = css.match(/\.subtitle-delivery-grid \.subtitle-delivery-card\s*\{([\s\S]*?)\}/);
   const groupRule = css.match(/\.subtitle-next-action-group\s*\{([\s\S]*?)\}/);
   const buttonRule = css.match(/\.subtitle-next-action-controls button,\s*\.subtitle-file-button-grid button\s*\{([\s\S]*?)\}/);
-  const fileActionRule = css.match(/\.subtitle-file-actions\s*\{([\s\S]*?)\}/);
   const fileGridRule = css.match(/\.subtitle-file-button-grid\s*\{([\s\S]*?)\}/);
 
   assert.ok(nextActionsIndex >= 0 && historyIndex > nextActionsIndex, "next actions should stay before subtitle history");
-  assert.match(html, /class="subtitle-next-action-grid"/);
+  assert.match(html, /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview"/);
+  assert.doesNotMatch(html, /data-subtitle-subtab="actions"/);
+  assert.match(reviewPanel, /class="subtitle-next-action-grid subtitle-review-action-grid"/);
+  assert.match(reviewPanel, />검수·보정</);
+  assert.doesNotMatch(reviewPanel, /id="subtitleCaptionVariantInput"|id="importSubtitleButton"|id="exportSubtitleSrtButton"/);
+  assert.match(deliveryPanel, />캡션·내보내기</);
+  assert.doesNotMatch(deliveryPanel, /id="correctSubtitleButton"|id="translateSubtitleButton"/);
   assert.match(correctionGroup, /id="subtitleCorrectionLanguageInput"/);
   assert.match(correctionGroup, /id="subtitleCleanupFillersCheck"/);
   assert.match(correctionGroup, /id="correctSubtitleButton"/);
@@ -1116,8 +1128,13 @@ test("subtitle next actions separate correction translation caption and file gro
   assert.match(html, />AI 다듬기</);
   assert.match(captionGroup, />Premiere로 보내기</);
   assert.match(captionGroup, />Premiere 캡션 만들기</);
-  assert.ok(gridRule, "subtitle next action grid CSS rule is missing");
-  assert.match(gridRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.ok(reviewGridRule, "subtitle review action grid CSS rule is missing");
+  assert.match(reviewGridRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.ok(deliveryGridRule, "subtitle delivery grid CSS rule is missing");
+  assert.match(deliveryGridRule[1], /grid-template-columns:\s*minmax\(0,\s*1\.2fr\)\s+minmax\(260px,\s*0\.8fr\);/);
+  assert.ok(deliveryCardRule, "subtitle delivery card CSS rule is missing");
+  assert.match(deliveryCardRule[1], /grid-column:\s*auto;/);
+  assert.match(deliveryCardRule[1], /grid-row:\s*auto;/);
   assert.ok(groupRule, "subtitle next action group CSS rule is missing");
   assert.match(groupRule[1], /min-width:\s*0;/);
   assert.match(groupRule[1], /grid-template-columns:\s*minmax\(74px,\s*0\.36fr\)\s+minmax\(0,\s*1fr\);/);
@@ -1125,9 +1142,6 @@ test("subtitle next actions separate correction translation caption and file gro
   assert.match(buttonRule[1], /min-width:\s*0;/);
   assert.match(buttonRule[1], /white-space:\s*nowrap;/);
   assert.match(buttonRule[1], /transform 180ms cubic-bezier\(0\.23,\s*1,\s*0\.32,\s*1\)/);
-  assert.ok(fileActionRule, "subtitle file action CSS rule is missing");
-  assert.doesNotMatch(fileActionRule[1], /grid-column:\s*1\s*\/\s*-1;/);
-  assert.match(fileActionRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.ok(fileGridRule, "subtitle file button grid CSS rule is missing");
   assert.match(fileGridRule[1], /display:\s*grid;/);
   assert.match(fileGridRule[1], /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
@@ -1136,7 +1150,7 @@ test("subtitle next actions separate correction translation caption and file gro
   assert.match(css, /\.subtitle-next-action-controls button:active:not\(:disabled\),[\s\S]*?transform:\s*scale\(0\.97\);/);
   assert.match(css, /@media \(hover:\s*hover\) and \(pointer:\s*fine\)/);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.subtitle-next-action-controls button/);
-  assert.match(js, /var hideAction = !!state\.subtitleResult && state\.activeSubtitleStage === "review";/);
+  assert.match(js, /var hideAction = !!state\.subtitleResult && state\.activeSubtitleStage === "deliver";/);
   assert.match(js, /subtitleDockActionButton\.hidden = hideAction/);
   assert.match(css, /\.subtitle-command-dock\.is-status-only\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.match(js, /on\(els\.correctSubtitleButton,\s*"click",\s*correctCurrentSubtitleWithCodex\)/);
@@ -1219,18 +1233,21 @@ test("subtitle tab groups creation preview postprocessing and history in workflo
   const captionModeIndex = html.indexOf('id="subtitleCaptionModeInput"');
   const importIndex = html.indexOf('id="importSubtitleButton"');
   const historyIndex = html.indexOf('id="subtitleHistoryList"');
+  const deliveryPanelIndex = html.indexOf('data-subtitle-stage-panel="deliver"');
 
   assert.match(html, /class="silence-block subtitle-flow-setup"/);
   assert.match(html, /class="subtitle-workbench"/);
   assert.match(html, /class="silence-block subtitle-current-result"/);
-  assert.match(html, /class="subtitle-next-actions"/);
+  assert.match(html, /class="[^"]*subtitle-next-actions[^"]*"/);
   assert.match(html, /data-subtitle-next-action-group="file"/);
-  assert.match(html, /class="silence-block subtitle-history-block subtitle-records-block"/);
+  assert.match(html, /class="[^"]*subtitle-history-block[^"]*subtitle-records-block"/);
   assert.ok(generateIndex >= 0 && generateIndex < progressIndex, "generation action should sit before progress feedback");
   assert.ok(progressIndex >= 0 && progressIndex < workbenchIndex, "progress feedback should stay in the creation step");
   assert.ok(previewTabsIndex >= 0 && previewTabsIndex < correctIndex, "postprocessing should follow the result preview");
+  assert.ok(historyIndex >= 0 && historyIndex < deliveryPanelIndex, "sequence history should stay inside review");
+  assert.ok(deliveryPanelIndex >= 0 && deliveryPanelIndex < captionModeIndex, "delivery controls should stay inside the delivery stage");
   assert.ok(captionModeIndex >= 0 && captionModeIndex < importIndex, "caption creation should follow caption mode selection");
-  assert.ok(importIndex >= 0 && importIndex < historyIndex, "history should stay after active result actions");
+  assert.ok(importIndex >= 0, "caption creation action should be present in delivery");
   assert.match(css, /\.subtitle-flow-setup/);
   assert.match(css, /\.subtitle-workbench/);
   assert.match(css, /\.subtitle-current-result/);
@@ -1239,26 +1256,30 @@ test("subtitle tab groups creation preview postprocessing and history in workflo
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-workbench/);
 });
 
-test("subtitle tab guides sequence generation review and delivery through large workflow steps", () => {
+test("subtitle tab combines creation and separates review from delivery in three workflow steps", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const createTabIndex = html.indexOf('data-subtitle-stage-tab="create"');
-  const generateTabIndex = html.indexOf('data-subtitle-workflow-step="generate"');
   const reviewTabIndex = html.indexOf('data-subtitle-stage-tab="review"');
-  const deliverTabIndex = html.indexOf('data-subtitle-workflow-step="deliver"');
+  const deliverTabIndex = html.indexOf('data-subtitle-stage-tab="deliver"');
   const createPanelIndex = html.indexOf('data-subtitle-stage-panel="create"');
   const reviewPanelIndex = html.indexOf('data-subtitle-stage-panel="review"');
+  const deliverPanelIndex = html.indexOf('data-subtitle-stage-panel="deliver"');
+  const commandDockIndex = html.indexOf('class="subtitle-command-dock"', deliverPanelIndex);
   const createPanel = html.slice(createPanelIndex, reviewPanelIndex);
-  const reviewPanel = html.slice(reviewPanelIndex, html.indexOf('id="ttsDetail"', reviewPanelIndex));
+  const reviewPanel = html.slice(reviewPanelIndex, deliverPanelIndex);
+  const deliverPanel = html.slice(deliverPanelIndex, commandDockIndex);
+  const workflowSteps = [...html.matchAll(/data-subtitle-workflow-step="([^"]+)"/g)].map((match) => match[1]);
 
   assert.match(html, /class="subtitle-workflow-stepper"/);
+  assert.deepEqual(workflowSteps, ["create", "review", "deliver"]);
   assert.ok(createTabIndex >= 0, "subtitle creation stage tab is missing");
-  assert.ok(generateTabIndex > createTabIndex, "generation step should follow sequence setup");
-  assert.ok(reviewTabIndex > generateTabIndex, "result postprocessing step should follow generation");
+  assert.ok(reviewTabIndex > createTabIndex, "result postprocessing step should follow creation");
   assert.ok(deliverTabIndex > reviewTabIndex, "delivery step should follow review");
   assert.ok(createPanelIndex > deliverTabIndex, "creation stage panel should follow the workflow stepper");
   assert.ok(reviewPanelIndex > createPanelIndex, "review stage panel should follow creation");
+  assert.ok(deliverPanelIndex > reviewPanelIndex, "delivery stage panel should follow review");
   assert.match(createPanel, /class="silence-block subtitle-flow-setup"/);
   assert.match(createPanel, /id="subtitleSourceList"/);
   assert.match(createPanel, /id="subtitleLanguageInput"/);
@@ -1269,26 +1290,40 @@ test("subtitle tab guides sequence generation review and delivery through large 
   assert.doesNotMatch(createPanel, /id="subtitlePreviewVariantTabs"/);
   assert.match(reviewPanel, /class="subtitle-workbench"/);
   assert.match(reviewPanel, /class="silence-block subtitle-current-result"/);
-  assert.match(reviewPanel, /class="subtitle-next-actions"/);
+  assert.match(reviewPanel, /class="[^"]*subtitle-next-actions[^"]*"/);
   assert.match(reviewPanel, /id="subtitlePreviewVariantTabs"/);
   assert.match(reviewPanel, /data-subtitle-subtab="preview"/);
   assert.match(reviewPanel, /data-subtitle-subtab="words"/);
-  assert.match(reviewPanel, /data-subtitle-subtab="ngCandidates"/);
+  assert.match(reviewPanel, /data-subtitle-subtab="insights"/);
+  assert.match(reviewPanel, /data-subtitle-subtab="history"/);
+  assert.doesNotMatch(reviewPanel, /data-subtitle-subtab="actions"/);
+  assert.doesNotMatch(reviewPanel, /data-subtitle-subtab="ngCandidates"/);
+  assert.match(reviewPanel, /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview"/);
   assert.match(reviewPanel, /id="correctSubtitleButton"/);
   assert.match(reviewPanel, /id="translateSubtitleButton"/);
-  assert.match(reviewPanel, /id="importSubtitleButton"/);
+  assert.doesNotMatch(reviewPanel, /id="importSubtitleButton"|id="exportSubtitleSrtButton"|id="importSubtitleBackupButton"/);
+  assert.match(deliverPanel, /class="silence-block subtitle-delivery-panel"/);
+  assert.match(deliverPanel, /id="subtitleCaptionVariantInput"/);
+  assert.match(deliverPanel, /id="subtitleCaptionModeInput"/);
+  assert.match(deliverPanel, /id="importSubtitleButton"/);
+  assert.match(deliverPanel, /id="exportSubtitleSrtButton"/);
+  assert.match(deliverPanel, /id="exportSubtitleBackupButton"/);
+  assert.match(deliverPanel, /id="importSubtitleBackupButton"/);
+  assert.doesNotMatch(deliverPanel, /id="correctSubtitleButton"|id="translateSubtitleButton"|id="subtitlePreviewVariantTabs"/);
   assert.match(js, /function wireSubtitleStageTabs\(\)/);
   assert.match(js, /function setSubtitleStagePanel\(stage,\s*options\)/);
+  assert.match(js, /return \/\^\(review\|deliver\)\$\/\.test\(String\(step \|\| ""\)\) \? String\(step\) : "create";/);
+  assert.match(js, /var target = \/\^\(create\|review\|deliver\)\$\//);
   assert.match(js, /wireSubtitleStageTabs\(\)/);
   assert.match(js, /querySelectorAll\("\[data-subtitle-workflow-step\]"\)/);
-  assert.match(css, /\.subtitle-workflow-stepper\s*\{/);
+  assert.match(css, /\.subtitle-workflow-stepper\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
   assert.match(css, /\.subtitle-workflow-step\.active\s*\{/);
   assert.match(css, /\.subtitle-stage-tab\.active\s*\{/);
   assert.match(css, /\.subtitle-stage-panel\s*\{/);
   assert.match(css, /\.subtitle-stage-panel\[hidden\]\s*\{[\s\S]*display:\s*none;/);
 });
 
-test("subtitle insights use fresh active captions and Frame AI has no nested tabs", () => {
+test("subtitle insights analyze the current result and Frame AI has no nested tabs", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -1302,7 +1337,7 @@ test("subtitle insights use fresh active captions and Frame AI has no nested tab
   assert.match(reviewPanel, /data-subtitle-subtab="insights"[\s\S]*?>제목\/설명</);
   assert.match(reviewPanel, /data-subtitle-panel="insights"/);
   assert.match(reviewPanel, /id="analyzeSubtitleInsightsButton"/);
-  assert.match(reviewPanel, /id="refreshSubtitleInsightsButton"/);
+  assert.doesNotMatch(reviewPanel, /id="refreshSubtitleInsightsButton"/);
   assert.match(reviewPanel, /id="subtitleInsightTitleList"/);
   assert.match(reviewPanel, /id="subtitleInsightDescription"/);
   assert.match(reviewPanel, /id="subtitleInsightKeywordList"/);
@@ -1313,7 +1348,8 @@ test("subtitle insights use fresh active captions and Frame AI has no nested tab
   assert.match(freshSubtitleMatch[1], /hostJsonCall\("readSequenceCaptions",\s*\{[\s\S]*target:\s*target \|\| \{\}/);
   assert.match(freshSubtitleMatch[1], /fallbackSubtitleResultForAnalysis/);
   assert.ok(subtitleAnalyzeMatch, "subtitle insight analysis flow is missing");
-  assert.match(subtitleAnalyzeMatch[1], /refreshActiveSubtitleResultForAnalysis\("제목\/설명 분석"\)/);
+  assert.match(subtitleAnalyzeMatch[1], /result = state\.subtitleResult/);
+  assert.doesNotMatch(subtitleAnalyzeMatch[1], /refreshActiveSubtitleResultForAnalysis/);
   assert.match(subtitleAnalyzeMatch[1], /subtitleCodexModel\.buildSubtitleInsightPrompt/);
   assert.match(subtitleAnalyzeMatch[1], /runSubtitleCodexTask/);
   assert.match(subtitleAnalyzeMatch[1], /subtitleCodexModel\.validateSubtitleInsightAnalysis/);
@@ -1372,31 +1408,36 @@ test("subtitle insight panel exposes platform-ready social copy sections", () =>
   assert.match(css, /\.subtitle-insight-copy-block/);
 });
 
-test("subtitle result workbench uses a fluid split while preview content stays capped", () => {
+test("subtitle result workbench integrates preview and actions with a responsive rail", () => {
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const workbenchRule = css.match(/\.subtitle-workbench\s*\{([\s\S]*?)\}/);
   const resultRule = css.match(/\.subtitle-current-result\s*\{([\s\S]*?)\}/);
   const nextActionsRule = css.match(/\.subtitle-next-actions\s*\{\s*display:\s*grid;([\s\S]*?)\}/);
-  const panelRule = css.match(/\.subtitle-subpanel\[data-subtitle-panel="preview"\]\s*\{([\s\S]*?)\}/);
+  const actionPanelRule = css.match(/\.subtitle-actions-panel\s*\{([\s\S]*?)\}/);
+  const panelRule = css.match(/#subtitlePreviewPanel\s*\{([\s\S]*?)\}/);
   const previewRule = css.match(/\.subtitle-preview\s*\{\s*height:\s*100%;([\s\S]*?)\}/);
 
   assert.ok(workbenchRule, "subtitle workbench CSS rule is missing");
   assert.ok(resultRule, "subtitle current result CSS rule is missing");
   assert.ok(nextActionsRule, "subtitle next actions CSS rule is missing");
+  assert.ok(actionPanelRule, "subtitle action rail CSS rule is missing");
   assert.ok(panelRule, "subtitle preview subpanel CSS rule is missing");
   assert.ok(previewRule, "subtitle preview CSS rule is missing");
-  assert.match(workbenchRule[1], /grid-template-columns:\s*minmax\(0,\s*1\.75fr\)\s+minmax\(308px,\s*0\.88fr\);/);
+  assert.match(workbenchRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.match(workbenchRule[1], /justify-content:\s*stretch;/);
   assert.match(workbenchRule[1], /align-items:\s*stretch;/);
   assert.match(workbenchRule[1], /max-height:\s*none;/);
   assert.match(workbenchRule[1], /overflow:\s*visible;/);
+  assert.match(resultRule[1], /grid-template-columns:\s*minmax\(0,\s*1\.6fr\)\s+minmax\(340px,\s*0\.82fr\);/);
   assert.match(resultRule[1], /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\);/);
   assert.match(resultRule[1], /align-content:\s*stretch;/);
-  assert.match(resultRule[1], /min-height:\s*460px;/);
+  assert.match(resultRule[1], /min-height:\s*0;/);
   assert.match(resultRule[1], /max-height:\s*none;/);
   assert.match(resultRule[1], /overflow:\s*hidden;/);
   assert.match(nextActionsRule[1], /max-height:\s*none;/);
   assert.match(nextActionsRule[1], /overflow-y:\s*visible;/);
+  assert.match(actionPanelRule[1], /grid-column:\s*2;/);
+  assert.match(actionPanelRule[1], /grid-row:\s*3;/);
   assert.match(panelRule[1], /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\);/);
   assert.match(panelRule[1], /min-height:\s*0;/);
   assert.match(panelRule[1], /overflow:\s*hidden;/);
@@ -1405,7 +1446,10 @@ test("subtitle result workbench uses a fluid split while preview content stays c
   assert.match(previewRule[1], /overflow-y:\s*auto;/);
   assert.doesNotMatch(previewRule[1], /max-height:\s*260px;/);
   assert.doesNotMatch(previewRule[1], /max-height:\s*min\(260px,/);
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*max-height:\s*min\(440px,\s*calc\(100vh - 170px\)\);/);
+  assert.match(css, /@media \(max-width: 1180px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\);[\s\S]*\.subtitle-actions-panel\s*\{[\s\S]*grid-row:\s*4;/);
+  assert.match(css, /@media \(min-width: 1181px\)[\s\S]*\.subtitle-actions-panel \.subtitle-next-action-grid,[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*max-height:\s*none;/);
+  assert.match(css, /@media \(max-width: 980px\)[\s\S]*\.subtitle-next-action-grid\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-preview\s*\{[\s\S]*min-height:\s*240px;[\s\S]*max-height:\s*min\(520px,\s*calc\(100vh - 230px\)\);/);
   assert.match(css, /@media \(max-width: 760px\)\s*\{\s*\.subtitle-workbench,\s*\.subtitle-sequence-link,[\s\S]*?grid-template-columns:\s*1fr;/);
 });
@@ -1755,10 +1799,35 @@ test("library size control and bottom view switch support card and list views", 
   assert.doesNotMatch(html, /id="libraryPageSizeInput"|>60개<|>120개<|>240개</);
   assert.match(css, /\.library-pager\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(132px,\s*220px\)/);
   assert.match(css, /\.library-view-switch\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*auto\)/);
+  assert.match(css, /\.library-view-switch button\[aria-pressed="true"\]\s*\{[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--accent\)/);
   assert.match(css, /\.library-catalog-view \.asset-grid\s*\{[\s\S]*?gap:\s*0;[\s\S]*?background:\s*#262626/);
   assert.match(css, /\.library-catalog-view \.asset-card\s*\{[\s\S]*?border-radius:\s*0;[\s\S]*?padding:\s*0;/);
+  assert.match(css, /\.library-catalog-view \.asset-card:hover\s*\{[\s\S]*?outline:\s*1px solid #2d9bf0;[\s\S]*?outline-offset:\s*-1px;[\s\S]*?box-shadow:\s*none;/);
   assert.match(js, /folderIcon\.src = isParent \? "\.\/assets\/library\/up-thumbnail\.png" : "\.\/assets\/library\/folder-thumbnail\.png"/);
   assert.match(css, /\.library-catalog-view \.asset-folder-icon\s*\{[\s\S]*?object-fit:\s*cover/);
+  assert.equal(fs.existsSync(path.join(repoRoot, "client", "assets", "library", "folder-thumbnail.png")), true);
+  assert.equal(fs.existsSync(path.join(repoRoot, "client", "assets", "library", "up-thumbnail.png")), true);
+});
+
+test("library catalog keeps the asset browser usable in narrow and short windows", () => {
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const shortStart = css.lastIndexOf("@media screen and (max-width: 980px) and (max-height: 640px)");
+  const narrowStart = css.lastIndexOf("@media screen and (max-width: 620px)", shortStart);
+  const compactStart = css.lastIndexOf("@media screen and (max-width: 980px) {", narrowStart);
+  const compactCss = css.slice(compactStart, narrowStart);
+  const narrowCss = css.slice(narrowStart, shortStart);
+  const shortCss = css.slice(shortStart);
+
+  assert.ok(compactStart >= 0 && narrowStart > compactStart, "compact library breakpoint is missing");
+  assert.match(compactCss, /grid-template-rows:\s*clamp\(142px,\s*22vh,\s*188px\)\s+minmax\(0,\s*1fr\)/);
+  assert.match(compactCss, /grid-template-areas:\s*"heading favorites"\s*"folders favorites"\s*"path actions"/);
+  assert.match(compactCss, /\.library-toolbar-controls\s*\{[\s\S]*?repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+
+  assert.ok(shortStart > narrowStart, "short-window library breakpoint is missing");
+  assert.match(narrowCss, /\.library-toolbar-controls\s*\{[\s\S]*?repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(narrowCss, /\.library-pager\s*\{[\s\S]*?grid-template-rows:\s*30px 20px;[\s\S]*?min-height:\s*70px/);
+  assert.match(narrowCss, /\.library-size-field\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?grid-row:\s*2/);
+  assert.match(shortCss, /grid-template-rows:\s*clamp\(132px,\s*23vh,\s*148px\)\s+minmax\(0,\s*1fr\)/);
 });
 
 test("library folder cards connect as sources when dropped on the source list", () => {
@@ -2909,7 +2978,7 @@ test("subtitle workflow removes the NG candidate finder", () => {
   assert.doesNotMatch(js, /on\(els\.scanNgCandidatesButton/);
 });
 
-test("subtitle workflow exposes automatic NG candidates and marker fallback", () => {
+test("subtitle workflow keeps NG analysis internal without exposing an NG tab", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -2921,11 +2990,10 @@ test("subtitle workflow exposes automatic NG candidates and marker fallback", ()
   const seekMatch = js.match(/async function seekSubtitleNgCandidate\(candidateId\) \{([\s\S]*?)\n  async function createSubtitleNgMarkers/);
   const markerMatch = js.match(/async function createSubtitleNgMarkers\(\) \{([\s\S]*?)\n  function subtitleHistoryRecordById/);
 
-  assert.match(html, /data-subtitle-subtab="words"[\s\S]*?data-subtitle-subtab="ngCandidates"/);
-  assert.match(html, /data-subtitle-subtab="ngCandidates"[\s\S]*?>NG 후보</);
-  assert.match(html, /data-subtitle-panel="ngCandidates"/);
-  assert.match(html, /id="subtitleNgCandidateList"/);
-  assert.match(html, /id="createSubtitleNgMarkersButton"/);
+  assert.doesNotMatch(html, /data-subtitle-subtab="ngCandidates"/);
+  assert.doesNotMatch(html, /data-subtitle-panel="ngCandidates"/);
+  assert.doesNotMatch(html, /id="subtitleNgCandidateList"/);
+  assert.doesNotMatch(html, /id="createSubtitleNgMarkersButton"/);
   assert.match(js, /"subtitleNgCandidateList"/);
   assert.match(js, /"createSubtitleNgMarkersButton"/);
   assert.match(js, /subtitleNgCandidates:\s*\[\]/);
@@ -3220,7 +3288,7 @@ test("subtitle tab exposes project subtitle history controls", () => {
 
   assert.match(html, /id="subtitleHistorySummary"/);
   assert.match(html, /id="subtitleHistoryList"/);
-  assert.match(html, /aria-label="[^"]*자막 기록"/);
+  assert.match(html, /id="subtitleHistoryPanel"[^>]*data-subtitle-panel="history" hidden/);
   assert.match(js, /"subtitleHistorySummary"/);
   assert.match(js, /"subtitleHistoryList"/);
   assert.match(js, /function renderSubtitleHistoryRecords\(\)/);
