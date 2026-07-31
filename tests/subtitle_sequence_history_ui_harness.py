@@ -143,6 +143,7 @@ def seed_sequence_history(page: Page) -> None:
 
 
 def verify_sequence_history(page: Page) -> None:
+    page.get_by_role("tab", name="시퀀스별 자막").click()
     summary = page.locator("#subtitleHistorySummary")
     items = page.locator("#subtitleHistoryList .subtitle-history-item")
     load_buttons = page.locator('[data-subtitle-history-action="load"]')

@@ -6,6 +6,8 @@
   var LIBRARY_VIEW_STORAGE_KEY = "premiereAgent.libraryView";
   var LIBRARY_FAVORITES_STORAGE_KEY = "premiereAgent.libraryFavorites";
   var LIBRARY_SESSION_STORAGE_KEY = "premiereAgent.librarySession";
+  var LIBRARY_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-folder";
+  var LIBRARY_SOURCE_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-source-folder";
   var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";
   var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";
   var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";
@@ -108,6 +110,8 @@
   var TTS_RESULTS_FILE_NAME = "tts-results.json";
   var TTS_SAMPLE_DIR_NAME = "samples";
   var TTS_INSTALL_TIMEOUT_MS = 90 * 60 * 1000;
+  var TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS = 90 * 1000;
+  var TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS = 12 * 1000;
   var TTS_GENERATE_TIMEOUT_MS = 30 * 60 * 1000;
   var TTS_GENERATE_HARD_TIMEOUT_MS = Math.max(TTS_GENERATE_TIMEOUT_MS, 60 * 60 * 1000);
   var TTS_FIXED_SPEED = 1.0;
@@ -198,10 +202,12 @@
     selectedLibraryAsset: null,
     libraryBrowseMode: "folder",
     libraryViewMode: "thumb",
-    libraryThumbSize: 132,
+    libraryThumbSize: 220,
     librarySearchQuery: "",
     libraryTypeFilter: "all",
     libraryExtensionFilter: "all",
+    libraryDraggedFolderPath: "",
+    libraryDraggedSourceFolderPath: "",
     libraryPage: 1,
     libraryPageSize: 120,
     librarySidebarWidth: 220,
@@ -209,6 +215,7 @@
     libraryPreviewLayout: "stack",
     libraryPreviewInfoExpanded: null,
     libraryVideoThumbs: {},
+    libraryMogrtPreviews: {},
     libraryThumbRunId: 0,
     libraryFavoriteGroups: [],
     activeLibraryFavoriteGroupId: "default",
@@ -284,6 +291,7 @@
     subtitleStageStartedAt: 0,
     subtitleProgressTimer: null,
     subtitleProcess: null,
+    subtitleGenerationCancelToken: null,
     subtitleEngineBusy: false,
     subtitleSourceBusy: false,
     subtitleSourceRefreshPromise: null,
@@ -957,6 +965,7 @@
       "effectPaletteHostOverlay",
       "effectPaletteFrame",
       "toggleToolSidebarButton",
+      "toolNavTooltip",
       "frameAiToolButton",
       "autoEditToolButton",
       "silenceToolButton",
@@ -1134,7 +1143,8 @@
       "libraryBrowseModeInput",
       "libraryTypeFilter",
       "libraryExtensionFilter",
-      "libraryViewModeInput",
+      "libraryCardViewButton",
+      "libraryListViewButton",
       "libraryThumbSizeRange",
       "libraryThumbSizeValue",
       "toggleLibraryPreviewLayoutButton",
@@ -1147,7 +1157,6 @@
       "libraryPrevPageButton",
       "libraryNextPageButton",
       "libraryPageLabel",
-      "libraryPageSizeInput",
       "libraryPreviewResizer",
       "libraryPreviewTitle",
       "libraryPreviewMeta",
@@ -1277,6 +1286,7 @@
       "createSubtitleNgMarkersButton",
       "subtitleGenerateActions",
       "generateSubtitleButton",
+      "cancelSubtitleGenerationButton",
       "recognizeSequenceCaptionsButton",
       "importSubtitleButton",
       "exportSubtitleSrtButton",
@@ -1431,6 +1441,7 @@
   }
 
   function wireEvents() {
+    wireToolNavTooltips();
     on(els.toggleToolSidebarButton, "click", toggleToolsSidebar);
     on(els.effectPaletteButton, "click", function () { openEffectQuickPalette({ source: "panelButton" }); });
     on(els.effectPaletteHostOverlay, "click", function (event) {
@@ -1587,16 +1598,20 @@
       saveLibrarySessionState();
       renderLibraryAssets();
     });
-    on(els.libraryViewModeInput, "change", updateLibraryViewSettings);
+    on(els.libraryCardViewButton, "click", function () { setLibraryViewMode("thumb"); });
+    on(els.libraryListViewButton, "click", function () { setLibraryViewMode("list"); });
     on(els.libraryThumbSizeRange, "input", updateLibraryViewSettings);
     on(els.libraryThumbSizeRange, "dblclick", resetLibraryThumbSize);
     on(els.toggleLibraryPreviewLayoutButton, "click", toggleLibraryPreviewLayout);
     on(els.toggleLibraryInfoButton, "click", toggleLibraryPreviewInfo);
     on(els.pinLibraryCurrentPathButton, "click", pinCurrentLibraryPathAsSourceFolder);
+    on(els.libraryFolderList, "dragenter", dragLibraryFolderOverSourceList);
+    on(els.libraryFolderList, "dragover", dragLibraryFolderOverSourceList);
+    on(els.libraryFolderList, "dragleave", leaveLibraryFolderSourceList);
+    on(els.libraryFolderList, "drop", dropLibraryFolderOnSourceList);
     on(els.libraryUpFolderButton, "click", goLibraryParentFolder);
     on(els.libraryPrevPageButton, "click", function () { setLibraryPage(state.libraryPage - 1); });
     on(els.libraryNextPageButton, "click", function () { setLibraryPage(state.libraryPage + 1); });
-    on(els.libraryPageSizeInput, "change", updateLibraryPageSize);
     on(els.librarySidebarResizer, "mousedown", function (event) { beginLibraryResize("sidebar", event); });
     on(els.libraryPreviewResizer, "mousedown", function (event) { beginLibraryResize("preview", event); });
     on(els.importLibraryAssetButton, "click", importSelectedLibraryAsset);
@@ -1655,6 +1670,7 @@
     on(els.subtitleSequenceSelect, "change", handleSubtitleSequenceSelectionChange);
     on(els.refreshSubtitleSourcesButton, "click", refreshSubtitleSources);
     on(els.generateSubtitleButton, "click", generateSubtitleFromSelection);
+    on(els.cancelSubtitleGenerationButton, "click", cancelSubtitleGeneration);
     on(els.recognizeSequenceCaptionsButton, "click", recognizeSequenceCaptions);
     on(els.importSubtitleButton, "click", importGeneratedSubtitle);
     on(els.exportSubtitleSrtButton, "click", exportSubtitleSrt);
@@ -1759,6 +1775,99 @@
       return;
     }
     element.addEventListener(eventName, handler);
+  }
+
+  function wireToolNavTooltips() {
+    var tooltip = els.toolNavTooltip;
+    var sidebar = document.querySelector(".tool-sidebar");
+    var buttons = document.querySelectorAll(".tool-nav-button[data-tool-description]");
+    var activeButton = null;
+    var i;
+
+    if (!tooltip) {
+      return;
+    }
+
+    function hideTooltip(button) {
+      if (button && activeButton && button !== activeButton) {
+        return;
+      }
+      if (activeButton) {
+        activeButton.removeAttribute("aria-describedby");
+      }
+      activeButton = null;
+      tooltip.classList.remove("visible");
+      tooltip.setAttribute("aria-hidden", "true");
+      tooltip.hidden = true;
+    }
+
+    function positionTooltip(button) {
+      var buttonRect = button.getBoundingClientRect();
+      var viewportWidth = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+      var viewportHeight = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+      var availableWidth = Math.max(128, viewportWidth - buttonRect.right - 20);
+      var tooltipRect;
+      var left;
+      var top;
+
+      tooltip.style.maxWidth = Math.min(240, availableWidth) + "px";
+      tooltip.style.left = "0px";
+      tooltip.style.top = "0px";
+      tooltipRect = tooltip.getBoundingClientRect();
+      left = Math.min(buttonRect.right + 8, viewportWidth - tooltipRect.width - 8);
+      top = buttonRect.top + ((buttonRect.height - tooltipRect.height) / 2);
+      top = Math.max(8, Math.min(top, viewportHeight - tooltipRect.height - 8));
+      tooltip.style.left = Math.max(8, left) + "px";
+      tooltip.style.top = top + "px";
+    }
+
+    function showTooltip(button) {
+      var description = button ? button.getAttribute("data-tool-description") : "";
+      if (!button || !description) {
+        return;
+      }
+      if (activeButton && activeButton !== button) {
+        activeButton.removeAttribute("aria-describedby");
+      }
+      activeButton = button;
+      tooltip.textContent = description;
+      tooltip.hidden = false;
+      tooltip.setAttribute("aria-hidden", "false");
+      tooltip.classList.add("visible");
+      button.setAttribute("aria-describedby", "toolNavTooltip");
+      positionTooltip(button);
+    }
+
+    for (i = 0; i < buttons.length; i += 1) {
+      (function (button) {
+        on(button, "mouseenter", function () {
+          showTooltip(button);
+        });
+        on(button, "mouseleave", function () {
+          if (document.activeElement !== button) {
+            hideTooltip(button);
+          }
+        });
+        on(button, "focus", function () {
+          showTooltip(button);
+        });
+        on(button, "blur", function () {
+          hideTooltip(button);
+        });
+      })(buttons[i]);
+    }
+
+    on(sidebar, "scroll", function () {
+      hideTooltip();
+    });
+    on(window, "resize", function () {
+      hideTooltip();
+    });
+    on(document, "keydown", function (event) {
+      if (event.key === "Escape") {
+        hideTooltip();
+      }
+    });
   }
 
   function wireSubtitleStageTabs() {
@@ -1872,12 +1981,28 @@
       buttons[i].addEventListener("click", function (event) {
         setSubtitleSubtab(event.currentTarget.getAttribute("data-subtitle-subtab"));
       });
+      buttons[i].addEventListener("keydown", function (event) {
+        var tabs;
+        var currentIndex;
+        var nextIndex;
+        if (!/^(ArrowLeft|ArrowRight|Home|End)$/.test(String(event.key || ""))) {
+          return;
+        }
+        tabs = Array.prototype.slice.call(document.querySelectorAll("[data-subtitle-subtab]"));
+        currentIndex = tabs.indexOf(event.currentTarget);
+        nextIndex = event.key === "Home" ? 0 :
+          (event.key === "End" ? tabs.length - 1 :
+            (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length);
+        event.preventDefault();
+        setSubtitleSubtab(tabs[nextIndex].getAttribute("data-subtitle-subtab"));
+        tabs[nextIndex].focus();
+      });
     }
     setSubtitleSubtab("preview");
   }
 
   function setSubtitleSubtab(target) {
-    var tab = /^(preview|words|ngCandidates|insights)$/.test(String(target || "")) ? String(target || "") : "preview";
+    var tab = /^(preview|words|insights|actions|history)$/.test(String(target || "")) ? String(target || "") : "preview";
     var buttons = document.querySelectorAll("[data-subtitle-subtab]");
     var panels = document.querySelectorAll("[data-subtitle-panel]");
     var active;
@@ -1887,6 +2012,7 @@
       active = buttons[i].getAttribute("data-subtitle-subtab") === tab;
       buttons[i].classList.toggle("active", active);
       buttons[i].setAttribute("aria-selected", active ? "true" : "false");
+      buttons[i].setAttribute("tabindex", active ? "0" : "-1");
     }
     for (i = 0; i < panels.length; i += 1) {
       active = panels[i].getAttribute("data-subtitle-panel") === tab;
@@ -1895,10 +2021,10 @@
     }
     if (tab === "words") {
       renderSubtitleWordList();
-    } else if (tab === "ngCandidates") {
-      renderSubtitleNgCandidates();
     } else if (tab === "insights") {
       renderSubtitleInsightResult();
+    } else if (tab === "history") {
+      renderSubtitleHistoryRecords();
     }
   }
 
@@ -8394,27 +8520,21 @@
     } catch (_) {
       stored = {};
     }
-    state.libraryViewMode = stored && /^(thumb|compact|list)$/.test(stored.mode) ? stored.mode : "thumb";
+    state.libraryViewMode = stored && stored.mode === "list" ? "list" : "thumb";
     state.libraryBrowseMode = stored && /^(folder|all)$/.test(stored.browseMode) ? stored.browseMode : "folder";
-    state.libraryThumbSize = normalizeLibraryThumbSize(stored && stored.size);
-    state.libraryPageSize = clampPageSize(stored && stored.pageSize, 120);
+    state.libraryThumbSize = normalizeLibraryThumbSize(stored && stored.catalogVersion === 3 ? stored.size : 220);
+    state.libraryPageSize = 120;
     state.librarySidebarWidth = clampNumberValue(stored && stored.sidebarWidth, 220, 168, 360);
     state.libraryPreviewWidth = clampNumberValue(stored && stored.previewWidth, 320, 250, 640);
-    state.libraryPreviewLayout = stored && stored.catalogVersion === 2 && /^(side|stack)$/.test(stored.previewLayout)
+    state.libraryPreviewLayout = stored && Number(stored.catalogVersion) >= 2 && /^(side|stack)$/.test(stored.previewLayout)
       ? stored.previewLayout
       : "stack";
     state.libraryPreviewInfoExpanded = stored && typeof stored.previewInfoExpanded === "boolean" ? stored.previewInfoExpanded : null;
-    if (els.libraryViewModeInput) {
-      els.libraryViewModeInput.value = state.libraryViewMode;
-    }
     if (els.libraryBrowseModeInput) {
       els.libraryBrowseModeInput.value = state.libraryBrowseMode;
     }
     if (els.libraryThumbSizeRange) {
       els.libraryThumbSizeRange.value = String(state.libraryThumbSize);
-    }
-    if (els.libraryPageSizeInput) {
-      els.libraryPageSizeInput.value = String(state.libraryPageSize);
     }
     applyLibraryViewSettings();
   }
@@ -8465,7 +8585,7 @@
   }
 
   function normalizeLibraryThumbSize(value) {
-    var clamped = clampNumberValue(value, 132, 92, 220);
+    var clamped = clampNumberValue(value, 220, 92, 220);
     return 92 + (Math.round((clamped - 92) / 8) * 8);
   }
 
@@ -8503,15 +8623,19 @@
     if (!els.libraryThumbSizeRange) {
       return;
     }
-    els.libraryThumbSizeRange.value = "132";
+    els.libraryThumbSizeRange.value = "220";
     updateLibraryViewSettings();
   }
 
   function updateLibraryViewSettings() {
-    state.libraryViewMode = els.libraryViewModeInput && /^(thumb|compact|list)$/.test(els.libraryViewModeInput.value)
-      ? els.libraryViewModeInput.value
-      : "thumb";
-    state.libraryThumbSize = normalizeLibraryThumbSize(els.libraryThumbSizeRange ? els.libraryThumbSizeRange.value : 132);
+    state.libraryThumbSize = normalizeLibraryThumbSize(els.libraryThumbSizeRange ? els.libraryThumbSizeRange.value : 220);
+    saveLibraryViewSettings();
+    applyLibraryViewSettings();
+    renderLibraryAssets();
+  }
+
+  function setLibraryViewMode(mode) {
+    state.libraryViewMode = mode === "list" ? "list" : "thumb";
     saveLibraryViewSettings();
     applyLibraryViewSettings();
     renderLibraryAssets();
@@ -8540,7 +8664,7 @@
     var grid = els.libraryAssetGrid;
     var size = normalizeLibraryThumbSize(state.libraryThumbSize);
     state.libraryThumbSize = size;
-    var thumbHeight = Math.max(70, Math.round(size * 0.72));
+    var thumbHeight = Math.max(70, Math.round(size * 0.64));
     var compactThumbHeight = Math.max(32, Math.round(size * 0.3));
     var listThumbWidth = Math.max(44, Math.round(size * 0.44));
     var listThumbHeight = Math.max(36, Math.round(size * 0.34));
@@ -8555,6 +8679,14 @@
     grid.style.setProperty("--asset-compact-thumb-h", String(compactThumbHeight) + "px");
     grid.style.setProperty("--asset-list-thumb-w", String(listThumbWidth) + "px");
     grid.style.setProperty("--asset-list-thumb-h", String(listThumbHeight) + "px");
+    if (els.libraryCardViewButton) {
+      els.libraryCardViewButton.setAttribute("aria-pressed", state.libraryViewMode === "thumb" ? "true" : "false");
+      els.libraryCardViewButton.title = state.libraryViewMode === "thumb" ? "현재 카드형 보기" : "카드형 보기로 전환";
+    }
+    if (els.libraryListViewButton) {
+      els.libraryListViewButton.setAttribute("aria-pressed", state.libraryViewMode === "list" ? "true" : "false");
+      els.libraryListViewButton.title = state.libraryViewMode === "list" ? "현재 리스트형 보기" : "리스트형 보기로 전환";
+    }
     if (els.libraryDetail && els.libraryDetail.style) {
       els.libraryDetail.style.setProperty("--library-sidebar-w", String(state.librarySidebarWidth || 204) + "px");
       els.libraryDetail.style.setProperty("--library-preview-w", String(state.libraryPreviewWidth || 320) + "px");
@@ -8634,30 +8766,12 @@
       mode: state.libraryViewMode,
       browseMode: state.libraryBrowseMode,
       size: state.libraryThumbSize,
-      pageSize: state.libraryPageSize,
       sidebarWidth: state.librarySidebarWidth,
       previewWidth: state.libraryPreviewWidth,
       previewLayout: state.libraryPreviewLayout,
       previewInfoExpanded: state.libraryPreviewInfoExpanded,
-      catalogVersion: 2
+      catalogVersion: 3
     };
-  }
-
-  function clampPageSize(value, fallback) {
-    var parsed = Math.round(Number(value || fallback));
-    if ([60, 120, 240].indexOf(parsed) >= 0) {
-      return parsed;
-    }
-    return fallback || 120;
-  }
-
-  function updateLibraryPageSize() {
-    state.libraryPageSize = clampPageSize(els.libraryPageSizeInput ? els.libraryPageSizeInput.value : 120, 120);
-    state.libraryPage = 1;
-    saveLibraryViewSettings();
-    saveLibrarySessionState();
-    renderLibraryAssets();
-    scrollLibraryGridTop();
   }
 
   function setLibraryPage(page) {
@@ -8694,9 +8808,6 @@
     }
     if (els.libraryNextPageButton) {
       els.libraryNextPageButton.disabled = state.libraryPage >= totalPages;
-    }
-    if (els.libraryPageSizeInput) {
-      els.libraryPageSizeInput.value = String(state.libraryPageSize || 120);
     }
   }
 
@@ -9426,6 +9537,168 @@
     await refreshLibraryAssets();
   }
 
+  function startLibraryFolderDrag(event, card, asset) {
+    if (!asset || asset.kind !== "folder" || !asset.path) {
+      return;
+    }
+    state.libraryDraggedFolderPath = normalizePath(asset.path);
+    card.classList.add("library-folder-dragging");
+    card.setAttribute("aria-grabbed", "true");
+    if (event && event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "copy";
+      event.dataTransfer.setData(LIBRARY_FOLDER_DRAG_TYPE, asset.path);
+      event.dataTransfer.setData("text/plain", asset.path);
+    }
+  }
+
+  function finishLibraryFolderDrag(card) {
+    state.libraryDraggedFolderPath = "";
+    if (card && card.classList) {
+      card.classList.remove("library-folder-dragging");
+      card.setAttribute("aria-grabbed", "false");
+    }
+    if (els.libraryFolderList && els.libraryFolderList.classList) {
+      els.libraryFolderList.classList.remove("library-drop-target");
+    }
+  }
+
+  function dragLibraryFolderOverSourceList(event) {
+    if (!state.libraryDraggedFolderPath) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+    els.libraryFolderList.classList.add("library-drop-target");
+  }
+
+  function leaveLibraryFolderSourceList(event) {
+    var next = event ? event.relatedTarget : null;
+    if (!els.libraryFolderList || (next && els.libraryFolderList.contains(next))) {
+      return;
+    }
+    els.libraryFolderList.classList.remove("library-drop-target");
+  }
+
+  async function dropLibraryFolderOnSourceList(event) {
+    var folderPath = normalizePath(state.libraryDraggedFolderPath);
+    if (!folderPath) {
+      return;
+    }
+    event.preventDefault();
+    state.libraryDraggedFolderPath = "";
+    els.libraryFolderList.classList.remove("library-drop-target");
+    if (findLibraryFolder(folderPath)) {
+      setLibraryStatus("이미 연결된 소스 폴더로 이동했습니다: " + folderPath);
+      setActiveLibraryFolder(folderPath);
+      return;
+    }
+    addLibraryFolder(folderPath, libraryBaseName(folderPath));
+    setLibraryStatus("파일을 이동하지 않고 소스 폴더로 연결했습니다: " + folderPath);
+    await refreshLibraryAssets();
+  }
+
+  function clearLibrarySourceFolderDropIndicators() {
+    var rows = els.libraryFolderList ? els.libraryFolderList.querySelectorAll(".library-folder-button") : [];
+    var i;
+    for (i = 0; i < rows.length; i += 1) {
+      rows[i].classList.remove("library-source-drop-before", "library-source-drop-after");
+    }
+  }
+
+  function startLibrarySourceFolderDrag(event, button, folderPath) {
+    var normalized = normalizePath(folderPath);
+    if (!normalized) {
+      return;
+    }
+    state.libraryDraggedSourceFolderPath = normalized;
+    button.classList.add("library-source-dragging");
+    button.setAttribute("aria-grabbed", "true");
+    if (event && event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData(LIBRARY_SOURCE_FOLDER_DRAG_TYPE, normalized);
+      event.dataTransfer.setData("text/plain", normalized);
+    }
+  }
+
+  function dragLibrarySourceFolderOver(event, targetButton, targetPath) {
+    var rect;
+    var after;
+    if (!state.libraryDraggedSourceFolderPath || state.libraryDraggedSourceFolderPath === normalizePath(targetPath)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
+    clearLibrarySourceFolderDropIndicators();
+    rect = targetButton.getBoundingClientRect();
+    after = Number(event.clientY) >= rect.top + (rect.height / 2);
+    targetButton.classList.add(after ? "library-source-drop-after" : "library-source-drop-before");
+  }
+
+  function leaveLibrarySourceFolderTarget(event, targetButton) {
+    var next = event ? event.relatedTarget : null;
+    if (next && targetButton.contains(next)) {
+      return;
+    }
+    targetButton.classList.remove("library-source-drop-before", "library-source-drop-after");
+  }
+
+  function finishLibrarySourceFolderDrag(button) {
+    state.libraryDraggedSourceFolderPath = "";
+    if (button && button.classList) {
+      button.classList.remove("library-source-dragging");
+      button.setAttribute("aria-grabbed", "false");
+    }
+    clearLibrarySourceFolderDropIndicators();
+  }
+
+  function dropLibrarySourceFolder(event, targetButton, targetPath) {
+    var sourcePath = normalizePath(state.libraryDraggedSourceFolderPath);
+    var normalizedTarget = normalizePath(targetPath);
+    var next = state.libraryFolders.slice();
+    var sourceIndex = -1;
+    var targetIndex = -1;
+    var insertAfter = targetButton.classList.contains("library-source-drop-after");
+    var moved;
+    var i;
+    if (!sourcePath || !normalizedTarget || sourcePath === normalizedTarget) {
+      finishLibrarySourceFolderDrag();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    for (i = 0; i < next.length; i += 1) {
+      if (next[i].path === sourcePath) {
+        sourceIndex = i;
+      }
+    }
+    if (sourceIndex < 0) {
+      finishLibrarySourceFolderDrag();
+      return;
+    }
+    moved = next.splice(sourceIndex, 1)[0];
+    for (i = 0; i < next.length; i += 1) {
+      if (next[i].path === normalizedTarget) {
+        targetIndex = i;
+        break;
+      }
+    }
+    if (targetIndex < 0) {
+      finishLibrarySourceFolderDrag();
+      return;
+    }
+    next.splice(targetIndex + (insertAfter ? 1 : 0), 0, moved);
+    state.libraryFolders = next;
+    state.libraryDraggedSourceFolderPath = "";
+    saveLibraryFolders();
+    renderLibraryFolders();
+    setLibraryStatus("소스 폴더 순서를 변경했습니다.");
+  }
+
   function renderLibraryFolders() {
     var list = els.libraryFolderList;
     var summary = els.libraryFolderSummary;
@@ -9456,11 +9729,31 @@
       button.type = "button";
       button.className = "library-folder-button";
       button.classList.toggle("active", folder.path === state.activeLibraryFolder);
+      button.draggable = true;
+      button.setAttribute("aria-grabbed", "false");
+      button.setAttribute("aria-label", (folder.name || libraryBaseName(folder.path)) + " 소스 폴더. 드래그하여 순서 변경");
+      button.title = "클릭하여 열기 · 드래그하여 소스 폴더 순서 변경";
       title.textContent = folder.name || libraryBaseName(folder.path);
       pathLabel.textContent = folder.path;
       button.appendChild(title);
       button.appendChild(pathLabel);
       button.addEventListener("click", makeLibraryFolderHandler(folder.path));
+      button.addEventListener("dragstart", function (event) {
+        startLibrarySourceFolderDrag(event, this, this.getAttribute("data-folder-path"));
+      });
+      button.addEventListener("dragover", function (event) {
+        dragLibrarySourceFolderOver(event, this, this.getAttribute("data-folder-path"));
+      });
+      button.addEventListener("dragleave", function (event) {
+        leaveLibrarySourceFolderTarget(event, this);
+      });
+      button.addEventListener("drop", function (event) {
+        dropLibrarySourceFolder(event, this, this.getAttribute("data-folder-path"));
+      });
+      button.addEventListener("dragend", function () {
+        finishLibrarySourceFolderDrag(this);
+      });
+      button.setAttribute("data-folder-path", folder.path);
       list.appendChild(button);
     }
   }
@@ -9504,6 +9797,7 @@
       state.libraryAssets = scanLibraryFolder(state.activeLibraryFolder, state.libraryCurrentPath);
       state.selectedLibraryAsset = null;
       state.libraryVideoThumbs = {};
+      state.libraryMogrtPreviews = {};
       state.libraryThumbRunId += 1;
       saveLibraryFolders();
       renderLibraryExtensionFilter();
@@ -9892,6 +10186,7 @@
       grid.appendChild(button);
     }
     hydrateVideoThumbnails(pageAssets);
+    hydrateLibraryMogrtPreviews(pageAssets);
     if (clearedSelection) {
       renderLibraryPreview();
     } else {
@@ -9997,6 +10292,10 @@
     var timelineAvailability = libraryTimelineAvailability(asset);
     var locationNode = document.createElement("small");
     var favoriteButton = document.createElement("button");
+    var listKind = document.createElement("span");
+    var listDate = document.createElement("span");
+    var listSize = document.createElement("span");
+    var mogrtPreview;
     var folderIcon;
     var isFolder = asset.kind === "folder";
     var isParent = asset.kind === "parent";
@@ -10010,18 +10309,52 @@
     button.title = (asset.name || "") + (asset.path ? "\n" + asset.path : "");
     button.classList.toggle("active", sameLibraryAsset(asset, state.selectedLibraryAsset));
     button.classList.toggle("missing", !!asset.favoriteMissing);
+    if (isFolder) {
+      button.draggable = true;
+      button.setAttribute("aria-grabbed", "false");
+      button.title += "\n소스 폴더 목록으로 끌어 연결";
+      button.addEventListener("dragstart", function (event) {
+        startLibraryFolderDrag(event, button, asset);
+      });
+      button.addEventListener("dragend", function () {
+        finishLibraryFolderDrag(button);
+      });
+    }
     thumb.className = "asset-thumb";
     button.classList.toggle("disabled", !!asset.parentAtRoot);
     if (isFolder || isParent) {
-      folderIcon = document.createElement("span");
+      folderIcon = document.createElement("img");
       folderIcon.className = "asset-folder-icon";
-      folderIcon.textContent = isParent ? "↑" : "▰";
+      folderIcon.alt = "";
+      folderIcon.src = isParent ? "./assets/library/up-thumbnail.png" : "./assets/library/folder-thumbnail.png";
       thumb.appendChild(folderIcon);
     } else if (asset.kind === "image" && canPreviewImage(asset.ext)) {
       thumbImage = document.createElement("img");
-      thumbImage.src = localFileUrl(asset.path);
       thumbImage.alt = "";
       thumbImage.loading = "lazy";
+      if (asset.ext === "gif") {
+        hydrateLibraryGifPoster(thumbImage, asset);
+        button.addEventListener("mouseenter", function () {
+          if (libraryCardHoverPreviewEnabled()) {
+            startLibraryCardGifPreview(button, thumb, asset);
+          }
+        });
+        button.addEventListener("mouseleave", function () {
+          stopLibraryCardGifPreview(button);
+        });
+        button.addEventListener("focusin", function () {
+          if (libraryCardHoverPreviewEnabled()) {
+            startLibraryCardGifPreview(button, thumb, asset);
+          }
+        });
+        button.addEventListener("focusout", function (event) {
+          if (!event.relatedTarget || !button.contains(event.relatedTarget)) {
+            stopLibraryCardGifPreview(button);
+          }
+        });
+      } else {
+        thumbImage.src = localFileUrl(asset.path);
+      }
       thumb.appendChild(thumbImage);
     } else if (asset.kind === "video") {
       if (state.libraryVideoThumbs[asset.path] && state.libraryVideoThumbs[asset.path].status === "ready") {
@@ -10073,12 +10406,40 @@
           }
         });
       }
+    } else if (asset.ext === "mogrt") {
+      mogrtPreview = state.libraryMogrtPreviews[asset.path];
+      if (mogrtPreview && mogrtPreview.status === "ready" && (mogrtPreview.posterSrc || mogrtPreview.imagePath)) {
+        thumbImage = document.createElement("img");
+        thumbImage.src = mogrtPreview.posterSrc || localFileUrl(mogrtPreview.imagePath);
+        thumbImage.alt = "";
+        thumb.appendChild(thumbImage);
+        thumb.classList.add("has-frame");
+        button.classList.add("mogrt-previewing");
+      }
+      button.addEventListener("mouseenter", function () {
+        if (libraryCardHoverPreviewEnabled()) {
+          startLibraryCardMogrtPreview(button, thumb, asset);
+        }
+      });
+      button.addEventListener("mouseleave", function () {
+        stopLibraryCardVideoPreview(button, true);
+      });
+      button.addEventListener("focusin", function () {
+        if (libraryCardHoverPreviewEnabled()) {
+          startLibraryCardMogrtPreview(button, thumb, asset);
+        }
+      });
+      button.addEventListener("focusout", function (event) {
+        if (!event.relatedTarget || !button.contains(event.relatedTarget)) {
+          stopLibraryCardVideoPreview(button, true);
+        }
+      });
     }
     kind.className = "asset-kind";
-    kind.textContent = shortLibraryKind(asset.kind);
+    kind.textContent = asset.ext === "mogrt" ? "MOGRT" : shortLibraryKind(asset.kind);
     thumb.appendChild(kind);
     info.className = "asset-info";
-    title.textContent = asset.name || "";
+    title.textContent = isParent ? "UP" : (asset.name || "");
     meta.textContent = libraryAssetCardMetaText(asset);
     locationNode.textContent = libraryAssetLocationText(asset);
     info.appendChild(title);
@@ -10088,6 +10449,15 @@
     }
     button.appendChild(thumb);
     button.appendChild(info);
+    listKind.className = "asset-list-kind";
+    listKind.textContent = isParent ? "UP" : (isFolder ? "Folder" : String(asset.ext || libraryKindLabel(asset.kind)).toUpperCase());
+    listDate.className = "asset-list-date";
+    listDate.textContent = asset.modifiedAt ? String(asset.modifiedAt).slice(0, 16).replace("T", " ") : "--";
+    listSize.className = "asset-list-size";
+    listSize.textContent = asset.size ? formatBytes(asset.size) : "--";
+    button.appendChild(listKind);
+    button.appendChild(listDate);
+    button.appendChild(listSize);
     if (!isFolder && !isParent) {
       favoriteButton.type = "button";
       favoriteButton.className = "asset-favorite-button";
@@ -10127,6 +10497,55 @@
   function libraryCardHoverPreviewEnabled() {
     return !(typeof window !== "undefined" && window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function hydrateLibraryGifPoster(image, asset) {
+    var source = new Image();
+    source.onload = function () {
+      var canvas = document.createElement("canvas");
+      var context;
+      try {
+        canvas.width = Math.max(1, source.naturalWidth || 1);
+        canvas.height = Math.max(1, source.naturalHeight || 1);
+        context = canvas.getContext("2d");
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        image.src = canvas.toDataURL("image/png");
+      } catch (_) {
+        image.src = localFileUrl(asset.path);
+      }
+    };
+    source.onerror = function () {
+      image.src = localFileUrl(asset.path);
+    };
+    source.src = localFileUrl(asset.path);
+  }
+
+  function startLibraryCardGifPreview(card, thumb, asset) {
+    var image;
+    if (!card || !thumb || !asset || asset.ext !== "gif") {
+      return;
+    }
+    image = thumb.querySelector(".asset-hover-gif");
+    if (!image) {
+      image = document.createElement("img");
+      image.className = "asset-hover-gif";
+      image.src = localFileUrl(asset.path);
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
+      thumb.insertBefore(image, thumb.firstChild);
+    }
+    card.classList.add("gif-previewing");
+  }
+
+  function stopLibraryCardGifPreview(card) {
+    var image = card ? card.querySelector(".asset-hover-gif") : null;
+    if (!card) {
+      return;
+    }
+    card.classList.remove("gif-previewing");
+    if (image && image.parentNode) {
+      image.parentNode.removeChild(image);
+    }
   }
 
   function libraryCardVideoTimeLabel(value) {
@@ -10239,6 +10658,242 @@
       return;
     }
     startLibraryCardVideoPreview(card, thumb, asset, true);
+  }
+
+  function startLibraryCardMogrtPreview(card, thumb, asset) {
+    var preview = asset ? state.libraryMogrtPreviews[asset.path] : null;
+    var media;
+    var playResult;
+    if (!card || !thumb || !preview || preview.status !== "ready" || !preview.videoPath) {
+      return;
+    }
+    stopAllLibraryCardVideoPreviews(card);
+    media = thumb.querySelector(".asset-hover-mogrt");
+    if (!media) {
+      media = document.createElement("video");
+      media.className = "asset-hover-video asset-hover-mogrt";
+      media.src = localFileUrl(preview.videoPath);
+      media.muted = true;
+      media.defaultMuted = true;
+      media.loop = true;
+      media.playsInline = true;
+      media.preload = "metadata";
+      media.setAttribute("aria-hidden", "true");
+      media.addEventListener("error", function () {
+        stopLibraryCardVideoPreview(card, true);
+      });
+      thumb.insertBefore(media, thumb.firstChild);
+    }
+    card.classList.add("video-previewing", "mogrt-previewing");
+    playResult = media.play();
+    if (playResult && typeof playResult.catch === "function") {
+      playResult.catch(function () {
+        stopLibraryCardVideoPreview(card, true);
+      });
+    }
+  }
+
+  function libraryMogrtSidecarPreview(asset) {
+    var filePath = normalizePath(asset && asset.path);
+    var folder;
+    var name;
+    var stem;
+    var candidates;
+    var preview = { imagePath: "", videoPath: "" };
+    var i;
+    var candidate;
+    if (!filePath || !node.available || !node.fs || !node.path) {
+      return preview;
+    }
+    folder = node.path.dirname(filePath);
+    name = node.path.basename(filePath);
+    stem = name.replace(/\.mogrt$/i, "");
+    candidates = [
+      { type: "video", path: node.path.join(folder, name + ".mhpreview.mp4") },
+      { type: "video", path: node.path.join(folder, name + ".preview.mp4") },
+      { type: "video", path: node.path.join(folder, stem + ".mp4") },
+      { type: "video", path: node.path.join(folder, stem + ".webm") },
+      { type: "image", path: node.path.join(folder, stem + ".png") },
+      { type: "image", path: node.path.join(folder, stem + ".jpg") },
+      { type: "image", path: node.path.join(folder, stem + ".jpeg") }
+    ];
+    for (i = 0; i < candidates.length; i += 1) {
+      candidate = candidates[i];
+      if (node.fs.existsSync(candidate.path)) {
+        if (candidate.type === "video" && !preview.videoPath) {
+          preview.videoPath = candidate.path;
+        }
+        if (candidate.type === "image" && !preview.imagePath) {
+          preview.imagePath = candidate.path;
+        }
+      }
+    }
+    return preview;
+  }
+
+  function libraryMogrtProxyDirectory(asset) {
+    var root = dataRoot();
+    var signature;
+    if (!root || !node.path || !node.crypto) {
+      return "";
+    }
+    signature = node.crypto.createHash("sha1")
+      .update(String(asset.path || "") + "|" + String(asset.modifiedAt || "") + "|" + String(asset.size || 0))
+      .digest("hex");
+    return node.path.join(root, "library-proxies", "mogrt", signature);
+  }
+
+  function extractLibraryMogrtPreview(asset) {
+    return new Promise(function (resolve) {
+      var outputDir;
+      var manifestPath;
+      var script;
+      var encoded;
+      var env;
+      if (!asset || !node.available || !node.fs || !node.path || !node.childProcess || !node.Buffer ||
+          typeof process === "undefined" || process.platform !== "win32") {
+        resolve({ imagePath: "", videoPath: "" });
+        return;
+      }
+      outputDir = libraryMogrtProxyDirectory(asset);
+      manifestPath = outputDir ? node.path.join(outputDir, "preview.json") : "";
+      if (!outputDir || !manifestPath) {
+        resolve({ imagePath: "", videoPath: "" });
+        return;
+      }
+      try {
+        node.fs.mkdirSync(outputDir, { recursive: true });
+        if (node.fs.existsSync(manifestPath)) {
+          resolve(JSON.parse(node.fs.readFileSync(manifestPath, "utf8")));
+          return;
+        }
+      } catch (_) {
+        resolve({ imagePath: "", videoPath: "" });
+        return;
+      }
+      script = [
+        "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+        "$source=$env:TF_MOGRT_SOURCE",
+        "$output=$env:TF_MOGRT_OUTPUT",
+        "$zip=[IO.Compression.ZipFile]::OpenRead($source)",
+        "try {",
+        "$entries=@($zip.Entries)",
+        "$video=$entries | Where-Object { $_.Name -match '(?i)(thumb|thumbnail|preview).*\\.(mp4|webm)$' } | Sort-Object Length | Select-Object -First 1",
+        "$image=$entries | Where-Object { $_.Name -match '(?i)(thumb|thumbnail|preview).*\\.(png|jpe?g)$' } | Sort-Object Length | Select-Object -First 1",
+        "$result=[ordered]@{imagePath='';videoPath=''}",
+        "if($video){$ext=[IO.Path]::GetExtension($video.Name);$target=[IO.Path]::Combine($output,'preview'+$ext);[IO.Compression.ZipFileExtensions]::ExtractToFile($video,$target,$true);$result.videoPath=$target}",
+        "if($image){$ext=[IO.Path]::GetExtension($image.Name);$target=[IO.Path]::Combine($output,'thumb'+$ext);[IO.Compression.ZipFileExtensions]::ExtractToFile($image,$target,$true);$result.imagePath=$target}",
+        "$json=$result | ConvertTo-Json -Compress",
+        "[IO.File]::WriteAllText([IO.Path]::Combine($output,'preview.json'),$json,(New-Object Text.UTF8Encoding($false)))",
+        "} finally { $zip.Dispose() }"
+      ].join(";");
+      encoded = node.Buffer.from(script, "utf16le").toString("base64");
+      env = Object.assign({}, process.env || {}, {
+        TF_MOGRT_SOURCE: asset.path,
+        TF_MOGRT_OUTPUT: outputDir
+      });
+      node.childProcess.execFile("powershell.exe", [
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-EncodedCommand",
+        encoded
+      ], {
+        env: env,
+        windowsHide: true,
+        maxBuffer: 1024 * 1024
+      }, function () {
+        try {
+          resolve(node.fs.existsSync(manifestPath)
+            ? JSON.parse(node.fs.readFileSync(manifestPath, "utf8"))
+            : { imagePath: "", videoPath: "" });
+        } catch (_) {
+          resolve({ imagePath: "", videoPath: "" });
+        }
+      });
+    });
+  }
+
+  function resolveLibraryMogrtPreview(asset) {
+    var sidecar = libraryMogrtSidecarPreview(asset);
+    if (sidecar.imagePath || sidecar.videoPath) {
+      return Promise.resolve(sidecar);
+    }
+    return extractLibraryMogrtPreview(asset);
+  }
+
+  function updateLibraryMogrtPreviewNode(assetPath, preview) {
+    var cards = els.libraryAssetGrid ? els.libraryAssetGrid.querySelectorAll(".asset-card") : [];
+    var card;
+    var thumb;
+    var image;
+    var i;
+    for (i = 0; i < cards.length; i += 1) {
+      if (cards[i].getAttribute("data-path") === assetPath) {
+        card = cards[i];
+        break;
+      }
+    }
+    if (!card || !preview || (!preview.posterSrc && !preview.imagePath)) {
+      return;
+    }
+    thumb = card.querySelector(".asset-thumb");
+    if (!thumb) {
+      return;
+    }
+    image = thumb.querySelector("img:not(.asset-hover-gif)");
+    if (!image) {
+      image = document.createElement("img");
+      image.alt = "";
+      thumb.insertBefore(image, thumb.firstChild);
+    }
+    image.src = preview.posterSrc || localFileUrl(preview.imagePath);
+    thumb.classList.add("has-frame");
+    card.classList.add("mogrt-previewing");
+  }
+
+  function hydrateLibraryMogrtPreviews(assets) {
+    var queue = [];
+    var i;
+    for (i = 0; i < assets.length; i += 1) {
+      if (assets[i] && assets[i].ext === "mogrt" && !state.libraryMogrtPreviews[assets[i].path]) {
+        queue.push(assets[i]);
+      }
+    }
+    hydrateLibraryMogrtPreviewQueue(queue, 0);
+  }
+
+  function hydrateLibraryMogrtPreviewQueue(queue, index) {
+    var asset;
+    if (index >= queue.length) {
+      return;
+    }
+    asset = queue[index];
+    state.libraryMogrtPreviews[asset.path] = { status: "loading", imagePath: "", videoPath: "" };
+    resolveLibraryMogrtPreview(asset).then(function (preview) {
+      var finish = function (posterSrc) {
+        state.libraryMogrtPreviews[asset.path] = {
+          status: preview.imagePath || preview.videoPath ? "ready" : "failed",
+          imagePath: preview.imagePath || "",
+          videoPath: preview.videoPath || "",
+          posterSrc: posterSrc || ""
+        };
+        updateLibraryMogrtPreviewNode(asset.path, state.libraryMogrtPreviews[asset.path]);
+      };
+      if (preview.videoPath && !preview.imagePath) {
+        captureVideoThumbnail({ path: preview.videoPath }).then(finish).catch(function () { finish(""); });
+        return;
+      }
+      finish("");
+    }).catch(function () {
+      state.libraryMogrtPreviews[asset.path] = { status: "failed", imagePath: "", videoPath: "" };
+    }).then(function () {
+      setTimeout(function () {
+        hydrateLibraryMogrtPreviewQueue(queue, index + 1);
+      }, 40);
+    });
   }
 
   function hydrateVideoThumbnails(assets) {
@@ -10589,7 +11244,22 @@
       setLibraryActionAvailability(true);
       return;
     }
-    if (asset.kind === "image" && canPreviewImage(asset.ext)) {
+    if (asset.ext === "mogrt" && state.libraryMogrtPreviews[asset.path] &&
+        state.libraryMogrtPreviews[asset.path].status === "ready") {
+      if (state.libraryMogrtPreviews[asset.path].videoPath) {
+        media = document.createElement("video");
+        media.src = localFileUrl(state.libraryMogrtPreviews[asset.path].videoPath);
+        media.poster = state.libraryMogrtPreviews[asset.path].posterSrc ||
+          (state.libraryMogrtPreviews[asset.path].imagePath ? localFileUrl(state.libraryMogrtPreviews[asset.path].imagePath) : "");
+        configureLibraryPreviewMedia(media);
+        preview.appendChild(media);
+      } else if (state.libraryMogrtPreviews[asset.path].imagePath) {
+        media = document.createElement("img");
+        media.src = localFileUrl(state.libraryMogrtPreviews[asset.path].imagePath);
+        media.alt = asset.name ? asset.name + " MOGRT 미리보기" : "MOGRT 미리보기";
+        preview.appendChild(media);
+      }
+    } else if (asset.kind === "image" && canPreviewImage(asset.ext)) {
       media = document.createElement("img");
       media.src = src;
       media.alt = asset.name || "library image";
@@ -16243,6 +16913,8 @@
         return "자막 기록 저장 중";
       case "complete":
         return "자막 생성 완료";
+      case "cancelled":
+        return "자막 생성 중지됨";
       case "failed":
         return "자막 생성 실패";
       default:
@@ -16313,6 +16985,9 @@
     if (stage === "failed") {
       return "\uC790\uB9C9 \uC0DD\uC131 \uC2E4\uD328";
     }
+    if (stage === "cancelled") {
+      return "\uC790\uB9C9 \uC0DD\uC131 \uC911\uC9C0\uB428";
+    }
     for (i = 0; i < steps.length; i += 1) {
       if (steps[i].stage === stage) {
         return steps[i].title;
@@ -16335,6 +17010,8 @@
         return "\uD504\uB85C\uC81D\uD2B8 \uC790\uB9C9 \uAE30\uB85D\uC5D0 \uC800\uC7A5\uD569\uB2C8\uB2E4.";
       case "complete":
         return "\uC790\uB9C9 \uC0DD\uC131\uC774 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.";
+      case "cancelled":
+        return "\uC0AC\uC6A9\uC790\uAC00 \uC790\uB9C9 \uC0DD\uC131\uC744 \uC911\uC9C0\uD588\uC2B5\uB2C8\uB2E4.";
       case "failed":
         return "\uC790\uB9C9 \uC0DD\uC131\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4.";
       default:
@@ -16500,12 +17177,12 @@
   function cleanupSubtitleRuntimeState() {
     stopSubtitleProgressTimer();
     stopWhisperxWorker("패널을 닫아 WhisperX 준비 프로세스를 종료했습니다.");
-    if (state.subtitleProcess && typeof state.subtitleProcess.kill === "function") {
-      try {
-        state.subtitleProcess.kill();
-      } catch (_) {}
+    if (state.subtitleGenerationCancelToken) {
+      state.subtitleGenerationCancelToken.cancelled = true;
     }
+    killSubtitleGenerationProcessTree(state.subtitleProcess);
     state.subtitleProcess = null;
+    state.subtitleGenerationCancelToken = null;
     state.subtitleBusy = false;
     state.subtitleStage = "idle";
     state.subtitleCodexBusy = false;
@@ -16518,6 +17195,7 @@
     var isComplete = value >= 100;
     var isError = hasText && /fail|error|\uC2E4\uD328|\uC624\uB958/i.test(String(text || ""));
     var stage = meta && meta.stage ? meta.stage : (state.subtitleStage || "idle");
+    var isCancelled = stage === "cancelled";
     var stageTitle = subtitleProgressTitleForStage(isComplete && !isError ? "complete" : stage);
     var detail = hasText ? String(text) : subtitleProgressDetailForStage(stage);
     var ariaText = stageTitle + ": " + detail + " (" + value + "%)";
@@ -16527,7 +17205,8 @@
       els.subtitleProgress.setAttribute("aria-valuetext", ariaText);
       els.subtitleProgress.classList.toggle("subtitle-progress-complete", isComplete);
       els.subtitleProgress.classList.toggle("subtitle-progress-error", isError);
-      els.subtitleProgress.classList.toggle("subtitle-progress-active", !isComplete && !isError && !els.subtitleProgress.hidden);
+      els.subtitleProgress.classList.toggle("subtitle-progress-cancelled", isCancelled);
+      els.subtitleProgress.classList.toggle("subtitle-progress-active", !isComplete && !isError && !isCancelled && !els.subtitleProgress.hidden);
     }
     if (els.subtitleProgressBar) {
       els.subtitleProgressBar.style.width = value + "%";
@@ -16562,6 +17241,44 @@
 
   function setSubtitleBusy(isBusy) {
     state.subtitleBusy = !!isBusy;
+    refreshSubtitleActionAvailability();
+  }
+
+  function subtitleGenerationCancelError() {
+    var error = new Error("자막 생성을 중지했습니다.");
+    error.code = "SUBTITLE_GENERATION_CANCELLED";
+    return error;
+  }
+
+  function isSubtitleGenerationCancelError(error) {
+    return !!(error && error.code === "SUBTITLE_GENERATION_CANCELLED") ||
+      errorMessage(error).indexOf("자막 생성을 중지했습니다") >= 0;
+  }
+
+  function throwIfSubtitleGenerationCancelled(token) {
+    if (token && token.cancelled) {
+      throw subtitleGenerationCancelError();
+    }
+  }
+
+  function currentSubtitleProgressValue() {
+    var value = els.subtitleProgress ? Number(els.subtitleProgress.getAttribute("aria-valuenow")) : 0;
+    return isFinite(value) ? Math.max(0, Math.min(99, value)) : 0;
+  }
+
+  function cancelSubtitleGeneration() {
+    var token = state.subtitleGenerationCancelToken;
+    if (!state.subtitleBusy || !token || token.cancelled) {
+      return;
+    }
+    token.cancelled = true;
+    setSubtitleStage("cancelled", currentSubtitleProgressValue(), "자막 생성 중지 요청됨");
+    setSubtitleStatus("자막 생성을 중지하는 중입니다. 실행 중인 오디오 처리와 WhisperX 작업을 종료합니다.");
+    if (state.subtitleInstallProcess && !state.subtitleInstallCancelRequested) {
+      cancelWhisperxInstaller();
+    }
+    killSubtitleGenerationProcessTree(state.subtitleProcess);
+    stopWhisperxWorker("자막 생성을 중지했습니다.");
     refreshSubtitleActionAvailability();
   }
 
@@ -16601,6 +17318,7 @@
     var codexBusy = !!state.subtitleCodexBusy;
     var hasSubtitleResult = !!(state.subtitleResult && state.subtitleResult.srtPath);
     var generateDisabledReason = subtitleGenerationDisabledReason();
+    var generationRunning = subtitleBusy && !!state.subtitleGenerationCancelToken;
     var variants = ensureSubtitleVariants(state.subtitleResult);
     var hasCorrected = subtitleVariantHasEntries(variants.corrected);
     var hasTranslated = subtitleVariantHasEntries(variants.translated);
@@ -16608,10 +17326,18 @@
     var i;
     renderSubtitleRefreshGate();
     if (els.generateSubtitleButton) {
+      els.generateSubtitleButton.hidden = generationRunning;
       els.generateSubtitleButton.disabled = subtitleBusy || !!generateDisabledReason;
       els.generateSubtitleButton.textContent = hasSubtitleResult ? "자막 재생성" : "자막 생성";
       els.generateSubtitleButton.title = generateDisabledReason || (state.subtitleSourceBusy ? "자막 구간을 확인 중이어도 새 자막 생성을 시작할 수 있습니다." : "");
       els.generateSubtitleButton.classList.toggle("primary-action", !hasSubtitleResult);
+    }
+    if (els.cancelSubtitleGenerationButton) {
+      els.cancelSubtitleGenerationButton.hidden = !generationRunning;
+      els.cancelSubtitleGenerationButton.disabled = !generationRunning || !!state.subtitleGenerationCancelToken.cancelled;
+      els.cancelSubtitleGenerationButton.textContent = state.subtitleGenerationCancelToken && state.subtitleGenerationCancelToken.cancelled
+        ? "중지 중..."
+        : "자막 생성 중지";
     }
     if (els.recognizeSequenceCaptionsButton) {
       els.recognizeSequenceCaptionsButton.disabled = subtitleBusy || !!generateDisabledReason || !hasSubtitleResult;
@@ -19560,6 +20286,7 @@
     var code;
     var output;
     var probe;
+    var probeTimeoutMs;
     var errors = [];
     var i;
     if (!node.available || !node.childProcess || !node.fs || !node.path) {
@@ -19594,8 +20321,9 @@
     ].join("\n");
     for (i = 0; i < runtimes.length; i += 1) {
       runtime = runtimes[i];
+      probeTimeoutMs = i === 0 ? TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS : TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS;
       try {
-        output = await commandOutputAsync(runtime.command, runtime.args.concat(["-c", code]), 12000);
+        output = await commandOutputAsync(runtime.command, runtime.args.concat(["-c", code]), probeTimeoutMs);
         probe = parseTtsEngineProbe(output);
         if (probe && probe.ok) {
           return {
@@ -23332,6 +24060,14 @@
     await runProcess(ffmpeg, args, {
       softTimeoutMs: HOST_ACTION_TIMEOUT_MS,
       timeoutMs: SUBTITLE_AUDIO_EXTRACT_HARD_TIMEOUT_MS,
+      onChild: function (child) {
+        state.subtitleProcess = child;
+      },
+      onDone: function (child) {
+        if (state.subtitleProcess === child) {
+          state.subtitleProcess = null;
+        }
+      },
       onSoftTimeout: function () {
         setSubtitleStatus("자막용 오디오 믹스가 예상보다 오래 걸리고 있습니다. 긴 구간이나 느린 저장장치에서는 계속 처리될 수 있습니다.");
       }
@@ -23444,6 +24180,27 @@
     }
   }
 
+  function killSubtitleGenerationProcessTree(child) {
+    var killed = false;
+    if (child && child.pid && typeof process !== "undefined" && process.platform === "win32" &&
+        node.available && node.childProcess && typeof node.childProcess.spawnSync === "function") {
+      try {
+        node.childProcess.spawnSync("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
+          windowsHide: true,
+          stdio: "ignore"
+        });
+        killed = true;
+      } catch (_) {}
+    }
+    try {
+      if (child && typeof child.kill === "function") {
+        child.kill();
+        killed = true;
+      }
+    } catch (_) {}
+    return killed;
+  }
+
   function stopWhisperxWorker(reason) {
     var child = whisperxWorkerProcess;
     whisperxWorkerProcess = null;
@@ -23452,11 +24209,7 @@
     whisperxWorkerPreparedKey = "";
     whisperxWorkerPreparing = null;
     rejectWhisperxWorkerPending(reason);
-    if (child && typeof child.kill === "function") {
-      try {
-        child.kill();
-      } catch (_) {}
-    }
+    killSubtitleGenerationProcessTree(child);
   }
 
   function handleWhisperxWorkerMessage(message) {
@@ -25827,11 +26580,14 @@
     var historyRecord;
     var savedHistoryRecord;
     var historyStatusSuffix = "";
+    var cancelToken;
     if (state.subtitleBusy) {
       return;
     }
     previousSubtitleResult = state.subtitleResult;
     previousSubtitleHistoryId = state.activeSubtitleHistoryId;
+    cancelToken = { cancelled: false };
+    state.subtitleGenerationCancelToken = cancelToken;
     setSubtitleBusy(true);
     try {
       setSubtitleStage("target", 5, "자막 구간 확인 중", { indeterminate: true });
@@ -25847,6 +26603,7 @@
         throw new Error("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.");
       }
       freshTarget = await ensureFreshSubtitleTargetsForAction("자막 생성");
+      throwIfSubtitleGenerationCancelled(cancelToken);
       target = freshTarget.target;
       projectContext = freshTarget.context;
       if (!target) {
@@ -25860,11 +26617,14 @@
       options = subtitlePayload();
       setSubtitleStage("target", 15, "자막 엔진 확인 중", { indeterminate: true });
       await ensureSubtitleEngineReadyForGeneration();
+      throwIfSubtitleGenerationCancelled(cancelToken);
       requireAudioAnalyzer();
       setSubtitleStage("target", 15, "타임라인 구간 확인 중", { indeterminate: true });
       setSubtitleStatus("선택한 타임라인 구간의 오디오 조각을 확인하는 중입니다.");
       target = await resolveSubtitleTarget(target);
+      throwIfSubtitleGenerationCancelled(cancelToken);
       projectContext = await ensureSubtitleTargetMatchesActiveSequence(target, "자막 생성");
+      throwIfSubtitleGenerationCancelled(cancelToken);
       state.subtitleProjectContext = projectContext;
       state.subtitleProjectKey = subtitleProjectKeyFromContext(projectContext);
       renderSubtitleHistoryRecords();
@@ -25875,18 +26635,22 @@
       setSubtitleStage("audio", 28, "구간 오디오 믹스 준비 중", { indeterminate: true });
       setSubtitleStatus("ffmpeg로 구간 오디오를 하나의 WhisperX 입력 WAV로 믹스하는 중입니다: " + targetTitle(target));
       wavPath = await extractSubtitleRangeAudio(target, runDir);
+      throwIfSubtitleGenerationCancelled(cancelToken);
       setSubtitleStage("whisperx", 42, "WhisperX GPU 실행 준비 중", { indeterminate: true });
       if (state.subtitleEngine && state.subtitleEngine.whisperxRunner && !state.subtitleEngine.acceleration) {
         state.subtitleEngine.acceleration = await detectWhisperxAccelerationAsync(state.subtitleEngine.whisperxRunner);
+        throwIfSubtitleGenerationCancelled(cancelToken);
       }
       setSubtitleStatus("WhisperX GPU 전사 실행 중입니다. 설정: " + (state.subtitleEngine && state.subtitleEngine.acceleration ? state.subtitleEngine.acceleration.label : "CUDA / float16") + ". 긴 구간은 시간이 걸릴 수 있습니다.");
       setSubtitleStage("whisperx", 48, "WhisperX 전사 진행 중", { indeterminate: true });
       whisperxResult = await runWhisperx(wavPath, options, runDir);
+      throwIfSubtitleGenerationCancelled(cancelToken);
       setSubtitleStage("parse", 94, "전사 결과 정리 중", { indeterminate: true });
       srtPath = whisperxResult.srtPath;
       rawSrtText = readSubtitleText(srtPath);
       rawJsonText = readSubtitleText(whisperxResult.jsonPath);
       projectContext = await ensureSubtitleTargetMatchesActiveSequence(target, "자막 생성");
+      throwIfSubtitleGenerationCancelled(cancelToken);
       generatedSubtitleResult = {
         sourceSrtPath: srtPath,
         sourceJsonPath: whisperxResult.jsonPath,
@@ -25903,6 +26667,7 @@
       };
       applySubtitleReflowToResult(generatedSubtitleResult, options.split);
       assertGeneratedSubtitleResult(generatedSubtitleResult);
+      throwIfSubtitleGenerationCancelled(cancelToken);
       setSubtitleStage("history", 97, "자막 기록 저장 중", { indeterminate: true });
       if (state.subtitleProjectKey) {
         historyRecord = createSubtitleHistoryRecord(generatedSubtitleResult, state.subtitleProjectContext);
@@ -25934,22 +26699,33 @@
       setSubtitleStatus("SRT 생성 완료. 확인 후 캡션 트랙 생성 또는 SRT 내보내기를 실행하세요." + historyStatusSuffix);
       addMessage("system", "자막 SRT 생성 완료\n" + srtPath);
     } catch (error) {
-      if (isSubtitleSequenceChangedError(error)) {
+      if (isSubtitleGenerationCancelError(error) || cancelToken.cancelled) {
+        state.subtitleResult = previousSubtitleResult || null;
+        state.activeSubtitleHistoryId = previousSubtitleHistoryId || "";
+        renderSubtitleHistoryRecords();
+        setSubtitleStage("cancelled", currentSubtitleProgressValue(), "자막 생성 중지됨");
+        setSubtitleStatus("자막 생성을 중지했습니다. 이전 자막 결과는 그대로 유지됩니다.");
+      } else if (isSubtitleSequenceChangedError(error)) {
         state.subtitleResult = null;
         state.activeSubtitleHistoryId = "";
       } else {
         state.subtitleResult = previousSubtitleResult || null;
         state.activeSubtitleHistoryId = previousSubtitleHistoryId || "";
       }
-      renderSubtitleHistoryRecords();
-      setSubtitleStage("failed", 0, "자막 생성 실패");
-      setSubtitleStatus("자막 생성에 실패했습니다: " + subtitleGenerationErrorMessage(error), true);
+      if (!isSubtitleGenerationCancelError(error) && !cancelToken.cancelled) {
+        renderSubtitleHistoryRecords();
+        setSubtitleStage("failed", 0, "자막 생성 실패");
+        setSubtitleStatus("자막 생성에 실패했습니다: " + subtitleGenerationErrorMessage(error), true);
+      }
     } finally {
-      state.subtitleProcess = null;
-      setSubtitleBusy(false);
-      if (state.activeTool === "subtitle") {
+      if (state.subtitleGenerationCancelToken === cancelToken) {
+        state.subtitleGenerationCancelToken = null;
+        state.subtitleProcess = null;
+        setSubtitleBusy(false);
+      }
+      if (!cancelToken.cancelled && state.activeTool === "subtitle") {
         prewarmWhisperxWorker();
-      } else {
+      } else if (state.activeTool !== "subtitle") {
         stopWhisperxWorker("자막 탭이 닫혀 WhisperX 준비 프로세스를 종료했습니다.");
       }
     }

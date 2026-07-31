@@ -31,6 +31,24 @@ test("subtitle guided workbench exposes active Premiere timeline binding", () =>
   assert.match(openMatch[1], /syncSubtitleToActiveSequence\(\{\s*silent:\s*true\s*\}\)/);
 });
 
+test("subtitle review keeps actions and sequence records in isolated tabs", () => {
+  const html = read("client/index.html");
+  const js = read("client/index.js");
+  const reviewMatch = html.match(/<section class="subtitle-stage-panel"[^>]*data-subtitle-stage-panel="review"[\s\S]*?<\/section>\s*<div class="subtitle-command-dock">/);
+
+  assert.ok(reviewMatch, "subtitle review stage markup is missing");
+  assert.match(reviewMatch[0], /data-subtitle-subtab="preview"/);
+  assert.match(reviewMatch[0], /data-subtitle-subtab="words"/);
+  assert.match(reviewMatch[0], /data-subtitle-subtab="insights"/);
+  assert.match(reviewMatch[0], /data-subtitle-subtab="actions"/);
+  assert.match(reviewMatch[0], /data-subtitle-subtab="history"/);
+  assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="ngCandidates"/);
+  assert.match(reviewMatch[0], /data-subtitle-panel="actions" hidden/);
+  assert.match(reviewMatch[0], /data-subtitle-panel="history" hidden/);
+  assert.match(js, /\^\(preview\|words\|insights\|actions\|history\)\$/);
+  assert.doesNotMatch(js, /tab === "ngCandidates"/);
+});
+
 test("subtitle sequence refresh follows a changed active timeline and invalidates stale work", () => {
   const js = read("client/index.js");
   const refreshMatch = js.match(/async function refreshSubtitleSequences\(options\) \{([\s\S]*?)\n  async function openSelectedSubtitleSequenceForRefresh/);

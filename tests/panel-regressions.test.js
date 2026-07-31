@@ -50,6 +50,31 @@ test("tool sidebar tabs stack icon above text and use the wider default rail", (
   assert.match(copyRule[1], /text-align:\s*center;/);
 });
 
+test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const toolButtons = html.match(/<button[^>]*class="[^"]*\btool-nav-button\b[^"]*"[^>]*>/g) || [];
+  const tooltipRule = css.match(/(?:^|\n)\.tool-nav-tooltip\s*\{([\s\S]*?)\}/);
+
+  assert.equal(toolButtons.length, 10, "every left-panel tool button should be covered");
+  toolButtons.forEach((button) => {
+    assert.match(button, /data-tool-description="[^"]{12,}"/);
+  });
+  assert.match(html, /id="toolNavTooltip"[^>]*role="tooltip"[^>]*aria-hidden="true"[^>]*hidden/);
+  assert.match(js, /function wireToolNavTooltips\(\)/);
+  assert.match(js, /querySelectorAll\("\.tool-nav-button\[data-tool-description\]"\)/);
+  assert.match(js, /on\(button,\s*"mouseenter"/);
+  assert.match(js, /on\(button,\s*"mouseleave"/);
+  assert.match(js, /on\(button,\s*"focus"/);
+  assert.match(js, /on\(button,\s*"blur"/);
+  assert.match(js, /button\.setAttribute\("aria-describedby",\s*"toolNavTooltip"\)/);
+  assert.ok(tooltipRule, "tool navigation tooltip rule is missing");
+  assert.match(tooltipRule[1], /position:\s*fixed;/);
+  assert.match(tooltipRule[1], /max-width:\s*240px;/);
+  assert.match(tooltipRule[1], /pointer-events:\s*none;/);
+});
+
 test("audio tool is moved into utility subtabs and exposes speed pitch controls", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
@@ -1680,20 +1705,22 @@ test("library compact catalog defaults to a contextual bottom selection dock", (
 
   assert.match(html, /id="libraryDetail" class="[^"]*library-catalog-view/);
   assert.match(js, /libraryPreviewLayout:\s*"stack"/);
-  assert.match(js, /catalogVersion:\s*2/);
+  assert.match(js, /catalogVersion:\s*3/);
   assert.match(js, /classList\.toggle\("library-has-selection",\s*!!asset\)/);
   assert.match(css, /\.library-catalog-view\.library-preview-stack\.library-has-selection \.library-main-panel/);
   assert.match(css, /\.library-catalog-view\.library-preview-stack:not\(\.library-has-selection\) \.library-preview-panel\s*\{[\s\S]*?display:\s*none;/);
 });
 
-test("library size control scales thumbnail compact and list views", () => {
+test("library size control and bottom view switch support card and list views", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const applyFn = js.match(/function applyLibraryViewSettings\(\)[\s\S]*?\n  function toggleLibraryPreviewLayout/);
+  const toolbar = html.match(/<div class="library-toolbar">([\s\S]*?)<div class="library-meta-row">/);
+  const pager = html.match(/<div class="library-pager"[\s\S]*?<\/div>/);
 
   assert.match(html, /id="libraryThumbSizeRange"[^>]*min="92"[^>]*max="220"[^>]*step="8"[^>]*list="libraryThumbSizeSteps"/);
-  assert.match(html, /id="libraryThumbSizeValue"[^>]*>보통 · 132px<\/output>/);
+  assert.match(html, /id="libraryThumbSizeValue"[^>]*>최대 · 220px<\/output>/);
   assert.match(html, /id="libraryThumbSizeSteps"[\s\S]*?value="92"[\s\S]*?value="132"[\s\S]*?value="164"[\s\S]*?value="196"[\s\S]*?value="220"/);
   assert.match(html, /id="libraryThumbSizeScale"[^>]*>[\s\S]*?작게[\s\S]*?보통[\s\S]*?최대/);
   assert.ok(applyFn, "library view settings renderer is missing");
@@ -1705,17 +1732,95 @@ test("library size control scales thumbnail compact and list views", () => {
   assert.match(js, /function libraryThumbSizeStageLabel\(value\)/);
   assert.match(js, /function renderLibraryThumbSizeFeedback\(value\)/);
   assert.match(js, /function normalizeLibraryThumbSize\(value\)[\s\S]*?92 \+ \(Math\.round\(\(clamped - 92\) \/ 8\) \* 8\)/);
-  assert.match(js, /state\.libraryThumbSize = normalizeLibraryThumbSize\(stored && stored\.size\)/);
-  assert.match(js, /function resetLibraryThumbSize\(\)[\s\S]*?libraryThumbSizeRange\.value = "132"[\s\S]*?updateLibraryViewSettings\(\)/);
+  assert.match(js, /state\.libraryThumbSize = normalizeLibraryThumbSize\(stored && stored\.catalogVersion === 3 \? stored\.size : 220\)/);
+  assert.match(js, /function resetLibraryThumbSize\(\)[\s\S]*?libraryThumbSizeRange\.value = "220"[\s\S]*?updateLibraryViewSettings\(\)/);
   assert.match(js, /on\(els\.libraryThumbSizeRange,\s*"dblclick",\s*resetLibraryThumbSize\)/);
   assert.match(js, /aria-valuetext/);
   assert.match(js, /localStorage\.setItem\(LIBRARY_VIEW_STORAGE_KEY/);
-  assert.match(css, /\.asset-grid\.view-compact \.asset-card\s*\{[\s\S]*?var\(--asset-compact-thumb-h/);
   assert.match(css, /\.asset-grid\.view-list \.asset-card\s*\{[\s\S]*?var\(--asset-list-thumb-w/);
   assert.match(css, /\.asset-grid\.view-list \.asset-thumb\s*\{[\s\S]*?var\(--asset-list-thumb-h/);
   assert.match(css, /\.library-catalog-view \.asset-grid\.view-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.match(css, /\.library-catalog-view \.library-size-field > \.library-size-scale\s*\{[\s\S]*?repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.library-catalog-view \.library-size-field\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-column:\s*1\s*\/\s*-1;/);
+  assert.ok(toolbar, "library toolbar is missing");
+  assert.doesNotMatch(toolbar[1], /id="libraryThumbSizeRange"/);
+  assert.ok(pager, "library pager is missing");
+  assert.match(pager[0], /id="libraryThumbSizeRange"/);
+  assert.match(pager[0], /id="libraryCardViewButton"[^>]*>카드형<\/button>/);
+  assert.match(pager[0], /id="libraryListViewButton"[^>]*>리스트형<\/button>/);
+  assert.doesNotMatch(html, /id="libraryViewModeInput"|<option value="compact">/);
+  assert.match(js, /function setLibraryViewMode\(mode\)[\s\S]*?state\.libraryViewMode = mode === "list" \? "list" : "thumb"/);
+  assert.match(js, /libraryCardViewButton[\s\S]*?aria-pressed/);
+  assert.match(js, /libraryListViewButton[\s\S]*?aria-pressed/);
+  assert.doesNotMatch(html, /id="libraryPageSizeInput"|>60개<|>120개<|>240개</);
+  assert.match(css, /\.library-pager\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(132px,\s*220px\)/);
+  assert.match(css, /\.library-view-switch\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*auto\)/);
+  assert.match(css, /\.library-catalog-view \.asset-grid\s*\{[\s\S]*?gap:\s*0;[\s\S]*?background:\s*#262626/);
+  assert.match(css, /\.library-catalog-view \.asset-card\s*\{[\s\S]*?border-radius:\s*0;[\s\S]*?padding:\s*0;/);
+  assert.match(js, /folderIcon\.src = isParent \? "\.\/assets\/library\/up-thumbnail\.png" : "\.\/assets\/library\/folder-thumbnail\.png"/);
+  assert.match(css, /\.library-catalog-view \.asset-folder-icon\s*\{[\s\S]*?object-fit:\s*cover/);
+});
+
+test("library folder cards connect as sources when dropped on the source list", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
+  const dropFn = js.match(/async function dropLibraryFolderOnSourceList\(event\)[\s\S]*?\n  function /);
+
+  assert.match(html, /id="libraryFolderList"[^>]*aria-label="[^"]*우측 폴더[^"]*"/);
+  assert.ok(cardFn, "library asset card renderer is missing");
+  assert.match(cardFn[0], /button\.draggable = true/);
+  assert.match(cardFn[0], /addEventListener\("dragstart"/);
+  assert.match(js, /setData\(LIBRARY_FOLDER_DRAG_TYPE,\s*asset\.path\)/);
+  assert.match(js, /on\(els\.libraryFolderList,\s*"dragover",\s*dragLibraryFolderOverSourceList\)/);
+  assert.match(js, /on\(els\.libraryFolderList,\s*"drop",\s*dropLibraryFolderOnSourceList\)/);
+  assert.ok(dropFn, "library source drop handler is missing");
+  assert.match(dropFn[0], /addLibraryFolder\(folderPath,\s*libraryBaseName\(folderPath\)\)/);
+  assert.match(dropFn[0], /await refreshLibraryAssets\(\)/);
+  assert.match(css, /\.library-folder-list\.library-drop-target\s*\{/);
+  assert.match(css, /\.asset-card\.library-folder-dragging\s*\{/);
+});
+
+test("library source folders can be reordered by drag and persist their order", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const renderFn = js.match(/function renderLibraryFolders\(\)[\s\S]*?\n  function makeLibraryFolderHandler/);
+  const dropFn = js.match(/function dropLibrarySourceFolder\(event,\s*targetButton,\s*targetPath\)[\s\S]*?\n  function /);
+
+  assert.ok(renderFn, "library source folder renderer is missing");
+  assert.ok(dropFn, "library source folder reorder drop handler is missing");
+  assert.match(renderFn[0], /button\.draggable = true/);
+  assert.match(renderFn[0], /button\.setAttribute\("data-folder-path",\s*folder\.path\)/);
+  assert.match(renderFn[0], /startLibrarySourceFolderDrag\(event,\s*this,\s*this\.getAttribute\("data-folder-path"\)\)/);
+  assert.match(renderFn[0], /dropLibrarySourceFolder\(event,\s*this,\s*this\.getAttribute\("data-folder-path"\)\)/);
+  assert.match(dropFn[0], /state\.libraryFolders = next/);
+  assert.match(dropFn[0], /saveLibraryFolders\(\)/);
+  assert.match(dropFn[0], /renderLibraryFolders\(\)/);
+  assert.match(css, /\.library-folder-button\.library-source-dragging\s*\{/);
+  assert.match(css, /\.library-folder-button\.library-source-drop-before\s*\{/);
+  assert.match(css, /\.library-folder-button\.library-source-drop-after\s*\{/);
+});
+
+test("library GIF video and MOGRT assets expose AEVIEWER-style hover previews", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
+  const mogrtFn = js.match(/function resolveLibraryMogrtPreview\(asset\)[\s\S]*?\n  function /);
+
+  assert.ok(cardFn, "library asset card renderer is missing");
+  assert.ok(mogrtFn, "MOGRT preview resolver is missing");
+  assert.match(js, /function startLibraryCardGifPreview\(card,\s*thumb,\s*asset\)/);
+  assert.match(js, /function stopLibraryCardGifPreview\(card\)/);
+  assert.match(cardFn[0], /asset\.ext === "gif"/);
+  assert.match(cardFn[0], /startLibraryCardGifPreview\(button,\s*thumb,\s*asset\)/);
+  assert.match(js, /function hydrateLibraryMogrtPreviews\(assets\)/);
+  assert.match(js, /ZipFile\]::OpenRead/);
+  assert.match(js, /thumb\|thumbnail\|preview/);
+  assert.match(js, /asset\.ext === "mogrt"/);
+  assert.match(css, /\.asset-hover-gif\s*\{/);
+  assert.match(css, /\.gif-previewing \.asset-hover-gif\s*\{[\s\S]*?opacity:\s*1;/);
+  assert.match(css, /\.asset-card\.mogrt-previewing\s+\.asset-kind/);
 });
 
 test("library source folders activate before scanning and refresh after chooser busy state clears", () => {
@@ -4014,6 +4119,35 @@ test("subtitle process progress uses a simple sequential bar and cleans up stale
   assert.match(runWhisperxMatch[1], /outputRecoveredAfterTimeout:\s*true/);
 });
 
+test("subtitle generation exposes a cancel action that stops active process trees and restores the UI", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const availabilityMatch = js.match(/function refreshSubtitleActionAvailability\(\) \{([\s\S]*?)\n  function setTtsStatus/);
+  const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
+  const extractMatch = js.match(/async function extractSubtitleRangeAudio\(target, runDir\) \{([\s\S]*?)\n  function collectFilesByExtension/);
+
+  assert.match(html, /id="cancelSubtitleGenerationButton"[^>]*aria-controls="subtitleProgress"[^>]*hidden[^>]*>자막 생성 중지<\/button>/);
+  assert.match(js, /on\(els\.cancelSubtitleGenerationButton,\s*"click",\s*cancelSubtitleGeneration\)/);
+  assert.match(js, /subtitleGenerationCancelToken:\s*null/);
+  assert.match(js, /function cancelSubtitleGeneration\(\)/);
+  assert.match(js, /function killSubtitleGenerationProcessTree\(child\)/);
+  assert.match(js, /spawnSync\("taskkill\.exe",\s*\["\/pid",\s*String\(child\.pid\),\s*"\/t",\s*"\/f"\]/);
+  assert.ok(availabilityMatch, "subtitle action availability function is missing");
+  assert.match(availabilityMatch[1], /generateSubtitleButton\.hidden = generationRunning/);
+  assert.match(availabilityMatch[1], /cancelSubtitleGenerationButton\.hidden = !generationRunning/);
+  assert.match(availabilityMatch[1], /"중지 중\.\.\."/);
+  assert.ok(extractMatch, "subtitle audio extraction function is missing");
+  assert.match(extractMatch[1], /onChild:\s*function \(child\) \{[\s\S]*state\.subtitleProcess = child/);
+  assert.match(extractMatch[1], /onDone:\s*function \(child\) \{[\s\S]*state\.subtitleProcess = null/);
+  assert.ok(generateMatch, "subtitle generation function is missing");
+  assert.match(generateMatch[1], /cancelToken = \{ cancelled: false \}/);
+  assert.match(generateMatch[1], /throwIfSubtitleGenerationCancelled\(cancelToken\)/);
+  assert.match(generateMatch[1], /isSubtitleGenerationCancelError\(error\) \|\| cancelToken\.cancelled/);
+  assert.match(generateMatch[1], /이전 자막 결과는 그대로 유지됩니다/);
+  assert.match(css, /\.subtitle-progress\.subtitle-progress-cancelled\s*\{/);
+});
+
 
 
 
@@ -4403,6 +4537,25 @@ test("TTS generation separates soft timeout from hard cap and recovers completed
   assert.match(runMatch[1], /isUsableTtsOutputFile\(payload\.outputPath\)/);
   assert.match(runMatch[1], /outputRecoveredAfterTimeout:\s*true/);
   assert.match(runMatch[1], /finally \{[\s\S]*unlinkSync\(payloadPath\)/);
+});
+
+test("TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const detectMatch = js.match(/async function detectTtsEngineAsync\(\) \{([\s\S]*?)\n  function parseTtsEngineProbe/);
+
+  assert.ok(detectMatch, "async TTS engine detector is missing");
+  assert.match(js, /TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS\s*=\s*90 \* 1000/);
+  assert.match(js, /TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS\s*=\s*12 \* 1000/);
+  assert.match(detectMatch[1], /var probeTimeoutMs;/);
+  assert.match(
+    detectMatch[1],
+    /probeTimeoutMs\s*=\s*i === 0\s*\?\s*TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS\s*:\s*TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS/
+  );
+  assert.match(
+    detectMatch[1],
+    /commandOutputAsync\(runtime\.command,\s*runtime\.args\.concat\(\["-c",\s*code\]\),\s*probeTimeoutMs\)/
+  );
+  assert.doesNotMatch(detectMatch[1], /commandOutputAsync\([^;]+,\s*12000\)/);
 });
 
 test("TTS engine status uses async probing instead of blocking tab entry", () => {

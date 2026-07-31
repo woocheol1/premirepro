@@ -19,6 +19,57 @@ def inject_harness(index_js: Path) -> str:
   window.__sequenceWorkflowHarness = {
     state: state,
     subtitleGenerationStarts: 0,
+    subtitleProcessKills: 0,
+    cancellableSubtitleProcess: null,
+    configureCancellableSubtitleGeneration: function () {
+      ensureFreshSubtitleTargetsForAction = async function () {
+        return {
+          target: state.subtitleTargets[0],
+          context: {
+            projectPath: "C:\\\\Fixture\\\\project.prproj",
+            activeSequenceID: state.subtitleSelectedSequenceID,
+            activeSequenceKey: state.subtitleSelectedSequenceKey,
+            activeSequenceName: state.subtitleSelectedSequenceName
+          }
+        };
+      };
+      ensureSubtitleEngineReadyForGeneration = async function () {
+        state.subtitleEngine = {
+          whisperxRunner: { kind: "managed" },
+          acceleration: { label: "CUDA / float16" }
+        };
+      };
+      requireAudioAnalyzer = function () {};
+      resolveSubtitleTarget = async function (target) { return target; };
+      ensureSubtitleTargetMatchesActiveSequence = async function () {
+        return {
+          projectPath: "C:\\\\Fixture\\\\project.prproj",
+          activeSequenceID: state.subtitleSelectedSequenceID,
+          activeSequenceKey: state.subtitleSelectedSequenceKey,
+          activeSequenceName: state.subtitleSelectedSequenceName
+        };
+      };
+      uniqueSubtitleHistoryRunDir = function () {
+        return "C:\\\\Fixture\\\\subtitle-run";
+      };
+      extractSubtitleRangeAudio = async function () {
+        return "C:\\\\Fixture\\\\subtitle-run\\\\source.wav";
+      };
+      runWhisperx = function () {
+        return new Promise(function (_, reject) {
+          var child = {
+            pid: 0,
+            kill: function () {
+              window.__sequenceWorkflowHarness.subtitleProcessKills += 1;
+              reject(subtitleGenerationCancelError());
+              return true;
+            }
+          };
+          window.__sequenceWorkflowHarness.cancellableSubtitleProcess = child;
+          state.subtitleProcess = child;
+        });
+      };
+    },
     setToolDetail: setToolDetail,
     setSubtitleStagePanel: setSubtitleStagePanel,
     renderSubtitleSources: renderSubtitleSources,
@@ -274,6 +325,94 @@ def verify_subtitle_first_click_after_focus(page) -> None:
     )
 
 
+def verify_subtitle_generation_cancel(page, artifact_dir: Path) -> None:
+    seed_subtitle_ready(page)
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          h.state.subtitleResult = {
+            srtPath: "C:\\\\Fixture\\\\existing.srt",
+            processedEntries: [
+              { index: 1, start: 0, end: 2, text: "기존 자막 결과" }
+            ],
+            processedSrt: "1\\n00:00:00,000 --> 00:00:02,000\\n기존 자막 결과\\n"
+          };
+          h.subtitleProcessKills = 0;
+          h.cancellableSubtitleProcess = null;
+          h.configureCancellableSubtitleGeneration();
+          h.refreshSubtitleActionAvailability();
+          document.getElementById("generateSubtitleButton").click();
+        }"""
+    )
+    page.wait_for_function(
+        "window.__sequenceWorkflowHarness.cancellableSubtitleProcess"
+    )
+    expect(page.locator("#generateSubtitleButton")).to_be_hidden()
+    expect(page.locator("#cancelSubtitleGenerationButton")).to_be_visible()
+    expect(page.locator("#cancelSubtitleGenerationButton")).to_be_enabled()
+    expect(page.locator("#cancelSubtitleGenerationButton")).to_have_text(
+        "자막 생성 중지"
+    )
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 720})
+        page.locator("#subtitleGenerateActions").scroll_into_view_if_needed()
+        page.wait_for_timeout(40)
+        running_layout = page.evaluate(
+            """() => {
+              const actions = document.getElementById("subtitleGenerateActions");
+              const cancel = document.getElementById("cancelSubtitleGenerationButton");
+              const progress = document.getElementById("subtitleProgress");
+              return {
+                actionOverflow: actions.scrollWidth - actions.clientWidth,
+                cancelOverflow: cancel.scrollWidth - cancel.clientWidth,
+                progressOverflow: progress.scrollWidth - progress.clientWidth
+              };
+            }"""
+        )
+        assert running_layout["actionOverflow"] <= 1, running_layout
+        assert running_layout["cancelOverflow"] <= 1, running_layout
+        assert running_layout["progressOverflow"] <= 1, running_layout
+        page.screenshot(
+            path=artifact_dir / f"subtitle-cancel-running-{width}.png",
+            full_page=False,
+        )
+    page.set_viewport_size({"width": 768, "height": 720})
+    page.locator("#cancelSubtitleGenerationButton").hover()
+    page.locator("#cancelSubtitleGenerationButton").focus()
+    expect(page.locator("#cancelSubtitleGenerationButton")).to_be_focused()
+    page.locator("#cancelSubtitleGenerationButton").click()
+    page.wait_for_function(
+        "!window.__sequenceWorkflowHarness.state.subtitleBusy"
+    )
+    result = page.evaluate(
+        """() => ({
+          processKills: window.__sequenceWorkflowHarness.subtitleProcessKills,
+          cancelToken: window.__sequenceWorkflowHarness.state.subtitleGenerationCancelToken,
+          resultPath: window.__sequenceWorkflowHarness.state.subtitleResult.srtPath,
+          status: document.getElementById("subtitleStatus").textContent,
+          stage: document.getElementById("subtitleProgressStage").textContent,
+          progressCancelled: document.getElementById("subtitleProgress")
+            .classList.contains("subtitle-progress-cancelled")
+        })"""
+    )
+    assert result["processKills"] == 1, result
+    assert result["cancelToken"] is None, result
+    assert result["resultPath"] == "C:\\Fixture\\existing.srt", result
+    assert result["status"] == (
+        "자막 생성을 중지했습니다. 이전 자막 결과는 그대로 유지됩니다."
+    ), result
+    assert result["stage"] == "자막 생성 중지됨", result
+    assert result["progressCancelled"] is True, result
+    expect(page.locator("#cancelSubtitleGenerationButton")).to_be_hidden()
+    expect(page.locator("#generateSubtitleButton")).to_be_visible()
+    expect(page.locator("#generateSubtitleButton")).to_be_enabled()
+    page.screenshot(
+        path=artifact_dir / "subtitle-cancel-complete-768.png",
+        full_page=False,
+    )
+
+
 def seed_silence_ready(page) -> None:
     page.evaluate(
         """() => {
@@ -435,6 +574,7 @@ def verify_responsive_layout(page, artifact_dir: Path) -> None:
         sequence_gate.screenshot(
             path=artifact_dir / f"subtitle-sequence-header-{label}.png"
         )
+        page.get_by_role("tab", name="결과 작업").click()
         page.locator(".subtitle-next-actions").scroll_into_view_if_needed()
         page.wait_for_timeout(50)
         layout = page.evaluate(
@@ -461,6 +601,7 @@ def verify_responsive_layout(page, artifact_dir: Path) -> None:
             path=artifact_dir / f"sequence-workflow-{label}.png",
             full_page=False,
         )
+    page.get_by_role("tab", name="시퀀스별 자막").click()
     page.locator(".subtitle-command-dock").scroll_into_view_if_needed()
     dock_clearance = page.evaluate(
         """() => {
@@ -513,6 +654,7 @@ def main() -> None:
             "window.__sequenceWorkflowHarness.state"
         )
         verify_subtitle_first_click_after_focus(page)
+        verify_subtitle_generation_cancel(page, artifact_dir)
         verify_silence_apply_after_tab_sync(page)
         verify_responsive_layout(page, artifact_dir)
         browser.close()

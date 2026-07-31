@@ -2547,6 +2547,72 @@
     return removed;
   }
 
+  function relinkTargetTrackItems(sequence, targetMap, frameDuration) {
+    var originalSelection = safeValue(function () { return sequence.getSelection(); }, []);
+    var audioTracks = safeValue(function () { return sequence.audioTracks; }, null);
+    var videoTracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var tolerance = Math.max(Number(frameDuration || 0) * 0.5, 0.0001);
+    var seenPairs = {};
+    var target;
+    var audioTrack;
+    var videoTrackIndices;
+    var audioClip;
+    var videoClip;
+    var audioSourceId;
+    var videoSourceId;
+    var i;
+    var j;
+    var v;
+    var k;
+    var pairKey;
+    if (!sequence || !sequence.linkSelection) {
+      return;
+    }
+    for (i = 0; i < originalSelection.length; i += 1) {
+      safeValue(function () { originalSelection[i].setSelected(0, 0); return true; }, false);
+    }
+    for (k in targetMap) {
+      if (!targetMap.hasOwnProperty(k)) {
+        continue;
+      }
+      target = targetMap[k];
+      audioTrack = itemAt(audioTracks, integerNumber(target.audioTrackIndex, 0, 0, 9999));
+      videoTrackIndices = targetLinkedVideoTrackIndices(sequence, target);
+      for (i = 0; audioTrack && i < collectionCount(audioTrack.clips); i += 1) {
+        audioClip = itemAt(audioTrack.clips, i);
+        audioSourceId = safeValue(function () { return String(audioClip.projectItem.nodeId || ""); }, "");
+        for (v = 0; v < videoTrackIndices.length; v += 1) {
+          videoTrack = itemAt(videoTracks, videoTrackIndices[v]);
+          for (j = 0; videoTrack && j < collectionCount(videoTrack.clips); j += 1) {
+            videoClip = itemAt(videoTrack.clips, j);
+            videoSourceId = safeValue(function () { return String(videoClip.projectItem.nodeId || ""); }, "");
+            if (Math.abs(timeSeconds(audioClip.start, 0) - timeSeconds(videoClip.start, 0)) <= tolerance &&
+                Math.abs(timeSeconds(audioClip.end, 0) - timeSeconds(videoClip.end, 0)) <= tolerance &&
+                ((audioSourceId && audioSourceId === videoSourceId) || (!audioSourceId && sameText(audioClip.name, videoClip.name)))) {
+              pairKey = videoTrackIndices[v] + ":" + audioSourceId + ":" +
+                timeSeconds(audioClip.start, 0) + ":" + timeSeconds(audioClip.end, 0);
+              if (!seenPairs[pairKey]) {
+                seenPairs[pairKey] = true;
+                audioClip.setSelected(1, 0);
+                videoClip.setSelected(1, 0);
+                try {
+                  sequence.linkSelection();
+                } finally {
+                  audioClip.setSelected(0, 0);
+                  videoClip.setSelected(0, 0);
+                }
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+    for (i = 0; i < originalSelection.length; i += 1) {
+      safeValue(function () { originalSelection[i].setSelected(1, 0); return true; }, false);
+    }
+  }
+
   function silencePayloadRangeCount(payload) {
     var source = payload && payload.ranges ? payload.ranges : [];
     return isArray(source) ? source.length : 0;
@@ -3279,6 +3345,9 @@
     stats.needsDomRefreshRetry = stats.domRefreshRetryRanges.length > 0 &&
       stats.failedRanges.length === 0 &&
       stats.removedRanges + stats.domRefreshRetryRanges.length === ranges.length;
+    if (stats.razoredRanges || stats.resumedCutRanges || stats.removedRanges) {
+      relinkTargetTrackItems(sequence, targetMap, frameDuration);
+    }
     return stats;
   }
 

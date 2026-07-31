@@ -459,6 +459,79 @@ test("silence removal keeps linked tracks aligned across two clips and preserves
   });
 });
 
+test("silence removal relinks every surviving audio and video segment after QE razor cuts", () => {
+  const { sandbox, audioTrack, videoTrack, sequence } = createStaleDomHost();
+  const projectItem = { nodeId: "linked-source" };
+  const linkCalls = [];
+  function segment(mediaType, track, name, start, end) {
+    return {
+      name,
+      mediaType,
+      projectItem,
+      start: { seconds: start },
+      end: { seconds: end },
+      selected: false,
+      setSelected(value) {
+        this.selected = !!value;
+      },
+      remove(ripple) {
+        const removedEnd = this.end.seconds;
+        const duration = this.end.seconds - this.start.seconds;
+        track.clips.splice(track.clips.indexOf(this), 1);
+        if (ripple) {
+          track.clips.forEach((later) => {
+            if (later.start.seconds >= removedEnd - 0.0001) {
+              later.start.seconds -= duration;
+              later.end.seconds -= duration;
+            }
+          });
+        }
+      }
+    };
+  }
+  audioTrack.clips = [
+    segment("Audio", audioTrack, "audio-before", 0, 2),
+    segment("Audio", audioTrack, "audio-silence", 2, 3),
+    segment("Audio", audioTrack, "audio-after", 3, 10)
+  ];
+  videoTrack.clips = [
+    segment("Video", videoTrack, "video-before", 0, 2),
+    segment("Video", videoTrack, "video-silence", 2, 3),
+    segment("Video", videoTrack, "video-after", 3, 10)
+  ];
+  sequence.getSelection = () => [...audioTrack.clips, ...videoTrack.clips].filter((clip) => clip.selected);
+  sequence.linkSelection = () => {
+    linkCalls.push(sequence.getSelection().map((clip) => clip.name).sort());
+    return true;
+  };
+
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      linkedVideoTrackIndices: [0],
+      sourceProjectItemNodeId: projectItem.nodeId,
+      clipName: "Interview",
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      id: "linked",
+      start: 2,
+      end: 3,
+      targetId: "target-1"
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.removedRanges, 1);
+  assert.deepEqual(linkCalls, [
+    ["audio-before", "video-before"],
+    ["audio-after", "video-after"]
+  ], "every surviving frame-aligned A/V pair must be linked again");
+});
+
 test("sequence silence removal keeps retrying only DOM-hidden ranges and rejects incomplete deletion", () => {
   const client = read("client/index.js");
   const apply = client.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\n  function silenceRemovalPayload/);

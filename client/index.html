@@ -20,6 +20,7 @@
     <script defer src="./multicam-audio-model.js"></script>
     <script defer src="./codex-adapter.js"></script>
     <script defer src="./utility-subtitle-removal-model.js"></script>
+    <script defer src="./library-visual-qa.js"></script>
     <script defer src="./index.js"></script>
   </head>
   <body>
@@ -37,77 +38,77 @@
         </div>
         <div class="top-actions">
           <button id="effectPaletteButton" class="icon-button effect-palette-trigger" type="button" title="Open effects palette" aria-label="Open effects palette">FX</button>
-          <button id="settingsButton" class="icon-button settings-trigger" type="button" title="설정" aria-label="설정">&#9881;</button>
+          <button id="settingsButton" class="icon-button settings-trigger" type="button" title="설정" aria-label="설정">설정</button>
         </div>
       </header>
 
       <section id="toolsView" class="workspace-view tools-view active">
         <aside class="tool-sidebar" aria-label="기능 목록">
           <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기">&lt;</button>
-          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다.">
             <span class="tool-nav-icon" aria-hidden="true">IMG</span>
             <span class="tool-nav-copy">
               <strong>Frame AI</strong>
               <small>imagegen2</small>
             </span>
           </button>
-          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다.">
             <span class="tool-nav-icon" aria-hidden="true">AE</span>
             <span class="tool-nav-copy">
               <strong>자동 편집</strong>
               <small>Codex</small>
             </span>
           </button>
-          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true">
+          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다.">
             <span class="tool-nav-icon" aria-hidden="true">dB</span>
             <span class="tool-nav-copy">
               <strong>무음 제거</strong>
               <small>첫 기능</small>
             </span>
           </button>
-          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다.">
             <span class="tool-nav-icon" aria-hidden="true">CC</span>
             <span class="tool-nav-copy">
               <strong>자막</strong>
               <small>WhisperX</small>
             </span>
           </button>
-          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다.">
             <span class="tool-nav-icon" aria-hidden="true">MC</span>
             <span class="tool-nav-copy">
               <strong>멀티캠</strong>
               <small>트랙 컷</small>
             </span>
           </button>
-          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다.">
             <span class="tool-nav-icon" aria-hidden="true">TTS</span>
             <span class="tool-nav-copy">
               <strong>TTS</strong>
               <small>GPU 음성</small>
             </span>
           </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 정리, 자막 제거, 오디오 변환 도구를 엽니다.">
             <span class="tool-nav-icon" aria-hidden="true">Ut</span>
             <span class="tool-nav-copy">
               <strong>유틸리티</strong>
               <small>정리 도구</small>
             </span>
           </button>
-          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다.">
             <span class="tool-nav-icon" aria-hidden="true">Lib</span>
             <span class="tool-nav-copy">
               <strong>라이브러리</strong>
               <small>자산</small>
             </span>
           </button>
-          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false">
+          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다.">
             <span class="tool-nav-icon" aria-hidden="true">M</span>
             <span class="tool-nav-copy">
               <strong>사진/미디어</strong>
               <small>검색</small>
             </span>
           </button>
-          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" title="최근 스크린샷 선택">
+          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다.">
             <span class="tool-nav-icon" aria-hidden="true">P</span>
             <span class="tool-nav-copy">
               <strong>Paste</strong>
@@ -115,6 +116,8 @@
             </span>
           </button>
         </aside>
+
+        <div id="toolNavTooltip" class="tool-nav-tooltip" role="tooltip" aria-hidden="true" hidden></div>
 
         <section class="detail-panel" aria-label="세부 설정">
           <div id="frameAiDetail" class="tool-detail frame-ai-detail">
@@ -714,7 +717,7 @@
                     <span id="libraryFolderSummary">연결된 폴더가 없습니다.</span>
                   </div>
                 </div>
-                <div id="libraryFolderList" class="library-folder-list empty">폴더를 연결하면 여기에 표시됩니다.</div>
+                <div id="libraryFolderList" class="library-folder-list empty" aria-label="소스 폴더 목록. 우측 폴더 카드를 끌어 놓아 추가할 수 있습니다." title="우측 폴더 카드를 끌어 놓아 소스 폴더로 연결">폴더를 연결하면 여기에 표시됩니다.</div>
                 <label class="field library-folder-path-field">
                   <span>폴더 경로 직접 연결</span>
                   <input id="libraryFolderPathInput" type="text" placeholder="예: D:\PremiereAssets" />
@@ -774,33 +777,6 @@
                         <option value="all">확장자</option>
                       </select>
                     </label>
-                    <label class="field">
-                      <span>보기</span>
-                      <select id="libraryViewModeInput">
-                        <option value="thumb">썸네일</option>
-                        <option value="compact">간단</option>
-                        <option value="list">목록</option>
-                      </select>
-                    </label>
-                    <label class="field library-size-field">
-                      <span class="library-size-head">
-                        <span>크기</span>
-                        <output id="libraryThumbSizeValue" for="libraryThumbSizeRange">보통 · 132px</output>
-                      </span>
-                      <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="132" list="libraryThumbSizeSteps" aria-label="목록 미리보기 크기" aria-describedby="libraryThumbSizeScale" />
-                      <datalist id="libraryThumbSizeSteps">
-                        <option value="92" label="작게"></option>
-                        <option value="132" label="보통"></option>
-                        <option value="164" label="크게"></option>
-                        <option value="196" label="매우 크게"></option>
-                        <option value="220" label="최대"></option>
-                      </datalist>
-                      <span id="libraryThumbSizeScale" class="library-size-scale">
-                        <span>작게</span>
-                        <span>보통</span>
-                        <span>최대</span>
-                      </span>
-                    </label>
                     <button id="toggleLibraryPreviewLayoutButton" class="library-layout-toggle" type="button" title="목록과 미리보기 배치 전환">좌우 보기</button>
                     <button id="pinLibraryCurrentPathButton" class="library-source-pin-button" type="button" title="현재 폴더를 소스 폴더에 추가" disabled>현재 폴더 추가</button>
                   </div>
@@ -818,14 +794,29 @@
                     <button id="libraryPrevPageButton" type="button">이전</button>
                     <span id="libraryPageLabel">1 / 1</span>
                     <button id="libraryNextPageButton" type="button">다음</button>
-                    <label class="field">
-                      <span>페이지 크기</span>
-                      <select id="libraryPageSizeInput">
-                        <option value="60">60개</option>
-                        <option value="120">120개</option>
-                        <option value="240">240개</option>
-                      </select>
+                    <label class="field library-size-field">
+                      <span class="library-size-head">
+                        <span>크기</span>
+                        <output id="libraryThumbSizeValue" for="libraryThumbSizeRange">최대 · 220px</output>
+                      </span>
+                      <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="220" list="libraryThumbSizeSteps" aria-label="목록 미리보기 크기" aria-describedby="libraryThumbSizeScale" />
+                      <datalist id="libraryThumbSizeSteps">
+                        <option value="92" label="작게"></option>
+                        <option value="132" label="보통"></option>
+                        <option value="164" label="크게"></option>
+                        <option value="196" label="매우 크게"></option>
+                        <option value="220" label="최대"></option>
+                      </datalist>
+                      <span id="libraryThumbSizeScale" class="library-size-scale">
+                        <span>작게</span>
+                        <span>보통</span>
+                        <span>최대</span>
+                      </span>
                     </label>
+                    <div class="library-view-switch" role="group" aria-label="자산 보기 방식">
+                      <button id="libraryCardViewButton" type="button" aria-pressed="true">카드형</button>
+                      <button id="libraryListViewButton" type="button" aria-pressed="false">리스트형</button>
+                    </div>
                   </div>
                 </div>
 
@@ -1034,6 +1025,7 @@
 
                 <div id="subtitleGenerateActions" class="action-row subtitle-actions subtitle-generate-actions">
                   <button id="generateSubtitleButton" class="primary-action" type="button">자막 생성</button>
+                  <button id="cancelSubtitleGenerationButton" class="danger-outline-action" type="button" aria-controls="subtitleProgress" hidden>자막 생성 중지</button>
                   <button id="recognizeSequenceCaptionsButton" type="button">시퀀스 캡션 인식</button>
                 </div>
                 <div id="subtitleProgress" class="subtitle-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
@@ -1067,17 +1059,18 @@
                   <div class="section-heading subtitle-result-heading">
                     <div>
                       <strong>현재 결과</strong>
-                      <span>미리보기에서 확인하고 바로 보정, 번역, 캡션 생성으로 이어갑니다.</span>
+                      <span>필요한 화면만 열어 검수, 후처리, 시퀀스 기록 관리를 이어갑니다.</span>
                     </div>
                   </div>
                   <nav class="subtitle-subtabs" role="tablist" aria-label="자막 검수">
-                    <button class="subtitle-subtab active" type="button" role="tab" aria-selected="true" data-subtitle-subtab="preview">미리보기</button>
-                    <button class="subtitle-subtab" type="button" role="tab" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
-                    <button class="subtitle-subtab" type="button" role="tab" aria-selected="false" data-subtitle-subtab="ngCandidates">NG 후보</button>
-                    <button class="subtitle-subtab" type="button" role="tab" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
+                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel" aria-selected="true" data-subtitle-subtab="preview">미리보기</button>
+                    <button id="subtitleWordsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleWordsPanel" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
+                    <button id="subtitleInsightsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleInsightsPanel" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
+                    <button id="subtitleActionsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleActionsPanel" aria-selected="false" data-subtitle-subtab="actions">결과 작업</button>
+                    <button id="subtitleHistoryTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleHistoryPanel" aria-selected="false" data-subtitle-subtab="history">시퀀스별 자막</button>
                   </nav>
 
-                  <section class="subtitle-subpanel active" role="tabpanel" data-subtitle-panel="preview" aria-label="자막 결과">
+                  <section id="subtitlePreviewPanel" class="subtitle-subpanel active" role="tabpanel" aria-labelledby="subtitlePreviewTab" data-subtitle-panel="preview">
                     <div class="section-heading">
                       <div>
                         <strong>결과 미리보기</strong>
@@ -1096,7 +1089,7 @@
                     <div id="subtitlePreview" class="subtitle-preview empty" role="list" aria-label="자막 미리보기">아직 생성된 자막이 없습니다.</div>
                   </section>
 
-                  <section class="subtitle-subpanel subtitle-word-panel" role="tabpanel" data-subtitle-panel="words" aria-label="단어 목록" hidden>
+                  <section id="subtitleWordsPanel" class="subtitle-subpanel subtitle-word-panel" role="tabpanel" aria-labelledby="subtitleWordsTab" data-subtitle-panel="words" hidden>
                     <div class="section-heading subtitle-word-heading subtitle-word-toolbar">
                       <div>
                         <strong>단어 목록</strong>
@@ -1122,19 +1115,7 @@
                     <div id="subtitleWordList" class="subtitle-word-list empty">자막 생성 후 단어 목록이 표시됩니다.</div>
                   </section>
 
-                  <section class="subtitle-subpanel subtitle-ng-panel" role="tabpanel" data-subtitle-panel="ngCandidates" aria-label="자막 NG 후보" hidden>
-                    <div class="section-heading subtitle-ng-heading">
-                      <div>
-                        <strong>NG 후보</strong>
-                        <span id="subtitleNgSummary">자막 생성 후 반복/NG 후보가 표시됩니다.</span>
-                      </div>
-                      <button id="createSubtitleNgMarkersButton" type="button">마커 생성</button>
-                    </div>
-                    <div class="subtitle-ng-note">캡션 색상 변경은 현재 CEP에서 안정 API가 확인되지 않아, 필요한 후보만 시퀀스 마커로 표시합니다.</div>
-                    <div id="subtitleNgCandidateList" class="subtitle-ng-list empty">자막 생성 후 자동 분석됩니다.</div>
-                  </section>
-
-                  <section class="subtitle-subpanel subtitle-insight-panel" role="tabpanel" data-subtitle-panel="insights" aria-label="자막 제목 설명 분석" hidden>
+                  <section id="subtitleInsightsPanel" class="subtitle-subpanel subtitle-insight-panel" role="tabpanel" aria-labelledby="subtitleInsightsTab" data-subtitle-panel="insights" hidden>
                     <div class="section-heading subtitle-insight-heading">
                       <div>
                         <strong>제목/설명</strong>
@@ -1172,9 +1153,8 @@
                     </nav>
                     <div id="subtitleInsightPlatformOutput" class="subtitle-insight-platform-output empty">플랫폼별 제목, 설명, 캡션, 해시태그가 여기에 표시됩니다.</div>
                   </section>
-                </section>
 
-                <aside class="subtitle-next-actions" aria-label="자막 결과 작업">
+                  <section id="subtitleActionsPanel" class="subtitle-subpanel subtitle-next-actions subtitle-actions-panel" role="tabpanel" aria-labelledby="subtitleActionsTab" data-subtitle-panel="actions" hidden>
                   <section class="silence-block subtitle-codex-block" aria-label="자막 결과 작업">
                     <div class="subtitle-codex-layout">
                       <div class="subtitle-codex-copy">
@@ -1278,18 +1258,19 @@
                       </div>
                     </div>
                   </section>
-                </aside>
-              </div>
+                  </section>
 
-              <section class="silence-block subtitle-history-block subtitle-records-block" aria-label="시퀀스별 자막 기록">
-                <div class="section-heading subtitle-history-heading">
-                  <div>
-                    <strong>시퀀스별 자막</strong>
-                    <span id="subtitleHistorySummary">시퀀스마다 자막 하나를 저장하고 직접 불러와 사용합니다.</span>
-                  </div>
-                </div>
-                <div id="subtitleHistoryList" class="subtitle-history-list empty">시퀀스 목록을 불러오면 자막 상태가 표시됩니다.</div>
-              </section>
+                  <section id="subtitleHistoryPanel" class="silence-block subtitle-subpanel subtitle-history-block subtitle-records-block" role="tabpanel" aria-labelledby="subtitleHistoryTab" data-subtitle-panel="history" hidden>
+                    <div class="section-heading subtitle-history-heading">
+                      <div>
+                        <strong>시퀀스별 자막</strong>
+                        <span id="subtitleHistorySummary">시퀀스마다 자막 하나를 저장하고 직접 불러와 사용합니다.</span>
+                      </div>
+                    </div>
+                    <div id="subtitleHistoryList" class="subtitle-history-list empty">시퀀스 목록을 불러오면 자막 상태가 표시됩니다.</div>
+                  </section>
+                </section>
+              </div>
               </section>
 
               <div class="subtitle-command-dock">
@@ -1859,7 +1840,7 @@
           <h2>설정</h2>
           <p>자동 편집 기본값과 미디어·클라우드 TTS API를 관리합니다.</p>
         </div>
-        <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">&lt;</button>
+        <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">닫기</button>
       </div>
 
       <div class="settings-section">
