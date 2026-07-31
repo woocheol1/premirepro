@@ -109,6 +109,36 @@ function Copy-PackageEntry {
   Copy-Item -LiteralPath $sourcePath -Destination $destinationPath -Recurse -Force
 }
 
+function Remove-DevelopmentArtifacts {
+  param([string] $PackageRoot)
+
+  $blockedDirectoryNames = @("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
+  $blockedFileNames = @(".DS_Store", "Thumbs.db")
+  $blockedExtensions = @(".pyc", ".pyo", ".log", ".tmp", ".bak")
+
+  $directories = @(Get-ChildItem -LiteralPath $PackageRoot -Recurse -Directory -Force -ErrorAction Stop | Where-Object {
+    $_.Name -in $blockedDirectoryNames
+  } | Sort-Object { $_.FullName.Length } -Descending)
+
+  foreach ($directory in $directories) {
+    if (!(Test-IsPathInside -Path $directory.FullName -Root $PackageRoot)) {
+      throw "Refusing to remove development directory outside package root: $($directory.FullName)"
+    }
+    Remove-Item -LiteralPath $directory.FullName -Recurse -Force
+  }
+
+  $files = @(Get-ChildItem -LiteralPath $PackageRoot -Recurse -File -Force -ErrorAction Stop | Where-Object {
+    $_.Name -in $blockedFileNames -or $_.Extension.ToLowerInvariant() -in $blockedExtensions
+  })
+
+  foreach ($file in $files) {
+    if (!(Test-IsPathInside -Path $file.FullName -Root $PackageRoot)) {
+      throw "Refusing to remove development file outside package root: $($file.FullName)"
+    }
+    Remove-Item -LiteralPath $file.FullName -Force
+  }
+}
+
 function Assert-ExcludedEntriesAbsent {
   param([string] $PackageRoot)
 
@@ -157,6 +187,7 @@ foreach ($entry in $requiredEntries) {
   Copy-PackageEntry -Entry $entry -PackageRoot $packageRoot
 }
 
+Remove-DevelopmentArtifacts -PackageRoot $packageRoot
 Assert-ExcludedEntriesAbsent -PackageRoot $packageRoot
 
 $verifyScript = Join-Path $sourceRoot "verify-premiere-agent-package.ps1"

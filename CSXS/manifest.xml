@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
   ExtensionBundleId="com.dnal.premiereagent"
-  ExtensionBundleVersion="0.1.8"
+  ExtensionBundleVersion="0.1.9"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.dnal.premiereagent.panel" Version="0.1.8" />
-    <Extension Id="com.dnal.premiereagent.effectPalette" Version="0.1.8" />
+    <Extension Id="com.dnal.premiereagent.panel" Version="0.1.9" />
+    <Extension Id="com.dnal.premiereagent.effectPalette" Version="0.1.9" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

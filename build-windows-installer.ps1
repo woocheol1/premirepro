@@ -116,7 +116,11 @@ if (!(Test-IsPathInside -Path $outputRootPath -Root $sourceRoot)) {
   throw "OutputRoot must be inside the TF agent workspace: $outputRootPath"
 }
 
-$packageVersion = if ($Version) { $Version } else { Read-ManifestVersion }
+$manifestVersion = Read-ManifestVersion
+if ($Version -and $Version -ne $manifestVersion) {
+  throw "Requested installer version $Version does not match manifest version $manifestVersion."
+}
+$packageVersion = $manifestVersion
 $outputBaseFilename = "TF-agent-$packageVersion-setup"
 $packageScript = Join-Path $sourceRoot "package-premiere-agent.ps1"
 $verifyScript = Join-Path $sourceRoot "verify-premiere-agent-package.ps1"

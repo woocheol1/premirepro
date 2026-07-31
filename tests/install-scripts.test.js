@@ -99,13 +99,15 @@ test("distribution guide documents package contents, install, verification, and 
   assert.match(text, /Do not delete CEP browser storage/);
 });
 
-test("README points first-time users to the manual install guide", () => {
+test("README documents installer-first base setup and optional state-driven dependencies", () => {
   const text = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
 
   assert.match(text, /## Install/);
   assert.match(text, /INSTALL-MANUAL-KO\.md/);
   assert.match(text, /INSTALL-MANUAL-MAC-KO\.md/);
-  assert.match(text, /does not auto-run `cmd`, PowerShell, or dependency installers/);
+  assert.match(text, /installs the base Premiere CEP panel automatically/);
+  assert.match(text, /TF agent Setup Center/);
+  assert.match(text, /does not install optional Codex CLI, Python, Node\.js, WhisperX, NVIDIA, or TTS dependencies/);
   assert.match(text, /\/Library\/Application Support\/Adobe\/CEP\/extensions\/com\.dnal\.premiereagent/);
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /codex --version/);
@@ -176,6 +178,24 @@ test("distribution package verifier checks required files, manifest, storage saf
   assert.match(text, /Assert-ManualInstallGuide/);
   assert.match(text, /Assert-MacManualInstallGuide/);
   assert.doesNotMatch(text, /C:\\Users\\/i);
+});
+
+test("distribution package strips development caches and rejects credentials or machine-specific paths", () => {
+  const packageScript = fs.readFileSync(path.join(repoRoot, "package-premiere-agent.ps1"), "utf8");
+  const verifier = fs.readFileSync(path.join(repoRoot, "verify-premiere-agent-package.ps1"), "utf8");
+
+  assert.match(packageScript, /function Remove-DevelopmentArtifacts/);
+  assert.match(packageScript, /__pycache__/);
+  assert.match(packageScript, /\.pyc/);
+  assert.match(packageScript, /Test-IsPathInside/);
+  assert.match(packageScript, /Remove-Item -LiteralPath/);
+
+  assert.match(verifier, /function Assert-NoDevelopmentArtifacts/);
+  assert.match(verifier, /function Assert-NoSensitivePayload/);
+  assert.match(verifier, /__pycache__/);
+  assert.match(verifier, /\$openAiProjectKeyPattern/);
+  assert.match(verifier, /\$windowsUserPathPattern/);
+  assert.doesNotMatch(verifier, /relativePath -eq "verify-premiere-agent-package\.ps1"/);
 });
 
 test("setup center cmd launcher bypasses execution policy and preserves arguments", () => {
@@ -311,6 +331,8 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(buildScript, /\/DSourceDir=/);
   assert.match(buildScript, /\/DOutputDir=/);
   assert.match(buildScript, /\/DAppVersion=/);
+  assert.match(buildScript, /\$manifestVersion = Read-ManifestVersion/);
+  assert.match(buildScript, /does not match manifest version/);
   assert.match(buildScript, /TF-agent-.+-setup/);
   assert.doesNotMatch(buildScript, /C:\\Users\\/i);
 
@@ -321,14 +343,23 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(innoScript, /AppData\\Roaming\\Adobe\\CEP\\extensions\\com\.dnal\.premiereagent/);
   assert.doesNotMatch(innoScript, /\[Tasks\]/);
   assert.doesNotMatch(innoScript, /\[Run\]/);
-  assert.doesNotMatch(innoScript, /runSetupCenter/);
-  assert.doesNotMatch(innoScript, /WizardIsTaskSelected/);
-  assert.doesNotMatch(innoScript, /StatusMsg: "Installing TF agent Premiere extension/);
+  assert.match(innoScript, /\[Icons\]/);
+  assert.match(innoScript, /TF agent Setup Center/);
+  assert.match(innoScript, /setup-tf-agent\.ps1/);
+  assert.match(innoScript, /\[Code\]/);
+  assert.match(innoScript, /CurStepChanged/);
+  assert.match(innoScript, /ssPostInstall/);
+  assert.match(innoScript, /\{sys\}\\WindowsPowerShell\\v1\.0\\powershell\.exe/);
+  assert.match(innoScript, /install-premiere-agent\.ps1/);
+  assert.match(innoScript, /-Mode Copy -SkipTtsSetup/);
+  assert.match(innoScript, /ewWaitUntilTerminated/);
+  assert.match(innoScript, /ResultCode <> 0/);
+  assert.match(innoScript, /RaiseException/);
   assert.match(innoScript, /UninstallDelete/);
   assert.doesNotMatch(innoScript, /C:\\Users\\/i);
 });
 
-test("distribution guide documents the manual executable installer flow and smoke checks", () => {
+test("distribution guide documents automatic base installation and state-driven setup", () => {
   const text = fs.readFileSync(path.join(repoRoot, "docs", "DISTRIBUTION_GUIDE.md"), "utf8");
 
   assert.match(text, /Windows executable installer/);
@@ -338,7 +369,8 @@ test("distribution guide documents the manual executable installer flow and smok
   assert.match(text, /TF-agent-.+-setup\.exe/);
   assert.match(text, /public Windows distribution/);
   assert.match(text, /Do not distribute raw zip packages or extracted payload folders/);
-  assert.match(text, /does not run `cmd`, PowerShell, panel install, setup center/);
+  assert.match(text, /installs the base CEP panel automatically/);
+  assert.match(text, /TF agent Setup Center/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(text, /docs\/INSTALL-MANUAL-MAC-KO\.md/);
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
@@ -354,16 +386,17 @@ test("distribution guide documents the manual executable installer flow and smok
   assert.match(text, /\/Library\/Application Support\/Adobe\/CEP\/extensions\/com\.dnal\.premiereagent/);
   assert.match(text, /settings\.json/);
   assert.match(text, /Post-install smoke checklist/);
-  assert.match(text, /Confirm no `cmd` or PowerShell setup process starts automatically/);
+  assert.match(text, /Confirm the installer installs the TF agent panel automatically/);
+  assert.match(text, /Confirm `TF agent Setup Center` is available/);
+  assert.match(text, /Confirm optional runtimes are not installed until the user selects a setup mode/);
   assert.match(text, /path with spaces/);
-  assert.doesNotMatch(text, /Confirm the installer opens the `TF agent setup center` after install/);
 });
 
 test("Korean manual install guide lists files links order and checks", () => {
   const text = fs.readFileSync(path.join(repoRoot, "docs", "INSTALL-MANUAL-KO.md"), "utf8");
 
   assert.match(text, /# TF agent 수동 설치 방법/);
-  assert.match(text, /TF-agent-0\.1\.8-setup\.exe/);
+  assert.match(text, /TF-agent-0\.1\.9-setup\.exe/);
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /https:\/\/developers\.openai\.com\/codex\/cli/);
   assert.match(text, /https:\/\/chatgpt\.com\/codex\/install\.ps1/);

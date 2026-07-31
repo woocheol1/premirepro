@@ -1,12 +1,12 @@
 # TF agent 수동 설치 방법
 
-이 설치본은 설치 직후 `cmd`나 PowerShell 설치 스크립트를 자동 실행하지 않습니다. 먼저 설치본으로 payload를 풀고, 아래 순서대로 필요한 항목만 직접 설치하세요.
+Windows 설치본은 검증된 payload를 푼 뒤 기본 Premiere CEP 패널을 자동으로 설치합니다. Codex CLI, Python, Node.js, WhisperX, NVIDIA 드라이버, TTS 같은 선택 기능은 자동으로 설치하지 않습니다.
 
 ## 설치할 파일
 
 | 구분 | 파일명 또는 항목 | 링크 |
 | --- | --- | --- |
-| TF agent 설치본 | `TF-agent-0.1.8-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.8-setup.exe` |
+| TF agent 설치본 | `TF-agent-0.1.9-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.9-setup.exe` |
 | Premiere Pro | Adobe Premiere Pro | https://www.adobe.com/creativecloud/desktop-app.html |
 | Codex CLI | `install.ps1` 또는 `@openai/codex` | https://developers.openai.com/codex/cli |
 | Node.js LTS | Windows Installer `.msi`, 예: `node-v24.16.0-x64.msi` | https://nodejs.org/en/download |
@@ -37,21 +37,17 @@ uv --version
 ## 설치 순서
 
 1. Premiere Pro를 완전히 종료합니다.
-2. `TF-agent-0.1.8-setup.exe`를 실행합니다.
-3. 설치가 끝나면 PowerShell을 열고 payload 폴더로 이동합니다.
+2. `TF-agent-0.1.9-setup.exe`를 실행합니다.
+3. 설치가 끝나면 Premiere Pro를 다시 실행합니다.
+4. `Window > Extensions (Legacy) > TF agent`를 엽니다.
+5. 선택 기능이 필요할 때만 Windows 시작 메뉴의 `TF agent Setup Center`를 실행합니다. 이미 준비된 항목은 건너뛰고, 실패하면 정확한 단계와 오류를 표시합니다.
 
-   ```powershell
-   cd "$env:LOCALAPPDATA\TFAgent\installer\payload"
-   ```
+자동 기본 설치가 실패했을 때만 아래 복구 명령을 사용합니다.
 
-4. Premiere 패널을 설치합니다.
-
-   ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
-   ```
-
-5. Premiere Pro를 다시 실행합니다.
-6. `Window > Extensions (Legacy) > TF agent`를 엽니다.
+```powershell
+cd "$env:LOCALAPPDATA\TFAgent\installer\payload"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
+```
 
 ## Codex CLI 설정
 

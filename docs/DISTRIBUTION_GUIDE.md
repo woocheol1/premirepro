@@ -75,19 +75,21 @@ The generated installer expands the verified payload under:
 %LOCALAPPDATA%\TFAgent\installer
 ```
 
-It does not run `cmd`, PowerShell, panel install, setup center, Codex CLI install, Python install, WhisperX install, or TTS install automatically. The installer displays the manual guide from:
+It installs the base CEP panel automatically by running the bundled `install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` with Windows PowerShell after the verified files are installed. A non-zero panel-install exit code fails the setup instead of leaving a silent payload-only installation.
+
+The installer does not install Codex CLI, Python, Node.js, WhisperX, NVIDIA drivers, or TTS runtimes automatically. It adds `TF agent Setup Center` to the current user's Start menu and displays the recovery/manual guide from:
 
 ```text
 docs\INSTALL-MANUAL-KO.md
 ```
 
-After install, users manually run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` from the payload folder. Optional Codex CLI, Python, Node.js, WhisperX, NVIDIA, and TTS setup is documented separately so failures are visible at the exact manual step.
+If the automatic base install fails, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` from the payload folder to see the underlying PowerShell error. Optional dependencies remain state-driven and user-selected in the setup center.
 
 ## TF agent setup center
 
-`setup-tf-agent.cmd` and `setup-tf-agent.ps1` remain available for internal QA and targeted status checks, but the public installer no longer launches them automatically. Use the Korean manual install guide for end-user distribution.
+The public installer creates a Start menu shortcut named `TF agent Setup Center`. It does not launch the setup center automatically, so optional dependency installation never starts without the user's choice.
 
-For an internal QA payload folder, you can still start the setup center manually:
+For an internal QA payload folder, or for recovery from the installed payload, start the setup center manually:
 
 ```powershell
 .\setup-tf-agent.cmd
@@ -196,32 +198,26 @@ Developer/package verification:
 
 ## Windows 10/11 install flow
 
-For public distribution, run `TF-agent-<version>-setup.exe`. The installer extracts the payload and shows `docs\INSTALL-MANUAL-KO.md`; it does not auto-run setup scripts.
-
-For public/manual install after the executable has run:
+For public distribution:
 
 1. Close Premiere Pro if it is running.
-2. Open PowerShell and move to the installed payload:
+2. Run `TF-agent-<version>-setup.exe`. The installer copies the verified payload and installs the base TF agent CEP panel automatically.
+3. Restart Premiere Pro.
+4. Open `Window > Extensions (Legacy) > TF agent`.
+5. Open `TF agent Setup Center` from the Start menu only when Codex CLI, Python, or optional engines are needed. The status table skips ready items and reports the exact failed step.
 
-   ```powershell
-   cd "$env:LOCALAPPDATA\TFAgent\installer\payload"
-   ```
+For recovery, the automatic base-install command remains available from the installed payload:
 
-3. Install the panel:
-
-   ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
-   ```
-
-4. Restart Premiere Pro.
-5. Open `Window > Extensions (Legacy) > TF agent`.
-6. Install Codex CLI and optional engines only when those features are needed; follow `docs\INSTALL-MANUAL-KO.md`.
+```powershell
+cd "$env:LOCALAPPDATA\TFAgent\installer\payload"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup
+```
 
 For internal QA payload folders only:
 
 1. Extract the QA payload zip to any local folder.
 2. Close Premiere Pro if it is running.
-3. Run the setup center manually if you need the legacy status/menu helper:
+3. Run the setup center manually if you need the status/menu helper:
 
    ```powershell
    .\setup-tf-agent.cmd
@@ -313,7 +309,7 @@ macOS example:
 
 ```json
 {
-  "codexPath": "/Users/your-user/.local/bin/codex"
+  "codexPath": "~/.local/bin/codex"
 }
 ```
 
@@ -396,15 +392,16 @@ After installation:
 Run this checklist on at least one path with spaces, such as `C:\Temp\TF agent install smoke`, before publishing a release:
 
 1. Run `TF-agent-<version>-setup.exe` from the path with spaces.
-2. Confirm no `cmd` or PowerShell setup process starts automatically.
+2. Confirm the installer installs the TF agent panel automatically.
 3. Confirm `%LOCALAPPDATA%\TFAgent\installer\payload\docs\INSTALL-MANUAL-KO.md` exists.
-4. Manually run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` from the payload folder.
-5. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\CSXS\manifest.xml` exists.
-6. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\client\codex-adapter.js` exists.
-7. Open Premiere Pro and verify `Window > Extensions (Legacy) > TF agent` appears.
-8. With Codex CLI installed and authenticated, run a Codex-backed panel action and confirm it starts.
-9. Temporarily remove or rename the Codex CLI candidate path and confirm the setup center and panel report a clear Codex CLI missing/login message instead of silently failing.
-10. Run WhisperX/TTS install or status checks only on a machine with the required Python, GPU, and package access.
+4. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\CSXS\manifest.xml` exists.
+5. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\client\codex-adapter.js` exists.
+6. Confirm `TF agent Setup Center` is available in the Start menu.
+7. Confirm optional runtimes are not installed until the user selects a setup mode.
+8. Open Premiere Pro and verify `Window > Extensions (Legacy) > TF agent` appears.
+9. With Codex CLI installed and authenticated, run a Codex-backed panel action and confirm it starts.
+10. Temporarily remove or rename the Codex CLI candidate path and confirm the setup center and panel report a clear Codex CLI missing/login message instead of silently failing.
+11. Run WhisperX/TTS install or status checks only on a machine with the required Python, GPU, and package access.
 
 ## Troubleshooting logs
 

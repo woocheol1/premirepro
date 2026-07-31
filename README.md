@@ -30,10 +30,10 @@ Buildless Adobe Premiere Pro CEP panel for talking to local agent CLIs and build
 For normal distribution, give users only the Windows setup executable:
 
 ```text
-dist\release\TF-agent-0.1.8-setup.exe
+dist\release\TF-agent-0.1.9-setup.exe
 ```
 
-The setup executable does not auto-run `cmd`, PowerShell, or dependency installers. It only unpacks the verified payload under `%LOCALAPPDATA%\TFAgent\installer\payload` and shows the manual install guide:
+The setup executable unpacks the verified payload under `%LOCALAPPDATA%\TFAgent\installer\payload` and installs the base Premiere CEP panel automatically. It does not install optional Codex CLI, Python, Node.js, WhisperX, NVIDIA, or TTS dependencies until the user selects a mode in `TF agent Setup Center`.
 
 ```text
 docs\INSTALL-MANUAL-KO.md
@@ -47,7 +47,7 @@ docs\INSTALL-MANUAL-MAC-KO.md
 
 On macOS, do not run `install-premiere-agent.ps1`, `setup-tf-agent.ps1`, or the Inno Setup installer script. The panel is copied manually to `/Library/Application Support/Adobe/CEP/extensions/com.dnal.premiereagent`, then opened from Premiere Pro.
 
-After running the setup executable, install the Premiere panel manually from PowerShell:
+If the automatic base panel install fails, use this recovery command from PowerShell:
 
 ```powershell
 cd "$env:LOCALAPPDATA\TFAgent\installer\payload"

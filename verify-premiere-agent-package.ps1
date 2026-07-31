@@ -164,6 +164,66 @@ function Assert-ForbiddenEntriesAbsent {
   }
 }
 
+function Assert-NoDevelopmentArtifacts {
+  param([string] $Root)
+
+  $blockedDirectoryNames = @("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
+  $blockedFileNames = @(".DS_Store", "Thumbs.db")
+  $blockedExtensions = @(".pyc", ".pyo", ".log", ".tmp", ".bak")
+
+  foreach ($item in Get-ChildItem -LiteralPath $Root -Recurse -Force -ErrorAction Stop) {
+    if ($item.PSIsContainer -and $item.Name -in $blockedDirectoryNames) {
+      Fail "Development cache directory exists: $($item.FullName)"
+    }
+    if (!$item.PSIsContainer -and ($item.Name -in $blockedFileNames -or $item.Extension.ToLowerInvariant() -in $blockedExtensions)) {
+      Fail "Development artifact exists: $($item.FullName)"
+    }
+  }
+}
+
+function Assert-NoSensitivePayload {
+  param([string] $Root)
+
+  $blockedFileNames = @(".env", "credentials.json", "auth.json", "token.json")
+  $blockedExtensions = @(".key", ".pem", ".pfx", ".p12", ".lic")
+  $textExtensions = @(".ps1", ".cmd", ".js", ".jsx", ".html", ".css", ".xml", ".md", ".json", ".py", ".txt")
+  $rootPrefix = $Root.TrimEnd("\", "/") + "\"
+  $openAiProjectKeyPattern = 'sk-' + 'proj-' + '[A-Za-z0-9_-]{20,}'
+  $openAiKeyPattern = 'sk-' + '[A-Za-z0-9_-]{20,}'
+  $windowsUserPathPattern = '(?<![A-Za-z0-9])C:' + '\\Users\\(?!<)'
+  $macUserPathPattern = '(?<![A-Za-z0-9.])/' + 'Users/(?!<)'
+  $linuxUserPathPattern = '(?<![A-Za-z0-9.])/' + 'home/(?!<)'
+
+  foreach ($item in Get-ChildItem -LiteralPath $Root -Recurse -Force -ErrorAction Stop) {
+    if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+      Fail "Reparse points are not allowed in the package: $($item.FullName)"
+    }
+    if ($item.PSIsContainer) {
+      continue
+    }
+    if ($item.Name -in $blockedFileNames -or $item.Extension.ToLowerInvariant() -in $blockedExtensions) {
+      Fail "Credential or license file is not allowed in the package: $($item.FullName)"
+    }
+    if ($item.Extension.ToLowerInvariant() -notin $textExtensions) {
+      continue
+    }
+
+    $relativePath = $item.FullName.Substring($rootPrefix.Length)
+    $text = Get-Content -LiteralPath $item.FullName -Raw
+    if ($text -match $openAiProjectKeyPattern -or $text -match $openAiKeyPattern) {
+      Fail "OpenAI API key-like content exists: $relativePath"
+    }
+    if ($text -match '(?im)^\s*OPENAI_API_KEY\s*=\s*(?!\s*(?:<|YOUR_|REPLACE_|$))\S+') {
+      Fail "Assigned OPENAI_API_KEY content exists: $relativePath"
+    }
+    if ($text -match $windowsUserPathPattern -or
+      $text -match $macUserPathPattern -or
+      $text -match $linuxUserPathPattern) {
+      Fail "Machine-specific user path exists: $relativePath"
+    }
+  }
+}
+
 function Assert-Manifest {
   param([string] $Root)
 
@@ -188,7 +248,8 @@ function Assert-InstallerPolicy {
   if ($installer -match '["'']cep_cache["'']') {
     Fail "Installer must not delete CEP browser storage token cep_cache."
   }
-  if ($installer -match 'C:\\Users\\') {
+  $windowsUserPathPattern = 'C:' + '\\Users\\'
+  if ($installer -match $windowsUserPathPattern) {
     Fail "Installer contains a user-specific absolute path."
   }
 }
@@ -198,7 +259,13 @@ function Assert-ManualInstallGuide {
 
   $guidePath = Join-Path $Root "docs\INSTALL-MANUAL-KO.md"
   $guide = Get-Content -LiteralPath $guidePath -Raw
-  Assert-TextContains -Text $guide -Needle 'TF-agent-0.1.8-setup.exe' -Label "Manual install guide release filename"
+  $manifestPath = Join-Path $Root "CSXS\manifest.xml"
+  $manifest = Get-Content -LiteralPath $manifestPath -Raw
+  $versionMatch = [regex]::Match($manifest, 'ExtensionBundleVersion="([^"]+)"')
+  if (!$versionMatch.Success) {
+    Fail "Manifest extension bundle version is missing."
+  }
+  Assert-TextContains -Text $guide -Needle ("TF-agent-{0}-setup.exe" -f $versionMatch.Groups[1].Value) -Label "Manual install guide release filename"
   Assert-TextContains -Text $guide -Needle 'install-premiere-agent.ps1' -Label "Manual install guide panel install step"
   Assert-TextContains -Text $guide -Needle 'https://developers.openai.com/codex/cli' -Label "Manual install guide Codex CLI link"
   Assert-TextContains -Text $guide -Needle 'codex --version' -Label "Manual install guide Codex verification"
@@ -269,6 +336,8 @@ try {
   Write-Check "Package root: $packageRoot"
   Assert-RequiredFiles -Root $packageRoot
   Assert-ForbiddenEntriesAbsent -Root $packageRoot
+  Assert-NoDevelopmentArtifacts -Root $packageRoot
+  Assert-NoSensitivePayload -Root $packageRoot
   Assert-NoBomInTextFiles -Root $packageRoot
   Assert-Manifest -Root $packageRoot
   Assert-InstallerPolicy -Root $packageRoot

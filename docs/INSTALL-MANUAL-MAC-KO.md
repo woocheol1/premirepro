@@ -2,7 +2,7 @@
 
 ## 지원 상태
 
-- Windows 공개 배포물: `dist\release\TF-agent-0.1.8-setup.exe`
+- Windows 공개 배포물: `dist\release\TF-agent-0.1.9-setup.exe`
 - macOS 공개 설치본: 아직 없음
 - macOS 상태: CEP 패널은 수동 복사로 실행 가능, WhisperX/TTS 자동 설치 스크립트는 Windows/PowerShell/NVIDIA CUDA 기준이라 macOS 지원 대상이 아님
 
@@ -107,7 +107,7 @@ Premiere Pro에서 실행된 CEP 패널은 로그인 셸의 PATH를 그대로 �
 
 ```json
 {
-  "codexPath": "/Users/your-user/.local/bin/codex"
+  "codexPath": "~/.local/bin/codex"
 }
 ```
 
