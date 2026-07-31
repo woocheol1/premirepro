@@ -18,6 +18,9 @@
     <script defer src="./audio-tool-model.js"></script>
     <script defer src="./multicam-model.js"></script>
     <script defer src="./multicam-audio-model.js"></script>
+    <script defer src="./project-media-model.js"></script>
+    <script defer src="./lib/pdf.min.js"></script>
+    <script defer src="./library-design-preview-model.js"></script>
     <script defer src="./codex-adapter.js"></script>
     <script defer src="./utility-subtitle-removal-model.js"></script>
     <script defer src="./index.js"></script>
@@ -77,6 +80,18 @@
             <span class="tool-nav-copy">
               <strong>멀티캠</strong>
               <small>트랙 컷</small>
+            </span>
+          </button>
+          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상 미디어를 검색하고 Bin, 상태, 확장자별로 필터링합니다.">
+            <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />
+                <path d="m10 11.25 4 2.5-4 2.5z" />
+              </svg>
+            </span>
+            <span class="tool-nav-copy">
+              <strong>프로젝트 미디어</strong>
+              <small>탐색·필터</small>
             </span>
           </button>
           <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다.">
@@ -236,7 +251,7 @@
                   </div>
                   <div class="auto-edit-safety-note">
                     <span aria-hidden="true">✓</span>
-                    <p><strong>원본을 변경하지 않는 안전 제안</strong>삭제·이동·비활성화 액션은 생성하거나 실행하지 않습니다.</p>
+                    <p><strong>원본을 변경하지 않는 안전&nbsp;제안</strong>삭제·이동·비활성화 액션은 생성하거나 실행하지 않습니다.</p>
                   </div>
                 </section>
 
@@ -261,8 +276,8 @@
                   <div id="autoEditActionList" class="auto-edit-action-list silence-list empty" aria-live="polite">
                     <div class="auto-edit-empty-state">
                       <span class="auto-edit-empty-icon" aria-hidden="true">⌁</span>
-                      <strong>시퀀스를 분석하면 편집 맥락이 여기에 나타납니다</strong>
-                      <small>원본 클립은 변경하지 않습니다.</small>
+                      <strong>시퀀스를 분석하면 편집&nbsp;맥락이 여기에&nbsp;나타납니다</strong>
+                      <small>원본 클립은 변경하지&nbsp;않습니다.</small>
                     </div>
                   </div>
                   <div class="auto-edit-review-footer">
@@ -738,13 +753,13 @@
                       <input id="librarySearchInput" type="search" placeholder="파일명 또는 하위 폴더" />
                     </label>
                     <button id="refreshLibraryButton" type="button">새로고침</button>
+                    <button id="importLibraryAssetButton" class="library-project-import-button" type="button" title="선택한 파일을 Premiere 프로젝트 패널로 가져오기" disabled>프로젝트에 추가</button>
                   </div>
                   <div class="library-toolbar-controls">
-                    <label class="field">
+                    <label class="field library-browse-mode-field" hidden>
                       <span>방식</span>
-                      <select id="libraryBrowseModeInput">
-                        <option value="folder">폴더보기</option>
-                        <option value="all">전체보기</option>
+                      <select id="libraryBrowseModeInput" disabled>
+                        <option value="folder" selected>폴더보기</option>
                       </select>
                     </label>
                     <label class="field">
@@ -771,7 +786,7 @@
                 <div class="library-meta-row">
                   <button id="libraryUpFolderButton" class="library-up-button" type="button">상위</button>
                   <span id="libraryCurrentPathLabel" class="library-path-label">루트</span>
-                  <span id="libraryAssetSummary">표시할 자산이 없습니다.</span>
+                  <p id="libraryStatus" class="library-command-status" role="status" aria-live="polite">파일을 선택하면 Premiere 프로젝트에 추가할 수 있습니다.</p>
                 </div>
 
                 <div class="library-grid-region">
@@ -781,23 +796,7 @@
                     <span id="libraryPageLabel">1 / 1</span>
                     <button id="libraryNextPageButton" type="button">다음</button>
                     <label class="field library-size-field">
-                      <span class="library-size-head">
-                        <span>크기</span>
-                        <output id="libraryThumbSizeValue" for="libraryThumbSizeRange">최대 · 220px</output>
-                      </span>
-                      <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="220" list="libraryThumbSizeSteps" aria-label="목록 미리보기 크기" aria-describedby="libraryThumbSizeScale" />
-                      <datalist id="libraryThumbSizeSteps">
-                        <option value="92" label="작게"></option>
-                        <option value="132" label="보통"></option>
-                        <option value="164" label="크게"></option>
-                        <option value="196" label="매우 크게"></option>
-                        <option value="220" label="최대"></option>
-                      </datalist>
-                      <span id="libraryThumbSizeScale" class="library-size-scale">
-                        <span>작게</span>
-                        <span>보통</span>
-                        <span>최대</span>
-                      </span>
+                      <input id="libraryThumbSizeRange" type="range" min="92" max="220" step="8" value="220" aria-label="목록 미리보기 크기" />
                     </label>
                     <div class="library-view-switch" role="group" aria-label="자산 보기 방식">
                       <button id="libraryCardViewButton" type="button" aria-pressed="true">카드형</button>
@@ -806,48 +805,6 @@
                   </div>
                 </div>
 
-                <button id="libraryPreviewResizer" class="library-resizer library-preview-resizer" type="button" aria-label="미리보기 패널 크기 조절"></button>
-
-                <section class="library-preview-panel" aria-label="선택 자산 미리보기">
-                  <div class="library-preview-head">
-                    <div>
-                      <strong id="libraryPreviewTitle">선택 없음</strong>
-                      <span id="libraryPreviewMeta">목록에서 자산을 선택하세요.</span>
-                    </div>
-                    <button id="toggleLibraryInfoButton" class="library-info-toggle" type="button" aria-controls="libraryAssetInspector" aria-expanded="true">정보 접기</button>
-                  </div>
-                  <div id="libraryPreview" class="library-preview empty">자산을 선택하면 미리보기가 표시됩니다.</div>
-                  <dl id="libraryAssetInspector" class="library-asset-inspector empty">
-                    <div>
-                      <dt>상태</dt>
-                      <dd>파일을 선택하면 정보가 표시됩니다.</dd>
-                    </div>
-                  </dl>
-                  <p id="libraryTimelineStatus" class="library-timeline-status is-empty">타임라인 추가 가능 여부가 여기에 표시됩니다.</p>
-                  <div class="library-insert-controls">
-                    <label class="field compact-field">
-                      <span>방식</span>
-                      <select id="libraryTimelineModeInput">
-                        <option value="insert">삽입</option>
-                        <option value="overwrite">덮어쓰기</option>
-                      </select>
-                    </label>
-                    <label class="field compact-field">
-                      <span>V 트랙</span>
-                      <input id="libraryVideoTrackInput" type="number" min="1" max="99" step="1" value="1" />
-                    </label>
-                    <label class="field compact-field">
-                      <span>A 트랙</span>
-                      <input id="libraryAudioTrackInput" type="number" min="1" max="99" step="1" value="1" />
-                    </label>
-                  </div>
-                  <div class="action-row library-actions">
-                    <button id="importLibraryAssetButton" type="button">프로젝트로 가져오기</button>
-                    <button id="addLibraryAssetButton" class="primary-action" type="button">타임라인에 추가</button>
-                    <button id="revealLibraryAssetButton" type="button">위치 열기</button>
-                  </div>
-                  <p id="libraryStatus" class="panel-status">폴더를 연결하면 시작됩니다.</p>
-                </section>
               </section>
             </div>
           </div>
@@ -937,7 +894,7 @@
                         </div>
                         <button id="refreshSubtitleSourcesButton" class="subtitle-source-refresh-button" type="button" aria-describedby="subtitleSourceRefreshHint">타임라인 구간 새로고침</button>
                       </div>
-                      <p id="subtitleSourceRefreshHint" class="subtitle-source-refresh-hint">타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다.</p>
+                      <p id="subtitleSourceRefreshHint" class="subtitle-source-refresh-hint">타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신&nbsp;구간을 다시 읽습니다.</p>
                       <div id="subtitleSourceList" class="silence-list empty">자막을 만들 타임라인 구간을 선택하세요.</div>
                     </div>
                   </div>
@@ -1034,7 +991,7 @@
                     </div>
                   </div>
                   <nav class="subtitle-subtabs" role="tablist" aria-label="자막 검수">
-                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">미리보기</button>
+                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">생성 자막</button>
                     <button id="subtitleWordsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleWordsPanel" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
                     <button id="subtitleInsightsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleInsightsPanel" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
                     <button id="subtitleHistoryTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleHistoryPanel" aria-selected="false" data-subtitle-subtab="history">시퀀스별 자막</button>
@@ -1185,6 +1142,19 @@
                                 <button id="translateSubtitleButton" type="button">번역 시작</button>
                               </div>
                             </div>
+                          </div>
+                        </section>
+                        <section class="subtitle-next-action-group subtitle-review-caption-action" aria-label="Premiere 자막 캡션 적용">
+                          <div class="subtitle-next-action-title">
+                            <strong>Premiere 캡션</strong>
+                            <span>현재 검수 결과 적용</span>
+                          </div>
+                          <label class="checkbox-field inline-check subtitle-fill-gap-field subtitle-review-fill-gap-field">
+                            <input id="subtitleReviewFillGapsCheck" type="checkbox" />
+                            <span>자막 사이 빈 공간 채우기</span>
+                          </label>
+                          <div class="subtitle-caption-run">
+                            <button id="applySubtitleCaptionButton" type="button">자막 캡션 적용</button>
                           </div>
                         </section>
                       </div>
@@ -1353,6 +1323,88 @@
                 <button id="applyMulticamButton" type="button">멀티캠 컷 적용</button>
               </div>
               <p id="multicamStatus" class="panel-status">각 마이크의 무음 구간과 노이즈 바닥을 계산한 뒤, 같은 시점의 SNR과 상대 음량이 우세한 화자 영상을 선택합니다. 전사는 컷 판단에 사용하지 않습니다.</p>
+            </div>
+          </div>
+
+          <div id="projectMediaDetail" class="tool-detail project-media-detail">
+            <div class="project-media-workspace" aria-busy="false">
+              <section class="silence-block project-media-overview" aria-label="프로젝트 미디어 요약">
+                <div class="section-heading project-media-heading">
+                  <div>
+                    <strong>프로젝트 미디어</strong>
+                    <span>Premiere 프로젝트의 영상 항목과 소스 범위 길이를 탐색합니다.</span>
+                  </div>
+                  <div class="project-media-metrics" aria-label="프로젝트 미디어 집계">
+                    <div class="project-media-metric">
+                      <span>전체 영상</span>
+                      <strong id="projectMediaTotalCount">0</strong>
+                    </div>
+                    <div class="project-media-metric">
+                      <span>확장자</span>
+                      <strong id="projectMediaExtensionCount">0</strong>
+                    </div>
+                    <div class="project-media-metric">
+                      <span>오프라인</span>
+                      <strong id="projectMediaOfflineCount">0</strong>
+                    </div>
+                  </div>
+                  <button id="projectMediaRefreshButton" class="primary-action" type="button" title="현재 Premiere 프로젝트 미디어를 다시 읽기">새로고침</button>
+                </div>
+              </section>
+
+              <section class="silence-block project-media-controls" aria-label="프로젝트 미디어 필터와 정렬">
+                <div class="project-media-primary-row">
+                  <label class="field project-media-search-field">
+                    <span>이름, 프로젝트 위치 또는 파일 경로 검색</span>
+                    <input id="projectMediaSearchInput" type="search" placeholder="프로젝트 미디어 검색" autocomplete="off" />
+                  </label>
+                  <div class="project-media-extension-field">
+                    <span class="project-media-control-label">확장자 · 여러 개 선택 가능</span>
+                    <div id="projectMediaExtensionFilters" class="project-media-extension-filters" role="group" aria-label="확장자 다중 필터">
+                      <span class="project-media-filter-empty-hint">새로고침하면 발견된 확장자가 표시됩니다.</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="project-media-filter-row">
+                  <label class="field project-media-bin-field">
+                    <span>프로젝트 위치</span>
+                    <select id="projectMediaBinFilter">
+                      <option value="all">모든 위치</option>
+                    </select>
+                  </label>
+                  <label class="field project-media-status-field">
+                    <span>상태</span>
+                    <select id="projectMediaStatusFilter">
+                      <option value="all">모든 상태</option>
+                      <option value="online">온라인</option>
+                      <option value="offline">오프라인</option>
+                      <option value="unknown">확인 불가</option>
+                    </select>
+                  </label>
+                  <label class="field project-media-sort-field">
+                    <span>정렬</span>
+                    <select id="projectMediaSortKeyInput">
+                      <option value="name">이름</option>
+                      <option value="extension">확장자</option>
+                      <option value="duration">소스 범위 길이</option>
+                      <option value="path">파일 경로</option>
+                    </select>
+                  </label>
+                  <button id="projectMediaSortDirectionButton" class="project-media-sort-direction" type="button" aria-label="정렬 방향: 오름차순" title="정렬 방향 바꾸기">오름차순</button>
+                  <div class="project-media-result-bar">
+                    <span><strong id="projectMediaVisibleCount">0 / 0</strong>개 표시</span>
+                    <button id="projectMediaResetButton" type="button">필터 초기화</button>
+                  </div>
+                </div>
+              </section>
+
+              <p id="projectMediaStatus" class="panel-status project-media-panel-status" role="status" aria-live="polite">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</p>
+              <section class="silence-block project-media-inventory" aria-label="프로젝트 영상 미디어 목록">
+                <div class="project-media-list-head" aria-hidden="true">
+                  <span>이름</span><span>형식</span><span>프로젝트 위치</span><span>파일 경로</span><span>소스 범위</span><span>상태</span>
+                </div>
+                <div id="projectMediaList" class="project-media-list empty" role="list" aria-label="프로젝트 영상 미디어" aria-busy="false">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</div>
+              </section>
             </div>
           </div>
 
@@ -1576,9 +1628,9 @@
           <div id="silenceDetail" class="tool-detail silence-detail active">
             <div class="silence-workspace">
               <section class="silence-block silence-work-mode-switch" aria-label="무음 제거 작업 기준">
-                <div class="silence-work-mode-copy">
-                  <strong>작업 기준</strong>
-                  <span>시퀀스 전체에서 고르거나, 타임라인에서 선택한 연결 클립만 자동 처리합니다.</span>
+                <div class="silence-work-mode-copy" aria-live="polite">
+                  <strong id="silenceWorkModeTitle">시퀀스 기준</strong>
+                  <span id="silenceWorkModeDescription">선택한 시퀀스의 A1 오디오 클립을 불러와 대상을 고른 뒤, 무음 구간을 스캔하고 적용합니다.</span>
                 </div>
                 <div class="silence-work-mode-actions" role="group" aria-label="작업 기준 선택">
                   <button id="silenceSequenceModeButton" class="active" type="button" aria-pressed="true">
@@ -1592,7 +1644,7 @@
                 </div>
               </section>
 
-              <div id="silenceRefreshGate" class="subtitle-refresh-gate auto-edit-sequence-gate silence-refresh-gate" role="status" aria-live="polite">
+              <div id="silenceRefreshGate" class="subtitle-refresh-gate silence-refresh-gate" role="status" aria-live="polite">
                 <div class="subtitle-refresh-gate-copy silence-refresh-gate-copy">
                   <strong id="silenceRefreshGateTitle">시퀀스 선택</strong>
                   <span id="silenceRefreshGateMessage">무음 제거할 시퀀스를 선택하고 적용하세요.</span>
@@ -1734,7 +1786,7 @@
                       </div>
                       <div class="segmented-actions silence-review-actions">
                         <button id="toggleSilenceListExpandedButton" type="button" aria-pressed="false">넓게 보기</button>
-                        <div class="silence-context-toggles" aria-label="자막 맥락 표시">
+                        <div class="silence-context-toggles" aria-label="자막 맥락 표시" hidden>
                           <label title="무음 구간 앞의 가장 가까운 자막 표시">
                             <input id="silenceContextBeforeCheck" type="checkbox" checked />
                             <span>앞</span>

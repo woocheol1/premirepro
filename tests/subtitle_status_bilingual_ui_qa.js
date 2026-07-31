@@ -75,6 +75,13 @@ function cepMockScript() {
     const match = String(script || "").match(/PremiereAgent\\.([A-Za-z0-9_]+)\\(/);
     return match ? match[1] : "";
   }
+  window.__tfAgentQaErrors = [];
+  window.addEventListener("error", (event) => {
+    window.__tfAgentQaErrors.push(String(event.message || event.error || "window error"));
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    window.__tfAgentQaErrors.push(String(event.reason || "unhandled rejection"));
+  });
   window.__tfAgentHostCalls = [];
   window.__adobe_cep__ = {
     getSystemPath: () => "",
@@ -422,6 +429,7 @@ async function runViewportScenario(client, viewport) {
   ]);
   assert.equal(bilingualState.editableCount, 0);
   assert.equal(bilingualState.fits, true);
+  assert.deepEqual(await client.evaluate("window.__tfAgentQaErrors.slice()"), []);
   await client.evaluate('document.getElementById("subtitlePreview").scrollIntoView({ block: "center" });');
   await delay(100);
   await captureScreenshot(

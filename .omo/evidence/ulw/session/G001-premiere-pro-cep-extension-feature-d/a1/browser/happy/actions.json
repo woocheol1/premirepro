@@ -1,0 +1,75 @@
+[
+  {
+    "action": "initial-load",
+    "count": 1,
+    "rows": [
+      "dup-mxf",
+      "dup-mov",
+      "int-mov-long",
+      "null-mxf",
+      "int-mp4-short",
+      "cjk-long",
+      "travel-mp4"
+    ]
+  },
+  {
+    "action": "search-multi-extension-duration-desc",
+    "value": "인터뷰 + mp4,mov + duration desc",
+    "rows": [
+      "cjk-long",
+      "int-mov-long",
+      "int-mp4-short"
+    ]
+  },
+  {
+    "action": "bin-status-combination",
+    "value": "한국어/인터뷰 + offline",
+    "rows": [
+      "cjk-long",
+      "int-mov-long"
+    ]
+  },
+  {
+    "action": "reset-without-host-call",
+    "count": 1,
+    "ok": true
+  },
+  {
+    "action": "refresh-mutation",
+    "count": 2,
+    "value": "13 discovered video extensions",
+    "rows": [
+      "dup-mxf",
+      "dup-mov",
+      "mut-3gp",
+      "mut-avi",
+      "mut-m4v",
+      "mut-mkv",
+      "mut-mpeg",
+      "mut-mpg",
+      "mut-ogm",
+      "mut-ogv",
+      "mut-webm",
+      "mut-wmv",
+      "int-mov-long",
+      "null-mxf",
+      "int-mp4-short",
+      "cjk-long",
+      "travel-mp4"
+    ]
+  },
+  {
+    "action": "desktop-compact-layout",
+    "value": "inventory exceeds upper sections; 13 chips in one horizontal scroller",
+    "details": "layout-metrics.json"
+  },
+  {
+    "action": "screenshot",
+    "target": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\ulw\\session\\G001-premiere-pro-cep-extension-feature-d\\a1\\browser\\happy\\project-media-1280.png",
+    "details": "1280x820"
+  },
+  {
+    "action": "console-errors-related-to-project-media",
+    "details": "none"
+  }
+]

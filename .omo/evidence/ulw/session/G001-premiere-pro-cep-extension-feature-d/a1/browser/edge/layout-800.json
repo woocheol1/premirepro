@@ -1,0 +1,30 @@
+{
+  "viewport": 800,
+  "document": 800,
+  "body": 800,
+  "inventory": {
+    "left": 136,
+    "right": 792,
+    "width": 656
+  },
+  "list": {
+    "left": 137,
+    "right": 791,
+    "width": 654
+  },
+  "filters": {
+    "left": 391,
+    "right": 783,
+    "width": 392
+  },
+  "row": {
+    "left": 137,
+    "right": 791,
+    "width": 654
+  },
+  "status": {
+    "left": 713.140625,
+    "right": 790.984375,
+    "width": 77.84375
+  }
+}

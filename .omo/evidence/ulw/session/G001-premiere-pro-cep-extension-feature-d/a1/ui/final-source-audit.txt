@@ -1,0 +1,28 @@
+PROJECT MEDIA UI - FINAL SOURCE AUDIT
+Captured after the green gate; no production or test source was edited afterward.
+
+Invocation:
+git status --short -- DESIGN.md client/index.html client/index.js client/styles.css tests/panel-regressions.test.js .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/ui
+
+Observable (exit 0):
+ M DESIGN.md
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M tests/panel-regressions.test.js
+?? .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/ui/
+
+Invocation:
+git hash-object DESIGN.md client/index.html client/index.js client/styles.css tests/panel-regressions.test.js
+
+Observable (exit 0; output order matches invocation):
+442e23d8b0820603929fed4e00fbecb319533539
+042f73986496494702c99a0bc0ac3f98a9f3521a
+6325c8d1fca4b08393e6bf45e7016c471aae115c
+adc9537c53ff4e7f51a0a959ab2df42796130963
+6e1462fea437132e1dc467298e8753eeffb3ec02
+
+Invocation:
+git diff --check -- DESIGN.md client/index.html client/index.js client/styles.css tests/panel-regressions.test.js
+
+Observable: exit 0 with no whitespace error; stderr contained only LF-to-CRLF working-copy notices.

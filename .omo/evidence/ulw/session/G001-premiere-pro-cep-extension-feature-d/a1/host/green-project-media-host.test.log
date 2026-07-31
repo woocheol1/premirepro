@@ -1,0 +1,22 @@
+﻿COMMAND: node --test tests/project-media-host.test.js
+STARTED: 2026-07-31T22:42:11.6729808+09:00
+FINISHED: 2026-07-31T22:42:11.8840195+09:00
+EXIT_CODE: 0
+OUTPUT:
+✔ Given an active Premiere project host, When the host contract is loaded, Then listProjectMedia is exported (6.233ms)
+✔ Given nested project bins and mixed ProjectItems, When media is listed, Then only video and path-backed unknown candidates remain (4.3588ms)
+✔ Given guarded offline and duration APIs, When one item throws, Then status fallback and source-range isolation stay truthful (1.958ms)
+✔ Given a ProjectItem whose no-argument media path is empty, When indexed fallback is available, Then the indexed path is used (2.1508ms)
+✔ Given a live project root, When bins and items mutate between calls in one sandbox, Then the refresh sees current count and parent bin paths (2.9336ms)
+✔ Given every Library-supported video extension, When project media is listed, Then each extension is returned as client-ready video (2.9668ms)
+✔ Given a bounded project scan, When limit values are malformed or oversized, Then the host clamps the scan and reports truncation (4.2745ms)
+✔ Given no active project or root, When listProjectMedia is called, Then it returns an empty non-error response (3.2708ms)
+✔ Given a malformed request string, When the exported wrapper parses it, Then it reports the error without throwing (1.5695ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 129.6067

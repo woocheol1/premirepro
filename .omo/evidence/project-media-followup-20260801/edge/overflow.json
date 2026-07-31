@@ -1,0 +1,61 @@
+{
+  "viewport": 375,
+  "document": 375,
+  "body": 375,
+  "longLayout": {
+    "name": {
+      "scrollWidth": 2108,
+      "clientWidth": 132,
+      "scrollHeight": 14,
+      "clientHeight": 14,
+      "display": "block",
+      "whiteSpace": "nowrap",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis",
+      "overflowWrap": "normal",
+      "lineClamp": "none"
+    },
+    "file": {
+      "scrollWidth": 255,
+      "clientWidth": 255,
+      "scrollHeight": 14,
+      "clientHeight": 14,
+      "display": "flow-root",
+      "whiteSpace": "normal",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis",
+      "overflowWrap": "anywhere",
+      "lineClamp": "2"
+    },
+    "bin": {
+      "scrollWidth": 255,
+      "clientWidth": 255,
+      "scrollHeight": 14,
+      "clientHeight": 14,
+      "display": "block",
+      "whiteSpace": "normal",
+      "overflow": "hidden",
+      "textOverflow": "ellipsis",
+      "overflowWrap": "anywhere",
+      "lineClamp": "none"
+    },
+    "document": 375,
+    "body": 375
+  },
+  "chipScroller": {
+    "focused": true,
+    "focusVisible": true,
+    "outline": "rgb(86, 199, 216) solid 2px",
+    "outlineStyle": "solid",
+    "outlineWidth": "2px",
+    "border": "1px solid rgb(86, 199, 216)",
+    "background": "rgb(43, 48, 49)",
+    "scrollLeft": 1608,
+    "clientWidth": 255,
+    "scrollWidth": 1863,
+    "chipLeft": 311.5,
+    "chipRight": 364.015625,
+    "scrollerLeft": 109,
+    "scrollerRight": 366
+  }
+}

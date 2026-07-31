@@ -1,0 +1,16 @@
+PROJECT MEDIA UI - NEW PRODUCTION PURE LOC
+Captured: 2026-07-31 after the final production write
+
+Definition:
+- Counts nonblank, non-comment production lines attributable to this UI lane.
+- Excludes tests, DESIGN.md, evidence, and unrelated pre-existing dirty hunks.
+- Identifiable ranges are the Project Media script/nav/detail markup; model/state/cache/wiring/open/toggle/controller JavaScript seams; and the scoped Project Media CSS including its rules inside the existing 980px block.
+
+Invocation:
+awk 'function pure(line) { return line !~ /^[[:space:]]*$/ && line !~ /^[[:space:]]*(\/\/|\/\*|\*|<!--)/ } FILENAME == "client/index.html" && (FNR == 21 || (FNR >= 83 && FNR <= 89) || (FNR >= 1323 && FNR <= 1401)) { html += pure($0) } FILENAME == "client/index.js" && (FNR == 59 || (FNR >= 379 && FNR <= 384) || FNR == 1001 || FNR == 1011 || (FNR >= 1408 && FNR <= 1421) || FNR == 1534 || (FNR >= 1556 && FNR <= 1563) || (FNR >= 5478 && FNR <= 5487) || FNR == 8055 || FNR == 8065 || (FNR >= 18724 && FNR <= 18976)) { js += pure($0) } FILENAME == "client/styles.css" && ((FNR >= 10464 && FNR <= 10471) || (FNR >= 12179 && FNR <= 12613)) { css += pure($0) } END { printf "HTML_PURE_LOC=%d\nJS_PURE_LOC=%d\nCSS_PURE_LOC=%d\nTOTAL_PRODUCTION_PURE_LOC=%d\n", html, js, css, html + js + css }' client/index.html client/index.js client/styles.css
+
+Binary observable:
+HTML_PURE_LOC=85
+JS_PURE_LOC=285
+CSS_PURE_LOC=376
+TOTAL_PRODUCTION_PURE_LOC=746

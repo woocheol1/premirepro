@@ -3696,7 +3696,7 @@
     if (projectItemIsSequence(item)) {
       return "sequence";
     }
-    if (ext === "mp4" || ext === "mov" || ext === "m4v" || ext === "avi" || ext === "mxf" || ext === "mkv" || ext === "webm" || ext === "mpg" || ext === "mpeg" || ext === "wmv") {
+    if (ext === "mp4" || ext === "mov" || ext === "m4v" || ext === "avi" || ext === "mxf" || ext === "mkv" || ext === "webm" || ext === "3gp" || ext === "3g2" || ext === "mpg" || ext === "mpeg" || ext === "mpe" || ext === "m1v" || ext === "m2v" || ext === "m2p" || ext === "m2t" || ext === "m2ts" || ext === "mts" || ext === "ts" || ext === "wmv" || ext === "asf" || ext === "dv" || ext === "vob" || ext === "mod" || ext === "tod" || ext === "ogv" || ext === "ogm" || ext === "r3d" || ext === "braw" || ext === "crm" || ext === "ari" || ext === "arx" || ext === "insv" || ext === "360" || ext === "lrv") {
       return "video";
     }
     if (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif" || ext === "webp" || ext === "tif" || ext === "tiff" || ext === "bmp" || ext === "psd" || ext === "ai" || ext === "eps" || ext === "svg") {
@@ -4026,6 +4026,302 @@
       label: safeValue(function () { return file.exists ? "Online" : "Offline or Missing"; }, "Offline or Missing"),
       modified: safeValue(function () { return file.modified || null; }, null),
       created: safeValue(function () { return file.created || null; }, null)
+    };
+  }
+
+  function projectItemBooleanFlag(item, name) {
+    return !!safeValue(function () {
+      var value = item && item[name];
+      if (typeof value === "function") {
+        return item[name]();
+      }
+      return value === true;
+    }, false);
+  }
+
+  function projectItemBinPath(treePath) {
+    var normalized = trimText(treePath || "").replace(/\\/g, "/");
+    var separator = normalized.lastIndexOf("/");
+    if (separator < 0) {
+      return "";
+    }
+    return trimText(normalized.substr(0, separator));
+  }
+
+  function collectProjectMediaItems(item, binPath, result, limit) {
+    var children = projectItemChildren(item);
+    var count = collectionCount(children);
+    var child;
+    var childPath;
+    var childName;
+    var i;
+    if (!item || result.length >= limit) {
+      return;
+    }
+    for (i = 0; i < count && result.length < limit; i += 1) {
+      child = itemAt(children, i);
+      if (!child) {
+        continue;
+      }
+      childPath = binPath || "";
+      if (projectItemIsBin(child)) {
+        childName = trimText(safeValue(function () { return String(child.name || ""); }, ""));
+        if (childName) {
+          childPath = childPath ? childPath + "/" + childName : childName;
+        }
+      }
+      result.push({ item: child, binPath: childPath });
+      collectProjectMediaItems(child, childPath, result, limit);
+    }
+  }
+
+  function projectMediaItems(root, limit) {
+    var result = [];
+    collectProjectMediaItems(root, "", result, limit);
+    return result;
+  }
+
+  function projectMediaStatus(item, mediaPath) {
+    var offlineValue;
+    var fileState;
+    if (!mediaPath) {
+      return { status: "unknown", isOffline: null };
+    }
+    offlineValue = safeValue(function () {
+      return item && typeof item.isOffline === "function" ? item.isOffline() : null;
+    }, null);
+    if (offlineValue === true) {
+      return { status: "offline", isOffline: true };
+    }
+    if (offlineValue === false) {
+      return { status: "online", isOffline: false };
+    }
+    fileState = safeValue(function () { return utilityFileState(item); }, null);
+    if (fileState && fileState.hasPath && fileState.offline === true) {
+      return { status: "offline", isOffline: true };
+    }
+    if (fileState && fileState.hasPath && fileState.offline === false) {
+      return { status: "online", isOffline: false };
+    }
+    return { status: "unknown", isOffline: null };
+  }
+
+  function projectMediaSourceDuration(item) {
+    var inPoint = safeValue(function () {
+      return item && typeof item.getInPoint === "function" ? item.getInPoint(1) : null;
+    }, null);
+    var outPoint = safeValue(function () {
+      return item && typeof item.getOutPoint === "function" ? item.getOutPoint(1) : null;
+    }, null);
+    var inSeconds = timeSeconds(inPoint, NaN);
+    var outSeconds = timeSeconds(outPoint, NaN);
+    if (!isFinite(inSeconds) || !isFinite(outSeconds) || inSeconds < 0 || outSeconds < 0 || outSeconds < inSeconds) {
+      return { durationSeconds: null, durationSource: "" };
+    }
+    return {
+      durationSeconds: outSeconds - inSeconds,
+      durationSource: "source-range"
+    };
+  }
+
+  function projectMediaCandidate(item, index, binPath) {
+    var identity;
+    var mediaPath;
+    var extension;
+    var isMulticam;
+    var isMerged;
+    var kind;
+    var status;
+    var duration;
+    if (!item || projectItemIsBin(item)) {
+      return null;
+    }
+    identity = utilityItemIdentity(item, index);
+    isMulticam = projectItemBooleanFlag(item, "isMulticamClip");
+    isMerged = projectItemBooleanFlag(item, "isMergedClip");
+    if (identity.isSequence || isMulticam || isMerged) {
+      return null;
+    }
+    mediaPath = trimText(identity.mediaPath);
+    extension = lowerText(identity.extension);
+    kind = identity.mediaKind;
+    if (kind !== "video" && kind !== "other") {
+      return null;
+    }
+    if (kind === "other" && (!mediaPath || !extension)) {
+      return null;
+    }
+    status = projectMediaStatus(item, mediaPath);
+    duration = projectMediaSourceDuration(item);
+    return {
+      projectItemId: identity.nodeId || "index:" + index,
+      name: identity.name,
+      binPath: binPath === undefined ? projectItemBinPath(identity.treePath) : binPath,
+      mediaPath: mediaPath,
+      extension: extension,
+      mediaClass: kind === "video" ? "video" : "unknown",
+      classificationEvidence: ["extension"],
+      status: status.status,
+      isOffline: status.isOffline,
+      durationSeconds: duration.durationSeconds,
+      durationSource: duration.durationSource,
+      isSequence: !!identity.isSequence,
+      isMulticam: isMulticam,
+      isMerged: isMerged
+    };
+  }
+
+  function listProjectMedia(payload) {
+    var project = activeProject();
+    var root;
+    var limit = integerNumber(firstValue(payload || {}, ["limit", "maxItems"], 5000), 5000, 1, 20000);
+    var scanned;
+    var scanCount;
+    var items = [];
+    var excludedCount = 0;
+    var candidate;
+    var signatureItems = [];
+    var i;
+    if (!project) {
+      return {
+        type: "listProjectMedia",
+        hasProject: false,
+        projectName: "",
+        projectPath: "",
+        itemCount: 0,
+        scannedCount: 0,
+        excludedCount: 0,
+        truncated: false,
+        projectSignature: "",
+        items: []
+      };
+    }
+    root = safeValue(function () { return project.rootItem || null; }, null);
+    if (!root) {
+      return {
+        type: "listProjectMedia",
+        hasProject: false,
+        projectName: safeValue(function () { return String(project.name || ""); }, ""),
+        projectPath: safeValue(function () { return String(project.path || ""); }, ""),
+        itemCount: 0,
+        scannedCount: 0,
+        excludedCount: 0,
+        truncated: false,
+        projectSignature: "",
+        items: []
+      };
+    }
+    scanned = safeValue(function () { return projectMediaItems(root, limit + 1); }, []);
+    scanCount = Math.min(scanned.length, limit);
+    for (i = 0; i < scanCount; i += 1) {
+      candidate = safeValue(function () {
+        return projectMediaCandidate(scanned[i].item, i, scanned[i].binPath);
+      }, null);
+      if (candidate) {
+        items.push(candidate);
+      } else {
+        excludedCount += 1;
+      }
+      signatureItems.push(scanned[i].item);
+    }
+    return {
+      type: "listProjectMedia",
+      hasProject: true,
+      projectName: safeValue(function () { return String(project.name || ""); }, ""),
+      projectPath: safeValue(function () { return String(project.path || ""); }, ""),
+      itemCount: items.length,
+      scannedCount: scanCount,
+      excludedCount: excludedCount,
+      truncated: scanned.length > scanCount,
+      projectSignature: utilityProjectSignature(project, signatureItems),
+      items: items
+    };
+  }
+
+  function projectViewMatchesProject(viewProject, project) {
+    var viewDocumentId;
+    var projectDocumentId;
+    var viewPath;
+    var projectPath;
+    if (!viewProject || !project) {
+      return false;
+    }
+    if (viewProject === project) {
+      return true;
+    }
+    viewDocumentId = trimText(safeValue(function () { return String(viewProject.documentID || ""); }, ""));
+    projectDocumentId = trimText(safeValue(function () { return String(project.documentID || ""); }, ""));
+    if (viewDocumentId && projectDocumentId) {
+      return viewDocumentId === projectDocumentId;
+    }
+    viewPath = trimText(safeValue(function () { return String(viewProject.path || ""); }, ""));
+    projectPath = trimText(safeValue(function () { return String(project.path || ""); }, ""));
+    return !!viewPath && !!projectPath && lowerText(viewPath) === lowerText(projectPath);
+  }
+
+  function activeProjectViewId(project) {
+    var viewIds = safeValue(function () { return app.getProjectViewIDs ? app.getProjectViewIDs() : null; }, null);
+    var canResolveProject = !!safeValue(function () { return app && app.getProjectFromViewID; }, false);
+    var viewProject;
+    var i;
+    if (!viewIds || !viewIds.length) {
+      return null;
+    }
+    if (!canResolveProject) {
+      return viewIds[0];
+    }
+    for (i = 0; i < viewIds.length; i += 1) {
+      viewProject = safeValue(function () { return app.getProjectFromViewID(viewIds[i]); }, null);
+      if (projectViewMatchesProject(viewProject, project)) {
+        return viewIds[i];
+      }
+    }
+    return null;
+  }
+
+  function selectProjectMediaItem(payload) {
+    var projectItemId = trimText(firstValue(payload || {}, ["projectItemId", "nodeId"], ""));
+    var project = activeProject();
+    var root;
+    var scanned;
+    var entry = null;
+    var viewId;
+    var nodeId;
+    var i;
+    if (!projectItemId || projectItemId.indexOf("index:") === 0) {
+      throw new Error("프로젝트 미디어 선택에 사용할 ProjectItem nodeId가 없습니다.");
+    }
+    if (!project) {
+      throw new Error("Premiere Pro 프로젝트가 열려 있지 않습니다.");
+    }
+    root = safeValue(function () { return project.rootItem || null; }, null);
+    if (!root) {
+      throw new Error("활성 프로젝트의 루트 항목을 찾을 수 없습니다.");
+    }
+    scanned = safeValue(function () { return projectMediaItems(root, 20000); }, []);
+    for (i = 0; i < scanned.length; i += 1) {
+      nodeId = trimText(safeValue(function () { return String(scanned[i].item.nodeId || ""); }, ""));
+      if (nodeId === projectItemId) {
+        entry = scanned[i];
+        break;
+      }
+    }
+    if (!entry) {
+      throw new Error("프로젝트에서 미디어 항목을 찾을 수 없습니다: " + projectItemId);
+    }
+    if (!app.setProjectViewSelection) {
+      throw new Error("현재 Premiere 호스트가 프로젝트 패널 선택 API를 제공하지 않습니다.");
+    }
+    viewId = activeProjectViewId(project);
+    if (viewId === null || viewId === undefined) {
+      throw new Error("활성 프로젝트의 프로젝트 패널 보기를 찾을 수 없습니다.");
+    }
+    app.setProjectViewSelection([entry.item], viewId);
+    return {
+      type: "selectProjectMediaItem",
+      projectItemId: projectItemId,
+      name: safeValue(function () { return String(entry.item.name || ""); }, ""),
+      binPath: entry.binPath || ""
     };
   }
 
@@ -4808,13 +5104,32 @@
 
   function targetLibraryBin(payload) {
     var targetBinName = trimText(firstValue(payload || {}, ["targetBinName", "projectBinName"], ""));
+    var targetBinPath = payload && payload.targetBinPath;
+    var segments = [];
     var project;
     var root;
+    var bin;
     var binInfo;
+    var segment;
+    var i;
+    if (isArray(targetBinPath)) {
+      for (i = 0; i < targetBinPath.length; i += 1) {
+        segment = trimText(targetBinPath[i]);
+        if (segment) {
+          segments.push(segment);
+        }
+      }
+    } else if (trimText(targetBinPath || "")) {
+      segments = trimText(targetBinPath).split(/[\\\/]+/);
+    }
+    if (!segments.length && targetBinName) {
+      segments.push(targetBinName);
+    }
     if (!targetBinName && trimText(payload && payload.provider ? payload.provider : "")) {
       targetBinName = MEDIA_BIN_NAME;
+      segments.push(targetBinName);
     }
-    if (!targetBinName) {
+    if (!segments.length) {
       return {
         bin: insertionBin(),
         name: safeValue(function () { return String(insertionBin().name || ""); }, ""),
@@ -4826,10 +5141,15 @@
     if (!root) {
       throw new Error("Project root item is unavailable.");
     }
-    binInfo = ensureChildBin(root, targetBinName);
+    bin = root;
+    for (i = 0; i < segments.length; i += 1) {
+      binInfo = ensureChildBin(bin, segments[i]);
+      bin = binInfo.bin;
+      segments[i] = binInfo.name;
+    }
     return {
-      bin: binInfo.bin,
-      name: binInfo.name,
+      bin: bin,
+      name: segments.join("/"),
       targeted: true
     };
   }
@@ -5132,6 +5452,7 @@
     var sequence = requireActiveSequence();
     var mediaType = libraryAssetMediaType(payload);
     var imported = null;
+    var target = null;
     var item = null;
     var clip = null;
     var videoTracks = safeValue(function () { return sequence.videoTracks; }, null);
@@ -5169,7 +5490,13 @@
         throw new Error("??ш끽維??Premiere Pro ?類?????????棺??짆?쏆춾?MOGRT ??⑤베堉? API????????????⑤８?????덊렡.");
       }
       clip = sequence.importMGT(String(payload.path), ticks, videoTrackIndex, audioTrackIndex);
-      item = clip;
+      item = safeValue(function () { return clip && clip.projectItem ? clip.projectItem : clip; }, clip);
+      target = targetLibraryBin(payload);
+      if (item && target.targeted && item.moveBin) {
+        if (item.moveBin(target.bin) === false) {
+          throw new Error("MOGRT project item moveBin() returned false.");
+        }
+      }
     } else {
       imported = importLibraryItem(payload);
       item = imported.item;
@@ -5212,7 +5539,7 @@
     return {
       path: String(payload.path),
       name: safeValue(function () { return String((imported && item ? item.name : "") || payload.name || fileNameFromPath(payload.path)); }, fileNameFromPath(payload.path)),
-      nodeId: imported && item ? safeValue(function () { return String(item.nodeId || ""); }, "") : "",
+      nodeId: item ? safeValue(function () { return String(item.nodeId || ""); }, "") : "",
       mediaType: mediaType,
       mode: mode === "overwrite" ? "overwrite" : "insert",
       overwriteResult: overwriteResult === undefined ? null : overwriteResult,
@@ -5221,7 +5548,7 @@
       videoTrackIndex: videoTrackIndex,
       audioTrackIndex: audioTrackIndex,
       durationSeconds: durationSeconds,
-      binName: imported && imported.binName ? imported.binName : "",
+      binName: imported && imported.binName ? imported.binName : (target && target.name ? target.name : ""),
       assetId: String(payload.assetId || ""),
       sourceUrl: String(payload.sourceUrl || ""),
       reused: imported ? imported.reused : false,
@@ -10359,6 +10686,22 @@
     listProjectSequences: function (jsonString) {
       try {
         return ok(listProjectSequences(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    listProjectMedia: function (jsonString) {
+      try {
+        return ok(listProjectMedia(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    selectProjectMediaItem: function (jsonString) {
+      try {
+        return ok(selectProjectMediaItem(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

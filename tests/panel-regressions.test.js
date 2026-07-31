@@ -50,6 +50,17 @@ test("tool sidebar tabs stack icon above text and use the wider default rail", (
   assert.match(copyRule[1], /text-align:\s*center;/);
 });
 
+test("short panels reduce left tool tabs to compact text-only rows", () => {
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const shortPanelRule = css.match(/@media screen and \(max-height:\s*720px\)\s*\{([\s\S]*?)\n\}/);
+
+  assert.ok(shortPanelRule, "short-height tool sidebar rules are missing");
+  assert.match(shortPanelRule[1], /\.tool-sidebar\s*\{[\s\S]*?gap:\s*4px;/);
+  assert.match(shortPanelRule[1], /\.tool-nav-button\s*\{[\s\S]*?grid-template-rows:\s*1fr;/);
+  assert.match(shortPanelRule[1], /\.tool-nav-button\s*\{[\s\S]*?min-height:\s*32px;/);
+  assert.match(shortPanelRule[1], /\.tool-nav-icon,\s*\.tool-nav-copy small\s*\{[\s\S]*?display:\s*none;/);
+});
+
 test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
@@ -57,7 +68,7 @@ test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   const toolButtons = html.match(/<button[^>]*class="[^"]*\btool-nav-button\b[^"]*"[^>]*>/g) || [];
   const tooltipRule = css.match(/(?:^|\n)\.tool-nav-tooltip\s*\{([\s\S]*?)\}/);
 
-  assert.equal(toolButtons.length, 10, "every left-panel tool button should be covered");
+  assert.equal(toolButtons.length, 11, "every left-panel tool button should be covered");
   toolButtons.forEach((button) => {
     assert.match(button, /data-tool-description="[^"]{12,}"/);
   });
@@ -73,6 +84,18 @@ test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   assert.match(tooltipRule[1], /position:\s*fixed;/);
   assert.match(tooltipRule[1], /max-width:\s*240px;/);
   assert.match(tooltipRule[1], /pointer-events:\s*none;/);
+});
+
+test("left tool tooltip shows a titled two-line message and closes when a tab is selected", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+
+  assert.match(js, /button\.querySelector\("\.tool-nav-copy strong"\)/, "tooltip should reuse the visible tab name");
+  assert.match(js, /title\.className\s*=\s*"tool-nav-tooltip-title"/, "tooltip title node is missing");
+  assert.match(js, /descriptionNode\.className\s*=\s*"tool-nav-tooltip-description"/, "tooltip description node is missing");
+  assert.match(js, /on\(button,\s*"click",\s*function\s*\(\)\s*\{\s*hideTooltip\(button\);\s*\}\);/, "tab selection must dismiss the shared tooltip");
+  assert.match(css, /\.tool-nav-tooltip-title\s*\{[\s\S]*?display:\s*block;/, "tooltip title should occupy its own line");
+  assert.match(css, /\.tool-nav-tooltip-description\s*\{[\s\S]*?display:\s*block;/, "tooltip description should wrap on the next line");
 });
 
 test("audio tool is moved into utility subtabs and exposes speed pitch controls", () => {
@@ -530,7 +553,7 @@ test("paste sidebar action opens image selection modal before timeline insert", 
 test("library timeline add moves to the next empty placement instead of failing at the playhead", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const payloadMatch = js.match(/function libraryTimelinePayload\(includeTimelineOptions\) \{([\s\S]*?)\n  function revealSelectedLibraryAsset/);
+  const payloadMatch = js.match(/function libraryTimelinePayload\(includeTimelineOptions,\s*targetAsset\) \{([\s\S]*?)\n  function revealSelectedLibraryAsset/);
   const addMatch = host.match(/function addLibraryAssetToTimeline\(jsonString\) \{([\s\S]*?)\n  function addPastedImageToTimeline/);
   const placementMatch = host.match(/function findNextTimelinePlacementSeconds\([\s\S]*?\n  function addLibraryAssetToTimeline/);
 
@@ -1323,6 +1346,22 @@ test("subtitle tab combines creation and separates review from delivery in three
   assert.match(css, /\.subtitle-stage-panel\[hidden\]\s*\{[\s\S]*display:\s*none;/);
 });
 
+test("subtitle review keeps a direct caption apply action visible", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const reviewPanelIndex = html.indexOf('data-subtitle-stage-panel="review"');
+  const deliverPanelIndex = html.indexOf('data-subtitle-stage-panel="deliver"');
+  const reviewPanel = html.slice(reviewPanelIndex, deliverPanelIndex);
+
+  assert.match(reviewPanel, /id="subtitleReviewFillGapsCheck"/);
+  assert.match(reviewPanel, />자막 사이 빈 공간 채우기</);
+  assert.match(reviewPanel, /id="applySubtitleCaptionButton"[^>]*>자막 캡션 적용<\/button>/);
+  assert.match(js, /on\(els\.subtitleReviewFillGapsCheck,\s*"change",\s*handleSubtitleReviewFillGapsChange\)/);
+  assert.match(js, /els\.subtitleReviewFillGapsCheck\.checked = normalized\.fillGaps === true/);
+  assert.match(js, /on\(els\.applySubtitleCaptionButton,\s*"click",\s*importGeneratedSubtitle\)/);
+  assert.match(js, /els\.applySubtitleCaptionButton\.disabled = subtitleBusy \|\| codexBusy \|\| !hasSubtitleResult/);
+});
+
 test("subtitle insights analyze the current result and Frame AI has no nested tabs", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
@@ -1500,7 +1539,7 @@ test("subtitle preview exposes version tabs and correction diff modal controls",
   assert.match(js, /on\(els\.showSubtitleCorrectionDiffButton,\s*"click",\s*showSubtitleCorrectionDiffModal\)/);
   assert.match(js, /function buildSubtitleCorrectionDiff\(sourceEntries,\s*correctedEntries/);
   assert.match(js, /function showSubtitleCorrectionDiffModal\(/);
-  assert.match(js, /function selectSubtitlePreviewVariant\(kind\) \{[\s\S]*state\.subtitleCaptionMode\s*=\s*"translated"/);
+  assert.doesNotMatch(js, /function selectSubtitlePreviewVariant\(kind\) \{[\s\S]*?state\.subtitleCaptionMode\s*=\s*"translated"[\s\S]*?\n  function subtitleLanguageMeta/);
   assert.match(js, /function selectSubtitlePreviewVariant\(kind\) \{[\s\S]*state\.subtitlePreviewDisplayMode\s*=\s*"bilingual"/);
   assert.match(js, /function selectSubtitlePreviewVariant\(kind\) \{[\s\S]*state\.subtitleCaptionVariant\s*=\s*id/);
   assert.match(js, /function bilingualSubtitlePreviewEntries\(result\)/);
@@ -1591,7 +1630,8 @@ test("subtitle import payload supports Korean, translated, bilingual, and split-
   assert.match(entriesMatch[1], /subtitleEntriesForVariant\(result,\s*previewVariant\)/);
   assert.doesNotMatch(entriesMatch[1], /subtitlePreferredKoreanVariant\(result\)/);
   assert.match(js, /function subtitlePreferredKoreanVariant\(result\) \{[\s\S]*state\.subtitleCaptionVariant/);
-  assert.match(captionMatch[1], /subtitleEntriesForSelectedImportVariant\(result\)/);
+  assert.match(captionMatch[1], /subtitleEntriesForVariant\(result,\s*subtitlePreferredKoreanVariant\(result\)\)/);
+  assert.doesNotMatch(captionMatch[1], /subtitleEntriesForSelectedImportVariant\(result\)/);
   assert.match(bilingualMatch[1], /korean\[i\]\.text \+ "\\n" \+ translated\[i\]\.text/);
   assert.match(actionsMatch[1], /state\.subtitleCaptionMode/);
   assert.match(actionsMatch[1], /mode === "translated"/);
@@ -1599,6 +1639,26 @@ test("subtitle import payload supports Korean, translated, bilingual, and split-
   assert.match(actionsMatch[1], /mode === "separate"/);
   assert.match(actionsMatch[1], /throw new Error\("번역본 자막이 없습니다/);
   assert.match(createMatch[1], /actions:\s*captionActionsForImport\(result\)/);
+});
+
+test("translated preview keeps quick caption apply bilingual and preserves the original", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const applyMatch = js.match(/function applySubtitleCodexVariant\(kind, entries, meta\) \{([\s\S]*?)\n  async function correctCurrentSubtitleWithCodex/);
+  const selectMatch = js.match(/function selectSubtitlePreviewVariant\(kind\) \{([\s\S]*?)\n  function subtitleLanguageMeta/);
+  const syncMatch = js.match(/function syncSubtitlePreviewForCaptionImport\(result\) \{([\s\S]*?)\n  function subtitleEntriesForSelectedImportVariant/);
+  const captionMatch = js.match(/function captionEntriesForImport\(result\) \{([\s\S]*?)\n  function bilingualCaptionEntriesForImport/);
+
+  assert.ok(applyMatch, "applySubtitleCodexVariant is missing");
+  assert.ok(selectMatch, "selectSubtitlePreviewVariant is missing");
+  assert.ok(syncMatch, "syncSubtitlePreviewForCaptionImport is missing");
+  assert.ok(captionMatch, "captionEntriesForImport is missing");
+  assert.match(applyMatch[1], /kind === "translated"[\s\S]*state\.subtitleCaptionMode = "bilingual"/);
+  assert.match(applyMatch[1], /kind === "translated"[\s\S]*state\.subtitlePreviewDisplayMode = "bilingual"/);
+  assert.doesNotMatch(applyMatch[1], /state\.subtitleCaptionMode = "translated"/);
+  assert.doesNotMatch(selectMatch[1], /state\.subtitleCaptionMode = "translated"/);
+  assert.doesNotMatch(syncMatch[1], /state\.subtitleCaptionMode = "translated"/);
+  assert.match(syncMatch[1], /state\.subtitlePreviewDisplayMode !== "bilingual"[\s\S]*applySubtitleVariantToCurrentResult\(previewVariant\)/);
+  assert.match(captionMatch[1], /subtitleEntriesForVariant\(result,\s*subtitlePreferredKoreanVariant\(result\)\)/);
 });
 
 test("chat and bridge CSS is removed from the feature-only panel", () => {
@@ -1628,61 +1688,84 @@ test("chat and bridge CSS is removed from the feature-only panel", () => {
   }
 });
 
-test("library tab keeps the fixed contextual preview with command bar and inspector", () => {
+test("library tab keeps the catalog command bar without a bottom detail panel", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const layoutRule = css.match(/(?:^|\n)\.asset-library-layout\s*\{([\s\S]*?)\}/);
-  const mainRule = css.match(/(?:^|\n)\.library-main-panel\s*\{([\s\S]*?)\}/);
+  const catalogMainRule = css.match(/\.library-catalog-view \.library-main-panel,\s*\n\.library-catalog-view\.library-preview-stack \.library-main-panel\s*\{([\s\S]*?)\}/);
 
   assert.match(html, /class="library-toolbar-primary"/);
   assert.match(html, /class="library-toolbar-controls"/);
   assert.doesNotMatch(html, /id="toggleLibraryPreviewLayoutButton"|>좌우 보기<|>상하 보기</);
-  assert.match(html, /id="libraryPreviewTitle"/);
-  assert.match(html, /id="libraryPreviewMeta"/);
-  assert.match(html, /id="libraryAssetInspector"/);
+  assert.doesNotMatch(html, /id="libraryPreviewTitle"|id="libraryPreviewMeta"|id="libraryAssetInspector"|library-preview-panel/);
   assert.ok(layoutRule, "library layout rule is missing");
   assert.match(layoutRule[1], /grid-template-columns:\s*var\(--library-sidebar-w,\s*204px\)\s+6px\s+minmax\(0,\s*1fr\);/);
-  assert.ok(mainRule, "library main panel rule is missing");
-  assert.match(mainRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+6px\s+minmax\(250px,\s*var\(--library-preview-w,\s*320px\)\);/);
-  assert.match(css, /\.library-preview-head\s*\{/);
-  assert.match(css, /\.library-asset-inspector\s*\{/);
-  assert.match(css, /\.asset-library-detail\.library-preview-stack\s+\.library-main-panel\s*\{/);
-  assert.match(css, /\.asset-library-detail\.library-preview-stack\s+\.library-preview-panel\s*\{[\s\S]*?grid-template-areas:[\s\S]*?"media info"/);
-  assert.match(css, /\.library-actions button\s*\{[\s\S]*?flex:\s*1\s+1\s+150px;/);
-  assert.match(css, /\.library-actions button\s*\{[\s\S]*?white-space:\s*normal;/);
-  assert.doesNotMatch(css, /\.library-actions button\s*\{[\s\S]*?text-overflow:\s*clip;/);
-  assert.match(js, /"libraryPreviewTitle"/);
+  assert.ok(catalogMainRule, "catalog main panel rule is missing");
+  assert.match(catalogMainRule[1], /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\);/);
+  assert.match(catalogMainRule[1], /grid-template-areas:[\s\S]*?"meta"[\s\S]*?"toolbar"[\s\S]*?"grid";/);
+  assert.doesNotMatch(catalogMainRule[1], /"preview"/);
   assert.doesNotMatch(js, /"toggleLibraryPreviewLayoutButton"/);
-  assert.match(js, /"libraryAssetInspector"/);
   assert.doesNotMatch(js, /function toggleLibraryPreviewLayout\(\)/);
-  assert.match(js, /function renderLibraryAssetInspector\(asset\)/);
 });
 
-test("library side preview can collapse text info on short viewports to enlarge media", () => {
+test("library status shares the path row and command buttons never wrap", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const toolbarStart = html.indexOf('<div class="library-toolbar">');
+  const metaStart = html.indexOf('<div class="library-meta-row">', toolbarStart);
+  const statusStart = html.indexOf('id="libraryStatus"', toolbarStart);
+  const gridStart = html.indexOf('<div class="library-grid-region">', metaStart);
+  const metaRule = css.match(/\.library-catalog-view \.library-meta-row\s*\{([\s\S]*?)\}/);
+  const buttonRule = css.match(/\.library-catalog-view \.library-toolbar-primary > button\s*\{([\s\S]*?)\}/);
+
+  assert.ok(toolbarStart >= 0 && metaStart > toolbarStart, "library toolbar or metadata row is missing");
+  assert.ok(statusStart > metaStart && statusStart < gridStart, "library status should sit in the metadata row");
+  assert.ok(metaRule, "catalog metadata row rule is missing");
+  assert.match(metaRule[1], /grid-template-columns:\s*auto minmax\(0,\s*0\.85fr\) minmax\(180px,\s*1\.15fr\);/);
+  assert.ok(buttonRule, "library command button wrapping rule is missing");
+  assert.match(buttonRule[1], /white-space:\s*nowrap;/);
+  assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.library-catalog-view \.library-command-status\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;/);
+});
+
+test("library selection stays in the catalog without opening a short-viewport detail area", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const previewHead = html.match(/<div class="library-preview-head">([\s\S]*?)<\/div>\s*<\/div>/);
-  const collapsedRule = css.match(/\.asset-library-detail\.library-info-collapsed:not\(\.library-preview-stack\)\s+\.library-preview-panel\s*\{([\s\S]*?)\}/);
-  const inspectorCollapsedRule = css.match(/\.asset-library-detail\.library-info-collapsed:not\(\.library-preview-stack\)\s+\.library-asset-inspector\s*\{([\s\S]*?)\}/);
+  const selectionFn = js.match(/function selectLibraryAsset\(asset\) \{([\s\S]*?)\n  function assetStillVisible/);
 
-  assert.ok(previewHead, "library preview header is missing");
-  assert.match(previewHead[0], /id="toggleLibraryInfoButton"/);
-  assert.match(previewHead[0], /aria-controls="libraryAssetInspector"/);
-  assert.match(css, /\.library-info-toggle/);
-  assert.ok(collapsedRule, "collapsed side preview layout rule is missing");
-  assert.match(collapsedRule[1], /grid-template-rows:\s*auto\s+minmax\(220px,\s*1fr\)\s+auto\s+auto\s+auto;/);
-  assert.ok(inspectorCollapsedRule, "collapsed inspector rule is missing");
-  assert.match(inspectorCollapsedRule[1], /max-height:\s*0;/);
-  assert.match(inspectorCollapsedRule[1], /overflow:\s*hidden;/);
-  assert.match(js, /"toggleLibraryInfoButton"/);
-  assert.match(js, /function libraryPreviewInfoAutoCollapsed\(\)/);
-  assert.match(js, /window\.matchMedia\("\(max-height:\s*700px\)"\)/);
-  assert.match(js, /function applyLibraryPreviewInfoState\(\)/);
-  assert.match(js, /function toggleLibraryPreviewInfo\(\)/);
-  assert.match(js, /on\(els\.toggleLibraryInfoButton,\s*"click",\s*toggleLibraryPreviewInfo\)/);
-  assert.match(js, /window\.addEventListener\("resize",\s*handleLibraryViewportResize\)/);
+  assert.doesNotMatch(html, /toggleLibraryInfoButton|libraryAssetInspector|libraryPreviewResizer/);
+  assert.ok(selectionFn, "library selection function is missing");
+  assert.match(selectionFn[1], /updateLibraryAssetSelection\(\)/);
+  assert.doesNotMatch(selectionFn[1], /renderLibraryPreview\(\)/);
+  assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.library-catalog-view \.asset-grid/);
+});
+
+test("library selection exposes project import for PSD and AI without restoring the detail panel", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const selectionFn = js.match(/function selectLibraryAsset\(asset\) \{([\s\S]*?)\n  function assetStillVisible/);
+  const importFn = js.match(/async function importSelectedLibraryAsset\(\)[\s\S]*?\n  async function addLibraryAssetToTimeline/);
+  const busyFn = js.match(/function setLibraryBusy\(value\) \{([\s\S]*?)\n  function setLibraryActionAvailability/);
+  const statusFn = js.match(/function setLibraryStatus\(text, isError\) \{([\s\S]*?)\n  function localFileUrl/);
+  const hostImportFn = host.match(/function importLibraryAsset\(jsonString\) \{([\s\S]*?)\n  function timelineTrackGroupHasEmptySlot/);
+
+  assert.match(html, /class="library-toolbar-primary"[\s\S]*?id="importLibraryAssetButton"[^>]*disabled[^>]*>프로젝트에 추가<\/button>/);
+  assert.match(html, /id="libraryStatus"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.doesNotMatch(html, /library-preview-panel|libraryAssetInspector/);
+  assert.ok(selectionFn, "library selection function is missing");
+  assert.match(selectionFn[1], /setLibraryActionAvailability\(!!asset\)/);
+  assert.ok(importFn, "selected asset project import function is missing");
+  assert.match(importFn[0], /libraryTimelinePayload\(false\)/);
+  assert.match(importFn[0], /hostJsonCall\("importLibraryAsset",\s*payload/);
+  assert.ok(busyFn, "library busy-state function is missing");
+  assert.match(busyFn[1], /if \(!disabled\)[\s\S]*?setLibraryActionAvailability\(!!state\.selectedLibraryAsset\)/);
+  assert.ok(statusFn, "library command status function is missing");
+  assert.match(statusFn[1], /els\.libraryStatus\.title = text/);
+  assert.ok(hostImportFn, "Premiere project import function is missing");
+  assert.match(hostImportFn[0], /importLibraryItem\(payload\)/);
+  assert.doesNotMatch(hostImportFn[0], /ext(?:ension)?\s*===\s*"psd"|ext(?:ension)?\s*===\s*"ai"/);
 });
 
 test("library toolbar pins the current folder as a reusable source folder", () => {
@@ -1763,22 +1846,24 @@ test("library video cards preview immediately on hover without a play control", 
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
   const startFn = js.match(/function startLibraryCardVideoPreview\(card,\s*thumb,\s*asset\)[\s\S]*?\n  function stopLibraryCardVideoPreview/);
+  const sourceFn = js.match(/function playLibraryCardVideoSource\(card,\s*thumb,\s*asset,\s*sourcePath,\s*isProxy\)[\s\S]*?\n  function startLibraryCardVideoPreview/);
   const previewFn = js.match(/function renderLibraryPreview\(\)[\s\S]*?\n  function canPreviewImage/);
   const videoHoverHandler = cardFn && cardFn[0].match(/button\.addEventListener\("mouseenter", function \(\) \{[\s\S]*?startLibraryCardVideoPreview\(button,\s*thumb,\s*asset\);[\s\S]*?\n        \}\);/);
 
   assert.ok(cardFn, "library video card renderer is missing");
   assert.ok(startFn, "in-card video preview starter is missing");
+  assert.ok(sourceFn, "in-card video source player is missing");
   assert.ok(previewFn, "library preview renderer is missing");
   assert.ok(videoHoverHandler, "video hover handler is missing");
   assert.doesNotMatch(cardFn[0], /asset-play|toggleLibraryCardVideoPreview/);
   assert.match(cardFn[0], /addEventListener\("mouseenter"/);
   assert.match(cardFn[0], /startLibraryCardVideoPreview\(button,\s*thumb,\s*asset\)/);
   assert.doesNotMatch(videoHoverHandler[0], /selectLibraryAsset/);
-  assert.match(startFn[0], /document\.createElement\("video"\)/);
-  assert.match(startFn[0], /media\.muted = true/);
-  assert.match(startFn[0], /media\.loop = true/);
-  assert.match(startFn[0], /media\.playsInline = true/);
-  assert.match(startFn[0], /media\.play\(\)/);
+  assert.match(sourceFn[0], /document\.createElement\("video"\)/);
+  assert.match(sourceFn[0], /media\.muted = true/);
+  assert.match(sourceFn[0], /media\.loop = true/);
+  assert.match(sourceFn[0], /media\.playsInline = true/);
+  assert.match(sourceFn[0], /media\.play\(\)/);
   assert.match(previewFn[0], /카드 위에 마우스를 올리면 바로 미리보기가 재생됩니다/);
   assert.doesNotMatch(css, /\.asset-play/);
   assert.match(css, /\.asset-hover-video\s*\{/);
@@ -1786,17 +1871,112 @@ test("library video cards preview immediately on hover without a play control", 
   assert.match(css, /\.asset-video-progress > span\s*\{[\s\S]*?transform:\s*scaleX\(0\)/);
 });
 
-test("library compact catalog defaults to a contextual bottom selection dock", () => {
+test("library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const sourceFn = js.match(/function playLibraryCardVideoSource\(card,\s*thumb,\s*asset,\s*sourcePath,\s*isProxy\)[\s\S]*?\n  function startLibraryCardVideoPreview/);
+
+  assert.ok(sourceFn, "library video source player is missing");
+  assert.match(js, /LIBRARY_VIDEO_PROXY_DIR_NAME\s*=\s*"library-proxies\/video"/);
+  assert.match(js, /function ensureLibraryVideoPreviewProxy\(asset\)/);
+  assert.match(js, /findFfmpegBinary\(\)/);
+  assert.match(js, /"-c:v",\s*"libx264"/);
+  assert.match(js, /"-pix_fmt",\s*"yuv420p"/);
+  assert.match(js, /"-movflags",\s*"\+faststart"/);
+  assert.match(sourceFn[0], /asset\.ext !== "mov"[\s\S]*?ensureLibraryVideoPreviewProxy\(asset\)/);
+  assert.match(js, /function captureLibraryVideoThumbnail\(asset\)[\s\S]*?captureVideoThumbnail\(asset\)[\s\S]*?asset\.ext !== "mov"[\s\S]*?ensureLibraryVideoPreviewProxy\(asset\)[\s\S]*?captureVideoThumbnail\(\{\s*path:\s*proxyPath\s*\}\)/);
+  assert.match(js, /generateVideoThumbQueue[\s\S]*?captureLibraryVideoThumbnail\(asset\)/);
+});
+
+test("library files without previews use extension-specific document icons", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const visualFn = js.match(/function libraryFileVisual\(asset\)[\s\S]*?\n  function createLibraryFileVisual/);
+  const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
+
+  assert.ok(visualFn, "library file visual mapping is missing");
+  assert.ok(cardFn, "library asset card renderer is missing");
+  ["prproj", "aep", "mogrt", "ffx", "psd", "ai", "svg", "srt", "c4d"].forEach((ext) => {
+    assert.match(visualFn[0], new RegExp(`ext === "${ext}"`), `${ext} needs an explicit visual mapping`);
+  });
+  assert.match(cardFn[0], /data-file-theme/);
+  assert.match(cardFn[0], /!isFolder && !isParent && asset\.kind !== "video" && !thumbImage[\s\S]*?createLibraryFileVisual\(fileVisual\)/);
+  assert.match(cardFn[0], /kind\.textContent = fileVisual\.label/);
+  assert.match(css, /\.library-catalog-view \.asset-file-page\s*\{[\s\S]*?clip-path:\s*polygon/);
+  assert.match(css, /\.library-catalog-view \.asset-file-extension\s*\{/);
+  assert.match(css, /\[data-file-theme="ae"\][\s\S]*?--asset-file-color:\s*var\(--file-ae\)/);
+  assert.equal(fs.existsSync(path.join(repoRoot, "client", "assets", "library", "file-extension-icon-atlas.png")), true);
+});
+
+test("library assets add to the timeline from the hover action or a double click without a bottom detail panel", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
+
+  assert.doesNotMatch(html, /libraryPreviewResizer|library-preview-panel|libraryAssetInspector|libraryTimelineStatus/);
+  assert.ok(cardFn, "library asset card renderer is missing");
+  assert.match(cardFn[0], /asset-timeline-add-button/);
+  assert.match(cardFn[0], /timelineButtonFullLabel\.textContent = "타임라인 추가"/);
+  assert.match(cardFn[0], /timelineButtonShortLabel\.textContent = "추가"/);
+  assert.match(cardFn[0], /info\.appendChild\(timelineButton\)/);
+  assert.match(cardFn[0], /timelineButton\.addEventListener\("click"[\s\S]*?addLibraryAssetToTimeline\(asset\)/);
+  assert.match(cardFn[0], /button\.addEventListener\("dblclick"[\s\S]*?addLibraryAssetToTimeline\(asset\)/);
+  assert.match(js, /async function addLibraryAssetToTimeline\(asset\)/);
+  assert.match(css, /\.asset-timeline-add-button\s*\{[\s\S]*?opacity:\s*0;/);
+  assert.match(css, /\.asset-timeline-add-button\s*\{[\s\S]*?right:\s*4px;[\s\S]*?bottom:\s*4px;/);
+  assert.doesNotMatch(css.match(/\.library-catalog-view \.asset-timeline-add-button\s*\{[\s\S]*?\n\}/)[0], /top:\s*50%|left:\s*50%|translate\(-50%/);
+  assert.match(css, /\.asset-card:hover \.asset-timeline-add-button[\s\S]*?opacity:\s*1;/);
+  assert.match(css, /@media screen and \(max-width:\s*620px\)[\s\S]*?\.timeline-add-label-full\s*\{[\s\S]*?display:\s*none;[\s\S]*?\.timeline-add-label-short\s*\{[\s\S]*?display:\s*inline;/);
+});
+
+test("library project imports preserve source bins while timeline adds use TFagent extension bins", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const payloadFn = js.match(/function libraryTimelinePayload\(includeTimelineOptions,\s*targetAsset\)[\s\S]*?\n  function revealSelectedLibraryAsset/);
+  const timelineBinFn = js.match(/function libraryTimelineBinPath\(asset\) \{([\s\S]*?)\n  function libraryTimelinePayload/);
+  const targetFn = host.match(/function targetLibraryBin\(payload\)[\s\S]*?\n  function importLibraryItem/);
+
+  assert.ok(payloadFn, "library payload builder is missing");
+  assert.ok(timelineBinFn, "library timeline Bin helper is missing");
+  assert.ok(targetFn, "Premiere library bin resolver is missing");
+  assert.match(js, /function libraryProjectBinPath\(asset\)/);
+  assert.match(timelineBinFn[1], /return \["TFagent",\s*extension \? extension\.toUpperCase\(\) : "FILE"\];/);
+  assert.match(payloadFn[0], /targetBinPath:\s*includeTimelineOptions\s*\?\s*libraryTimelineBinPath\(asset\)\s*:\s*libraryProjectBinPath\(asset\)/);
+  assert.match(targetFn[0], /payload\.targetBinPath/);
+  assert.match(targetFn[0], /ensureChildBin\(bin,\s*segments\[i\]\)/);
+});
+
+test("library browse mode is fixed to a hidden folder view", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const browseField = html.match(/<label class="field library-browse-mode-field"[^>]*>([\s\S]*?)<\/label>/);
+  const loadViewFn = js.match(/function loadLibraryViewSettings\(persistedView\) \{([\s\S]*?)\n  function loadLibrarySessionState/);
+  const settingsPayloadFn = js.match(/function libraryViewSettingsPayload\(\) \{([\s\S]*?)\n  function setLibraryPage/);
+
+  assert.ok(browseField, "hidden library browse field is missing");
+  assert.match(browseField[0], /\shidden(?:\s|>)/);
+  assert.match(browseField[1], /id="libraryBrowseModeInput"[^>]*disabled/);
+  assert.match(browseField[1], /<option value="folder" selected>폴더보기<\/option>/);
+  assert.doesNotMatch(browseField[1], /value="all"|전체보기/);
+  assert.ok(loadViewFn, "library view settings loader is missing");
+  assert.match(loadViewFn[1], /state\.libraryBrowseMode\s*=\s*"folder";/);
+  assert.doesNotMatch(loadViewFn[1], /stored\.browseMode/);
+  assert.ok(settingsPayloadFn, "library view settings payload is missing");
+  assert.match(settingsPayloadFn[1], /browseMode:\s*"folder"/);
+  assert.match(css, /\.library-browse-mode-field\[hidden\]\s*\{[\s\S]*?display:\s*none;/);
+  assert.match(css, /\.library-catalog-view \.library-toolbar-controls\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(84px,\s*1fr\)\);/);
+});
+
+test("library compact catalog never reserves space for a selection dock", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
 
   assert.match(html, /id="libraryDetail" class="[^"]*library-catalog-view/);
-  assert.match(js, /libraryPreviewLayout:\s*"stack"/);
   assert.match(js, /catalogVersion:\s*3/);
-  assert.match(js, /classList\.toggle\("library-has-selection",\s*!!asset\)/);
-  assert.match(css, /\.library-catalog-view\.library-preview-stack\.library-has-selection \.library-main-panel/);
-  assert.match(css, /\.library-catalog-view\.library-preview-stack:not\(\.library-has-selection\) \.library-preview-panel\s*\{[\s\S]*?display:\s*none;/);
+  assert.doesNotMatch(html, /library-preview-panel|libraryPreviewResizer/);
+  assert.doesNotMatch(css, /\.library-catalog-view\.library-preview-stack\.library-has-selection \.library-main-panel/);
 });
 
 test("library size control and bottom view switch support card and list views", () => {
@@ -1807,10 +1987,8 @@ test("library size control and bottom view switch support card and list views", 
   const toolbar = html.match(/<div class="library-toolbar">([\s\S]*?)<div class="library-meta-row">/);
   const pager = html.match(/<div class="library-pager"[\s\S]*?<\/div>/);
 
-  assert.match(html, /id="libraryThumbSizeRange"[^>]*min="92"[^>]*max="220"[^>]*step="8"[^>]*list="libraryThumbSizeSteps"/);
-  assert.match(html, /id="libraryThumbSizeValue"[^>]*>최대 · 220px<\/output>/);
-  assert.match(html, /id="libraryThumbSizeSteps"[\s\S]*?value="92"[\s\S]*?value="132"[\s\S]*?value="164"[\s\S]*?value="196"[\s\S]*?value="220"/);
-  assert.match(html, /id="libraryThumbSizeScale"[^>]*>[\s\S]*?작게[\s\S]*?보통[\s\S]*?최대/);
+  assert.match(html, /id="libraryThumbSizeRange"[^>]*min="92"[^>]*max="220"[^>]*step="8"/);
+  assert.doesNotMatch(html, /libraryThumbSizeValue|library-size-head|libraryThumbSizeScale|library-size-scale|libraryThumbSizeSteps|<datalist/);
   assert.ok(applyFn, "library view settings renderer is missing");
   assert.match(applyFn[0], /--asset-card-min/);
   assert.match(applyFn[0], /--asset-thumb-h/);
@@ -1828,7 +2006,7 @@ test("library size control and bottom view switch support card and list views", 
   assert.match(css, /\.asset-grid\.view-list \.asset-card\s*\{[\s\S]*?var\(--asset-list-thumb-w/);
   assert.match(css, /\.asset-grid\.view-list \.asset-thumb\s*\{[\s\S]*?var\(--asset-list-thumb-h/);
   assert.match(css, /\.library-catalog-view \.asset-grid\.view-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-  assert.match(css, /\.library-catalog-view \.library-size-field > \.library-size-scale\s*\{[\s\S]*?repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.library-catalog-view \.library-size-field\s*\{[\s\S]*?grid-template-rows:\s*16px;/);
   assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.library-catalog-view \.library-size-field\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-column:\s*1\s*\/\s*-1;/);
   assert.ok(toolbar, "library toolbar is missing");
   assert.doesNotMatch(toolbar[1], /id="libraryThumbSizeRange"/);
@@ -1844,7 +2022,11 @@ test("library size control and bottom view switch support card and list views", 
   assert.match(css, /\.library-pager\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(132px,\s*220px\)/);
   assert.match(css, /\.library-view-switch\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*auto\)/);
   assert.match(css, /\.library-view-switch button\[aria-pressed="true"\]\s*\{[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--accent\)/);
-  assert.match(css, /\.library-catalog-view \.library-meta-row\s*\{[\s\S]*?display:\s*none;/);
+  assert.match(html, /id="libraryCurrentPathLabel" class="library-path-label"/);
+  assert.doesNotMatch(html, /id="libraryAssetSummary"/);
+  assert.doesNotMatch(js, /libraryAssetSummaryText|els\.libraryAssetSummary/);
+  assert.match(js, /function renderLibraryPathControls\(\)[\s\S]*?libraryCurrentPathLabel\.textContent = label/);
+  assert.match(css, /\.library-catalog-view \.library-meta-row\s*\{[\s\S]*?display:\s*grid;/);
   assert.match(css, /\.library-catalog-view \.asset-grid\s*\{[\s\S]*?gap:\s*0;[\s\S]*?background:\s*#262626/);
   assert.match(css, /\.library-catalog-view \.asset-card\s*\{[\s\S]*?border-radius:\s*0;[\s\S]*?padding:\s*0;/);
   assert.match(css, /\.library-catalog-view \.asset-card::after\s*\{[\s\S]*?inset:\s*0;[\s\S]*?z-index:\s*20;[\s\S]*?border:\s*1px solid transparent;[\s\S]*?pointer-events:\s*none;/);
@@ -1867,7 +2049,8 @@ test("library catalog keeps the asset browser usable in narrow and short windows
   assert.ok(compactStart >= 0 && narrowStart > compactStart, "compact library breakpoint is missing");
   assert.match(compactCss, /grid-template-rows:\s*clamp\(142px,\s*22vh,\s*188px\)\s+minmax\(0,\s*1fr\)/);
   assert.match(compactCss, /grid-template-areas:\s*"heading path"\s*"folders actions"/);
-  assert.match(compactCss, /\.library-toolbar-controls\s*\{[\s\S]*?repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(compactCss, /\.library-toolbar-controls\s*\{[\s\S]*?repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(compactCss, /\.library-sidebar-resizer\s*\{[\s\S]*?display:\s*none;/);
 
   assert.ok(shortStart > narrowStart, "short-window library breakpoint is missing");
   assert.match(narrowCss, /\.library-toolbar-controls\s*\{[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
@@ -1983,9 +2166,38 @@ test("library design asset previews use safe SVG inspection and metadata fallbac
   assert.doesNotMatch(js, /innerHTML\s*=\s*(?:inspection\.text|read\.text|svgText)/);
 });
 
+test("library PSD and PDF-compatible AI cards hydrate real cached thumbnails automatically", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const refreshFn = js.match(/async function refreshLibraryAssets\(\)[\s\S]*?\n  function scanLibraryFolder/);
+  const renderFn = js.match(/function renderLibraryAssets\(\)[\s\S]*?\n  function filteredLibraryAssets/);
+  const ensureFn = js.match(/function ensureLibraryDesignPreview\(asset\)[\s\S]*?\n  function updateLibraryDesignPreviewNode/);
+  const updateFn = js.match(/function updateLibraryDesignPreviewNode\(assetPath,\s*proxyPath\)[\s\S]*?\n  function hydrateLibraryDesignPreviews/);
+  const queueFn = js.match(/function generateLibraryDesignPreviewQueue\(queue,\s*runId,\s*index\)[\s\S]*?\n  function libraryMogrtProxyDirectory/);
+
+  assert.ok(html.indexOf("./lib/pdf.min.js") < html.indexOf("./index.js"));
+  assert.ok(html.indexOf("./library-design-preview-model.js") < html.indexOf("./index.js"));
+  assert.match(js, /LIBRARY_DESIGN_PROXY_DIR_NAME\s*=\s*"library-proxies\/design"/);
+  assert.match(js, /libraryDesignPreviewModel\s*=\s*window\.TFAgentLibraryDesignPreviewModel/);
+  assert.ok(refreshFn, "library refresh function is missing");
+  assert.match(refreshFn[0], /pruneLibraryDesignPreviewCache\(\)/);
+  assert.match(refreshFn[0], /state\.libraryDesignThumbs\s*=\s*\{\}/);
+  assert.ok(renderFn, "library asset renderer is missing");
+  assert.match(renderFn[0], /hydrateLibraryDesignPreviews\(pageAssets\)/);
+  assert.ok(ensureFn, "PSD and AI preview resolver is missing");
+  assert.match(ensureFn[0], /asset\.ext === "psd"[\s\S]*?findFfmpegBinary\(\)/);
+  assert.match(ensureFn[0], /function renderAi\(\)[\s\S]*?%PDF-[\s\S]*?pdfjsLib\.getDocument/);
+  assert.match(ensureFn[0], /asset\.ext === "ai"[\s\S]*?return renderAi\(\)/);
+  assert.ok(updateFn, "design preview card updater is missing");
+  assert.match(updateFn[0], /querySelector\("\.asset-file-visual"\)[\s\S]*?removeChild/);
+  assert.match(updateFn[0], /localFileUrl\(proxyPath\)/);
+  assert.ok(queueFn, "design preview hydration queue is missing");
+  assert.match(queueFn[0], /catch\(function \(error\)[\s\S]*?setLibraryStatus\([\s\S]*?미리보기 생성 실패/);
+});
+
 test("library SVG timeline handoff creates a safe PNG proxy before Premiere insertion", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const addFn = js.match(/async function addSelectedLibraryAssetToTimeline\(\)[\s\S]*?\n  function setPasteBusy/);
+  const addFn = js.match(/async function addLibraryAssetToTimeline\(asset\)[\s\S]*?\n  async function addSelectedLibraryAssetToTimeline/);
   const supportedFn = js.match(/function libraryTimelineSupported\(asset\)[\s\S]*?\n  function libraryTimelineUnsupportedReason/);
   const actionFn = js.match(/function setLibraryActionAvailability\(hasAsset\)[\s\S]*?\n  function setLibraryStatus/);
 
@@ -1999,8 +2211,8 @@ test("library SVG timeline handoff creates a safe PNG proxy before Premiere inse
   assert.match(js, /payload\.assetType\s*=\s*"image"/);
   assert.match(js, /payload\.extension\s*=\s*"png"/);
   assert.match(js, /payload\.sourceExtension\s*=\s*"svg"/);
-  assert.match(addFn[0], /libraryTimelineSupported\(state\.selectedLibraryAsset\)/);
-  assert.match(addFn[0], /state\.selectedLibraryAsset\.ext === "svg"[\s\S]*?librarySvgTimelinePayload\(state\.selectedLibraryAsset,\s*payload\)/);
+  assert.match(addFn[0], /libraryTimelineSupported\(target\)/);
+  assert.match(addFn[0], /target\.ext === "svg"[\s\S]*?librarySvgTimelinePayload\(target,\s*payload\)/);
   assert.ok(addFn[0].indexOf("librarySvgTimelinePayload") < addFn[0].indexOf('hostJsonCall("addLibraryAssetToTimeline"'));
   assert.match(js, /asset\.ext === "ai"/);
   assert.match(js, /asset\.ext === "aep" \|\| asset\.ext === "aepx"/);
@@ -2009,23 +2221,17 @@ test("library SVG timeline handoff creates a safe PNG proxy before Premiere inse
   assert.match(actionFn[0], /els\.addLibraryAssetButton\.disabled = !timelineSupported/);
 });
 
-test("library timeline availability is explained in preview and disabled actions, not duplicated on cards", () => {
+test("library timeline availability gates the card hover action without a bottom status panel", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const supportedFn = js.match(/function libraryTimelineSupported\(asset\)[\s\S]*?\n  function libraryTimelineUnsupportedReason/);
-  const actionFn = js.match(/function setLibraryActionAvailability\(hasAsset\)[\s\S]*?\n  function setLibraryStatus/);
   const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function hydrateVideoThumbnails/);
-  const inspectorFn = js.match(/function renderLibraryAssetInspector\(asset\)[\s\S]*?\n  function appendLibraryInspectorRow/);
 
-  assert.match(html, /id="libraryTimelineStatus"/);
+  assert.doesNotMatch(html, /id="libraryTimelineStatus"|id="libraryAssetInspector"/);
   assert.ok(supportedFn, "library timeline support gate is missing");
-  assert.ok(actionFn, "library action availability gate is missing");
   assert.ok(cardFn, "library asset card renderer is missing");
-  assert.ok(inspectorFn, "library inspector renderer is missing");
   assert.match(js, /function libraryTimelineAvailability\(asset\)/);
-  assert.match(js, /function libraryTimelineAvailabilityClass\(availability\)/);
-  assert.match(js, /function renderLibraryTimelineStatus\(asset\)/);
   assert.match(js, /function libraryTimelineActionBlockedMessage\(asset\)/);
   assert.match(js, /return libraryTimelineAvailability\(asset\)\.supported === true/);
   ["prproj", "prfpset", "prpreset", "sqpreset", "aet", "ffx"].forEach((ext) => {
@@ -2033,18 +2239,15 @@ test("library timeline availability is explained in preview and disabled actions
   });
   assert.doesNotMatch(cardFn[0], /asset-timeline-badge/);
   assert.doesNotMatch(cardFn[0], /timelineBadge/);
-  assert.match(inspectorFn[0], /appendLibraryInspectorRow\(inspector,\s*"타임라인",\s*availability\.label,\s*availability\.reason\)/);
-  assert.match(actionFn[0], /var availability = libraryTimelineAvailability\(asset\)/);
-  assert.match(actionFn[0], /els\.addLibraryAssetButton\.title = timelineSupported \? availability\.reason : libraryTimelineActionBlockedMessage\(asset\)/);
+  assert.match(cardFn[0], /timelineAvailability\.supported === true[\s\S]*?asset-timeline-add-button/);
   assert.doesNotMatch(css, /\.asset-timeline-badge/);
-  assert.match(css, /\.library-timeline-status/);
-  assert.match(css, /\.library-timeline-status\.is-blocked/);
+  assert.match(css, /\.asset-timeline-add-button/);
 });
 
 test("library timeline add targets empty tracks instead of existing clips", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const payloadMatch = js.match(/function libraryTimelinePayload\(includeTimelineOptions\) \{([\s\S]*?)\n  function revealSelectedLibraryAsset/);
+  const payloadMatch = js.match(/function libraryTimelinePayload\(includeTimelineOptions,\s*targetAsset\) \{([\s\S]*?)\n  function revealSelectedLibraryAsset/);
   const hostAddMatch = host.match(/function addLibraryAssetToTimeline\(jsonString\) \{([\s\S]*?)\n  function addPastedImageToTimeline/);
   const videoInsertMatch = host.match(/\} else \{\s*track = itemAt\(videoTracks, videoTrackIndex\);([\s\S]*?)\n    \}\n    return \{/);
 
@@ -2087,7 +2290,7 @@ test("library asset selection does not rerender the whole asset page", () => {
   assert.ok(selectionMatch, "selectLibraryAsset is missing");
   assert.ok(updateMatch, "updateLibraryAssetSelection is missing");
   assert.match(selectionMatch[1], /updateLibraryAssetSelection\(\)/);
-  assert.match(selectionMatch[1], /renderLibraryPreview\(\)/);
+  assert.doesNotMatch(selectionMatch[1], /renderLibraryPreview\(\)/);
   assert.doesNotMatch(selectionMatch[1], /renderLibraryAssets\(\)/);
   assert.match(updateMatch[1], /querySelectorAll\("\.asset-card"\)/);
   assert.match(updateMatch[1], /classList\.toggle\("active"/);
@@ -2195,10 +2398,16 @@ test("silence tab gates sequence and selected-clip workflows behind explicit con
   assert.match(gateHtml[0], /id="refreshSilenceGateButton"/);
   assert.match(html, /id="silenceReviewLayout"/);
   assert.match(html, /id="silenceActions"/);
+  assert.match(html, /id="silenceWorkModeTitle"/);
+  assert.match(html, /id="silenceWorkModeDescription"/);
   assert.match(js, /silenceProjectSequences:\s*\[\]/);
   assert.match(js, /silenceSelectedSequenceKey:\s*""/);
   assert.match(js, /silenceValidatedSequenceKey:\s*""/);
   assert.match(js, /"silenceRefreshGate"/);
+  assert.match(js, /"silenceWorkModeTitle"/);
+  assert.match(js, /"silenceWorkModeDescription"/);
+  assert.match(js, /function renderSilenceWorkMode\(\)[\s\S]*?silenceWorkModeTitle\.textContent = clipMode \? "선택 클립 기준" : "시퀀스 기준"/);
+  assert.match(js, /silenceWorkModeDescription\.textContent = clipMode \?[\s\S]*?임시 중첩에서 검증[\s\S]*?선택한 시퀀스의 A1 오디오 클립/);
   assert.match(js, /"silenceSequenceSelect"/);
   assert.match(js, /"refreshSilenceSequencesButton"/);
   assert.match(js, /"refreshSilenceGateButton"/);
@@ -2276,6 +2485,7 @@ test("silence review exposes expanded list controls and subtitle context toggles
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const loadSettings = js.match(/function loadSilenceLayoutSettings\(\) \{([\s\S]*?)\n  function applySilenceLayoutSettings/);
 
   assert.match(html, /id="toggleSilenceListExpandedButton"/);
   assert.match(html, /id="silenceContextBeforeCheck"/);
@@ -2286,6 +2496,10 @@ test("silence review exposes expanded list controls and subtitle context toggles
   assert.match(js, /silenceListExpanded:\s*false/);
   assert.match(js, /silenceSubtitleContextBefore:\s*true/);
   assert.match(js, /silenceSubtitleContextAfter:\s*true/);
+  assert.ok(loadSettings, "silence layout settings loader is missing");
+  assert.match(loadSettings[1], /state\.silenceSubtitleContextBefore\s*=\s*true;/);
+  assert.match(loadSettings[1], /state\.silenceSubtitleContextAfter\s*=\s*true;/);
+  assert.doesNotMatch(loadSettings[1], /stored\.contextBefore|stored\.contextAfter/);
   assert.match(js, /on\(els\.toggleSilenceListExpandedButton,\s*"click",\s*toggleSilenceListExpanded\)/);
   assert.match(js, /on\(els\.silenceContextBeforeCheck,\s*"change",\s*handleSilenceContextToggleChange\)/);
   assert.match(js, /on\(els\.silenceContextAfterCheck,\s*"change",\s*handleSilenceContextToggleChange\)/);
@@ -2296,6 +2510,34 @@ test("silence review exposes expanded list controls and subtitle context toggles
   assert.match(css, /\.silence-detail\.silence-list-expanded\s+\.silence-review-layout/);
   assert.match(css, /\.silence-detail\.silence-list-expanded\s+\.silence-target-block/);
   assert.match(css, /\.silence-context-toggles/);
+});
+
+test("silence review keeps context defaults hidden and uses compact three-column details", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const contextControls = html.match(/<div class="silence-context-toggles"[^>]*>([\s\S]*?)<\/div>/);
+  const infoGridRule = css.match(/(?:^|\n)\.silence-info-grid\s*\{([\s\S]*?)\}/);
+  const rangeRowRule = css.match(/(?:^|\n)\.silence-range-row\s*\{([\s\S]*?)\}/);
+  const rangeMainRule = css.match(/(?:^|\n)\.silence-range-row \.silence-row-main\s*\{([\s\S]*?)\}/);
+  const rangeContextRule = css.match(/(?:^|\n)\.silence-range-row \.silence-row-context\s*\{([\s\S]*?)\}/);
+
+  assert.ok(contextControls, "silence context controls are missing");
+  assert.match(contextControls[0], /\shidden(?:\s|>)/);
+  assert.equal((contextControls[1].match(/type="checkbox" checked/g) || []).length, 2);
+  assert.match(css, /\.silence-context-toggles\[hidden\]\s*\{[\s\S]*?display:\s*none;/);
+  assert.match(js, /silenceSubtitleContextBefore:\s*true/);
+  assert.match(js, /silenceSubtitleContextAfter:\s*true/);
+  assert.ok(infoGridRule, "silence clip detail grid rule is missing");
+  assert.match(infoGridRule[1], /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+  assert.ok(rangeRowRule, "compact silence range row rule is missing");
+  assert.match(rangeRowRule[1], /grid-template-columns:\s*auto minmax\(0,\s*1fr\) auto;/);
+  assert.match(rangeRowRule[1], /min-height:\s*36px;/);
+  assert.ok(rangeMainRule, "compact silence range main rule is missing");
+  assert.match(rangeMainRule[1], /grid-template-columns:\s*auto auto minmax\(0,\s*1fr\);/);
+  assert.ok(rangeContextRule, "compact silence context rule is missing");
+  assert.match(rangeContextRule[1], /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+  assert.doesNotMatch(js, /meta\.textContent\s*=\s*[^;]*행 클릭 시 이동/);
 });
 
 test("silence range rows use processed subtitle entries for previous and next context", () => {
@@ -3183,7 +3425,7 @@ test("subtitle range refresh control is prominent and explains timeline target c
   assert.match(buttonMatch[1], /aria-describedby="subtitleSourceRefreshHint"/);
   assert.match(buttonMatch[2], /타임라인 구간 새로고침/);
   assert.match(html, /id="subtitleSourceRefreshHint"/);
-  assert.match(html, /타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다\./);
+  assert.match(html, /타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신(?: |&nbsp;)구간을 다시 읽습니다\./);
   assert.match(css, /\.subtitle-source-refresh-button\s*\{/);
   assert.match(css, /\.subtitle-source-refresh-button:focus-visible\s*\{/);
   assert.match(css, /\.subtitle-source-refresh-hint\s*\{/);
@@ -3290,7 +3532,7 @@ test("caption payload uses processed subtitle entries without NG filtering", () 
   assert.doesNotMatch(html, /id="ngCandidateList"/);
   assert.ok(captionMatch, "captionEntriesForImport is missing");
   assert.ok(createMatch, "createCaptionTrackFromSubtitleResult is missing");
-  assert.match(captionMatch[1], /subtitleEntriesForSelectedImportVariant\(result\)/);
+  assert.match(captionMatch[1], /subtitleEntriesForVariant\(result,\s*subtitlePreferredKoreanVariant\(result\)\)/);
   assert.match(captionMatch[1], /\.map\(function \(entry\)/);
   assert.doesNotMatch(captionMatch[1], /\.filter\(/);
   assert.doesNotMatch(captionMatch[1], /ngCandidatesForPayload/);
@@ -3324,7 +3566,7 @@ test("subtitle backups can be exported as JSON and imported back into the captio
   assert.match(importMatch[1], /state\.subtitlePreviewVariant/);
   assert.match(importMatch[1], /applySubtitleVariantToCurrentResult\(state\.subtitlePreviewVariant\)/);
   assert.doesNotMatch(importMatch[1], /renderNgCandidates/);
-  assert.match(captionMatch[1], /subtitleEntriesForSelectedImportVariant\(result\)/);
+  assert.match(captionMatch[1], /subtitleEntriesForVariant\(result,\s*subtitlePreferredKoreanVariant\(result\)\)/);
 });
 
 test("subtitle tab exposes project subtitle history controls", () => {
@@ -3508,7 +3750,7 @@ test("restored subtitle history is immediately usable for preview, caption impor
   assert.match(restoreMatch[1], /processedSrt/);
   assert.match(restoreMatch[1], /processedEntries/);
   assert.ok(captionMatch, "captionEntriesForImport is missing");
-  assert.match(captionMatch[1], /subtitleEntriesForSelectedImportVariant\(result\)/);
+  assert.match(captionMatch[1], /subtitleEntriesForVariant\(result,\s*subtitlePreferredKoreanVariant\(result\)\)/);
   assert.ok(exportMatch, "exportSubtitleSrt is missing");
   assert.match(exportMatch[1], /state\.subtitleResult/);
   assert.match(exportMatch[1], /processedSrt/);
@@ -3571,7 +3813,7 @@ test("subtitle tab exposes a compact word list subtab", () => {
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
 
   assert.match(html, /class="subtitle-subtabs"/);
-  assert.match(html, /data-subtitle-subtab="preview"[\s\S]*?>미리보기</);
+  assert.match(html, /data-subtitle-subtab="preview"[\s\S]*?>생성 자막</);
   assert.match(html, /data-subtitle-subtab="words"[\s\S]*?>단어 목록</);
   assert.match(html, /data-subtitle-panel="preview"/);
   assert.match(html, /data-subtitle-panel="words"/);
@@ -3652,7 +3894,7 @@ test("subtitle preview rows are editable and route Enter split and Shift Enter m
   assert.match(js, /function syncSubtitlePreviewVariantFromEntries\(result,\s*entries,\s*srtText,\s*outputPath\) \{[\s\S]*result\.processedEntries\s*=\s*cloneSubtitleEntries\(entries\)/);
   assert.match(js, /function syncSubtitlePreviewVariantFromEntries\(result,\s*entries,\s*srtText,\s*outputPath\) \{[\s\S]*variants\[selected\]\s*=/);
   assert.match(commitMatch[1], /renderSubtitleWordList\(\)/);
-  assert.match(js, /captionEntriesForImport\(result\)[\s\S]*subtitleEntriesForSelectedImportVariant\(result\)/);
+  assert.match(js, /captionEntriesForImport\(result\)[\s\S]*subtitlePreferredKoreanVariant\(result\)/);
   assert.match(js, /exportSubtitleSrt\(\)[\s\S]*result\.processedSrt/);
   assert.match(css, /\.subtitle-preview-row\.active\s*\{/);
   assert.match(css, /\.subtitle-preview-text\[contenteditable="true"\]\s*\{/);
@@ -3669,7 +3911,8 @@ test("subtitle preview edits are the caption import source of truth", () => {
   assert.ok(importMatch, "importGeneratedSubtitle is missing");
   assert.match(syncMatch[1], /syncFocusedSubtitlePreviewEdit\(\)/);
   assert.match(syncMatch[1], /state\.subtitleCaptionVariant\s*=\s*previewVariant/);
-  assert.match(syncMatch[1], /state\.subtitleCaptionMode\s*=\s*"translated"/);
+  assert.doesNotMatch(syncMatch[1], /state\.subtitleCaptionMode\s*=\s*"translated"/);
+  assert.match(syncMatch[1], /state\.subtitlePreviewDisplayMode !== "bilingual"/);
   assert.match(selectedMatch[1], /state\.subtitlePreviewVariant/);
   assert.match(selectedMatch[1], /subtitleEntriesForVariant\(result,\s*previewVariant\)/);
   assert.doesNotMatch(selectedMatch[1], /subtitlePreferredKoreanVariant\(result\)/);
@@ -4428,7 +4671,7 @@ test("photo media imports use a dedicated bin and empty-track playhead insertion
   assert.match(model, /payload\.requireEmptyTimelineTrack\s*=\s*opts\.requireEmptyTimelineTrack !== false/);
   assert.match(host, /MEDIA_BIN_NAME\s*=\s*"TF agent Media"/);
   assert.match(host, /function importLibraryItem\(payload\)/);
-  assert.match(host, /ensureChildBin\(root,\s*targetBinName\)/);
+  assert.match(host, /ensureChildBin\(bin,\s*segments\[i\]\)/);
   assert.match(host, /projectItemByMediaPath\(payload\.path\)/);
   assert.match(host, /function findEmptyVideoTrackIndex\(videoTracks,\s*start,\s*durationSeconds,\s*preferredIndex,\s*requireEmpty\)/);
   assert.match(host, /payload\.preferEmptyVideoTrack/);
@@ -4960,4 +5203,116 @@ test("shared primary actions use a dark high-contrast surface across tabs", () =
   assert.match(scanActionMatch[1], /var\(--surface-3\) !important/);
   assert.match(scanActionMatch[1], /color:\s*var\(--text\) !important/);
   assert.doesNotMatch(scanActionMatch[1], /linear-gradient\([^)]*var\(--accent\)[^)]*\)|color:\s*var\(--bg\)/);
+});
+
+test("project media explorer exposes an ordered accessible host-backed inventory", () => {
+  // Given: the shipped panel sources and the stable Project Media integration contract.
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const ids = [
+    "projectMediaRefreshButton", "projectMediaTotalCount", "projectMediaExtensionCount",
+    "projectMediaOfflineCount", "projectMediaSearchInput", "projectMediaExtensionFilters",
+    "projectMediaBinFilter", "projectMediaStatusFilter", "projectMediaSortKeyInput",
+    "projectMediaSortDirectionButton", "projectMediaResetButton", "projectMediaVisibleCount",
+    "projectMediaStatus", "projectMediaList"
+  ];
+  const missing = [];
+  const requireContract = (condition, label) => { if (!condition) missing.push(label); };
+
+  // When: static structure, controller seams, and responsive styles are inspected together.
+  const multicamScriptIndex = html.indexOf('<script defer src="./multicam-audio-model.js"></script>');
+  const modelScriptIndex = html.indexOf('<script defer src="./project-media-model.js"></script>');
+  const controllerScriptIndex = html.indexOf('<script defer src="./index.js"></script>');
+  const multicamButtonIndex = html.indexOf('id="multicamToolButton"');
+  const projectMediaButtonIndex = html.indexOf('id="projectMediaToolButton"');
+  const ttsButtonIndex = html.indexOf('id="ttsToolButton"');
+  const multicamDetailIndex = html.indexOf('id="multicamDetail"');
+  const projectMediaDetailIndex = html.indexOf('id="projectMediaDetail"');
+  const ttsDetailIndex = html.indexOf('id="ttsDetail"');
+  const detailHtml = projectMediaDetailIndex >= 0 && ttsDetailIndex > projectMediaDetailIndex
+    ? html.slice(projectMediaDetailIndex, ttsDetailIndex) : "";
+  const rowsMatch = js.match(/function renderProjectMediaRows\(view\) \{([\s\S]*?)\n  function projectMediaTextCell/);
+  const projectCssIndex = css.indexOf(".project-media-detail {");
+  const projectCss = projectCssIndex >= 0 ? css.slice(projectCssIndex) : "";
+  const compactHeadingRule = projectCss.match(/\.project-media-heading\s*\{([\s\S]*?)\n\}/);
+  const compactPrimaryRule = projectCss.match(/\.project-media-primary-row\s*\{([\s\S]*?)\n\}/);
+  const compactFilterRule = projectCss.match(/\.project-media-filter-row\s*\{([\s\S]*?)\n\}/);
+  const extensionScrollerRule = projectCss.match(/\.project-media-extension-filters\s*\{([\s\S]*?)\n\}/);
+  const extensionChipRule = projectCss.match(/\.project-media-extension-filters button\s*\{([\s\S]*?)\n\}/);
+  const baseFilterRuleIndex = projectCss.indexOf(".project-media-filter-row {");
+  const baseRowRuleIndex = projectCss.indexOf(".project-media-list-head,\n.project-media-row-action {");
+  const midWidthQueryIndex = projectCss.indexOf("@media (min-width: 761px) and (max-width: 980px)");
+  const narrowQueryIndex = projectCss.indexOf("@media (max-width: 760px)");
+  const midWidthCss = midWidthQueryIndex >= 0 && narrowQueryIndex > midWidthQueryIndex
+    ? projectCss.slice(midWidthQueryIndex, narrowQueryIndex) : "";
+  const narrowCss = narrowQueryIndex >= 0 ? projectCss.slice(narrowQueryIndex) : "";
+
+  // Then: every missing behavior is reported in the same intentional RED failure.
+  requireContract(multicamScriptIndex >= 0 && modelScriptIndex > multicamScriptIndex && controllerScriptIndex > modelScriptIndex, "model script ordered between Multicam and index.js");
+  requireContract(multicamButtonIndex >= 0 && projectMediaButtonIndex > multicamButtonIndex && ttsButtonIndex > projectMediaButtonIndex, "Multicam -> Project Media -> TTS navigation order");
+  requireContract(multicamDetailIndex >= 0 && projectMediaDetailIndex > multicamDetailIndex && ttsDetailIndex > projectMediaDetailIndex, "Multicam -> Project Media -> TTS detail order");
+  requireContract(/id="projectMediaToolButton"[\s\S]*?<span class="tool-nav-icon project-media-nav-icon"[^>]*>[\s\S]*?<svg[\s\S]*?<path[\s\S]*?<strong>프로젝트 미디어<\/strong>[\s\S]*?<small>탐색·필터<\/small>/.test(html), "Project Media folder-video navigation icon and copy");
+  requireContract(/id="projectMediaToolButton"[^>]*data-tool-description="[^"]{12,}"/.test(html), "functional Project Media tooltip");
+  requireContract(/id="projectMediaDetail"[^>]*class="[^"]*project-media-detail/.test(html), "Project Media detail shell");
+  ids.forEach((id) => {
+    requireContract((html.match(new RegExp(`id="${id}"`, "g")) || []).length === 1, `single #${id}`);
+    requireContract(js.includes(`"${id}"`), `cached #${id}`);
+  });
+  requireContract(/id="projectMediaExtensionFilters"[^>]*role="group"[^>]*aria-label="[^"]+"/.test(detailHtml), "labeled multi-extension button group");
+  requireContract(/id="projectMediaStatus"[^>]*role="status"[^>]*aria-live="polite"/.test(detailHtml), "live Project Media status");
+  requireContract(/class="project-media-workspace"[^>]*aria-busy="false"/.test(detailHtml) && /id="projectMediaList"[^>]*aria-busy="false"/.test(detailHtml), "workspace and list busy semantics");
+  requireContract(/<label[^>]*>[\s\S]*?id="projectMediaSearchInput"/.test(detailHtml) && /<label[^>]*>[\s\S]*?id="projectMediaBinFilter"/.test(detailHtml), "labeled search and bin controls");
+  requireContract(/id="projectMediaStatusFilter"[\s\S]*?value="all"[\s\S]*?value="online"[\s\S]*?value="offline"[\s\S]*?value="unknown"/.test(detailHtml), "all online offline unknown status options");
+  requireContract(/id="projectMediaSortKeyInput"[\s\S]*?value="name"[\s\S]*?value="extension"[\s\S]*?value="duration"[\s\S]*?value="path"/.test(detailHtml), "name extension source-range path sort options");
+  requireContract(/id="projectMediaSortDirectionButton"[^>]*aria-label="[^"]+"/.test(detailHtml), "keyboard-reachable sort direction toggle");
+  requireContract(/class="section-heading project-media-heading"[\s\S]*?id="projectMediaTotalCount"[\s\S]*?id="projectMediaExtensionCount"[\s\S]*?id="projectMediaOfflineCount"[\s\S]*?id="projectMediaRefreshButton"/.test(detailHtml), "desktop overview keeps title metrics and refresh in one compact heading");
+  requireContract(/class="project-media-primary-row"[\s\S]*?id="projectMediaSearchInput"[\s\S]*?id="projectMediaExtensionFilters"[\s\S]*?class="project-media-filter-row"/.test(detailHtml), "search and discovered extensions share the compact primary row");
+  requireContract(/class="project-media-filter-row"[\s\S]*?id="projectMediaBinFilter"[\s\S]*?id="projectMediaStatusFilter"[\s\S]*?id="projectMediaSortKeyInput"[\s\S]*?id="projectMediaSortDirectionButton"[\s\S]*?id="projectMediaVisibleCount"[\s\S]*?id="projectMediaResetButton"[\s\S]*?<\/section>/.test(detailHtml), "filters count and reset share the compact secondary row");
+  requireContract(/<span>프로젝트 위치<\/span>/.test(detailHtml) && /<span>파일 경로<\/span>/.test(detailHtml) && !/프로젝트 Bin|<span>파일<\/span>/.test(detailHtml), "project location and filename-free source path labels");
+  requireContract(!!compactHeadingRule && /display:\s*grid/.test(compactHeadingRule[1]) && /grid-template-columns:/.test(compactHeadingRule[1]), "desktop overview grid styling");
+  requireContract(!!compactPrimaryRule && /display:\s*grid/.test(compactPrimaryRule[1]) && /grid-template-columns:/.test(compactPrimaryRule[1]), "desktop search and extension grid styling");
+  requireContract(!!compactFilterRule && /grid-template-columns:/.test(compactFilterRule[1]), "desktop compact filter grid styling");
+  requireContract(!!extensionScrollerRule && /flex-wrap:\s*nowrap/.test(extensionScrollerRule[1]) && /overflow-x:\s*auto/.test(extensionScrollerRule[1]) && /max-width:\s*100%/.test(extensionScrollerRule[1]), "13 extension chips stay in one contained horizontal scroller");
+  requireContract(!!extensionChipRule && /flex:\s*0\s+0\s+auto/.test(extensionChipRule[1]), "extension chips do not shrink inside the scroller");
+  requireContract(midWidthQueryIndex > baseFilterRuleIndex && midWidthQueryIndex > baseRowRuleIndex, "761-980 Project Media override follows the base grid rules");
+  requireContract(/\.project-media-filter-row\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(0,[^;]*;/.test(midWidthCss), "800px and 761px filter tracks can shrink inside the panel");
+  requireContract(/\.project-media-list-head,[\s\S]*?\.project-media-row-action\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(0,[^;]*;/.test(midWidthCss), "800px and 761px inventory cells can shrink inside the panel");
+  requireContract(/\.project-media-filter-row\s*\{[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(narrowCss) && /\.project-media-row-action\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/.test(narrowCss), "760px filter and inventory fallback stays contained");
+  requireContract(/\.project-media-list\s*\{[\s\S]*?overflow-x:\s*hidden/.test(projectCss) && (projectCss.match(/overflow-x:\s*auto/g) || []).length === 1, "extension chips are the only intended horizontal scroller");
+  requireContract(!/data-project-media-row/.test(detailHtml), "no fixture media rows in production markup");
+  requireContract(/window\.TFAgentProjectMediaModel/.test(js) && /projectMediaModel\.resetFilters\(\)/.test(js), "UMD model global and reset-derived filters");
+  ["projectMediaItems", "projectMediaFilters", "projectMediaBusy", "projectMediaLoaded", "projectMediaError", "projectMediaMetadata"].forEach((selector) => {
+    requireContract(new RegExp(`${selector}:`).test(js), `state selector ${selector}`);
+  });
+  requireContract(/on\(els\.projectMediaToolButton,\s*"click",\s*openProjectMediaWorkflow\)/.test(js), "Project Media nav wiring");
+  requireContract(/on\(els\.projectMediaRefreshButton,\s*"click",\s*refreshProjectMedia\)/.test(js), "explicit refresh wiring");
+  requireContract(/on\(els\.projectMediaList,\s*"click",\s*handleProjectMediaListClick\)/.test(js), "Project Media row selection wiring");
+  requireContract(/on\(els\.projectMediaSearchInput,\s*"input",\s*updateProjectMediaFilters\)/.test(js), "live search wiring");
+  requireContract(/function openProjectMediaWorkflow\(\)[\s\S]*?setToolDetail\("projectMedia"\)[\s\S]*?refreshProjectMedia\(\)/.test(js), "lazy first-open refresh");
+  requireContract(/toggleToolButton\(els\.projectMediaToolButton,\s*active === "projectMedia"\)/.test(js) && /toggleToolDetail\(els\.projectMediaDetail,\s*active === "projectMedia"\)/.test(js), "Project Media button/detail activation");
+  requireContract(/hostJsonCall\("listProjectMedia",\s*\{\s*limit:\s*5000\s*\}\)/.test(js), "listProjectMedia limit 5000 host call");
+  requireContract(/hostJsonCall\("selectProjectMediaItem",\s*\{\s*projectItemId:\s*projectItemId\s*\}\)/.test(js), "nodeId-backed Premiere Project panel selection call");
+  ["updateProjectMediaFilters", "toggleProjectMediaExtension", "toggleProjectMediaSortDirection", "resetProjectMediaFilters", "refreshProjectMedia"].forEach((name) => {
+    requireContract(new RegExp(`function ${name}\\(`).test(js), `${name} controller function`);
+  });
+  requireContract(/projectMediaModel\.deriveView\(state\.projectMediaItems,\s*state\.projectMediaFilters\)/.test(js), "combined model filter and sort view");
+  requireContract(/projectMediaModel\.reconcileFilters\(items,\s*state\.projectMediaFilters\)/.test(js), "refresh filter reconciliation");
+  requireContract(!!rowsMatch && /document\.createElement\(/.test(rowsMatch[1]) && /\.textContent\s*=/.test(rowsMatch[1]) && !/innerHTML/.test(rowsMatch[1]), "DOM-created textContent media rows");
+  requireContract(!!rowsMatch && /projectMediaModel\.formatProjectLocation\(item\.binPath\)/.test(rowsMatch[1]) && /projectMediaModel\.sourceDirectory\(item\.mediaPath\)/.test(rowsMatch[1]) && !/fileName\s*=/.test(rowsMatch[1]), "rooted project location and filename-free source directory cells");
+  requireContract(!!rowsMatch && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "full-row native selection button");
+  requireContract(/\.project-media-row-action:focus-visible[\s\S]*?var\(--cyan\)/.test(projectCss) && /\.project-media-file strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss), "keyboard focus and two-line source path treatment");
+  requireContract(/return "—"/.test(js) && /소스 범위/.test(detailHtml) && !/파일 자체 길이/.test(detailHtml), "source-range duration with unavailable em dash");
+  ["프로젝트 미디어를 불러오는 중입니다", "열린 Premiere 프로젝트가 없습니다", "프로젝트에 영상 미디어가 없습니다", "현재 필터와 일치하는 미디어가 없습니다", "프로젝트 미디어를 불러오지 못했습니다"].forEach((copy) => {
+    requireContract(js.includes(copy) || detailHtml.includes(copy), `state copy: ${copy}`);
+  });
+  requireContract(projectCssIndex >= 0 && /var\(--surface/.test(projectCss) && /var\(--line/.test(projectCss) && /var\(--text/.test(projectCss), "scoped token-backed Project Media styles");
+  requireContract(/\.project-media-status\.is-online[\s\S]*?var\(--green\)/.test(projectCss) && /\.project-media-status\.is-offline[\s\S]*?var\(--danger\)/.test(projectCss) && /\.project-media-status\.is-unknown[\s\S]*?var\(--muted\)/.test(projectCss), "semantic status colors");
+  requireContract(midWidthQueryIndex >= 0, "761-980px Project Media breakpoint");
+  [760, 620, 380].forEach((width) => requireContract(new RegExp(`@media \\(max-width: ${width}px\\)`).test(projectCss), `${width}px Project Media breakpoint`));
+  requireContract(/@media \(max-width: 760px\)[\s\S]*?\.project-media-primary-row[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(projectCss), "compact primary row wraps at 760px");
+  requireContract(/\.project-media-workspace[\s\S]*?overflow-x:\s*hidden/.test(projectCss) && /min-width:\s*0/.test(projectCss) && /max-width:\s*100%/.test(projectCss), "375px no-overflow protections");
+  requireContract(!/linear-gradient|url\(/.test(projectCss), "no generated bitmap or gradient mock");
+
+  assert.deepEqual(missing, [], `missing Project Media contract:\n- ${missing.join("\n- ")}`);
 });

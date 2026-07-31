@@ -1,0 +1,2 @@
+COMMAND: node -e host syntax parse
+EXIT_CODE: 0

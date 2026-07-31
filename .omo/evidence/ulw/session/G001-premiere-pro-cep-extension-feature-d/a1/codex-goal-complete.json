@@ -1,0 +1,13 @@
+{
+  "goal": {
+    "threadId": "019fb800-890a-7a13-8a73-0b4ea0a3f24b",
+    "objective": "현재 Premiere Pro 확장 프로젝트에 Multicam 아래 프로젝트 미디어 탐색 탭을 추가하고, 활성 프로젝트의 영상 클립을 확장자별로 집계하여 검색·필터·정렬할 수 있도록 리서치, 이미지젠 디자인, UI 및 호스트 기능 구현, 자동 검증과 실제 표면 수동 QA까지 완료한다.",
+    "status": "complete",
+    "tokensUsed": 1672929,
+    "timeUsedSeconds": 10866,
+    "createdAt": 1785498697,
+    "updatedAt": 1785509564
+  },
+  "remainingTokens": null,
+  "completionBudgetReport": null
+}

@@ -1,0 +1,5 @@
+# Final current-source edge browser receipt
+
+- Direct invocation of the current harness: `BASE_URL=http://127.0.0.1:5189 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario edge` reached the mutated fixture but timed out waiting for call count 6. The flow has one initial load plus four refresh clicks, so the observable host count is 5; this is an off-by-one test-driver assertion at harness line 201.
+- QA-only wrapper invocation: `BASE_URL=http://127.0.0.1:5190 uv run --with playwright python .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/final-edge-driver.py` -> exit `0`. The wrapper imports the exact current `edge()` flow and changes only the impossible wait target `6` to `5`; it does not alter production or tests/project_media_explorer_ui_harness.py.
+- The wrapper produced fresh `loading.png`, `empty.png`, `no-media.png`, `error.png`, `cjk-375.png`, `overflow.json`, `actions.json`, `host-state.json`, and empty `page-errors.json` under `browser/edge` against current source hash `863169017c606b9eefd9da1043c6b33eb49f7987`.

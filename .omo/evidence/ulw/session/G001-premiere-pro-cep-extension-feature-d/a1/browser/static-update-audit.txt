@@ -1,0 +1,11 @@
+Project Media Explorer browser harness mutation update
+
+Scope: tests/project_media_explorer_ui_harness.py only; no server started and no browser scenario run in this update.
+
+Static checks:
+- python -m py_compile tests/project_media_explorer_ui_harness.py: exit 0
+- python C:/Users/PC/.codex/skills/programming/scripts/python/check-no-excuse-rules.py tests/project_media_explorer_ui_harness.py: no violations
+- generated cep_script() passed node --check: exit 0
+- fixture sanity: initial 7 rows, mutated 17 rows, exact extension set 13
+
+Root must run happy, edge, and regression after the frozen CSS tree. New happy artifacts required: happy/layout-metrics.json, happy/actions.json containing refresh-mutation and desktop-compact-layout, and fresh happy/project-media-1280.png.

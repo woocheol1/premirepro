@@ -201,7 +201,7 @@ def capture_breakpoints(page: Page) -> None:
         expect(action_panel).to_be_hidden()
         assert workspace.evaluate("(element) => element.scrollWidth - element.clientWidth") <= 1
         workspace.screenshot(path=ARTIFACT_DIR / f"{label}-history.png")
-        page.get_by_role("tab", name="미리보기").click()
+        page.get_by_role("tab", name="생성 자막").click()
         expect(page.locator("#subtitlePreviewPanel")).to_be_visible()
         expect(action_panel).to_be_visible()
         expect(history_block).to_be_hidden()

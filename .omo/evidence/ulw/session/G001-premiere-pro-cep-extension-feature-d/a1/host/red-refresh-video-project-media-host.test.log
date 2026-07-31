@@ -1,0 +1,130 @@
+﻿COMMAND: node --test tests/project-media-host.test.js
+STARTED: 2026-07-31T22:38:59.5204479+09:00
+FINISHED: 2026-07-31T22:38:59.7626360+09:00
+EXIT_CODE: 1
+OUTPUT:
+✔ Given an active Premiere project host, When the host contract is loaded, Then listProjectMedia is exported (8.7328ms)
+✖ Given nested project bins and mixed ProjectItems, When media is listed, Then only video and path-backed unknown candidates remain (9.5941ms)
+✔ Given guarded offline and duration APIs, When one item throws, Then status fallback and source-range isolation stay truthful (5.0982ms)
+✔ Given a ProjectItem whose no-argument media path is empty, When indexed fallback is available, Then the indexed path is used (7.7787ms)
+✖ Given a live project root, When bins and items mutate between calls in one sandbox, Then the refresh sees current count and parent bin paths (5.3112ms)
+✖ Given every Library-supported video extension, When project media is listed, Then each extension is returned as client-ready video (7.0862ms)
+✔ Given a bounded project scan, When limit values are malformed or oversized, Then the host clamps the scan and reports truncation (10.2606ms)
+✔ Given no active project or root, When listProjectMedia is called, Then it returns an empty non-error response (9.8879ms)
+✔ Given a malformed request string, When the exported wrapper parses it, Then it reports the error without throwing (5.0606ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 168.7186
+
+✖ failing tests:
+
+test at tests\project-media-host.test.js:58:1
+✖ Given nested project bins and mixed ProjectItems, When media is listed, Then only video and path-backed unknown candidates remain (9.5941ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'Project/Footage/Nested'
+  - 'Footage/Nested'
+
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\project-media-host.test.js:128:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Project/Footage/Nested',
+    expected: 'Footage/Nested',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\project-media-host.test.js:227:1
+✖ Given a live project root, When bins and items mutate between calls in one sandbox, Then the refresh sees current count and parent bin paths (5.3112ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'moving',
+  +     'Stale/Old'
+  -     'Old'
+      ]
+    ]
+
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\project-media-host.test.js:254:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'moving', 'Stale/Old' ] ],
+    expected: [ [ 'moving', 'Old' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\project-media-host.test.js:259:1
+✖ Given every Library-supported video extension, When project media is listed, Then each extension is returned as client-ready video (7.0862ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    [
+      'video',
+      'video',
+      'video',
+      'video',
+  ...
+      'video',
+  +   'unknown',
+      'video',
+      'video',
+      'video',
+  +   'unknown',
+  +   'unknown'
+  -   'video',
+  -   'video',
+  -   'video'
+    ]
+
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\project-media-host.test.js:272:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'video',   'video',
+      'video',   'video',
+      'video',   'video',
+      'video',   'unknown',
+      'video',   'video',
+      'video',   'unknown',
+      'unknown'
+    ],
+    expected: [
+      'video', 'video',
+      'video', 'video',
+      'video', 'video',
+      'video', 'video',
+      'video', 'video',
+      'video', 'video',
+      'video'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

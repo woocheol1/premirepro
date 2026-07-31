@@ -1,0 +1,108 @@
+[
+  {
+    "action": "initial-load",
+    "count": 1,
+    "rows": [
+      "dup-mxf",
+      "dup-mov",
+      "int-mov-long",
+      "null-mxf",
+      "int-mp4-short",
+      "cjk-long",
+      "travel-mp4"
+    ]
+  },
+  {
+    "action": "select-in-premiere-project-panel",
+    "target": "int-mp4-short",
+    "count": 1,
+    "ok": true
+  },
+  {
+    "action": "selection-screenshot",
+    "target": "int-mp4-short",
+    "details": "1280x820"
+  },
+  {
+    "action": "search-multi-extension-duration-desc",
+    "value": "인터뷰 + mp4,mov + duration desc",
+    "rows": [
+      "cjk-long",
+      "int-mov-long",
+      "int-mp4-short"
+    ]
+  },
+  {
+    "action": "bin-status-combination",
+    "value": "한국어/인터뷰 + offline",
+    "rows": [
+      "cjk-long",
+      "int-mov-long"
+    ]
+  },
+  {
+    "action": "reset-without-host-call",
+    "count": 1,
+    "ok": true
+  },
+  {
+    "action": "refresh-mutation",
+    "count": 2,
+    "value": "35 discovered video extensions",
+    "rows": [
+      "dup-mxf",
+      "dup-mov",
+      "mut-360",
+      "mut-3g2",
+      "mut-3gp",
+      "mut-ari",
+      "mut-arx",
+      "mut-asf",
+      "mut-avi",
+      "mut-braw",
+      "mut-crm",
+      "mut-dv",
+      "mut-insv",
+      "mut-lrv",
+      "mut-m1v",
+      "mut-m2p",
+      "mut-m2t",
+      "mut-m2ts",
+      "mut-m2v",
+      "mut-m4v",
+      "mut-mkv",
+      "mut-mod",
+      "mut-mpe",
+      "mut-mpeg",
+      "mut-mpg",
+      "mut-mts",
+      "mut-ogm",
+      "mut-ogv",
+      "mut-r3d",
+      "mut-tod",
+      "mut-ts",
+      "mut-vob",
+      "mut-webm",
+      "mut-wmv",
+      "int-mov-long",
+      "null-mxf",
+      "int-mp4-short",
+      "cjk-long",
+      "travel-mp4"
+    ]
+  },
+  {
+    "action": "desktop-compact-layout",
+    "value": "inventory exceeds upper sections; 35 chips in one horizontal scroller",
+    "details": "layout-metrics.json"
+  },
+  {
+    "action": "screenshot",
+    "target": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\project-media-followup-20260801\\happy\\project-media-1280.png",
+    "details": "1280x820"
+  },
+  {
+    "action": "console-errors-related-to-project-media",
+    "details": "none"
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "action": "loading-before-delayed-callback",
+    "details": "1280x820"
+  },
+  {
+    "action": "empty-project",
+    "details": "1280x820"
+  },
+  {
+    "action": "empty-project-with-no-media",
+    "details": "1280x820"
+  },
+  {
+    "action": "host-error",
+    "value": "Fixture host error: Premiere connection lost",
+    "details": "1280x820"
+  },
+  {
+    "action": "intermediate-layout",
+    "value": "800px",
+    "details": "layout-800.json;layout-800.png 800x720"
+  },
+  {
+    "action": "intermediate-layout",
+    "value": "761px",
+    "details": "layout-761.json;layout-761.png 761x720"
+  },
+  {
+    "action": "long-text-clamped-wrapped",
+    "target": "cjk-long",
+    "value": "name-scroll=2108/132;bin-wrap=anywhere",
+    "details": "no-document-overflow"
+  },
+  {
+    "action": "cjk-row-visible",
+    "target": "cjk-long",
+    "details": "267x105"
+  },
+  {
+    "action": "cjk-mobile-no-overflow",
+    "details": "375x720"
+  },
+  {
+    "action": "extension-chip-focus-scroll",
+    "target": "ogm",
+    "value": "scrollLeft=458/713;outline=rgb(86, 199, 216) solid 2px",
+    "details": "257x35;border=1px solid rgb(86, 199, 216);background=rgb(43, 48, 49)"
+  },
+  {
+    "action": "keyboard-reachable",
+    "target": "#projectMediaSearchInput",
+    "value": "3gp"
+  },
+  {
+    "action": "keyboard-reachable",
+    "target": "[data-project-media-extension=\"mp4\"]",
+    "value": "mpeg"
+  },
+  {
+    "action": "keyboard-reachable",
+    "target": "#projectMediaBinFilter",
+    "value": "projectMediaStatusFilter"
+  },
+  {
+    "action": "keyboard-reachable",
+    "target": "#projectMediaSortDirectionButton",
+    "value": "projectMediaResetButton"
+  },
+  {
+    "action": "keyboard-reachable",
+    "target": "#projectMediaResetButton",
+    "value": "projectMediaList"
+  },
+  {
+    "action": "keyboard-reachable",
+    "target": "#projectMediaRefreshButton",
+    "value": "projectMediaSearchInput"
+  },
+  {
+    "action": "console-errors-related-to-project-media",
+    "details": "none"
+  }
+]

@@ -1,0 +1,70 @@
+PROJECT MEDIA EXPLORER — DIRTY WORKTREE PRESERVATION AUDIT
+Captured: 2026-07-31 KST
+
+VERDICT
+
+Functional and path-level preservation: PASS.
+Historical byte-for-byte proof: UNAVAILABLE because no complete pre-feature patch or blob snapshot was captured before implementation. This limitation is explicit; this artifact does not reconstruct or invent a missing baseline.
+
+CONTEMPORANEOUS PRE-IMPLEMENTATION EVIDENCE
+
+1. The durable notepad created at 2026-07-31T20:58:43+09:00 records these already-dirty shared files before implementation:
+   - DESIGN.md
+   - client/index.html
+   - client/index.js
+   - client/styles.css
+   - host/index.jsx
+   - tests/panel-regressions.test.js
+   Source: C:/Users/PC/AppData/Local/Temp/ulw-20260731-205843.gIU3Cd.md, Findings section.
+
+2. The ULW ledger record at 2026-07-31T12:13:12.921Z records serialized ownership specifically because the same overlapping files were dirty before implementation.
+   Source: .omo/ulw-loop/ledger.jsonl, line 3.
+
+3. The UI lane's final architecture review, written after its scoped change, states that existing unrelated dirty hunks in the assigned shared files were preserved.
+   Source: .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/ui/architecture-review.md.
+
+4. The later 375x720 scoped fix records that it changed only Project Media CSS rules and did not revert concurrent Library or other user edits.
+   Source: .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/ui/visual-blocker-375x720-fix.md.
+
+CURRENT REPOSITORY EVIDENCE
+
+HEAD remains:
+3b3c619efb7b21209df5b9dda9687cea3ed3e4b5
+Commit date/message: 2026-07-31T18:17:35+09:00 Update subtitle status and library interactions
+
+The six shared files recorded as dirty before implementation are still reported modified by `git status --short`:
+ M DESIGN.md
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M host/index.jsx
+ M tests/panel-regressions.test.js
+
+The current tree also retains the concurrent Library design-preview implementation and its assets/tests, including:
+ - client/index.html loads ./library-design-preview-model.js before ./index.js.
+ - client/index.js retains LIBRARY_DESIGN_PROXY_DIR_NAME = "library-proxies/design".
+ - client/index.js retains LIBRARY_EXTENSIONS and libraryDesignPreviewModel/cache/rendering flows.
+ - client/library-design-preview-model.js remains present as an untracked user/concurrent-work file.
+ - tests/library-design-preview-model.test.js remains present as an untracked user/concurrent-work test.
+ - client/assets/library/file-extension-icon-atlas.png remains present.
+ - tests/panel-regressions.test.js still asserts the Library design-preview script, proxy directory, and refresh cache behavior.
+
+REGRESSION EVIDENCE ON THE CURRENT COMBINED TREE
+
+ - All top-level Node tests: 530 total, 529 pass, 0 fail, 1 pre-existing skip.
+ - Project Media focused panel contract: 1 pass, 0 fail.
+ - Browser regression activates Multicam, Project Media, then TTS exactly as expected.
+ - Browser page-error logs are empty.
+ - Release/installer/lockfile path-limited diff is empty.
+ - `git diff --check` passes for the reviewed source paths; only line-ending notices are emitted.
+
+Evidence pointers:
+ - .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/verification/final-frozen-verification.md
+ - .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/regression/actions.json
+ - .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/regression/adjacent-tabs.png
+ - .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/regression/page-errors.json
+ - .omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/root-cleanup-receipt.md
+
+CONCLUSION
+
+The contemporaneous planning and lane reports, unchanged HEAD, survival of every initially recorded dirty path, continued presence of the concurrent Library implementation, and green full-suite/adjacent-tab regression provide positive evidence that the Project Media work was surgical and preserved the working combined tree. They do not establish a byte-for-byte comparison against an uncaptured pre-feature patch. Any review requiring that stronger historical proof must remain unresolved rather than treating this audit as a fabricated baseline.

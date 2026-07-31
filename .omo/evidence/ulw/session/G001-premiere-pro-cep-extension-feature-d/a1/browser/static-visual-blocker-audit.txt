@@ -1,0 +1,27 @@
+Project Media Explorer edge visual-blocker harness audit
+
+Scope: tests/project_media_explorer_ui_harness.py only. Static checks were followed by one exact edge browser run against a temporary loopback server; no production source was changed.
+
+Static invocations and observables:
+- `uv run --with playwright python -m py_compile tests/project_media_explorer_ui_harness.py` exited 0.
+- `uv run C:/Users/PC/.codex/skills/programming/scripts/python/check-no-excuse-rules.py tests/project_media_explorer_ui_harness.py` reported `no violations in 1 file(s)`; pure LOC was 248.
+- `uv run --with playwright python -c "...cep_script...; node --check"` reported `cep_script_node_check_exit= 0`.
+- Fixture sanity reported `fixtures 7 mutated 17` and the exact 13-extension set `3gp, avi, m4v, mkv, mov, mp4, mpeg, mpg, mxf, ogm, ogv, webm, wmv`.
+
+Fresh edge invocation for root:
+`BASE_URL=http://127.0.0.1:5173 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario edge`
+
+Edge binary assertions and expected artifacts:
+- The mutated refresh reaches host call 5 (not 6), then records `edge/actions.json` with `intermediate-layout` actions for 800px and 761px.
+- Each intermediate probe asserts document/body scroll widths and inventory/list/filter/row/status right-edge containment; captures `edge/layout-800.json`, `edge/layout-800.png`, `edge/layout-761.json`, and `edge/layout-761.png`.
+- At 375x720, `cjk-long` is explicitly scrolled into the viewport; its bounding box is within 0..720, its 200+ character name is ellipsis-clamped, and the mobile bin/file styles report normal/anywhere wrapping without document overflow. Captures `edge/cjk-row-visible-375.png`, `edge/cjk-375.png`, and `edge/overflow.json` with `longLayout`.
+- The Bin select immediately after the chip group is focused, then `Shift+Tab` performs a real keyboard transition onto the `ogm` extension chip. Assertions require activeElement OGM, `:focus-visible`, non-zero solid outline, recorded border/background, positive scrollLeft, and chip bounds inside the horizontal 13-chip scroller. Captures `edge/extension-chip-focus-375.png`; `edge/overflow.json` also contains `chipScroller`.
+- Each keyboard selector is focused, Tab is pressed, the active element is asserted non-empty, and the result is recorded in `edge/actions.json`.
+
+Root should regenerate `evidence-manifest.md`, `edge/actions.json`, `edge/host-state.json`, and `edge/page-errors.json` from the fresh invocation; no browser artifacts from this static-only update are claimed as fresh.
+
+Fresh edge run receipt:
+- Invocation: `BASE_URL=http://127.0.0.1:5191 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario edge`.
+- CSS hash: `482af440391870c52bd055a57c032892a6278bb4`; harness hash: `63ea7c19021e73264e05f0fef6a72d2f110672ce`.
+- Binary exit: `0`; focus assertion observable: `focused=true`, `focusVisible=true`, `outline=rgb(86, 199, 216) solid 2px`, `border=1px solid rgb(86, 199, 216)`, `background=rgb(43, 48, 49)`, `scrollLeft=458/713` in `edge/overflow.json`.
+- Fresh screenshot: `edge/extension-chip-focus-375.png`; cleanup receipt: `edge-keyboard-final-receipt.md`; temporary PID 129800 had no process/listener after cleanup.

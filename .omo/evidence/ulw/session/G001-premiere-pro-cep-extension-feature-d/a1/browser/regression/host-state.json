@@ -1,0 +1,19 @@
+{
+  "mode": "happy",
+  "delay": 0,
+  "calls": [
+    "ping",
+    "listProjectSequences",
+    "listPremiereEffects",
+    "listMulticamSequence",
+    "listProjectMedia"
+  ],
+  "scripts": [
+    "PremiereAgent.ping()",
+    "PremiereAgent.listProjectSequences(\"{}\")",
+    "PremiereAgent.listPremiereEffects(\"{}\")",
+    "PremiereAgent.listMulticamSequence(\"{}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")"
+  ],
+  "listProjectMediaCalls": 1
+}

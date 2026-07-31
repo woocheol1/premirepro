@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "evidenceLayoutVersion": 2,
+  "createdAt": "2026-07-31T11:53:15.112Z",
+  "updatedAt": "2026-07-31T14:53:44.309Z",
+  "briefPath": ".omo/ulw-loop/brief.md",
+  "goalsPath": ".omo/ulw-loop/goals.json",
+  "ledgerPath": ".omo/ulw-loop/ledger.jsonl",
+  "codexGoalMode": "aggregate",
+  "goals": [
+    {
+      "id": "G001-premiere-pro-cep-extension-feature-d",
+      "title": "Premiere Pro CEP extension feature delivery: add a Project Media Expl...",
+      "objective": "Premiere Pro CEP extension feature delivery: add a Project Media Explorer tab directly below Multicam. Enumerate real video clips recursively from the active Premiere project, group by discovered file extension, and provide combined name/path search, multi-extension filters with counts, bin/path filter, online/offline filter, sortable name/extension/duration/path with direction, reset, counts, refresh, loading/empty/error states. First inspect repo/AGENTS/design/host bridge and current official Adobe APIs; before code use image generation to produce and inspect a layout concept based on the provided filter-and-sort reference without copying it; implement with existing DESIGN.md/components and no production mocks; add failing-first tests and run lint/typecheck/build. Manually QA the real browser/panel surface for navigation placement, interactions, Korean/long names, narrow widths, loading/empty/error, capture screenshots/action evidence, and leave real Premiere-only gaps explicit if the desktop app cannot be driven. Do not touch unrelated files, secrets, release artifacts, or existing user changes.",
+      "status": "blocked",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "RED/GREEN model, host, and panel contracts pass. Browser happy path opens Project Media immediately after Multicam, loads 7 real-shaped items, combines Korean search with MP4+MOV and duration descending, combines Bin+offline, resets without a host call, then mutates the host response and Refresh must increment the host call, update 7→17 items, update 3→13 discovered Library video extensions, show a moved Bin path and newly added rows. PASS only on exit 0 with fresh action log, layout metrics, screenshot, and cleanup receipt.",
+          "userModel": "happy",
+          "expectedEvidence": ".omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/model/; host/; ui/; browser/happy/actions.json; browser/happy/layout-metrics.json; browser/happy/project-media-1280.png; browser/root-cleanup-receipt.md",
+          "essential": true,
+          "capturedEvidence": ".omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/model/; host/; ui/; browser/happy/actions.json; browser/happy/layout-metrics.json; browser/happy/project-media-1280.png; browser/root-cleanup-receipt.md",
+          "status": "pass",
+          "capturedAt": "2026-07-31T14:52:39.721Z",
+          "notes": "Model, host, panel RED/GREEN are green. Browser proves combined filters, local reset, fresh 7-to-17 refresh, 3-to-13 discovered extensions, moved Bin paths, compact desktop layout, and clean errors."
+        },
+        {
+          "id": "C002",
+          "scenario": "Edge browser flow drives loading, empty active project, active project with no video media, host error with real error text, mixed offline/unknown metadata, unavailable duration, keyboard traversal, long Korean/CJK names, and 375x720. Desktop layout must keep title+metrics+refresh compact, keep all 13 discovered extension chips in one contained horizontal scroller, and allocate more height to inventory than the overview and controls combined. PASS only if document/body width never exceeds viewport and all fresh screenshots/metrics/errors are recorded.",
+          "userModel": "edge",
+          "expectedEvidence": ".omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/edge/actions.json; loading.png; empty.png; no-media.png; error.png; cjk-375.png; overflow.json; browser/happy/layout-metrics.json; browser/root-cleanup-receipt.md",
+          "essential": true,
+          "capturedEvidence": ".omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/browser/edge/actions.json; overflow.json; cjk-row-visible-375.png; extension-chip-focus-375.png; layout-800.json; layout-761.json; loading.png; empty.png; no-media.png; error.png; edge-keyboard-final-receipt.md",
+          "status": "pass",
+          "capturedAt": "2026-07-31T14:52:40.708Z",
+          "notes": "Exact frozen harness passes loading, no project, no media, error, offline/unknown/null duration, 800/761 containment, long CJK, 375x720 and real keyboard focus across the 13-chip scroller."
+        },
+        {
+          "id": "C003",
+          "scenario": "RED: panel regression and host contract assertions fail before implementation because Project Media is not between Multicam and TTS and PremiereAgent.listProjectMedia is not exported. GREEN: node --check client/index.js; node -e 'const fs=require(\"fs\"); new Function(fs.readFileSync(\"host/index.jsx\",\"utf8\"));'; node --test tests/panel-regressions.test.js; then node --test every top-level tests/*.test.js all exit 0. Browser: run the regression scenario in tests/project_media_explorer_ui_harness.py, click Multicam, Project Media, then TTS, and assert exactly the corresponding detail is active each time. PASS only if no pre-existing user diff is reverted, adjacent workflows activate, and all command/browser artifacts are fresh.",
+          "userModel": "regression",
+          "expectedEvidence": ".omo/evidence/project-media-explorer/regression/red-wiring.txt; syntax-client.txt; syntax-host.txt; panel-regressions.txt; full-node-suite.txt; adjacent-tabs-actions.json; adjacent-tabs.png; git-diff-preservation.txt; cleanup receipt.",
+          "essential": false,
+          "capturedEvidence": ".omo/evidence/ulw/session/G001-premiere-pro-cep-extension-feature-d/a1/ui/final-qa-full-node-suite.log; browser/regression/actions.json; adjacent-tabs.png; page-errors.json; browser/regression/git-diff-preservation.txt; reviews/G001-premiere-pro-cep-extension-feature-d-gate-review.md",
+          "status": "pass",
+          "capturedAt": "2026-07-31T14:52:41.223Z",
+          "notes": "Syntax, ExtendScript parse, 18 focused model/host tests, focused panel contract, 530-test combined suite, adjacent Multicam/Project Media/TTS flow, cleanup, and triangulated dirty-worktree preservation all pass. Byte-for-byte pre-feature snapshot absence remains explicit and non-blocking."
+        }
+      ],
+      "attempt": 1,
+      "createdAt": "2026-07-31T11:53:15.112Z",
+      "updatedAt": "2026-07-31T14:53:44.309Z",
+      "startedAt": "2026-07-31T12:14:16.821Z",
+      "blockedReason": "All C001-C003 criteria and final quality gates pass, but final checkpoint persistence is blocked by ulw_loop_codex_snapshot_mismatch: completed get_goal objective is the Korean Project Media feature objective while .omo/ulw-loop/goals.json codexObjective is the generic durable-plan wrapper. No snapshot was fabricated and --status complete was not repeated."
+    }
+  ],
+  "codexObjective": "Complete the durable ulw-loop plan in .omo/ulw-loop/goals.json, including later accepted/appended stories, under the original brief constraints; use .omo/ulw-loop/ledger.jsonl as the audit trail."
+}

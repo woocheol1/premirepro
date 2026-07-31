@@ -1,0 +1,89 @@
+{
+  "viewport": {
+    "width": 1280,
+    "height": 820
+  },
+  "documentScrollWidth": 1280,
+  "workspace": {
+    "x": 136,
+    "y": 68,
+    "width": 1136,
+    "height": 744,
+    "right": 1272,
+    "bottom": 812
+  },
+  "overview": {
+    "x": 136,
+    "y": 68,
+    "width": 1136,
+    "height": 64.5,
+    "right": 1272,
+    "bottom": 132.5
+  },
+  "controls": {
+    "x": 136,
+    "y": 138.5,
+    "width": 1136,
+    "height": 144,
+    "right": 1272,
+    "bottom": 282.5
+  },
+  "inventory": {
+    "x": 136,
+    "y": 312.5,
+    "width": 1136,
+    "height": 499.5,
+    "right": 1272,
+    "bottom": 812
+  },
+  "extensionScroller": {
+    "x": 572.328125,
+    "y": 168.5,
+    "width": 690.671875,
+    "height": 40,
+    "right": 1263,
+    "bottom": 208.5,
+    "clientWidth": 689,
+    "scrollWidth": 2143,
+    "clientHeight": 38,
+    "scrollHeight": 38,
+    "buttonCount": 35,
+    "buttonTops": [
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172,
+      172
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "action": "adjacent-tab",
+    "target": "#multicamToolButton",
+    "ok": true
+  },
+  {
+    "action": "adjacent-tab",
+    "target": "#projectMediaToolButton",
+    "ok": true
+  },
+  {
+    "action": "adjacent-tab",
+    "target": "#ttsToolButton",
+    "ok": true
+  },
+  {
+    "action": "screenshot",
+    "target": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\ulw\\session\\G001-premiere-pro-cep-extension-feature-d\\a1\\browser\\regression\\adjacent-tabs.png",
+    "details": "980x820"
+  },
+  {
+    "action": "console-errors-related-to-project-media",
+    "details": "none"
+  }
+]

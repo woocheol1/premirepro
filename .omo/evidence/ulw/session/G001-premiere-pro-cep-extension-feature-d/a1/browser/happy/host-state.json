@@ -1,0 +1,19 @@
+{
+  "mode": "mutated",
+  "delay": 0,
+  "calls": [
+    "ping",
+    "listProjectSequences",
+    "listPremiereEffects",
+    "listProjectMedia",
+    "listProjectMedia"
+  ],
+  "scripts": [
+    "PremiereAgent.ping()",
+    "PremiereAgent.listProjectSequences(\"{}\")",
+    "PremiereAgent.listPremiereEffects(\"{}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")"
+  ],
+  "listProjectMediaCalls": 2
+}
