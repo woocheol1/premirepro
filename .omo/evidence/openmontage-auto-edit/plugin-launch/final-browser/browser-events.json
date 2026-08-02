@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "url": "http://127.0.0.1:8765/index.html",
+  "headed": false,
+  "failure": "",
+  "state": {
+    "appReady": true,
+    "devPreview": true,
+    "badge": "DEV PREVIEW · Premiere is not connected",
+    "heading": "자동 편집",
+    "instructionValue": "",
+    "instructionPlaceholder": "예: 불필요한 구간은 줄이고 핵심 장면이 자연스럽게 이어지도록 편집해 줘",
+    "characterSet": "UTF-8",
+    "autoEditPressed": "true",
+    "autoEditActive": true,
+    "scriptOrder": [
+      "__tf_agent_dev_preview_mock.js",
+      "CSInterface.js",
+      "silence-ui-model.js",
+      "media-search-model.js",
+      "subtitle-ng-model.js",
+      "subtitle-codex-model.js",
+      "subtitle-history-model.js",
+      "tts-text-model.js",
+      "tts-voice-catalog-model.js",
+      "tts-provider-api.js",
+      "tts-credential-settings.js",
+      "audio-tool-model.js",
+      "multicam-model.js",
+      "multicam-audio-model.js",
+      "project-media-model.js",
+      "pdf.min.js",
+      "pdf.worker.min.js",
+      "library-design-preview-model.js",
+      "codex-adapter.js",
+      "utility-subtitle-removal-model.js",
+      "auto-edit-model.js",
+      "auto-edit-planner.js",
+      "index.js"
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpFailures": [],
+  "responses": [
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/index.html"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/styles.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/__tf_agent_dev_preview_mock.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/silence-ui-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/media-search-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/subtitle-ng-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/subtitle-codex-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/subtitle-history-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/tts-text-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/tts-voice-catalog-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/tts-provider-api.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/tts-credential-settings.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/effect-palette.html?embedded=1"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/audio-tool-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/multicam-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/multicam-audio-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/project-media-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/lib/pdf.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/effect-palette.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/library-design-preview-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/codex-adapter.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/utility-subtitle-removal-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/auto-edit-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/auto-edit-planner.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/lib/pdf.worker.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/index.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:8765/effect-palette.js"
+    }
+  ]
+}
