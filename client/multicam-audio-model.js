@@ -1,8 +1,10 @@
 (function (root, factory) {
+  var model = factory();
   if (typeof module === "object" && module.exports) {
-    module.exports = factory();
-  } else {
-    root.TFAgentMulticamAudioModel = factory();
+    module.exports = model;
+  }
+  if (root) {
+    root.TFAgentMulticamAudioModel = model;
   }
 }(typeof self !== "undefined" ? self : this, function () {
   "use strict";

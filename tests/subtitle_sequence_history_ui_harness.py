@@ -158,6 +158,15 @@ def verify_sequence_history(page: Page) -> None:
     expect(page.locator("#subtitleActionsPanel")).to_be_visible()
     expect(page.locator('[data-subtitle-stage-panel="deliver"]')).to_be_hidden()
     expect(page.locator("#subtitleHistoryPanel")).to_be_hidden()
+    preferred_terms = page.get_by_label("유사어 기준 단어")
+    expect(preferred_terms).to_be_visible()
+    expect(preferred_terms).to_be_enabled()
+    preferred_terms.fill("이고진, Premiere Pro, 이고진")
+    expect(preferred_terms).to_have_value("이고진, Premiere Pro, 이고진")
+    stored_settings = page.evaluate(
+        "() => JSON.parse(localStorage.getItem('premiereAgent.subtitleSettings') || '{}')"
+    )
+    assert stored_settings["preferredTerms"] == "이고진, Premiere Pro, 이고진"
     page.get_by_role("tab", name="시퀀스별 자막").click()
     expect(page.locator("#subtitlePreviewPanel")).to_be_hidden()
     expect(page.locator("#subtitleActionsPanel")).to_be_hidden()
@@ -246,9 +255,39 @@ def capture_breakpoints(page: Page) -> None:
                 panel_layout,
             )
         control_overflows = action_panel.locator("button, select").evaluate_all(
-            "(elements) => elements.map((element) => element.scrollWidth - element.clientWidth)"
+            "(elements) => elements.map((element) => ({ id: element.id, text: element.textContent.trim(), overflow: element.scrollWidth - element.clientWidth }))"
         )
-        assert max(control_overflows, default=0) <= 1, (label, control_overflows)
+        assert max((item["overflow"] for item in control_overflows), default=0) <= 1, (
+            label,
+            control_overflows,
+        )
+        control_bounds = page.evaluate(
+            "() => { const panel = document.getElementById('subtitleActionsPanel').getBoundingClientRect(); return Array.from(document.querySelectorAll('#subtitleActionsPanel button, #subtitleActionsPanel select, #subtitleActionsPanel input')).filter((element) => element.getClientRects().length).map((element) => { const rect = element.getBoundingClientRect(); return { id: element.id, left: rect.left, right: rect.right, panelLeft: panel.left, panelRight: panel.right }; }); }"
+        )
+        assert all(item["left"] >= item["panelLeft"] - 1 for item in control_bounds), (
+            label,
+            control_bounds,
+        )
+        assert all(item["right"] <= item["panelRight"] + 1 for item in control_bounds), (
+            label,
+            control_bounds,
+        )
+        preferred_input_bounds = page.evaluate(
+            """() => {
+              const panel = document.getElementById("subtitleActionsPanel").getBoundingClientRect();
+              const input = document.getElementById("subtitlePreferredTermsInput").getBoundingClientRect();
+              return { panelLeft: panel.left, panelRight: panel.right, inputLeft: input.left, inputRight: input.right };
+            }"""
+        )
+        assert preferred_input_bounds["inputLeft"] >= preferred_input_bounds["panelLeft"] - 1, (
+            label,
+            preferred_input_bounds,
+        )
+        assert preferred_input_bounds["inputRight"] <= preferred_input_bounds["panelRight"] + 1, (
+            label,
+            preferred_input_bounds,
+        )
+        action_panel.screenshot(path=ARTIFACT_DIR / f"{label}-correction-actions.png")
         workspace.screenshot(path=ARTIFACT_DIR / f"{label}-preview-actions.png")
         page.locator('[data-subtitle-workflow-step="deliver"]').click()
         expect(review_panel).to_be_hidden()
@@ -276,7 +315,7 @@ def capture_breakpoints(page: Page) -> None:
 def main() -> None:
     base_url = os.environ.get("BASE_URL", "http://127.0.0.1:8765")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width": 980, "height": 820})
         page.add_init_script(cep_mock_script())
         page.route(

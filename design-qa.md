@@ -71,3 +71,41 @@
 - Browser-rendered implementation screenshot: unavailable because the connected Browser session was no longer available after the CSS fix. A same-state post-fix capture and console check remain required.
 
 final result: blocked
+
+# TTS selected-voice hybrid design QA
+
+## Artifacts
+
+- Source visual truth: `docs/design/tts-voice-concepts/03-pinned-hybrid.png` (`1157 × 1360`).
+- Browser-rendered implementation: `docs/design/tts-voice-concepts/desktop-default-pass2.png` (`1157 × 1360`) and `docs/design/tts-voice-concepts/narrow-default-pass2.png` (`560 × 1000`).
+- Full-view comparison: `.omo/evidence/tts-voice-hybrid-20260801/reference-vs-implementation-pass2.png` (`2314 × 1360`).
+- Focused comparison: `.omo/evidence/tts-voice-hybrid-20260801/reference-vs-implementation-focus-pass2.png` (`2008 × 900`).
+- Provider-state evidence: `docs/design/tts-voice-concepts/desktop-remote-filters-pass2.png` (`1157 × 1360`).
+- Viewports: desktop `1157 × 1360`, narrow `560 × 1000`, device scale factor `1`.
+- State: TTS voice tab, Supertonic selected, F1 selected, all local voices visible; remote evidence uses Typecast with the advanced filter disclosure open.
+
+## Findings
+
+- No actionable P0, P1, or P2 visual differences remain for the selected hybrid direction.
+- Information hierarchy: provider, engine status, workflow stage, pinned selected voice, and discovery list retain the same top-to-bottom order as the source.
+- Density: the implemented selected-voice strip is 69px high at desktop. Ten local voices fit in a two-column 342px scroll region with one compact preview action per row.
+- Selection: the active card and pinned strip use the existing accent border, while code, name, gender group, and sample metadata remain legible without a duplicate selection button.
+- Discovery: search, local gender filters, count, and provider status share one compact row. Remote facets move into a collapsed disclosure and do not permanently consume height.
+- Responsiveness: the `560px` viewport reflows to one `406px` list column, a `115px` pinned strip, and no document-level horizontal overflow.
+- Visual language: the implementation reuses the product's existing background, surface, border, accent, typography, button, and audio-control treatment. No new image asset is required for this information-dense control surface.
+- Environment limitation: local Supertonic audio generation and remote catalog fetch cannot complete in a standalone `file:` browser because CEP Node integration is unavailable. Both visible controls dispatch their existing handlers; this limitation is outside the layout change.
+
+## Comparison history
+
+- Pass 1: the desktop catalog expanded to three narrow columns, and a failed remote provider load left the previous local voice in the pinned strip.
+- Pass 2: the catalog was corrected to two columns with eight remote voices per wide page, and provider changes now refresh the pinned summary immediately. The combined source/implementation comparison shows the selected hybrid structure at higher working density without clipped controls.
+
+## Manual interaction evidence
+
+- Card click and keyboard Enter changed the pinned selection and maintained exactly one `aria-selected="true"` option.
+- Search for `지훈` reduced the list to one result and reported `표시 1 / 10개`.
+- The male filter reduced the list to five results, reported `표시 5 / 10개`, and exposed `aria-pressed="true"`.
+- Typecast switched the pinned summary to `TC / 미선택`, opened four advanced filter selects, and showed the remote pager without horizontal overflow.
+- Browser console errors: none. Page errors: none.
+
+final result: passed

@@ -15,52 +15,14 @@
 
 from __future__ import annotations
 
-import json, os, re, struct, subprocess, sys
+import json, re, sys
 from pathlib import Path
-from typing import Final, Literal, TypedDict, assert_never
-from urllib.parse import urlparse
+from typing import assert_never
 
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
-
-Scenario = Literal["happy", "edge", "regression"]
-ROOT: Final = Path(__file__).resolve().parents[1]; DEFAULT_BASE_URL: Final = "http://127.0.0.1:5173"
-ATTEMPT: Final = ROOT / ".omo" / "evidence" / "project-media-followup-20260801"; LONG_NAME: Final = "인터뷰 " + "한글素材·프로젝트·긴이름·" * 16 + ".mp4"
-LIBRARY_VIDEO_EXTENSIONS: Final = frozenset((
-    "mp4", "mov", "m4v", "avi", "mxf", "mkv", "webm", "3gp", "3g2", "mpg", "mpeg", "mpe",
-    "m1v", "m2v", "m2p", "m2t", "m2ts", "mts", "ts", "wmv", "asf", "dv", "vob", "mod", "tod",
-    "ogv", "ogm", "r3d", "braw", "crm", "ari", "arx", "insv", "360", "lrv",
-)); MUTATED_EXTENSIONS: Final = tuple(sorted(LIBRARY_VIDEO_EXTENSIONS - {"mp4", "mov", "mxf"}))
-
-
-class Action(TypedDict, total=False):
-    action: str; target: str; value: str; count: int; rows: list[str]; ok: bool; details: str
-
-
-FIXTURES: list[dict[str, str | float | None | bool]] = [
-    {"projectItemId": "int-mp4-short", "name": "인터뷰 오프닝.mp4", "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰 오프닝.mp4", "extension": "mp4", "mediaClass": "video", "status": "online", "durationSeconds": 5.0, "durationSource": "source-range"},
-    {"projectItemId": "int-mov-long", "name": "인터뷰 메인.MOV", "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰 메인.MOV", "extension": "mov", "mediaClass": "video", "status": "offline", "durationSeconds": 42.0, "durationSource": "source-range"},
-    {"projectItemId": "dup-mxf", "name": "A-roll.MXF", "binPath": "한국어/소스", "mediaPath": "C:/Fixture/shared/duplicate.mov", "extension": "mxf", "mediaClass": "video", "status": "online", "durationSeconds": 18.0, "durationSource": "source-range"},
-    {"projectItemId": "dup-mov", "name": "B-roll.MOV", "binPath": "한국어/소스", "mediaPath": "C:/Fixture/shared/duplicate.mov", "extension": "mov", "mediaClass": "video", "status": "unknown", "durationSeconds": 30.0, "durationSource": "source-range"},
-    {"projectItemId": "travel-mp4", "name": "풍경.mp4", "binPath": "Footage/Travel", "mediaPath": "C:/Fixture/Footage/Travel/풍경.mp4", "extension": "mp4", "mediaClass": "video", "status": "online", "durationSeconds": 12.0, "durationSource": "source-range"},
-    {"projectItemId": "null-mxf", "name": "인터뷰 보너스.MXF", "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰 보너스.MXF", "extension": "mxf", "mediaClass": "video", "status": "unknown", "durationSeconds": None, "durationSource": ""},
-    {"projectItemId": "cjk-long", "name": LONG_NAME, "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰/" + LONG_NAME, "extension": "mp4", "mediaClass": "video", "status": "offline", "durationSeconds": 55.0, "durationSource": "source-range"},
-]
-MUTATED_FIXTURES: list[dict[str, str | float | None | bool]] = [
-    {**item, "binPath": "Moved/Updated Bin"} if item.get("projectItemId") == "int-mp4-short" else dict(item) for item in FIXTURES
-] + [
-    {"projectItemId": f"mut-{extension}", "name": f"Library sample.{extension}", "binPath": "Library/Video Formats", "mediaPath": f"C:/Fixture/Library/sample.{extension}", "extension": extension, "mediaClass": "video", "status": "online", "durationSeconds": 60.0 + index, "durationSource": "source-range"} for index, extension in enumerate(MUTATED_EXTENSIONS)
-]
-
-
-def cep_script() -> str:
-    fixture_json = json.dumps(FIXTURES, ensure_ascii=False)
-    mutated_json = json.dumps(MUTATED_FIXTURES, ensure_ascii=False)
-    return f"""(() => {{ const fixtures={fixture_json}; const mutated={mutated_json}; const state={{mode:"happy",delay:0,calls:[],scripts:[],listProjectMediaCalls:0,selectProjectMediaCalls:0,selectedProjectItemId:""}}; const ok=data=>JSON.stringify({{ok:true,data}}), payload=source=>{{try{{const raw=source.slice(source.indexOf("(")+1,-1);return JSON.parse(JSON.parse(raw));}}catch(_){{return {{}};}}}}, result=(name,mode,source)=>{{ if(name==="selectProjectMediaItem"){{const request=payload(source), item=[...fixtures,...mutated].find(value=>value.projectItemId===request.projectItemId); state.selectProjectMediaCalls+=1; state.selectedProjectItemId=request.projectItemId||""; return item?ok({{type:"selectProjectMediaItem",projectItemId:item.projectItemId,name:item.name,binPath:item.binPath}}):JSON.stringify({{ok:false,error:"Fixture item not found"}});}} if(name!=="listProjectMedia") return ok(name==="ping"?{{premiereHost:true}}:name==="listMulticamSequence"?{{sequenceName:"Fixture",videoTracks:{{count:0,tracks:[]}},audioTracks:{{count:0,tracks:[]}}}}:{{}}); if(mode==="error") return JSON.stringify({{ok:false,error:"Fixture host error: Premiere connection lost"}}); const items=mode==="mutated"?mutated:(mode==="mixed"||mode==="happy"?fixtures:[]); return ok({{type:"listProjectMedia",hasProject:mode!=="emptyProject",projectName:mode!=="emptyProject"?"Fixture Project":"",projectPath:"C:/Fixture/fixture.prproj",projectSignature:"fixture-signature",truncated:false,items}}); }}; window.__projectMediaHarness={{state,setMode:mode=>state.mode=mode,setDelay:delay=>state.delay=delay}}; window.__adobe_cep__={{getSystemPath:()=>"",evalScript:(script,callback)=>{{const source=String(script||""); const match=source.match(/PremiereAgent\\.([A-Za-z0-9_]+)\\(/); const name=match?match[1]:""; state.scripts.push(source); state.calls.push(name); if(name==="listProjectMedia") state.listProjectMediaCalls+=1; const value=result(name,state.mode,source); const delay=name==="listProjectMedia"?state.delay:0; if(delay) setTimeout(()=>callback(value),delay); else callback(value);}}}}; }})();"""
-
-
-def artifact_dir(scenario: Scenario) -> Path:
-    path = ATTEMPT / scenario; path.mkdir(parents=True, exist_ok=True); return path
+from project_media_browser_fixture import LIBRARY_PROJECT_MEDIA_EXTENSIONS, LONG_NAME, cep_script
+from project_media_browser_report import Action, Scenario, artifact_dir, base_url, png_size, write_manifest
 
 
 def record(actions: list[Action], action: str, **fields: str | int | bool | list[str]) -> None:
@@ -94,12 +56,6 @@ def save_actions(path: Path, actions: list[Action]) -> None:
     with path.open("w", encoding="utf-8") as handle: json.dump(actions, handle, ensure_ascii=False, indent=2)
 
 
-def png_size(path: Path) -> str:
-    with path.open("rb") as handle: header = handle.read(24)
-    width, height = struct.unpack(">II", header[16:24])
-    return f"{width}x{height}"
-
-
 def happy(page: Page, out: Path) -> list[Action]:
     actions: list[Action] = []
     page.set_viewport_size({"width": 1280, "height": 820})
@@ -109,14 +65,37 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert nav.index("projectMediaToolButton") == nav.index("multicamToolButton") + 1 < nav.index("ttsToolButton"), nav
     page.locator("#projectMediaToolButton").click()
     refresh_done(page, 1)
-    expect(page.locator("#projectMediaList .project-media-row")).to_have_count(7)
-    assert page.locator("#projectMediaTotalCount").text_content() == "7"; assert page.locator("#projectMediaExtensionCount").text_content() == "3"; assert page.locator("#projectMediaOfflineCount").text_content() == "2"
-    expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(3)
-    assert {x for x in page.locator("#projectMediaExtensionFilters button").evaluate_all("items => items.map(x => x.dataset.projectMediaExtension)")} == {"mp4", "mov", "mxf"}
-    row_data = page.locator("#projectMediaList .project-media-row").evaluate_all("rows => rows.map(row => ({id:row.dataset.projectItemId, path:row.querySelector('.project-media-file strong')?.textContent || '', location:row.querySelector('.project-media-bin strong')?.textContent || '', status:row.querySelector('.project-media-status')?.className || ''}))")
+    all_locations_label = page.locator("#projectMediaBinFilter option[value='all']").text_content()
+    assert all_locations_label and all_locations_label.startswith("전체보기 · "), all_locations_label
+    record(actions, "all-locations-filter-label", value=all_locations_label)
+    expect(page.locator("#projectMediaList .project-media-row")).to_have_count(11)
+    assert page.locator("#projectMediaTotalCount").text_content() == "11"; assert page.locator("#projectMediaExtensionCount").text_content() == "7"; assert page.locator("#projectMediaOfflineCount").text_content() == "2"
+    expect(page.locator("#projectMediaExtensionToggleButton")).to_have_attribute("aria-expanded", "false")
+    expect(page.locator("#projectMediaExtensionFilters")).to_be_hidden()
+    page.locator("#projectMediaExtensionToggleButton").click()
+    expect(page.locator("#projectMediaExtensionFilters")).to_be_visible()
+    expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(7)
+    assert {x for x in page.locator("#projectMediaExtensionFilters button").evaluate_all("items => items.map(x => x.dataset.projectMediaExtension)")} == {"mp4", "mov", "mxf", "psd", "jpg", "png", "ai"}
+    for extension in ("psd", "jpg", "png", "ai"):
+        page.locator(f'[data-project-media-extension="{extension}"]').click()
+    assert set(row_ids(page)) == {"design-psd", "design-jpg", "design-png", "design-ai"}
+    expect(page.locator("#projectMediaExtensionToggleLabel")).to_have_text("4개 선택")
+    assert page.locator("#projectMediaVisibleCount").text_content() == "4 / 11"
+    record(actions, "visual-extension-multi-filter", value="psd,jpg,png,ai", rows=row_ids(page))
+    page.locator("#projectMediaResetButton").click()
+    row_data = page.locator("#projectMediaList .project-media-row").evaluate_all("rows => rows.map(row => ({id:row.dataset.projectItemId, path:row.querySelector('.project-media-file strong')?.textContent || '', hasLocation:!!row.querySelector('.project-media-bin'), status:row.querySelector('.project-media-status')?.className || ''}))")
     assert sum(item["path"] == "C:\\Fixture\\shared" for item in row_data) == 2
     assert all("duplicate.mov" not in item["path"] for item in row_data)
-    assert any(item["location"] == "\\한국어\\인터뷰" for item in row_data)
+    assert all(not item["hasLocation"] for item in row_data)
+    assert page.locator(".project-media-list-head span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태"]
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration strong')).to_have_text("0:05")
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration span')).to_have_count(0)
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-name span')).to_have_count(0)
+    expect(page.locator('[data-project-item-id="design-psd"] .project-media-format')).to_have_attribute("data-file-theme", "psd")
+    expect(page.locator('[data-project-item-id="design-jpg"] .project-media-format')).to_have_attribute("data-file-theme", "image")
+    expect(page.locator('[data-project-item-id="design-ai"] .project-media-format')).to_have_attribute("data-file-theme", "vector")
+    format_contrast = page.evaluate(r"""() => { const rgb = value => (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number); const luminance = value => { const channels = rgb(value).map(channel => { const normalized = channel / 255; return normalized <= 0.03928 ? normalized / 12.92 : Math.pow((normalized + 0.055) / 1.055, 2.4); }); return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]; }; return [...document.querySelectorAll('.project-media-format strong')].map(node => { const style = getComputedStyle(node); const light = Math.max(luminance(style.color), luminance(style.backgroundColor)); const dark = Math.min(luminance(style.color), luminance(style.backgroundColor)); return {text: node.textContent, color: style.color, background: style.backgroundColor, ratio: (light + 0.05) / (dark + 0.05)}; }); }""")
+    assert format_contrast and min(item["ratio"] for item in format_contrast) >= 4.5, format_contrast
     statuses = {item["status"] for item in row_data}
     assert all(any(f"is-{status}" in value for value in statuses) for status in ("online", "offline", "unknown"))
     record(actions, "initial-load", count=host_count(page), rows=row_ids(page))
@@ -135,7 +114,7 @@ def happy(page: Page, out: Path) -> list[Action]:
     page.locator("#projectMediaSortKeyInput").select_option("duration")
     page.locator("#projectMediaSortDirectionButton").click()
     assert row_ids(page) == ["cjk-long", "int-mov-long", "int-mp4-short"], row_ids(page)
-    assert page.locator("#projectMediaVisibleCount").text_content() == "3 / 7"
+    assert page.locator("#projectMediaVisibleCount").text_content() == "3 / 11"
     record(actions, "search-multi-extension-duration-desc", value="인터뷰 + mp4,mov + duration desc", rows=row_ids(page))
     page.locator("#projectMediaBinFilter").select_option("한국어/인터뷰")
     page.locator("#projectMediaStatusFilter").select_option("offline")
@@ -149,30 +128,40 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert page.locator("#projectMediaStatusFilter").input_value() == "all"
     assert page.locator("#projectMediaSortKeyInput").input_value() == "name"
     expect(page.locator('[data-project-media-extension][aria-pressed="true"]')).to_have_count(0)
-    assert page.locator("#projectMediaVisibleCount").text_content() == "7 / 7"
+    assert page.locator("#projectMediaVisibleCount").text_content() == "11 / 11"
     record(actions, "reset-without-host-call", count=host_count(page), ok=True)
     set_mode(page, "mutated")
     page.locator("#projectMediaRefreshButton").click()
     refresh_done(page, calls_before_reset + 1)
     assert host_count(page) == calls_before_reset + 1
-    assert page.locator("#projectMediaTotalCount").text_content() == "39"
-    assert page.locator("#projectMediaExtensionCount").text_content() == "35"
-    assert page.locator("#projectMediaVisibleCount").text_content() == "39 / 39"
+    assert page.locator("#projectMediaTotalCount").text_content() == "94"
+    assert page.locator("#projectMediaExtensionCount").text_content() == "90"
+    assert page.locator("#projectMediaVisibleCount").text_content() == "94 / 94"
     extension_ids = set(page.locator("#projectMediaExtensionFilters button").evaluate_all("items => items.map(x => x.dataset.projectMediaExtension)"))
-    assert extension_ids == LIBRARY_VIDEO_EXTENSIONS, extension_ids
-    expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(35)
+    assert extension_ids == LIBRARY_PROJECT_MEDIA_EXTENSIONS, extension_ids
+    expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(90)
+    expect(page.locator("#projectMediaList .project-media-format[data-file-theme]")).to_have_count(94)
     expect(page.locator('[data-project-item-id="mut-m4v"]')).to_have_count(1)
-    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-bin strong')).to_have_text("\\Moved\\Updated Bin")
-    record(actions, "refresh-mutation", count=host_count(page), value="35 discovered video extensions", rows=row_ids(page))
-    metrics = page.evaluate("""() => { const box = selector => { const node = document.querySelector(selector); const rect = node.getBoundingClientRect(); return {x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom}; }; const scroller = document.getElementById("projectMediaExtensionFilters"); const buttons = [...scroller.querySelectorAll("button")]; return {viewport: {width: innerWidth, height: innerHeight}, documentScrollWidth: document.documentElement.scrollWidth, workspace: box(".project-media-workspace"), overview: box(".project-media-overview"), controls: box(".project-media-controls"), inventory: box(".project-media-inventory"), extensionScroller: {...box("#projectMediaExtensionFilters"), clientWidth: scroller.clientWidth, scrollWidth: scroller.scrollWidth, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight, buttonCount: buttons.length, buttonTops: buttons.map(button => Math.round(button.getBoundingClientRect().top))}}; }""")
-    scroller = metrics["extensionScroller"]
+    expect(page.locator('[data-project-item-id="mut-exr"] .project-media-format span')).to_have_text("IMAGE")
+    expect(page.locator('[data-project-item-id="mut-wav"] .project-media-format')).to_have_attribute("data-file-theme", "audio")
+    expect(page.locator('[data-project-item-id="mut-pdf"] .project-media-format')).to_have_attribute("data-file-theme", "pdf")
+    expect(page.locator('[data-project-item-id="mut-woff2"] .project-media-format')).to_have_attribute("data-file-theme", "font")
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-bin')).to_have_count(0)
+    record(actions, "refresh-mutation", count=host_count(page), value="90 discovered Library media extensions", rows=row_ids(page))
+    metrics = page.evaluate("""() => { const box = selector => { const node = document.querySelector(selector); const rect = node.getBoundingClientRect(); return {x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom}; }; const panel = document.getElementById("projectMediaExtensionFilters"); const buttons = [...panel.querySelectorAll("button")]; return {viewport: {width: innerWidth, height: innerHeight}, documentScrollWidth: document.documentElement.scrollWidth, workspace: box(".project-media-workspace"), overview: box(".project-media-overview"), controls: box(".project-media-controls"), inventory: box(".project-media-inventory"), extensionPanel: {...box("#projectMediaExtensionFilters"), clientWidth: panel.clientWidth, scrollWidth: panel.scrollWidth, clientHeight: panel.clientHeight, scrollHeight: panel.scrollHeight, buttonCount: buttons.length, buttonTops: buttons.map(button => Math.round(button.getBoundingClientRect().top))}}; }""")
+    panel = metrics["extensionPanel"]
     assert metrics["documentScrollWidth"] <= 1280, metrics
     assert metrics["inventory"]["height"] > metrics["overview"]["height"] + metrics["controls"]["height"], metrics
-    assert scroller["buttonCount"] == 35 and scroller["scrollWidth"] >= scroller["clientWidth"], metrics
-    assert scroller["scrollHeight"] <= scroller["clientHeight"] + 1 and len(set(scroller["buttonTops"])) == 1, metrics
-    assert scroller["width"] <= metrics["workspace"]["width"] + 1, metrics
+    assert panel["buttonCount"] == 90 and panel["scrollWidth"] <= panel["clientWidth"] + 1, metrics
+    row_tops = sorted(set(panel["buttonTops"]))
+    assert panel["clientHeight"] <= 124 and panel["scrollHeight"] > panel["clientHeight"] and len(row_tops) >= 4, metrics
+    assert panel["bottom"] <= row_tops[3] + 1, metrics
+    assert panel["width"] <= metrics["workspace"]["width"] + 1, metrics
     with (out / "layout-metrics.json").open("w", encoding="utf-8") as handle: json.dump(metrics, handle, ensure_ascii=False, indent=2)
-    record(actions, "desktop-compact-layout", value="inventory exceeds upper sections; 35 chips in one horizontal scroller", details="layout-metrics.json")
+    record(actions, "desktop-compact-layout", value="inventory keeps height; 90 chips wrap inside a capped vertical panel", details="layout-metrics.json")
+    extension_shot = out / "extensions-open-1280.png"; page.screenshot(path=extension_shot, full_page=False); record(actions, "extension-panel-open", details=png_size(extension_shot))
+    page.locator("#projectMediaExtensionToggleButton").click()
+    expect(page.locator("#projectMediaExtensionFilters")).to_be_hidden()
     screenshot = out / "project-media-1280.png"
     page.screenshot(path=screenshot, full_page=False)
     record(actions, "screenshot", target=str(screenshot), details=png_size(screenshot))
@@ -201,24 +190,31 @@ def edge(page: Page, out: Path) -> list[Action]:
     expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("Fixture host error: Premiere connection lost")
     error = out / "error.png"; page.screenshot(path=error, full_page=False); record(actions, "host-error", value="Fixture host error: Premiere connection lost", details=png_size(error))
     set_mode(page, "mutated"); page.locator("#projectMediaRefreshButton").click(); refresh_done(page, 5)
+    page.evaluate("() => window.__projectMediaHarness.setSelectError(true)")
+    page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action').click()
+    expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("Fixture selection error: Project panel unavailable")
+    expect(page.locator("#projectMediaList .project-media-row")).to_have_count(94)
+    select_error = out / "selection-error.png"; page.screenshot(path=select_error, full_page=False); record(actions, "project-panel-selection-error", target="int-mp4-short", value="Fixture selection error: Project panel unavailable", details=png_size(select_error))
+    page.evaluate("() => window.__projectMediaHarness.setSelectError(false)")
     for width in (800, 768, 761):
-        page.set_viewport_size({"width": width, "height": 720}); metrics = page.evaluate("""() => { const rect = selector => { const node = document.querySelector(selector); const box = node.getBoundingClientRect(); return {left: box.left, right: box.right, width: box.width}; }; return {viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth, inventory: rect(".project-media-inventory"), list: rect("#projectMediaList"), filters: rect("#projectMediaExtensionFilters"), row: rect(".project-media-row"), status: rect(".project-media-status")}; }""")
-        assert metrics["document"] <= width and metrics["body"] <= width and metrics["inventory"]["right"] <= width + 1 and all(metrics[target]["left"] >= metrics["inventory"]["left"] - 1 and metrics[target]["right"] <= metrics["inventory"]["right"] + 1 for target in ("list", "filters", "row", "status")), metrics
+        page.set_viewport_size({"width": width, "height": 720}); metrics = page.evaluate("""() => { const rect = selector => { const node = document.querySelector(selector); const box = node.getBoundingClientRect(); return {left: box.left, right: box.right, width: box.width}; }; return {viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth, inventory: rect(".project-media-inventory"), list: rect("#projectMediaList"), extensionToggle: rect("#projectMediaExtensionToggleButton"), row: rect(".project-media-row"), status: rect(".project-media-status")}; }""")
+        assert metrics["document"] <= width and metrics["body"] <= width and metrics["inventory"]["right"] <= width + 1 and all(metrics[target]["left"] >= 0 and metrics[target]["right"] <= width + 1 for target in ("list", "extensionToggle", "row", "status")), metrics
         layout = out / f"layout-{width}.json"; layout.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8"); shot = out / f"layout-{width}.png"; page.screenshot(path=shot, full_page=False); record(actions, "intermediate-layout", value=f"{width}px", details=f"{layout.name};{shot.name} {png_size(shot)}")
     page.set_viewport_size({"width": 375, "height": 720})
-    expect(page.locator("#projectMediaList .project-media-row")).to_have_count(39)
-    expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(35)
+    expect(page.locator("#projectMediaList .project-media-row")).to_have_count(94)
+    expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(90)
     long_row = page.locator('[data-project-item-id="cjk-long"]')
     long_row.scroll_into_view_if_needed(); row_box = long_row.bounding_box(); assert row_box is not None and 0 <= row_box["y"] and row_box["y"] + row_box["height"] <= 720, row_box
     name = long_row.locator(".project-media-name strong").text_content() or ""
-    assert len(name) >= 200 and long_row.locator(".project-media-name").get_attribute("title") == name + "\ncjk-long"
+    assert len(name) >= 200 and long_row.locator(".project-media-name").get_attribute("title") == name
+    expect(long_row.locator(".project-media-name span")).to_have_count(0)
     assert long_row.locator(".project-media-file strong").text_content() == "C:\\Fixture\\한국어\\인터뷰"
     assert LONG_NAME not in (long_row.locator(".project-media-file").get_attribute("title") or "")
     assert page.locator('[data-project-item-id="null-mxf"] .project-media-duration strong').text_content() == "—"
     expect(page.locator(".project-media-status.is-offline")).to_have_count(2); expect(page.locator(".project-media-status.is-unknown")).to_have_count(2)
-    long_layout = page.evaluate("""() => { const row = document.querySelector('[data-project-item-id="cjk-long"]'); const style = node => { const css = getComputedStyle(node); return {scrollWidth: node.scrollWidth, clientWidth: node.clientWidth, scrollHeight: node.scrollHeight, clientHeight: node.clientHeight, display: css.display, whiteSpace: css.whiteSpace, overflow: css.overflow, textOverflow: css.textOverflow, overflowWrap: css.overflowWrap, lineClamp: css.webkitLineClamp}; }; return {name: style(row.querySelector(".project-media-name strong")), file: style(row.querySelector(".project-media-file strong")), bin: style(row.querySelector(".project-media-bin strong")), document: document.documentElement.scrollWidth, body: document.body.scrollWidth}; }""")
-    assert long_layout["name"]["scrollWidth"] > long_layout["name"]["clientWidth"] and long_layout["name"]["whiteSpace"] == "nowrap" and long_layout["name"]["overflow"] == "hidden" and long_layout["name"]["textOverflow"] == "ellipsis" and long_layout["bin"]["whiteSpace"] == "normal" and long_layout["bin"]["overflowWrap"] == "anywhere" and long_layout["file"]["overflowWrap"] == "anywhere" and long_layout["file"]["lineClamp"] == "2", long_layout
-    record(actions, "long-text-clamped-wrapped", target="cjk-long", value=f"name-scroll={long_layout['name']['scrollWidth']}/{long_layout['name']['clientWidth']};bin-wrap={long_layout['bin']['overflowWrap']}", details="no-document-overflow")
+    long_layout = page.evaluate("""() => { const row = document.querySelector('[data-project-item-id="cjk-long"]'); const style = node => { const css = getComputedStyle(node); return {scrollWidth: node.scrollWidth, clientWidth: node.clientWidth, scrollHeight: node.scrollHeight, clientHeight: node.clientHeight, display: css.display, whiteSpace: css.whiteSpace, overflow: css.overflow, textOverflow: css.textOverflow, overflowWrap: css.overflowWrap, lineClamp: css.webkitLineClamp}; }; return {name: style(row.querySelector(".project-media-name strong")), file: style(row.querySelector(".project-media-file strong")), document: document.documentElement.scrollWidth, body: document.body.scrollWidth}; }""")
+    assert long_layout["name"]["whiteSpace"] == "normal" and long_layout["name"]["overflow"] == "hidden" and long_layout["name"]["overflowWrap"] == "anywhere" and long_layout["name"]["lineClamp"] == "2" and long_layout["file"]["overflowWrap"] == "anywhere" and long_layout["file"]["lineClamp"] == "2", long_layout
+    record(actions, "long-text-clamped-wrapped", target="cjk-long", value=f"name-lines={long_layout['name']['lineClamp']};file-lines={long_layout['file']['lineClamp']}", details="no-document-overflow")
     row_png = out / "cjk-row-visible-375.png"; long_row.screenshot(path=row_png); record(actions, "cjk-row-visible", target="cjk-long", details=png_size(row_png))
     long_row.locator(".project-media-row-action").focus(); page.keyboard.press("Shift+Tab"); page.keyboard.press("Tab"); expect(long_row.locator(".project-media-row-action")).to_be_focused()
     row_focus = page.evaluate("""() => { const row = document.querySelector('[data-project-item-id="cjk-long"] .project-media-row-action'); const css = getComputedStyle(row); return {focusVisible: row.matches(":focus-visible"), outlineStyle: css.outlineStyle, outlineWidth: css.outlineWidth, outlineColor: css.outlineColor}; }""")
@@ -228,11 +224,17 @@ def edge(page: Page, out: Path) -> list[Action]:
     assert overflow["document"] <= 375 and overflow["body"] <= 375 and long_layout["document"] <= 375 and long_layout["body"] <= 375, overflow
     (out / "overflow.json").write_text(json.dumps(overflow, ensure_ascii=False, indent=2), encoding="utf-8")
     cjk = out / "cjk-375.png"; page.screenshot(path=cjk, full_page=False); record(actions, "cjk-mobile-no-overflow", details=png_size(cjk))
-    page.locator("#projectMediaBinFilter").focus(); expect(page.locator("#projectMediaBinFilter")).to_be_focused(); page.keyboard.press("Shift+Tab"); chip = page.locator('[data-project-media-extension="wmv"]'); expect(chip).to_be_focused()
-    chip_scroll = page.evaluate("""() => { const scroller = document.getElementById("projectMediaExtensionFilters"); const chip = document.querySelector('[data-project-media-extension="wmv"]'); const sr = scroller.getBoundingClientRect(); const cr = chip.getBoundingClientRect(); const css = getComputedStyle(chip); return {focused: document.activeElement === chip, focusVisible: chip.matches(":focus-visible"), outline: css.outline, outlineStyle: css.outlineStyle, outlineWidth: css.outlineWidth, border: css.border, background: css.backgroundColor, scrollLeft: scroller.scrollLeft, clientWidth: scroller.clientWidth, scrollWidth: scroller.scrollWidth, chipLeft: cr.left, chipRight: cr.right, scrollerLeft: sr.left, scrollerRight: sr.right}; }""")
-    assert chip_scroll["focused"] and chip_scroll["focusVisible"] and chip_scroll["outlineStyle"] == "solid" and chip_scroll["outlineWidth"] != "0px" and chip_scroll["border"] and chip_scroll["background"] and chip_scroll["scrollWidth"] > chip_scroll["clientWidth"] and chip_scroll["scrollLeft"] > 0 and chip_scroll["chipLeft"] >= chip_scroll["scrollerLeft"] - 1 and chip_scroll["chipRight"] <= chip_scroll["scrollerRight"] + 1, chip_scroll
-    chip_png = out / "extension-chip-focus-375.png"; page.locator("#projectMediaExtensionFilters").screenshot(path=chip_png); record(actions, "extension-chip-focus-scroll", target="wmv", value=f"scrollLeft={chip_scroll['scrollLeft']}/{chip_scroll['scrollWidth']};outline={chip_scroll['outline']}", details=f"{png_size(chip_png)};border={chip_scroll['border']};background={chip_scroll['background']}"); overflow["chipScroller"] = chip_scroll; (out / "overflow.json").write_text(json.dumps(overflow, ensure_ascii=False, indent=2), encoding="utf-8")
-    selectors = ["#projectMediaSearchInput", '[data-project-media-extension="mp4"]', "#projectMediaBinFilter", "#projectMediaSortDirectionButton", "#projectMediaResetButton", "#projectMediaRefreshButton"]
+    status_layout = page.locator("#projectMediaStatus").evaluate("node => { const css = getComputedStyle(node); return {whiteSpace: css.whiteSpace, wordBreak: css.wordBreak, overflowWrap: css.overflowWrap, clientHeight: node.clientHeight, scrollHeight: node.scrollHeight}; }")
+    assert status_layout["whiteSpace"] == "normal" and status_layout["wordBreak"] == "keep-all" and status_layout["overflowWrap"] == "anywhere" and status_layout["scrollHeight"] <= status_layout["clientHeight"] + 1, status_layout
+    record(actions, "narrow-error-copy-visible", value=str(status_layout), ok=True)
+    toggle = page.locator("#projectMediaExtensionToggleButton"); toggle.scroll_into_view_if_needed(); toggle.focus(); page.keyboard.press("Enter"); expect(page.locator("#projectMediaExtensionFilters")).to_be_visible()
+    chip = page.locator('[data-project-media-extension="wmv"]'); chip.focus(); expect(chip).to_be_focused()
+    chip_scroll = page.evaluate("""() => { const panel = document.getElementById("projectMediaExtensionFilters"); const chip = document.querySelector('[data-project-media-extension="wmv"]'); const pr = panel.getBoundingClientRect(); const cr = chip.getBoundingClientRect(); const css = getComputedStyle(chip); const partialChipCount = [...panel.querySelectorAll("button")].filter(button => { const rect = button.getBoundingClientRect(); const intersects = rect.bottom > pr.top + 1 && rect.top < pr.bottom - 1; return intersects && (rect.top < pr.top - 1 || rect.bottom > pr.bottom + 1); }).length; return {focused: document.activeElement === chip, focusVisible: chip.matches(":focus-visible"), outline: css.outline, outlineStyle: css.outlineStyle, outlineWidth: css.outlineWidth, border: css.border, background: css.backgroundColor, scrollTop: panel.scrollTop, clientHeight: panel.clientHeight, scrollHeight: panel.scrollHeight, scrollWidth: panel.scrollWidth, clientWidth: panel.clientWidth, chipTop: cr.top, chipBottom: cr.bottom, panelTop: pr.top, panelBottom: pr.bottom, partialChipCount}; }""")
+    assert chip_scroll["focused"] and chip_scroll["focusVisible"] and chip_scroll["outlineStyle"] == "solid" and chip_scroll["outlineWidth"] != "0px" and chip_scroll["border"] and chip_scroll["background"] and chip_scroll["scrollHeight"] > chip_scroll["clientHeight"] and chip_scroll["scrollTop"] > 0 and chip_scroll["scrollWidth"] <= chip_scroll["clientWidth"] + 1 and chip_scroll["chipTop"] >= chip_scroll["panelTop"] - 1 and chip_scroll["chipBottom"] <= chip_scroll["panelBottom"] + 1 and chip_scroll["partialChipCount"] == 0, chip_scroll
+    chip_png = out / "extension-chip-focus-375.png"; page.locator("#projectMediaExtensionFilters").screenshot(path=chip_png); record(actions, "extension-chip-focus-scroll", target="wmv", value=f"scrollTop={chip_scroll['scrollTop']}/{chip_scroll['scrollHeight']};outline={chip_scroll['outline']}", details=f"{png_size(chip_png)};border={chip_scroll['border']};background={chip_scroll['background']}"); overflow["chipPanel"] = chip_scroll; (out / "overflow.json").write_text(json.dumps(overflow, ensure_ascii=False, indent=2), encoding="utf-8")
+    open_panel = out / "extensions-open-375.png"; page.screenshot(path=open_panel, full_page=False); record(actions, "extension-panel-open-narrow", details=png_size(open_panel))
+    page.keyboard.press("Escape"); expect(toggle).to_be_focused(); expect(page.locator("#projectMediaExtensionFilters")).to_be_hidden()
+    selectors = ["#projectMediaSearchInput", "#projectMediaExtensionToggleButton", "#projectMediaBinFilter", "#projectMediaSortDirectionButton", "#projectMediaResetButton", "#projectMediaRefreshButton"]
     for selector in selectors: page.locator(selector).focus(); page.keyboard.press("Tab"); active = page.evaluate("() => document.activeElement?.id || document.activeElement?.getAttribute('data-project-media-extension') || document.activeElement?.tagName || ''"); assert active, selector; record(actions, "keyboard-reachable", target=selector, value=active)
     return actions
 
@@ -253,44 +255,6 @@ def regression(page: Page, out: Path) -> list[Action]:
     return actions
 
 
-def base_url() -> str:
-    return os.environ.get("BASE_URL", DEFAULT_BASE_URL).rstrip("/")
-
-
-def server_receipt() -> dict[str, str | int | bool | list[str]]:
-    parsed = urlparse(base_url()); port = parsed.port or 80; lines: list[str] = []
-    try:
-        result = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, check=True)
-        lines = [line.strip() for line in result.stdout.splitlines() if f":{port}" in line and "LISTENING" in line]
-    except FileNotFoundError:
-        lines = ["netstat unavailable"]
-    return {"serverStartedByHarness": False, "port": port, "serverListeners": lines, "browserClosed": True}
-
-
-def action_count(path: Path) -> str:
-    if not path.is_file():
-        return "not run"
-    try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return "invalid JSON"
-    return str(len(value)) if isinstance(value, list) else "invalid JSON"
-
-
-def write_manifest(scenario: Scenario, actions: list[Action], exit_code: int) -> None:
-    manifest = ATTEMPT / "evidence-manifest.md"
-    ATTEMPT.mkdir(parents=True, exist_ok=True)
-    with manifest.open("w", encoding="utf-8") as handle:
-        handle.write("# Project Media Explorer browser evidence\n\n")
-        for name in ("happy", "edge", "regression"):
-            path = ATTEMPT / name
-            screenshots = [f"{file.name} ({png_size(file)})" for file in sorted(path.glob("*.png")) if file.is_file()]
-            status = str(exit_code) if (path / "actions.json").is_file() else "not run"
-            count = str(len(actions)) if name == scenario else action_count(path / "actions.json")
-            handle.write(f"## {name}\n\n- Command: `BASE_URL={base_url()} uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario {name}`\n- Exit: `{status}`\n- Assertions/actions: `{count}`\n- Artifacts: `{path}`\n- Screenshots: `{', '.join(screenshots) or 'none'}`\n\n")
-        handle.write(f"## Cleanup\n\n- `{json.dumps(server_receipt(), ensure_ascii=False)}`\n")
-
-
 def parse_scenario(args: list[str]) -> Scenario:
     if len(args) != 2 or args[0] != "--scenario":
         raise SystemExit("usage: project_media_explorer_ui_harness.py --scenario happy|edge|regression")
@@ -304,7 +268,7 @@ def parse_scenario(args: list[str]) -> Scenario:
 def main() -> None:
     scenario = parse_scenario(sys.argv[1:]); out = artifact_dir(scenario); actions: list[Action] = []
     with sync_playwright() as playwright:
-        browser: Browser = playwright.chromium.launch(headless=True)
+        browser: Browser = playwright.chromium.launch(channel="chrome", headless=True)
         page: Page = browser.new_page(viewport={"width": 1280, "height": 820})
         page.add_init_script(cep_script())
         page_errors: list[str] = []; page.on("pageerror", lambda error: page_errors.append(str(error))); page.on("console", lambda message: page_errors.append(message.text) if message.type == "error" else None)

@@ -1,0 +1,2 @@
+{"invocation":"Fresh Chromium page; seed one caption with one WhisperX word; click split/merge","rows":1,"splitWordActions":0,"entries":[{"text":"single","start":0,"end":1}],"verdict":"PASS; one-word caption exposes no split boundary and remains unchanged."}
+

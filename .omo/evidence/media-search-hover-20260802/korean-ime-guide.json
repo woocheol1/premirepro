@@ -1,0 +1,45 @@
+{
+  "issue": "Adobe CEP-3029",
+  "symptom": "한글 조합 중 마지막 음절이 입력칸에 표시되지 않고 다음 키 입력 후에야 반영됨",
+  "cause": "Premiere CEP 12의 Chromium TSF 입력 경로에서 발생하는 조합 문자열 마무리 문제",
+  "improvements": [
+    "검색 입력은 type=text와 inputmode=search를 사용",
+    "input 및 Enter 처리는 compositionend까지 미루고 isComposing/keyCode 229를 무시",
+    "메인 CEP 패널 CEFCommandLine에서 TSFImeSupport를 비활성화해 IMM32 경로 사용",
+    "CEF 실행 옵션 적용을 위해 Premiere Pro를 완전히 종료한 뒤 다시 실행"
+  ],
+  "manifestFlag": "--disable-features=TSFImeSupport",
+  "restartRequired": true,
+  "references": [
+    "https://community.adobe.com/questions-729/korean-ime-problem-in-cep-12-panel-1419911",
+    "https://chromium.googlesource.com/chromium/src/+/c301827d24af4b3f60178b09db6c8c1f61ad5829/ui/base/ui_base_features.cc"
+  ],
+  "manifestConfigured": true,
+  "observations": [
+    {
+      "selector": "#mediaSearchInput",
+      "firstValue": "단",
+      "completedValue": "단어"
+    },
+    {
+      "selector": "#librarySearchInput",
+      "firstValue": "단",
+      "completedValue": "단어"
+    },
+    {
+      "selector": "#projectMediaSearchInput",
+      "firstValue": "단",
+      "completedValue": "단어"
+    },
+    {
+      "selector": "#ttsVoiceSearchInput",
+      "firstValue": "단",
+      "completedValue": "단어"
+    },
+    {
+      "selector": "#subtitleWordSearchInput",
+      "firstValue": "단",
+      "completedValue": "단어"
+    }
+  ]
+}

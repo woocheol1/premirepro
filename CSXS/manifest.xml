@@ -27,6 +27,7 @@
           <CEFCommandLine>
             <Parameter>--enable-nodejs</Parameter>
             <Parameter>--mixed-context</Parameter>
+            <Parameter>--disable-features=TSFImeSupport</Parameter>
           </CEFCommandLine>
         </Resources>
         <Lifecycle>

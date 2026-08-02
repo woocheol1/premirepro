@@ -16,6 +16,9 @@ test("current Supertonic TTS controls remain a compatibility boundary", () => {
     "ttsPreviewAudio", "ttsScriptInput", "generateTtsButton", "ttsResultList", "ttsStatus"
   ].forEach((id) => assert.match(html, new RegExp(`id=["']${id}["']`), id));
   assert.match(html, /data-tts-panel="voice"/);
+  assert.match(html, /class="silence-block tts-current-voice-panel tts-selected-voice-strip"/);
+  ["ttsSelectedVoiceCode", "ttsSelectedVoiceName", "ttsSelectedVoiceMeta", "ttsLocalVoiceFilters"].forEach((id) =>
+    assert.match(html, new RegExp(`id=["']${id}["']`), id));
   assert.match(css, /\.tts-voice-list\s*\{/);
   assert.match(css, /\.tts-voice-card\s*\{/);
 });
@@ -39,6 +42,7 @@ test("voice tab exposes three providers and remote catalog controls", () => {
   assert.match(html, /id="ttsCatalogStatus"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(html, /id="ttsVoiceList"[^>]*role="listbox"/);
   assert.match(html, /id="ttsVoiceCardTemplate"/);
+  assert.match(html, /<details id="ttsRemoteCatalog"/);
   assert.match(html, /role="option"/);
   assert.match(html, /data-tts-voice-action="preview"/);
   assert.match(html, /data-tts-voice-action="favorite"/);
@@ -55,10 +59,10 @@ test("provider option panels are conditional and Supertonic keeps fixed settings
   assert.doesNotMatch(supertonicProvider, /favorite/i);
 });
 
-test("catalog CSS defines token-based responsive 1/2/3-column cards, overflow guards, and visible focus", () => {
+test("catalog CSS defines token-based responsive 1/2-column cards, overflow guards, and visible focus", () => {
   assert.match(css, /\.tts-catalog-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.match(css, /@media\s*\(min-width:\s*640px\)[\s\S]*?\.tts-catalog-grid\s*\{[\s\S]*?repeat\(2,/);
-  assert.match(css, /@media\s*\(min-width:\s*1024px\)[\s\S]*?\.tts-catalog-grid\s*\{[\s\S]*?repeat\(3,/);
+  assert.match(css, /@media\s*\(min-width:\s*1024px\)[\s\S]*?\.tts-catalog-grid\s*\{[\s\S]*?repeat\(2,/);
   assert.match(css, /\.tts-catalog-shell\s*\{[\s\S]*?overflow-x:\s*hidden/);
   assert.match(css, /\.tts-catalog-card[^}]*:focus-visible[\s\S]*?outline:/);
   assert.doesNotMatch(css.match(/\/\* TTS provider catalog \*\/[\s\S]*?\/\* End TTS provider catalog \*\//)?.[0] || "", /#[0-9a-f]{3,8}\b/i);
@@ -71,7 +75,7 @@ test("catalog grid wins the complete cascade at production viewport widths", () 
   const winning = css.slice(boundary);
   assert.match(winning, /\.tts-voice-list\.tts-catalog-grid\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.match(winning, /@media\s*\(min-width:\s*640px\)[\s\S]*?\.tts-voice-list\.tts-catalog-grid\s*\{\s*grid-template-columns:\s*repeat\(2,/);
-  assert.match(winning, /@media\s*\(min-width:\s*1024px\)[\s\S]*?\.tts-voice-list\.tts-catalog-grid\s*\{\s*grid-template-columns:\s*repeat\(3,/);
+  assert.match(winning, /@media\s*\(min-width:\s*1024px\)[\s\S]*?\.tts-voice-list\.tts-catalog-grid\s*\{\s*grid-template-columns:\s*repeat\(2,/);
 });
 
 test("medium catalog widths reflow the toolbar instead of clipping favorite controls", () => {
@@ -80,11 +84,14 @@ test("medium catalog widths reflow the toolbar instead of clipping favorite cont
   assert.match(boundary, /\.tts-detail \.tts-favorite-filter\s*\{[\s\S]*?max-width:\s*100%/);
 });
 
-test("catalog cards reserve the token spacing needed by wrapped CJK metadata", () => {
+test("catalog cards use the compact hybrid spacing while preserving wrapped metadata", () => {
   const boundary = css.slice(css.lastIndexOf("/* Catalog cascade boundary"));
-  assert.match(boundary, /\.tts-voice-list\.tts-catalog-grid\s*\{[\s\S]*?grid-auto-rows:\s*minmax\(116px,\s*auto\)/);
-  assert.match(boundary, /\.tts-voice-list\.tts-catalog-grid\s*\{[\s\S]*?max-height:\s*none[\s\S]*?overflow-y:\s*visible/);
-  assert.match(boundary, /\.tts-voice-list \.tts-catalog-card\s*\{[\s\S]*?min-height:\s*116px/);
+  const hybridStart = boundary.indexOf(".tts-detail .tts-selected-voice-strip {");
+  const hybrid = hybridStart >= 0 ? boundary.slice(hybridStart, boundary.indexOf(".library-catalog-view", hybridStart)) : "";
+  assert.ok(hybridStart >= 0, "compact TTS hybrid cascade is missing");
+  assert.match(hybrid, /\.tts-detail \.tts-voice-list\.tts-catalog-grid\s*\{[\s\S]*?grid-auto-rows:\s*minmax\(62px,\s*auto\)/);
+  assert.match(hybrid, /\.tts-detail \.tts-voice-list\.tts-catalog-grid\s*\{[\s\S]*?max-height:\s*min\(410px,\s*46vh\)[\s\S]*?overflow-y:\s*auto/);
+  assert.match(hybrid, /\.tts-detail \.tts-voice-list \.tts-catalog-card\s*\{[\s\S]*?min-height:\s*70px/);
 });
 
 test("remote selected cards render a visible check without adding another click target", () => {

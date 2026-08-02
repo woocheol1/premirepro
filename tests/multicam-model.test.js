@@ -103,9 +103,7 @@ test("multicam refresh reconciles speaker mappings by active sequence and audio 
     { speakerId: "host", speakerLabel: "Host", videoTrackIndex: 0, audioTrackIndex: 0, enabled: true },
     { speakerId: "guest", speakerLabel: "Guest", videoTrackIndex: 1, audioTrackIndex: 1, enabled: true }
   ]);
-  assert.equal(preserved.length, 3);
-  assert.equal(preserved[2].audioTrackIndex, 2);
-  assert.notEqual(preserved[2].speakerLabel, "Guest");
+  assert.equal(preserved.length, 2);
 
   const reset = multicamModel.reconcileSpeakerMappingsForContext(existing, previousContext, refreshedOtherSequence);
   assert.equal(reset.length, 2);
@@ -130,6 +128,29 @@ test("multicam mappings are capped to usable audio video track pairs", () => {
     [0, 0],
     [1, 1]
   ]);
+});
+
+test("multicam recognition shows only two default speakers until another is added", () => {
+  const context = {
+    sequenceKey: "id:seq-five-tracks",
+    sequenceName: "Five camera timeline",
+    sequenceEnd: 90,
+    videoTracks: { count: 5, tracks: [{ index: 0 }, { index: 1 }, { index: 2 }, { index: 3 }, { index: 4 }] },
+    audioTracks: { count: 5, tracks: [{ index: 0 }, { index: 1 }, { index: 2 }, { index: 3 }, { index: 4 }] }
+  };
+
+  const defaults = multicamModel.reconcileSpeakerMappingsForContext([], null, context);
+  const added = multicamModel.nextSpeakerMappingForContext(defaults, context);
+
+  assert.equal(defaults.length, 2);
+  assert.deepEqual(defaults.map((mapping) => [mapping.videoTrackIndex, mapping.audioTrackIndex]), [[0, 0], [1, 1]]);
+  assert.deepEqual(added, {
+    speakerId: "speaker-3",
+    speakerLabel: "\uD654\uC790 3",
+    videoTrackIndex: 2,
+    audioTrackIndex: 2,
+    enabled: true
+  });
 });
 
 test("multicam refresh drops stale mappings outside current sequence tracks", () => {

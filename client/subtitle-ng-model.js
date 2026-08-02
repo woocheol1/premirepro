@@ -22,6 +22,13 @@
   };
   var MIN_MAX_CHARS = 8;
   var MAX_MAX_CHARS = 120;
+  var KOREAN_NOUN_PARTICLES = ["으로부터", "로부터", "에게서", "한테서", "에서는", "께서는", "으로", "에게", "한테", "께서", "에서", "까지", "부터", "처럼", "보다", "조차", "마저", "이나", "나", "과", "와", "이", "가", "을", "를", "은", "는", "도", "만", "의", "에", "께", "로"];
+  var KOREAN_NON_NOUN_TOKENS = [
+    "꼭", "매우", "아주", "정말", "너무", "잘", "빨리", "많이", "조금", "거의", "바로", "다시", "이미", "아직", "함께", "더욱", "가장", "서로", "자주", "늘", "항상", "갑자기", "천천히",
+    "이", "그", "저", "새", "이번", "현재", "모든", "각", "어느", "무슨", "나", "너", "우리", "저희", "당신", "그녀", "그들", "이것", "그것", "저것", "고유", "새로운", "필요한", "나은", "된", "드린", "보여", "줍니다", "주셔야", "합니다"
+  ];
+  var KOREAN_NON_NOUN_NOMINAL_STEMS = ["좋아", "싫어", "필요", "가능", "중요", "유명", "고유", "새로", "보여", "주"];
+  var KOREAN_NOMINAL_HADA_ENDINGS = ["합니다", "했습니다", "하였다", "했다", "한다", "하고", "하며", "하면서", "해서", "해요", "해"];
 
   function trimText(value) {
     return String(value || "").replace(/^\s+|\s+$/g, "");
@@ -970,7 +977,11 @@
     next.start = roundSubtitleTime(start);
     next.end = roundSubtitleTime(end);
     next.text = trimText(text);
-    delete next.words;
+    if (Array.isArray(source.words) && source.words.length) {
+      next.words = rawWordList(source.words);
+    } else {
+      delete next.words;
+    }
     return next;
   }
 
@@ -1007,6 +1018,8 @@
     var ratio;
     var splitTime;
     var result = [];
+    var leftEntry;
+    var rightEntry;
     var i;
     if (!item) {
       return subtitleEditFailure(source, "분할할 자막을 찾을 수 없습니다.");
@@ -1034,8 +1047,12 @@
     splitTime = roundSubtitleTime(splitTime);
     for (i = 0; i < source.length; i += 1) {
       if (i === (Number(index) || 0)) {
-        result.push(cloneSubtitleEditEntry(item, result.length + 1, start, splitTime, leftText));
-        result.push(cloneSubtitleEditEntry(item, result.length + 1, splitTime, end, rightText));
+        leftEntry = cloneSubtitleEditEntry(item, result.length + 1, start, splitTime, leftText);
+        delete leftEntry.words;
+        result.push(leftEntry);
+        rightEntry = cloneSubtitleEditEntry(item, result.length + 1, splitTime, end, rightText);
+        delete rightEntry.words;
+        result.push(rightEntry);
       } else {
         result.push(cloneSubtitleEditEntry(source[i], result.length + 1, source[i].start, source[i].end, source[i].text));
       }
@@ -1047,8 +1064,72 @@
     };
   }
 
+  function subtitleWordBoundaryTime(entry, wordBoundary, options) {
+    var item = entry || {};
+    var words = normalizeWordList(item.words, item, item.text);
+    var boundary = Math.round(Number(wordBoundary) || 0);
+    var start = Number(item.start);
+    var end = Number(item.end);
+    var minDuration = options && Number(options.minDuration) > 0 ? Number(options.minDuration) : 0.2;
+    var leftEnd;
+    var rightStart;
+    var splitTime;
+    if (!isFinite(start) || !isFinite(end) || end <= start || boundary <= 0 || boundary >= words.length) {
+      return null;
+    }
+    leftEnd = Number(words[boundary - 1].end);
+    rightStart = Number(words[boundary].start);
+    if (!isFinite(leftEnd) || !isFinite(rightStart)) {
+      return null;
+    }
+    splitTime = leftEnd + Math.max(0, rightStart - leftEnd) / 2;
+    if (splitTime < start + minDuration || splitTime > end - minDuration) {
+      return null;
+    }
+    return roundSubtitleTime(splitTime);
+  }
+
+  function splitSubtitleEntryAtWordBoundary(entries, index, wordBoundary, options) {
+    var source = normalizeSubtitleEditEntries(entries);
+    var currentIndex = Number(index) || 0;
+    var item = source[currentIndex];
+    var words;
+    var boundary = Math.round(Number(wordBoundary) || 0);
+    var splitTime;
+    var minDuration;
+    var offset;
+    var result;
+    if (!item) {
+      return subtitleEditFailure(source, "분할할 자막을 찾을 수 없습니다.");
+    }
+    words = normalizeWordList(item.words, item, item.text);
+    if (words.length && boundary > 0 && boundary < words.length) {
+      offset = composeWordText(words.slice(0, boundary)).length;
+      result = splitSubtitleEntryAtOffset(source, currentIndex, offset, options);
+      if (!result.ok) {
+        return result;
+      }
+      splitTime = subtitleWordBoundaryTime(item, boundary, options);
+      minDuration = options && Number(options.minDuration) > 0 ? Number(options.minDuration) : 0.2;
+      if (splitTime !== null && isFinite(splitTime) && splitTime >= Number(item.start) + minDuration && splitTime <= Number(item.end) - minDuration) {
+        result.entries[currentIndex].end = roundSubtitleTime(splitTime);
+        result.entries[currentIndex + 1].start = roundSubtitleTime(splitTime);
+        result.splitTime = roundSubtitleTime(splitTime);
+        result.entries[currentIndex].words = rawWordList(words.slice(0, boundary));
+        result.entries[currentIndex + 1].words = rawWordList(words.slice(boundary));
+      }
+      return result;
+    }
+    offset = trimText(item.text).split(/\s+/).slice(0, boundary).join(" ").length;
+    return splitSubtitleEntryAtOffset(source, currentIndex, offset, options);
+  }
+
   function isCjkSubtitleMergeChar(char) {
     return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF\u3040-\u30FF\u3400-\u9FFF]/.test(String(char || ""));
+  }
+
+  function isHangulSubtitleMergeChar(char) {
+    return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/.test(String(char || ""));
   }
 
   function shouldInsertSubtitleMergeSpace(leftText, rightText) {
@@ -1057,10 +1138,13 @@
     if (!left || !right) {
       return false;
     }
-    if (isCjkSubtitleMergeChar(left) || isCjkSubtitleMergeChar(right)) {
+    if (/^[,.;:!?%)\]}]/.test(right) || /[(\[{]$/.test(left)) {
       return false;
     }
-    if (/^[,.;:!?%)\]}]/.test(right) || /[(\[{]$/.test(left)) {
+    if (isHangulSubtitleMergeChar(left) || isHangulSubtitleMergeChar(right)) {
+      return true;
+    }
+    if (isCjkSubtitleMergeChar(left) || isCjkSubtitleMergeChar(right)) {
       return false;
     }
     return /[A-Za-z0-9.!?,;:]$/.test(left) && /^[A-Za-z0-9]/.test(right);
@@ -1084,6 +1168,8 @@
     var current = source[currentIndex];
     var next = source[currentIndex + 1];
     var mergedText;
+    var mergedWords;
+    var mergeTime;
     var result = [];
     var i;
     if (!current) {
@@ -1093,9 +1179,15 @@
       return subtitleEditFailure(source, "다음 자막이 없어 병합할 수 없습니다.");
     }
     mergedText = mergeSubtitlePreviewText(current.text, next.text);
+    mergedWords = rawWordList((current.words || []).concat(next.words || []));
+    mergeTime = roundSubtitleTime((Number(current.end) + Number(next.start)) / 2);
     for (i = 0; i < source.length; i += 1) {
       if (i === currentIndex) {
-        result.push(cloneSubtitleEditEntry(current, result.length + 1, current.start, next.end, mergedText));
+        current = cloneSubtitleEditEntry(current, result.length + 1, current.start, next.end, mergedText);
+        if (mergedWords.length) {
+          current.words = mergedWords;
+        }
+        result.push(current);
         i += 1;
       } else {
         result.push(cloneSubtitleEditEntry(source[i], result.length + 1, source[i].start, source[i].end, source[i].text));
@@ -1103,7 +1195,8 @@
     }
     return {
       ok: true,
-      entries: result
+      entries: result,
+      mergeTime: mergeTime
     };
   }
 
@@ -1434,10 +1527,9 @@
     });
   }
 
-  function wordListSourceText(source) {
+  function wordListSourceEntries(source) {
     var entries;
     var text;
-    var i;
     if (Array.isArray(source)) {
       entries = source;
     } else if (source && typeof source === "object") {
@@ -1455,11 +1547,9 @@
       entries = parseSrtEntries(text);
     }
     if (entries) {
-      return entries.map(function (entry) {
-        return entry && entry.text ? String(entry.text) : "";
-      }).join(" ");
+      return entries;
     }
-    return String(text || "");
+    return [{ start: 0, text: String(text || "") }];
   }
 
   function cleanWordToken(token) {
@@ -1468,28 +1558,111 @@
       .toLowerCase());
   }
 
-  function buildSubtitleWordList(source, query) {
-    var text = wordListSourceText(source);
-    var tokens = String(text || "").split(/\s+/);
-    var counts = {};
-    var result = [];
-    var token;
-    var key;
-    var normalizedQuery = cleanWordToken(query);
+  function stripKoreanNounParticle(token) {
+    var suffix;
+    var stem;
     var i;
-    for (i = 0; i < tokens.length; i += 1) {
-      token = cleanWordToken(tokens[i]);
-      if (!token || token === "-->" || /^\d{2}:\d{2}:\d{2}/.test(token)) {
+    for (i = 0; i < KOREAN_NOUN_PARTICLES.length; i += 1) {
+      suffix = KOREAN_NOUN_PARTICLES[i];
+      if (token.length <= suffix.length || token.slice(-suffix.length) !== suffix) {
         continue;
       }
-      counts[token] = (counts[token] || 0) + 1;
+      stem = token.slice(0, -suffix.length);
+      if (stem.length >= 2 || (stem.length && (suffix === "으로" || suffix === "로"))) {
+        return stem;
+      }
+    }
+    return token;
+  }
+
+  function koreanNominalStemFromPredicate(token) {
+    var suffix;
+    var stem;
+    var i;
+    for (i = 0; i < KOREAN_NOMINAL_HADA_ENDINGS.length; i += 1) {
+      suffix = KOREAN_NOMINAL_HADA_ENDINGS[i];
+      if (token.length <= suffix.length + 1 || token.slice(-suffix.length) !== suffix) {
+        continue;
+      }
+      stem = token.slice(0, -suffix.length);
+      if (stem.length >= 2 && !has(KOREAN_NON_NOUN_NOMINAL_STEMS, stem)) {
+        return stem;
+      }
+    }
+    return "";
+  }
+
+  function isKoreanDescriptivePredicate(token) {
+    return /(?:나은|좋은|높은|낮은|많은|적은|작은|긴|짧은|빠른|느린|새로운|필요한|중요한|가능한|유명한|고유한|다른|어려운|쉬운|강한|약한|예쁜|아름다운|행복한|불편한)$/.test(token);
+  }
+
+  function normalizeSubtitleNounToken(token) {
+    var value = cleanWordToken(token);
+    var korean;
+    var copulaStem;
+    if (!value || value === "-->" || /^\d+(?:[.,]\d+)?$/.test(value) || /^\d{2}:\d{2}:\d{2}/.test(value)) {
+      return "";
+    }
+    korean = /[가-힣]/.test(value);
+    if (!korean) {
+      if (/ly$/.test(value) || /^(very|really|quite|too|also|just|more|most|less|least|well|again|already|still|always|never)$/.test(value)) {
+        return "";
+      }
+      return value;
+    }
+    if (has(KOREAN_NON_NOUN_TOKENS, value) || isKoreanDescriptivePredicate(value)) {
+      return "";
+    }
+    copulaStem = koreanNominalStemFromPredicate(value);
+    if (copulaStem) {
+      return copulaStem;
+    }
+    copulaStem = value.replace(/(?:입니다|이었다|였다|이다)$/, "");
+    if (copulaStem.length >= 2 && copulaStem !== value) {
+      return stripKoreanNounParticle(copulaStem);
+    }
+    value = stripKoreanNounParticle(value);
+    if (has(KOREAN_NON_NOUN_TOKENS, value) || isKoreanDescriptivePredicate(value)) {
+      return "";
+    }
+    if (/(하게|스럽게|롭게|빠르게|도록|지만|는데|는다|ㄴ다|린다|한다|된다|있다|없다|좋아한다|좋다|쁘다|르다|겁다|답다|스럽다|했다|됐다|한다면|하는|되는|했던|요|한|른|쁜|운|습니다|ㅂ니다|니다)$/.test(value)) {
+      return "";
+    }
+    return value;
+  }
+
+  function buildSubtitleWordList(source, query) {
+    var entries = wordListSourceEntries(source);
+    var counts = {};
+    var starts = {};
+    var result = [];
+    var entry;
+    var tokens;
+    var token;
+    var key;
+    var normalizedQuery = normalizeSubtitleNounToken(query) || cleanWordToken(query);
+    var i;
+    var j;
+    for (i = 0; i < entries.length; i += 1) {
+      entry = entries[i] || {};
+      tokens = String(entry.text || "").split(/\s+/);
+      for (j = 0; j < tokens.length; j += 1) {
+        token = normalizeSubtitleNounToken(tokens[j]);
+        if (!token) {
+          continue;
+        }
+        counts[token] = (counts[token] || 0) + 1;
+        if (starts[token] === undefined) {
+          starts[token] = Number(entry.start || 0);
+        }
+      }
     }
     for (key in counts) {
       if (Object.prototype.hasOwnProperty.call(counts, key)) {
         if (normalizedQuery && key.indexOf(normalizedQuery) < 0) {
           continue;
         }
-        result.push({ word: key, count: counts[key] });
+        result.push({ word: key, count: counts[key], start: starts[key] });
       }
     }
     result.sort(function (a, b) {
@@ -1514,11 +1687,14 @@
     reflowSrtText: reflowSrtText,
     reflowWhisperxJsonText: reflowWhisperxJsonText,
     splitSubtitleEntryAtOffset: splitSubtitleEntryAtOffset,
+    subtitleWordBoundaryTime: subtitleWordBoundaryTime,
+    splitSubtitleEntryAtWordBoundary: splitSubtitleEntryAtWordBoundary,
     mergeSubtitleEntryWithNext: mergeSubtitleEntryWithNext,
     detectNgCandidates: detectNgCandidates,
     setNgCandidateExcluded: setNgCandidateExcluded,
     ngCandidatesForPayload: ngCandidatesForPayload,
     buildSubtitleWordList: buildSubtitleWordList,
+    normalizeSubtitleNounToken: normalizeSubtitleNounToken,
     srtTimeToSeconds: srtTimeToSeconds,
     secondsToSrtTime: secondsToSrtTime
   };

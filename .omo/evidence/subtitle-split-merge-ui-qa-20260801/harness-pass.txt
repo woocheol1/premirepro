@@ -1,0 +1,5 @@
+Surface: Chromium via Playwright against http://127.0.0.1:8765/index.html
+Invocation: $env:BASE_URL='http://127.0.0.1:8765'; uv run tests/subtitle_split_merge_ui_harness.py
+Result: exit 0, no stdout/stderr.
+Scenarios exercised by harness: word-timed split, action focus, merge/restore, text/SRT edit, empty-text guard, 375/768/1280 breakpoints and preview overflow assertions.
+

@@ -48,6 +48,21 @@ test("subtitle correction prompt includes filler cleanup only when requested", (
   assert.match(cleanupPrompt, /자막 개수와 순서 유지/);
 });
 
+test("subtitle correction prompt guides similar transcriptions toward user preferred terms", () => {
+  const terms = subtitleCodexModel.normalizeCorrectionTerms(" 이고진, Premiere Pro, 이고진,  TF agent ");
+  const prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(sourceEntries, {
+    language: "ko",
+    preferredTerms: terms
+  });
+
+  assert.deepEqual(terms, ["이고진", "Premiere Pro", "TF agent"]);
+  assert.match(prompt, /유사어 기준 단어/);
+  assert.match(prompt, /"이고진"/);
+  assert.match(prompt, /"이거진" 또는 "이교진"/);
+  assert.match(prompt, /문맥상 같은 대상을 가리키는 경우에만/);
+  assert.match(prompt, /확신할 수 없으면 원문을 유지/);
+});
+
 test("subtitle translation prompt exposes a small target language set and preserves timing", () => {
   const languages = subtitleCodexModel.TRANSLATION_LANGUAGES.map((item) => item.id);
   const prompt = subtitleCodexModel.buildSubtitleTranslationPrompt(sourceEntries, "ja");

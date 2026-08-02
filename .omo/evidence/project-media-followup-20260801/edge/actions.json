@@ -17,6 +17,12 @@
     "details": "1280x820"
   },
   {
+    "action": "project-panel-selection-error",
+    "target": "int-mp4-short",
+    "value": "Fixture selection error: Project panel unavailable",
+    "details": "1280x820"
+  },
+  {
     "action": "intermediate-layout",
     "value": "800px",
     "details": "layout-800.json;layout-800.png 800x720"

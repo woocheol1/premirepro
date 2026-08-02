@@ -128,8 +128,8 @@ test("Given controller consumers, When reading canonical constants, Then exact s
   [model.PROVIDERS, model.LANGUAGE_IDS, model.GENDER_IDS, model.AGE_IDS, model.DEFAULT_FILTERS].forEach((value) => assert.equal(Object.isFrozen(value), true));
 });
 
-test("Given viewport widths and stale pages, When paging, Then 3/6/9 sizing and clamping apply", () => {
-  assert.equal(model.getPageSize(639), 3); assert.equal(model.getPageSize(640), 6); assert.equal(model.getPageSize(1024), 9);
+test("Given viewport widths and stale pages, When paging, Then 3/6/8 sizing and clamping apply", () => {
+  assert.equal(model.getPageSize(639), 3); assert.equal(model.getPageSize(640), 6); assert.equal(model.getPageSize(1024), 8);
   assert.deepEqual(model.getPage([1, 2, 3, 4], 99, 3), { currentPage: 2, totalPages: 2, pageSize: 3, items: [4] });
   assert.deepEqual(model.getPage([], -2, 6), { currentPage: 1, totalPages: 1, pageSize: 6, items: [] });
 });

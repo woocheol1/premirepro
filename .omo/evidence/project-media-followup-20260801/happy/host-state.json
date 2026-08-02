@@ -1,6 +1,7 @@
 {
   "mode": "mutated",
   "delay": 0,
+  "selectError": false,
   "calls": [
     "ping",
     "listProjectSequences",

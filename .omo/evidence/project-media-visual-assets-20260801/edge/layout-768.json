@@ -1,0 +1,30 @@
+{
+  "viewport": 768,
+  "document": 768,
+  "body": 768,
+  "inventory": {
+    "left": 136,
+    "right": 760,
+    "width": 624
+  },
+  "list": {
+    "left": 137,
+    "right": 759,
+    "width": 622
+  },
+  "extensionToggle": {
+    "left": 378.90625,
+    "right": 751,
+    "width": 372.09375
+  },
+  "row": {
+    "left": 137,
+    "right": 759,
+    "width": 622
+  },
+  "status": {
+    "left": 681.234375,
+    "right": 758.984375,
+    "width": 77.75
+  }
+}

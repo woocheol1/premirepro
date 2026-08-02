@@ -197,6 +197,58 @@
     };
   }
 
+  function placedFileAudioClipCount(track) {
+    var clips = safeValue(function () { return track && track.clips ? track.clips : null; }, null);
+    var count = collectionCount(clips);
+    var clip;
+    var start;
+    var end;
+    var result = 0;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      start = timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN);
+      end = timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN);
+      if (!isNaN(start) && !isNaN(end) && end > start && mediaPathFromClip(clip)) {
+        result += 1;
+      }
+    }
+    return result;
+  }
+
+  function multicamAudioTrackListContext(sequence) {
+    var tracks = safeValue(function () { return sequence && sequence.audioTracks ? sequence.audioTracks : null; }, null);
+    var sourceTrackCount = collectionCount(tracks);
+    var eligibleTrackCount = 0;
+    var result = [];
+    var track;
+    var context;
+    var clipCount;
+    var i;
+    for (i = 0; i < sourceTrackCount; i += 1) {
+      track = itemAt(tracks, i);
+      clipCount = placedFileAudioClipCount(track);
+      if (!clipCount) {
+        continue;
+      }
+      eligibleTrackCount += 1;
+      if (result.length >= 24) {
+        continue;
+      }
+      context = trackContext(track, i);
+      context.placedFileAudioClipCount = clipCount;
+      context.hasPlacedFileAudioClip = true;
+      result.push(context);
+    }
+    return {
+      count: eligibleTrackCount,
+      tracks: result,
+      tracksTruncated: eligibleTrackCount > result.length,
+      sourceTrackCount: sourceTrackCount,
+      ignoredTrackCount: sourceTrackCount - eligibleTrackCount
+    };
+  }
+
   function projectItemChildren(item) {
     return safeValue(function () {
       return item && item.children ? item.children : null;
@@ -1221,7 +1273,7 @@
       return;
     }
     for (i = 0; i < ranges.length; i += 1) {
-      if (Math.abs(ranges[i].timelineStart - start) < 0.02 && Math.abs(ranges[i].timelineEnd - end) < 0.02) {
+      if (ranges[i].mode === mode && Math.abs(ranges[i].timelineStart - start) < 0.02 && Math.abs(ranges[i].timelineEnd - end) < 0.02) {
         if (selected) {
           ranges[i].selected = true;
         }
@@ -1239,9 +1291,8 @@
     var selected = selectedTimelineRange(sequence);
     var inOut = sequenceInOutTimelineRange(sequence);
     var bounds = audioTimelineBounds(sequence);
-    var sequenceEnd = sequenceDurationEnd(sequence);
     var start = bounds.end > bounds.start ? bounds.start : 0;
-    var end = sequenceEnd > start ? sequenceEnd : bounds.end;
+    var end = bounds.end;
     if (selected) {
       addSubtitleRange(ranges, sequence, "selected", subtitleSelectedRangeLabel(selected), selected.start, selected.end, true, selected);
     }
@@ -1295,6 +1346,32 @@
     return applySubtitleRangeMetadata(range, source);
   }
 
+  function refreshSubtitleRangeFromTimeline(sequence, range) {
+    var mode = String(range && range.mode || "selected");
+    var live = null;
+    var bounds;
+    var start;
+    var end;
+    if (mode === "selected") {
+      live = selectedTimelineRange(sequence);
+    } else if (mode === "inout") {
+      live = sequenceInOutTimelineRange(sequence);
+    } else if (mode === "sequence") {
+      bounds = audioTimelineBounds(sequence);
+      start = bounds.end > bounds.start ? bounds.start : 0;
+      end = bounds.end;
+      live = end > start ? { start: start, end: end } : null;
+    }
+    if (!live || isNaN(Number(live.start)) || isNaN(Number(live.end)) || Number(live.end) <= Number(live.start)) {
+      return null;
+    }
+    range.timelineStart = Math.max(0, Number(live.start));
+    range.timelineEnd = Number(live.end);
+    range.duration = range.timelineEnd - range.timelineStart;
+    range.id = subtitleRangeId(mode, range.timelineStart, range.timelineEnd);
+    return applySubtitleRangeMetadata(range, live);
+  }
+
   function resolveSubtitleRange(payload) {
     var sequence = requireActiveSequence();
     var currentIdentity = sequenceIdentity(sequence);
@@ -1315,6 +1392,10 @@
     targetSequenceKey = String(firstValue(selected, ["sequenceKey"], "") || "");
     if (targetSequenceKey && currentIdentity.sequenceKey && targetSequenceKey !== currentIdentity.sequenceKey) {
       throw new Error("Active sequence changed. Refresh subtitle ranges and try again.");
+    }
+    selected = refreshSubtitleRangeFromTimeline(sequence, selected);
+    if (!selected) {
+      throw new Error("The current subtitle range is no longer available. Select the trimmed clip or range again.");
     }
     selected = subtitleRangeObject(sequence, selected.mode, selected.modeLabel, selected.timelineStart, selected.timelineEnd, true, true, selected);
     if (!selected.segments || !selected.segments.length) {
@@ -1350,6 +1431,7 @@
     var previousIn;
     var previousOut;
     var result;
+    var exportSucceeded = false;
     var outputFile;
     if (!target) {
       throw new Error("Subtitle timeline export target was not provided. Refresh subtitle ranges and try again.");
@@ -1377,8 +1459,11 @@
         sequence.setOutPoint(Math.max(0, target.timelineEnd));
       }
       result = sequence.exportAsMediaDirect(outputPath, presetPath, 1);
+      exportSucceeded = true;
     } finally {
-      restoreSequenceInOut(sequence, previousIn, previousOut);
+      if (target.mode !== "sequence" || !exportSucceeded) {
+        restoreSequenceInOut(sequence, previousIn, previousOut);
+      }
     }
     outputFile = new File(outputPath);
     if (!outputFile.exists) {
@@ -3699,10 +3784,10 @@
     if (ext === "mp4" || ext === "mov" || ext === "m4v" || ext === "avi" || ext === "mxf" || ext === "mkv" || ext === "webm" || ext === "3gp" || ext === "3g2" || ext === "mpg" || ext === "mpeg" || ext === "mpe" || ext === "m1v" || ext === "m2v" || ext === "m2p" || ext === "m2t" || ext === "m2ts" || ext === "mts" || ext === "ts" || ext === "wmv" || ext === "asf" || ext === "dv" || ext === "vob" || ext === "mod" || ext === "tod" || ext === "ogv" || ext === "ogm" || ext === "r3d" || ext === "braw" || ext === "crm" || ext === "ari" || ext === "arx" || ext === "insv" || ext === "360" || ext === "lrv") {
       return "video";
     }
-    if (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif" || ext === "webp" || ext === "tif" || ext === "tiff" || ext === "bmp" || ext === "psd" || ext === "ai" || ext === "eps" || ext === "svg") {
+    if (ext === "png" || ext === "jpg" || ext === "jpeg" || ext === "gif" || ext === "webp" || ext === "tif" || ext === "tiff" || ext === "bmp" || ext === "psd" || ext === "ai" || ext === "eps" || ext === "svg" || ext === "exr" || ext === "dpx" || ext === "apng") {
       return "image";
     }
-    if (ext === "wav" || ext === "mp3" || ext === "aif" || ext === "aiff" || ext === "m4a" || ext === "aac" || ext === "flac" || ext === "ogg" || ext === "oga" || ext === "wma") {
+    if (ext === "wav" || ext === "mp3" || ext === "aif" || ext === "aiff" || ext === "m4a" || ext === "aac" || ext === "flac" || ext === "ogg" || ext === "oga" || ext === "wma" || ext === "ac3" || ext === "mp2" || ext === "mpa") {
       return "audio";
     }
     if (ext === "mogrt") {
@@ -3717,10 +3802,10 @@
     if (ext === "srt" || ext === "vtt") {
       return "captions";
     }
-    if (ext === "prproj" || ext === "aep" || ext === "aepx" || ext === "srt" || ext === "vtt") {
-      return "project";
+    if (ext === "jsx" || ext === "jsxbin" || ext === "json" || ext === "mgjson" || ext === "csv" || ext === "tsv" || ext === "txt" || ext === "c4d" || ext === "pdf" || ext === "ttf" || ext === "otf" || ext === "ttc" || ext === "otc" || ext === "woff" || ext === "woff2" || ext === "eot") {
+      return "other";
     }
-    return "other";
+    return "unknown";
   }
 
   function projectItemKindBinName(kind) {
@@ -4013,7 +4098,7 @@
     var mediaPath = projectItemMediaPath(item);
     var file;
     if (!mediaPath) {
-      return { hasPath: false, exists: false, offline: true, label: "No Path" };
+      return { hasPath: false, exists: false, offline: true, label: "경로 없음" };
     }
     file = safeValue(function () { return new File(mediaPath); }, null);
     if (!file) {
@@ -4145,10 +4230,7 @@
     mediaPath = trimText(identity.mediaPath);
     extension = lowerText(identity.extension);
     kind = identity.mediaKind;
-    if (kind !== "video" && kind !== "other") {
-      return null;
-    }
-    if (kind === "other" && (!mediaPath || !extension)) {
+    if ((kind === "other" || kind === "unknown") && (!mediaPath || !extension)) {
       return null;
     }
     status = projectMediaStatus(item, mediaPath);
@@ -4159,7 +4241,7 @@
       binPath: binPath === undefined ? projectItemBinPath(identity.treePath) : binPath,
       mediaPath: mediaPath,
       extension: extension,
-      mediaClass: kind === "video" ? "video" : "unknown",
+      mediaClass: kind === "video" ? "video" : kind === "audio" ? "audio" : kind === "image" ? "image" : (kind === "mogrt" || kind === "premiere" || kind === "afterEffects" || kind === "captions" ? "project" : kind === "other" ? "other" : "unknown"),
       classificationEvidence: ["extension"],
       status: status.status,
       isOffline: status.isOffline,
@@ -4279,6 +4361,44 @@
     return null;
   }
 
+  function focusProjectPanel(project, binPath) {
+    var projectName = trimText(safeValue(function () { return String(project && project.name || ""); }, ""));
+    var binNames = trimText(binPath || "").replace(/\\/g, "/").split("/");
+    var binName;
+    var labels = [];
+    var commandId;
+    var i;
+    if (!app || !app.findMenuCommandId || !app.executeCommand) {
+      return false;
+    }
+    for (i = binNames.length - 1; i >= 0; i -= 1) {
+      binName = trimText(binNames[i]);
+      if (binName) {
+        labels.push("Bin: " + binName);
+        labels.push("저장소: " + binName);
+      }
+    }
+    if (projectName) {
+      labels.push("Project: " + projectName);
+      labels.push("프로젝트: " + projectName);
+    }
+    labels.push("Project");
+    labels.push("프로젝트");
+    for (i = 0; i < labels.length; i += 1) {
+      commandId = safeValue(function () {
+        return app.findMenuCommandId(labels[i]);
+      }, 0);
+      if (commandId) {
+        safeValue(function () {
+          app.executeCommand(commandId);
+          return true;
+        }, false);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function selectProjectMediaItem(payload) {
     var projectItemId = trimText(firstValue(payload || {}, ["projectItemId", "nodeId"], ""));
     var project = activeProject();
@@ -4312,6 +4432,7 @@
     if (!app.setProjectViewSelection) {
       throw new Error("현재 Premiere 호스트가 프로젝트 패널 선택 API를 제공하지 않습니다.");
     }
+    focusProjectPanel(project, entry.binPath);
     viewId = activeProjectViewId(project);
     if (viewId === null || viewId === undefined) {
       throw new Error("활성 프로젝트의 프로젝트 패널 보기를 찾을 수 없습니다.");
@@ -4331,7 +4452,7 @@
     var year;
     var month;
     if (!fileState.hasPath) {
-      return "No Path";
+      return utilityProjectFolderGroupName(item);
     }
     if (!dateValue) {
       return "Date Unknown";
@@ -4344,28 +4465,45 @@
     return String(year) + "-" + padNumber(month, 2);
   }
 
+  function utilityProjectFolderGroupName(item) {
+    var treePath = safeValue(function () { return String(item && item.treePath ? item.treePath : ""); }, "");
+    var parts = treePath.replace(/\\/g, "/").split("/");
+    var clean = [];
+    var i;
+    for (i = 0; i < parts.length; i += 1) {
+      if (trimText(parts[i])) {
+        clean.push(trimText(parts[i]));
+      }
+    }
+    if (clean.length > 1) {
+      return safeBinName(clean[clean.length - 2], "프로젝트 항목");
+    }
+    return "프로젝트 항목";
+  }
+
   function utilityDefaultBinNames(mode) {
     if (mode === "mediaType") {
       return ["Video", "Audio", "Images", "MOGRT", "Premiere Pro", "After Effects", "Captions", "Sequences", "Other"];
     }
     if (mode === "offline") {
-      return ["Offline or Missing", "No Path"];
+      return ["Offline or Missing", "프로젝트 항목"];
     }
     return [];
   }
 
   function utilityGroupName(item, options) {
     var mode = options.organizeMode;
-    var fileState;
+    var fileState = utilityFileState(item);
+    if (!fileState.hasPath && options.groupPathlessByProjectFolder) {
+      return utilityProjectFolderGroupName(item);
+    }
     if (options.includeOffline) {
-      fileState = utilityFileState(item);
       if (fileState.offline) {
-        return fileState.hasPath ? "Offline or Missing" : "No Path";
+        return fileState.hasPath ? "Offline or Missing" : (options.groupPathlessByProjectFolder ? utilityProjectFolderGroupName(item) : "프로젝트 항목");
       }
     }
     if (mode === "offline") {
-      fileState = fileState || utilityFileState(item);
-      return fileState.offline ? (fileState.hasPath ? "Offline or Missing" : "No Path") : "";
+      return fileState.offline ? (fileState.hasPath ? "Offline or Missing" : (options.groupPathlessByProjectFolder ? utilityProjectFolderGroupName(item) : "프로젝트 항목")) : "";
     }
     if (mode === "date") {
       return utilityDateGroupName(item);
@@ -4505,6 +4643,8 @@
       createEmptyBins: booleanValue(firstValue(payload || {}, ["createEmptyBins"], false), false),
       skipSequences: booleanValue(firstValue(payload || {}, ["skipSequences"], false), false),
       includeOffline: booleanValue(firstValue(payload || {}, ["includeOffline"], true), true),
+      groupPathlessByProjectFolder: booleanValue(firstValue(payload || {}, ["groupPathlessByProjectFolder"], true), true),
+      archiveExistingFolders: booleanValue(firstValue(payload || {}, ["archiveExistingFolders"], false), false),
       limit: integerNumber(firstValue(payload || {}, ["limit", "maxItems"], 5000), 5000, 1, 20000)
     };
   }
@@ -4551,6 +4691,8 @@
       createEmptyBins: options.createEmptyBins,
       skipSequences: options.skipSequences,
       includeOffline: options.includeOffline,
+      groupPathlessByProjectFolder: options.groupPathlessByProjectFolder,
+      archiveExistingFolders: options.archiveExistingFolders,
       previewOnly: !shouldApply,
       projectSignature: signature,
       scanned: items.length,
@@ -4575,8 +4717,8 @@
     if (shouldApply) {
       targetRoot = ensureUtilityRootBin(root, options, result);
     }
-    archiveCandidates = utilityExistingRootFolderCandidates(root, targetRoot, result.rootBinName);
-    if (archiveCandidates.length) {
+    archiveCandidates = options.archiveExistingFolders ? utilityExistingRootFolderCandidates(root, targetRoot, result.rootBinName) : [];
+    if (options.archiveExistingFolders && archiveCandidates.length) {
       archiveName = safeBinName("기존 폴더", "Existing Folders");
       result.archiveFolderName = archiveName;
       result.archiveFolderPath = result.rootBinName ? result.rootBinName + "/" + archiveName : archiveName;
@@ -4664,7 +4806,7 @@
         }
       }
     }
-    if (shouldApply) {
+    if (shouldApply && options.archiveExistingFolders) {
       utilityArchiveExistingFolders(root, targetRoot, result);
     }
     if (options.organizeMode === "date") {
@@ -9803,7 +9945,7 @@
       sequenceFrameDuration: sequenceFrameDurationSeconds(sequence),
       name: identity.sequenceName,
       videoTracks: trackListContext(safeValue(function () { return sequence.videoTracks; }, null)),
-      audioTracks: trackListContext(safeValue(function () { return sequence.audioTracks; }, null)),
+      audioTracks: multicamAudioTrackListContext(sequence),
       ranges: {
         sequence: { mode: "full", start: start, end: end },
         inOut: inOut,
@@ -9852,10 +9994,21 @@
     return Math.max(0, parsed);
   }
 
+  function multicamAudioTrackIndexExists(indexes, trackIndex) {
+    var i;
+    for (i = 0; i < indexes.length; i += 1) {
+      if (indexes[i] === trackIndex) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function normalizeMulticamMappings(payload, sequence) {
     var source = payload && payload.speakerMappings ? payload.speakerMappings : [];
     var videoCount = multicamTrackCount(sequence, "video");
-    var audioCount = multicamTrackCount(sequence, "audio");
+    var audioTracks = multicamAudioTrackListContext(sequence).tracks;
+    var audioIndexes = [];
     var result = [];
     var seen = {};
     var mapping;
@@ -9865,8 +10018,11 @@
     var audioTrackIndex;
     var key;
     var i;
-    if (!videoCount || !audioCount) {
-      throw new Error("Multicam needs at least one video track and one audio track.");
+    for (i = 0; i < audioTracks.length; i += 1) {
+      audioIndexes.push(Number(audioTracks[i].index));
+    }
+    if (!videoCount || !audioIndexes.length) {
+      throw new Error("Multicam needs at least one video track and one audio track with a placed file audio clip.");
     }
     if (!isArray(source) || !source.length) {
       throw new Error("Multicam speaker mappings are required.");
@@ -9880,8 +10036,8 @@
       speakerLabel = trimText(firstValue(mapping, ["speakerLabel", "label", "name"], "")) || "Speaker " + (i + 1);
       videoTrackIndex = rawMulticamTrackIndex(firstValue(mapping, ["videoTrackIndex", "videoTrack"], i), i);
       audioTrackIndex = rawMulticamTrackIndex(firstValue(mapping, ["audioTrackIndex", "audioTrack"], i), i);
-      if (videoTrackIndex >= videoCount || audioTrackIndex >= audioCount) {
-        throw new Error("Multicam speaker mapping points to a missing track.");
+      if (videoTrackIndex >= videoCount || !multicamAudioTrackIndexExists(audioIndexes, audioTrackIndex)) {
+        throw new Error("Multicam speaker mapping must use an existing video track and an audio track with a placed file audio clip.");
       }
       key = multicamMappingKey({ videoTrackIndex: videoTrackIndex, audioTrackIndex: audioTrackIndex });
       if (seen[key]) {

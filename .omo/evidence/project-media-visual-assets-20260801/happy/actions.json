@@ -1,0 +1,185 @@
+[
+  {
+    "action": "all-locations-filter-label",
+    "value": "전체보기 · 11"
+  },
+  {
+    "action": "visual-extension-multi-filter",
+    "value": "psd,jpg,png,ai",
+    "rows": [
+      "design-png",
+      "design-ai",
+      "design-psd",
+      "design-jpg"
+    ]
+  },
+  {
+    "action": "initial-load",
+    "count": 1,
+    "rows": [
+      "dup-mxf",
+      "dup-mov",
+      "design-png",
+      "design-ai",
+      "design-psd",
+      "int-mov-long",
+      "null-mxf",
+      "int-mp4-short",
+      "cjk-long",
+      "design-jpg",
+      "travel-mp4"
+    ]
+  },
+  {
+    "action": "select-in-premiere-project-panel",
+    "target": "int-mp4-short",
+    "count": 1,
+    "ok": true
+  },
+  {
+    "action": "selection-screenshot",
+    "target": "int-mp4-short",
+    "details": "1280x820"
+  },
+  {
+    "action": "search-multi-extension-duration-desc",
+    "value": "인터뷰 + mp4,mov + duration desc",
+    "rows": [
+      "cjk-long",
+      "int-mov-long",
+      "int-mp4-short"
+    ]
+  },
+  {
+    "action": "bin-status-combination",
+    "value": "한국어/인터뷰 + offline",
+    "rows": [
+      "cjk-long",
+      "int-mov-long"
+    ]
+  },
+  {
+    "action": "reset-without-host-call",
+    "count": 1,
+    "ok": true
+  },
+  {
+    "action": "refresh-mutation",
+    "count": 2,
+    "value": "90 discovered Library media extensions",
+    "rows": [
+      "dup-mxf",
+      "dup-mov",
+      "mut-360",
+      "mut-3g2",
+      "mut-3gp",
+      "mut-aac",
+      "mut-ac3",
+      "mut-aep",
+      "mut-aepx",
+      "mut-aet",
+      "mut-aif",
+      "mut-aiff",
+      "mut-apng",
+      "mut-ari",
+      "mut-arx",
+      "mut-asf",
+      "mut-avi",
+      "mut-bmp",
+      "mut-braw",
+      "mut-c4d",
+      "mut-crm",
+      "mut-csv",
+      "mut-dpx",
+      "mut-dv",
+      "mut-eot",
+      "mut-eps",
+      "mut-exr",
+      "mut-ffx",
+      "mut-flac",
+      "mut-gif",
+      "mut-insv",
+      "mut-jpeg",
+      "mut-json",
+      "mut-jsx",
+      "mut-jsxbin",
+      "mut-lrv",
+      "mut-m1v",
+      "mut-m2p",
+      "mut-m2t",
+      "mut-m2ts",
+      "mut-m2v",
+      "mut-m4a",
+      "mut-m4v",
+      "mut-mgjson",
+      "mut-mkv",
+      "mut-mod",
+      "mut-mogrt",
+      "mut-mp2",
+      "mut-mp3",
+      "mut-mpa",
+      "mut-mpe",
+      "mut-mpeg",
+      "mut-mpg",
+      "mut-mts",
+      "mut-oga",
+      "mut-ogg",
+      "mut-ogm",
+      "mut-ogv",
+      "mut-otc",
+      "mut-otf",
+      "mut-pdf",
+      "mut-prfpset",
+      "mut-prpreset",
+      "mut-prproj",
+      "mut-r3d",
+      "mut-sqpreset",
+      "mut-srt",
+      "mut-svg",
+      "mut-tif",
+      "mut-tiff",
+      "mut-tod",
+      "mut-ts",
+      "mut-tsv",
+      "mut-ttc",
+      "mut-ttf",
+      "mut-txt",
+      "mut-vob",
+      "mut-vtt",
+      "mut-wav",
+      "mut-webm",
+      "mut-webp",
+      "mut-wma",
+      "mut-wmv",
+      "mut-woff",
+      "mut-woff2",
+      "design-png",
+      "design-ai",
+      "design-psd",
+      "int-mov-long",
+      "null-mxf",
+      "int-mp4-short",
+      "cjk-long",
+      "design-jpg",
+      "travel-mp4"
+    ]
+  },
+  {
+    "action": "desktop-compact-layout",
+    "value": "inventory keeps height; 90 chips wrap inside a capped vertical panel",
+    "details": "layout-metrics.json"
+  },
+  {
+    "action": "extension-panel-open",
+    "details": "1280x820"
+  },
+  {
+    "action": "screenshot",
+    "target": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\project-media-visual-assets-20260801\\happy\\project-media-1280.png",
+    "details": "1280x820"
+  },
+  {
+    "action": "console-errors-related-to-project-media",
+    "details": "none"
+  }
+]

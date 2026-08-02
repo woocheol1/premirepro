@@ -1,0 +1,27 @@
+{
+  "surface": "Chromium Playwright injected subtitle harness",
+  "invocation": "Fresh page per case; edit row 0, set text to alpha beta, press key",
+  "Enter": {
+    "entries": [
+      {"text":"alpha beta","start":0,"end":2},
+      {"text":"second caption","start":2.1,"end":4}
+    ],
+    "rows": 2,
+    "note": "At terminal caret the empty-side guard correctly leaves the caption unchanged."
+  },
+  "EnterMiddleCaret": {
+    "entries": [
+      {"text":"alpha","start":0,"end":1.111},
+      {"text":"beta","start":1.111,"end":2},
+      {"text":"second caption","start":2.1,"end":4}
+    ],
+    "rows": 3,
+    "verdict": "PASS; split timing remains internal to original caption."
+  },
+  "Shift+Enter": {
+    "entries": [{"text":"alpha beta second caption","start":0,"end":4}],
+    "rows": 1,
+    "verdict": "PASS; behavior matches the visible hint: Shift+Enter merges next caption. No conflict reproduced."
+  }
+}
+

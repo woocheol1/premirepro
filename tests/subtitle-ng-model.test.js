@@ -439,6 +439,73 @@ test("splits an edited preview subtitle at the caret offset and keeps timing ins
   assert.match(subtitle.formatSrtEntries(result.entries), /2\n00:00:0\d,\d{3} --> 00:00:05,000\ntoday test/);
 });
 
+test("splits an edited preview subtitle at the center of a WhisperX word gap", () => {
+  const result = subtitle.splitSubtitleEntryAtWordBoundary([
+    {
+      index: 1,
+      start: 1,
+      end: 5,
+      text: "hello today test",
+      words: [
+        { text: "hello", start: 1, end: 1.8 },
+        { text: "today", start: 2, end: 3.1 },
+        { text: "test", start: 3.3, end: 5 }
+      ]
+    }
+  ], 0, 2, { minDuration: 0.25 });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.splitTime, 3.2);
+  assert.equal(result.entries[0].text, "hello today");
+  assert.equal(result.entries[1].text, "test");
+  assert.equal(result.entries[0].end, 3.2);
+  assert.equal(result.entries[1].start, 3.2);
+  assert.equal(result.entries[0].words.length, 2);
+  assert.equal(result.entries[1].words.length, 1);
+});
+
+test("resolves an exact word boundary only when both resulting captions stay usable", () => {
+  const entry = {
+    start: 0,
+    end: 2,
+    text: "alpha beta",
+    words: [
+      { text: "alpha", start: 0, end: 0.6 },
+      { text: "beta", start: 0.8, end: 2 }
+    ]
+  };
+
+  assert.equal(subtitle.subtitleWordBoundaryTime(entry, 1, { minDuration: 0.2 }), 0.7);
+  assert.equal(subtitle.subtitleWordBoundaryTime({
+    ...entry,
+    end: 0.45,
+    words: [
+      { text: "alpha", start: 0, end: 0.06 },
+      { text: "beta", start: 0.1, end: 0.45 }
+    ]
+  }, 1, { minDuration: 0.2 }), null);
+});
+
+test("drops incompatible WhisperX word timing when a short word boundary uses proportional timing", () => {
+  const result = subtitle.splitSubtitleEntryAtWordBoundary([
+    {
+      index: 1,
+      start: 0,
+      end: 0.45,
+      text: "alpha beta",
+      words: [
+        { text: "alpha", start: 0, end: 0.06 },
+        { text: "beta", start: 0.1, end: 0.45 }
+      ]
+    }
+  ], 0, 1, { minDuration: 0.2 });
+
+  assert.equal(result.ok, true);
+  assert.ok(result.splitTime >= 0.2);
+  assert.equal("words" in result.entries[0], false);
+  assert.equal("words" in result.entries[1], false);
+});
+
 test("rejects preview subtitle splits that would create an empty side", () => {
   const result = subtitle.splitSubtitleEntryAtOffset([
     { index: 1, start: 0, end: 3, text: "single caption" }
@@ -447,6 +514,22 @@ test("rejects preview subtitle splits that would create an empty side", () => {
   assert.equal(result.ok, false);
   assert.equal(result.entries.length, 1);
   assert.match(result.error, /분할|split/i);
+});
+
+test("does not split a one-word subtitle at its terminal word boundary", () => {
+  const result = subtitle.splitSubtitleEntryAtWordBoundary([
+    {
+      index: 1,
+      start: 0,
+      end: 2,
+      text: "single",
+      words: [{ text: "single", start: 0, end: 2 }]
+    }
+  ], 0, 1, { minDuration: 0.2 });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.entries.length, 1);
+  assert.equal(result.entries[0].text, "single");
 });
 
 test("merges an edited preview subtitle with the next entry and extends its end time", () => {
@@ -464,10 +547,44 @@ test("merges an edited preview subtitle with the next entry and extends its end 
   assert.equal(result.entries[0].text, "first caption second caption");
   assert.equal(result.entries[1].index, 2);
   assert.equal(result.entries[1].text, "third caption");
+  assert.equal(result.mergeTime, 2.1);
   assert.match(subtitle.formatSrtEntries(result.entries), /00:00:01,000 --> 00:00:04,000\nfirst caption second caption/);
 });
 
-test("merges Korean preview subtitles without inserting a synthetic space", () => {
+test("merges word-timed preview subtitles without losing their word boundaries", () => {
+  const result = subtitle.mergeSubtitleEntryWithNext([
+    {
+      index: 1,
+      start: 1,
+      end: 2,
+      text: "first caption",
+      words: [
+        { text: "first", start: 1, end: 1.4 },
+        { text: "caption", start: 1.45, end: 2 }
+      ]
+    },
+    {
+      index: 2,
+      start: 2.2,
+      end: 4,
+      text: "second caption",
+      words: [
+        { text: "second", start: 2.2, end: 2.8 },
+        { text: "caption", start: 2.85, end: 4 }
+      ]
+    }
+  ], 0);
+
+  assert.equal(result.ok, true);
+  assert.equal(result.entries.length, 1);
+  assert.equal(result.entries[0].start, 1);
+  assert.equal(result.entries[0].end, 4);
+  assert.deepEqual(result.entries[0].words.map((word) => word.text), ["first", "caption", "second", "caption"]);
+  assert.equal(result.entries[0].words[0].start, 1);
+  assert.equal(result.entries[0].words.at(-1).end, 4);
+});
+
+test("merges Korean preview subtitles with one normalized word space", () => {
   const result = subtitle.mergeSubtitleEntryWithNext([
     { index: 1, start: 1, end: 2, text: "여기 보면 결제 계정에 연결된 프로젝트라고" },
     { index: 2, start: 2.2, end: 4, text: "있습니다" }
@@ -475,7 +592,7 @@ test("merges Korean preview subtitles without inserting a synthetic space", () =
 
   assert.equal(result.ok, true);
   assert.equal(result.entries.length, 1);
-  assert.equal(result.entries[0].text, "여기 보면 결제 계정에 연결된 프로젝트라고있습니다");
+  assert.equal(result.entries[0].text, "여기 보면 결제 계정에 연결된 프로젝트라고 있습니다");
 });
 
 test("display timing pads captions without negative starts or overlap", () => {
@@ -678,13 +795,12 @@ test("builds a compact subtitle word list from processed entries", () => {
     { index: 2, start: 2, end: 4, text: "안녕하세요 테스트입니다 테스트입니다" }
   ]);
 
-  assert.deepEqual(words.slice(0, 4), [
-    { word: "123", count: 2 },
-    { word: "테스트입니다", count: 2 },
-    { word: "beta", count: 2 },
-    { word: "test", count: 2 }
+  assert.deepEqual(words, [
+    { word: "테스트", count: 2, start: 2 },
+    { word: "beta", count: 2, start: 0 },
+    { word: "test", count: 2, start: 0 },
+    { word: "alpha", count: 1, start: 0 }
   ]);
-  assert.deepEqual(words.find((item) => item.word === "안녕하세요"), { word: "안녕하세요", count: 1 });
   assert.ok(words.every((item) => !/-->|00:00/.test(item.word)));
 });
 
@@ -702,7 +818,44 @@ test("builds subtitle word list from SRT text and filters by query", () => {
   const words = subtitle.buildSubtitleWordList(srt, "caption");
 
   assert.deepEqual(words, [
-    { word: "captions", count: 2 },
-    { word: "caption", count: 1 }
+    { word: "captions", count: 2, start: 0 },
+    { word: "caption", count: 1, start: 2 }
   ]);
+});
+
+test("subtitle word list keeps noun candidates only and records the first caption time", () => {
+  const words = subtitle.buildSubtitleWordList([
+    { index: 1, start: 1.25, end: 2.5, text: "행복한 고양이가 매우 빠르게 달린다" },
+    { index: 2, start: 4.5, end: 6, text: "고양이는 영상 편집을 좋아한다" }
+  ]);
+
+  assert.deepEqual(words, [
+    { word: "고양이", count: 2, start: 1.25 },
+    { word: "영상", count: 1, start: 4.5 },
+    { word: "편집", count: 1, start: 4.5 }
+  ]);
+});
+
+test("subtitle word list excludes Korean predicates, modifiers, and adverbs while retaining nominal stems", () => {
+  const words = subtitle.buildSubtitleWordList([
+    {
+      index: 1,
+      start: 0,
+      end: 4,
+      text: "현재 결과 미리보기와 결과 작업을 함께 보여 줍니다. 필요한 정보는 탭으로 전환합니다."
+    },
+    {
+      index: 2,
+      start: 5,
+      end: 9,
+      text: "고유 명사 목록을 확인하고 빠르게 관리해서 새로운 설정을 적용합니다."
+    }
+  ]);
+  const observed = words.map((item) => item.word).sort();
+
+  assert.deepEqual(observed, [
+    "결과", "관리", "명사", "목록", "미리보기", "설정", "작업", "적용", "전환", "정보", "탭", "확인"
+  ].sort());
+  assert.equal(words.find((item) => item.word === "결과").count, 2);
+  assert.equal(words.find((item) => item.word === "관리").start, 5);
 });

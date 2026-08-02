@@ -154,6 +154,24 @@
     return VARIANT_IDS.indexOf(id) >= 0 ? id : "processed";
   }
 
+  function normalizeCorrectionTerms(value) {
+    var source = Array.isArray(value) ? value : String(value || "").split(",");
+    var terms = [];
+    var seen = {};
+    var i;
+    var term;
+    var key;
+    for (i = 0; i < source.length && terms.length < 50; i += 1) {
+      term = trimText(String(source[i] || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ")).slice(0, 80);
+      key = term.toLowerCase();
+      if (term && !seen[key]) {
+        seen[key] = true;
+        terms.push(term);
+      }
+    }
+    return terms;
+  }
+
   function basePromptRules() {
     return [
       "반드시 SRT 형식만 출력하세요.",
@@ -173,10 +191,24 @@
     ].join("\n");
   }
 
+  function preferredTermRules(value) {
+    var terms = normalizeCorrectionTerms(value);
+    if (!terms.length) {
+      return "";
+    }
+    return [
+      "사용자가 지정한 유사어 기준 단어(올바른 표기)는 다음과 같습니다: " + terms.map(function (term) { return JSON.stringify(term); }).join(", "),
+      "입력 자막에 기준 단어와 발음 또는 철자가 비슷한 전사 결과가 있으면, 문맥상 같은 대상을 가리키는 경우에만 기준 단어로 보정하세요.",
+      "예: 기준 단어가 \"이고진\"이고 입력에 \"이거진\" 또는 \"이교진\"이 있으면, 같은 사람을 뜻하는 문맥에서는 \"이고진\"으로 표기하세요.",
+      "단순히 글자가 비슷하다는 이유로 서로 다른 일반 단어나 고유명사를 바꾸지 마세요. 확신할 수 없으면 원문을 유지하세요."
+    ].join("\n");
+  }
+
   function buildSubtitleCorrectionPrompt(entries, options) {
     var source = formatSrtEntries(normalizeEntries(entries));
     var language = correctionLanguageById(options && options.language ? options.language : DEFAULT_CORRECTION_LANGUAGE);
     var cleanupRules = options && options.cleanupFillers === true ? fillerCleanupRules() : "";
+    var preferredTerms = preferredTermRules(options && options.preferredTerms);
     var note = options && options.note ? "\n참고 문맥: " + trimText(options.note) : "";
     return [
       "당신은 " + language.label + " 영상 자막 교정 담당자입니다.",
@@ -184,6 +216,7 @@
       "다른 언어로 번역하지 말고 입력 자막의 언어를 유지하세요.",
       "영어/외래어 오인식, 비슷한 발음의 잘못된 단어, 어색한 표기와 문장부호를 자연스럽게 고치세요.",
       "말투와 의미는 유지하고 없는 내용을 추가하지 마세요.",
+      preferredTerms,
       cleanupRules,
       basePromptRules(),
       note,
@@ -507,6 +540,7 @@
     normalizeCorrectionLanguage: normalizeCorrectionLanguage,
     normalizeTranslationLanguage: normalizeTranslationLanguage,
     normalizeSubtitleVariant: normalizeSubtitleVariant,
+    normalizeCorrectionTerms: normalizeCorrectionTerms,
     buildSubtitleCorrectionPrompt: buildSubtitleCorrectionPrompt,
     buildSubtitleTranslationPrompt: buildSubtitleTranslationPrompt,
     buildSubtitleInsightPrompt: buildSubtitleInsightPrompt,

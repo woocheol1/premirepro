@@ -1,0 +1,7 @@
+Surface: Node test runner
+Invocation: node --test tests/panel-regressions.test.js
+Result: exit 0; 226 passed, 0 failed.
+
+Invocation: node --test tests/subtitle-codex-model.test.js tests/subtitle-history-model.test.js tests/subtitle-ng-model.test.js tests/subtitle-sequence-sync.test.js tests/subtitle-engine-install.test.js tests/subtitle-insight-platforms.test.js
+Result: exit 1; 70 passed, 1 failed. Failing test: tests/subtitle-sequence-sync.test.js:54, "subtitle delivery stage exclusively exposes caption and file export controls"; assertion "subtitle delivery stage markup is missing". This is a reproducible stale-markup/test-contract failure, not a browser split/merge failure.
+

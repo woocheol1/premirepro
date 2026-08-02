@@ -20,6 +20,7 @@
     <script defer src="./multicam-audio-model.js"></script>
     <script defer src="./project-media-model.js"></script>
     <script defer src="./lib/pdf.min.js"></script>
+    <script defer src="./lib/pdf.worker.min.js"></script>
     <script defer src="./library-design-preview-model.js"></script>
     <script defer src="./codex-adapter.js"></script>
     <script defer src="./utility-subtitle-removal-model.js"></script>
@@ -34,19 +35,10 @@
     </div>
 
     <main class="shell">
-      <header class="topbar">
-        <div class="brand-block">
-          <div class="product">TF agent</div>
-        </div>
-        <div class="top-actions">
-          <button id="effectPaletteButton" class="icon-button effect-palette-trigger" type="button" title="Open effects palette" aria-label="Open effects palette">FX</button>
-          <button id="settingsButton" class="icon-button settings-trigger" type="button" title="설정" aria-label="설정">설정</button>
-        </div>
-      </header>
-
       <section id="toolsView" class="workspace-view tools-view active">
         <aside class="tool-sidebar" aria-label="기능 목록">
-          <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기">&lt;</button>
+          <div class="tool-sidebar-scroll">
+            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기">&lt;</button>
           <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다.">
             <span class="tool-nav-icon" aria-hidden="true">IMG</span>
             <span class="tool-nav-copy">
@@ -82,7 +74,7 @@
               <small>트랙 컷</small>
             </span>
           </button>
-          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상 미디어를 검색하고 Bin, 상태, 확장자별로 필터링합니다.">
+          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다.">
             <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
                 <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />
@@ -101,7 +93,7 @@
               <small>GPU 음성</small>
             </span>
           </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 정리, 자막 제거, 오디오 변환 도구를 엽니다.">
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다.">
             <span class="tool-nav-icon" aria-hidden="true">Ut</span>
             <span class="tool-nav-copy">
               <strong>유틸리티</strong>
@@ -127,6 +119,13 @@
             <span class="tool-nav-copy">
               <strong>Paste</strong>
               <small>최근 스크린샷 선택</small>
+            </span>
+          </button>
+          </div>
+          <button id="settingsButton" class="tool-nav-button tool-sidebar-settings-button" type="button" aria-label="설정" data-tool-description="TF agent의 연결, 음성, 미디어 설정을 엽니다.">
+            <span class="tool-nav-icon" aria-hidden="true">SET</span>
+            <span class="tool-nav-copy">
+              <strong>설정</strong>
             </span>
           </button>
         </aside>
@@ -296,8 +295,6 @@
             <div class="utility-workspace">
               <div class="utility-subtab-strip" role="tablist" aria-label="유틸리티 서브탭">
                 <button id="utilityFolderTabButton" class="utility-subtab active" type="button" role="tab" aria-selected="true">폴더 정리</button>
-                <button id="utilityChapterTabButton" class="utility-subtab" type="button" role="tab" aria-selected="false">챕터 마커</button>
-                <button id="utilitySubtitleRemovalTabButton" class="utility-subtab" type="button" role="tab" aria-selected="false">자막제거</button>
                 <button id="utilityAudioTabButton" class="utility-subtab" type="button" role="tab" aria-selected="false">오디오</button>
               </div>
 
@@ -307,9 +304,12 @@
                     <div>
                       <span class="utility-folder-kicker">PROJECT PANEL UTILITY</span>
                       <strong>프로젝트 폴더 정리</strong>
-                      <span>Project panel 항목을 기준에 따라 미리 검토하고 안전하게 정리합니다.</span>
+                      <span>확장자를 기준으로 Project panel 항목을 미리 검토하고 안전하게 정리합니다.</span>
                     </div>
-                    <button id="scanUtilityProjectButton" class="secondary-action" type="button">프로젝트 스캔</button>
+                    <div class="utility-folder-hero-actions">
+                      <button id="openUtilityOrganizationMethodButton" type="button">정리 방식 안내</button>
+                      <button id="scanUtilityProjectButton" class="secondary-action" type="button">프로젝트 스캔</button>
+                    </div>
                   </div>
                   <div class="utility-status-grid">
                     <div class="utility-status-card utility-status-project">
@@ -330,96 +330,80 @@
                     </div>
                   </div>
                 </section>
-                <div class="utility-folder-grid">
-                  <div class="utility-folder-control-column">
-                    <section class="silence-block utility-options-panel utility-folder-guide-card">
-                      <div class="section-heading">
-                        <div>
-                          <strong>정리 방식</strong>
-                          <span>실제 파일은 그대로 두고 Project panel 항목만 폴더로 이동합니다.</span>
-                        </div>
-                      </div>
-                      <div class="utility-workflow-steps" aria-label="폴더 정리 단계">
-                        <div class="utility-workflow-step">
-                          <span>1</span>
-                          <strong>정리 방식 선택</strong>
-                          <small>확장자, 미디어 타입, 소스 폴더 등 원하는 기준을 고릅니다.</small>
-                        </div>
-                        <div class="utility-workflow-step">
-                          <span>2</span>
-                          <strong>미리보기 확인</strong>
-                          <small>이동될 항목과 생성될 폴더, 제외 사유를 먼저 검토합니다.</small>
-                        </div>
-                        <div class="utility-workflow-step">
-                          <span>3</span>
-                          <strong>정리 적용</strong>
-                          <small>검토한 계획만 Project panel에 적용하고 원본 파일은 유지합니다.</small>
-                        </div>
-                      </div>
-                    </section>
-
-                    <section class="silence-block utility-folder-settings-card">
-                      <div class="section-heading">
-                        <div>
-                          <strong>정리 기준</strong>
-                          <span>프로젝트 성격에 맞는 분류 규칙을 선택하세요.</span>
-                        </div>
-                      </div>
-                      <div class="utility-folder-mode-tabs">
-                        <label class="field-label" for="utilityOrganizeModeInput">정리 기준</label>
-                        <select id="utilityOrganizeModeInput">
-                          <option value="extension">확장자별 정리</option>
-                          <option value="mediaType">미디어 타입별 정리</option>
-                          <option value="sourceFolder">소스 폴더별 정리</option>
-                          <option value="date">날짜별 정리</option>
-                          <option value="offline">미사용/오프라인 항목 분리</option>
-                        </select>
-                      </div>
-                      <details class="utility-advanced-options">
-                        <summary>고급 설정</summary>
-                        <label class="field-label" for="utilityRootBinNameInput">정리 폴더 이름</label>
-                        <input id="utilityRootBinNameInput" type="text" value="TF Organized" placeholder="TF Organized" />
-                        <div class="utility-option-list">
-                          <label><input id="utilityReuseBinsCheck" type="checkbox" /> 기존 폴더 재사용</label>
-                          <label><input id="utilityCreateEmptyBinsCheck" type="checkbox" /> 빈 폴더도 미리 만들기</label>
-                          <label><input id="utilitySkipSequencesCheck" type="checkbox" /> 시퀀스 이동하지 않기</label>
-                          <label><input id="utilityOfflineBinCheck" type="checkbox" checked /> 오프라인/경로 없음 항목 별도 폴더</label>
-                        </div>
-                      </details>
-                    </section>
-
-                    <section class="silence-block utility-folder-action-card" aria-label="폴더 정리 실행">
-                      <div class="utility-actions">
-                        <button id="previewUtilityOrganizationButton" class="primary-action" type="button">정리 미리보기</button>
-                        <button id="applyUtilityOrganizationButton" class="danger-outline-action" type="button" disabled>정리 적용</button>
-                      </div>
-                      <span class="utility-folder-action-note">미리보기 검토가 끝나면 적용 버튼이 활성화됩니다.</span>
-                    </section>
-                  </div>
-
-                  <div class="utility-folder-review-column">
-                    <section class="silence-block utility-preview-panel">
-                      <div class="section-heading">
-                        <div>
-                          <strong>미리보기 결과</strong>
-                          <span>이동 예정 항목, 생성 폴더, 제외 사유를 검토한 뒤 적용합니다.</span>
-                        </div>
-                      </div>
-                      <div id="utilityOrganizationSummary" class="utility-preview-summary">아직 미리보기 결과가 없습니다.</div>
-                      <div id="utilityOrganizationPreviewList" class="utility-preview-list" aria-live="polite"></div>
-                    </section>
-
-                    <section class="silence-block utility-folder-result-card" aria-label="적용 상태">
-                      <div class="section-heading">
-                        <div>
-                          <strong>적용 상태</strong>
-                          <span>스캔과 정리 작업의 현재 상태를 표시합니다.</span>
-                        </div>
-                      </div>
-                      <p id="utilityStatus" class="utility-status-line" aria-live="polite">프로젝트를 스캔하거나 미리보기를 실행하세요.</p>
-                    </section>
-                  </div>
+                <div class="utility-folder-tab-strip" role="tablist" aria-label="폴더 정리 작업">
+                  <button id="utilityFolderCriteriaTabButton" class="utility-folder-tab active" type="button" role="tab" aria-controls="utilityFolderCriteriaPanel" aria-selected="true">정리 기준</button>
+                  <button id="utilityFolderPreviewTabButton" class="utility-folder-tab" type="button" role="tab" aria-controls="utilityFolderPreviewPanel" aria-selected="false">미리보기 결과 <span id="utilityPreviewTabCount">0</span></button>
                 </div>
+
+                <div id="utilityFolderCriteriaPanel" class="utility-folder-tabpanel utility-folder-settings-panel" role="tabpanel" aria-labelledby="utilityFolderCriteriaTabButton">
+                  <section class="silence-block utility-folder-settings-card">
+                    <div class="section-heading">
+                      <div>
+                        <strong>확장자별 정리 고급 설정</strong>
+                        <span>선택 과정 없이 확장자 기준으로 정리합니다. 필요한 예외만 조정하세요.</span>
+                      </div>
+                      <span class="utility-fixed-basis">기본 기준 · 확장자</span>
+                    </div>
+                    <div class="utility-folder-setting-grid">
+                      <label class="utility-folder-name-field" for="utilityRootBinNameInput">
+                        <span>정리 폴더 이름</span>
+                        <input id="utilityRootBinNameInput" type="text" value="TF Organized" placeholder="TF Organized" />
+                        <small>확장자별 하위 폴더를 담을 최상위 폴더입니다.</small>
+                      </label>
+                      <div class="utility-option-list" aria-label="폴더 정리 고급 옵션">
+                        <label class="utility-option-card">
+                          <input id="utilityReuseBinsCheck" type="checkbox" />
+                          <span><strong>기존 정리 폴더 다시 사용</strong><small>반복 실행할 때 새 번호 폴더 대신 기존 폴더에 이어 정리합니다.</small></span>
+                        </label>
+                        <label class="utility-option-card">
+                          <input id="utilitySkipSequencesCheck" type="checkbox" checked />
+                          <span><strong>시퀀스는 현재 위치 유지</strong><small>편집 중인 시퀀스 구조는 건드리지 않고 미디어 항목만 정리합니다.</small></span>
+                        </label>
+                        <label class="utility-option-card">
+                          <input id="utilityGroupPathlessByFolderCheck" type="checkbox" checked />
+                          <span><strong>경로 없는 항목은 현재 폴더명 사용</strong><small>경로 없음 표시 대신 Project panel의 상위 폴더명으로 분류합니다.</small></span>
+                        </label>
+                        <label class="utility-option-card">
+                          <input id="utilityArchiveExistingFoldersCheck" type="checkbox" />
+                          <span><strong>기존 Project 폴더도 함께 보관</strong><small>루트의 기존 폴더를 정리 폴더 안의 ‘기존 폴더’로 모읍니다.</small></span>
+                        </label>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="silence-block utility-folder-action-card" aria-label="폴더 정리 미리보기 실행">
+                    <div class="utility-actions utility-preview-actions">
+                      <button id="previewUtilityOrganizationButton" class="primary-action" type="button">정리 미리보기</button>
+                    </div>
+                    <span class="utility-folder-action-note">프로젝트 파일은 이동하지 않습니다. Project panel 변경 계획만 먼저 만듭니다.</span>
+                  </section>
+                </div>
+
+                <div id="utilityFolderPreviewPanel" class="utility-folder-tabpanel utility-folder-preview-panel" role="tabpanel" aria-labelledby="utilityFolderPreviewTabButton" hidden>
+                  <section class="silence-block utility-preview-panel">
+                    <div class="section-heading">
+                      <div>
+                        <strong>미리보기 결과</strong>
+                        <span>생성 폴더와 이동 항목을 검토한 뒤 정리를 적용하세요.</span>
+                      </div>
+                    </div>
+                    <div id="utilityOrganizationSummary" class="utility-preview-summary">아직 미리보기 결과가 없습니다.</div>
+                    <div class="utility-preview-tab-strip" role="tablist" aria-label="폴더 정리 미리보기 결과">
+                      <button id="utilityCreatedFoldersPreviewTabButton" class="utility-preview-tab active" type="button" role="tab" aria-controls="utilityCreatedFoldersPreviewPanel" aria-selected="true">생성할 폴더 <span id="utilityCreatedFoldersPreviewTabCount">0</span></button>
+                      <button id="utilityPlannedMovesPreviewTabButton" class="utility-preview-tab" type="button" role="tab" aria-controls="utilityPlannedMovesPreviewPanel" aria-selected="false">이동 예정 항목 <span id="utilityPlannedMovesPreviewTabCount">0</span></button>
+                    </div>
+                    <div id="utilityCreatedFoldersPreviewPanel" class="utility-preview-list" role="tabpanel" aria-labelledby="utilityCreatedFoldersPreviewTabButton" aria-live="polite"></div>
+                    <div id="utilityPlannedMovesPreviewPanel" class="utility-preview-list" role="tabpanel" aria-labelledby="utilityPlannedMovesPreviewTabButton" aria-live="polite" hidden></div>
+                  </section>
+                  <section class="silence-block utility-folder-action-card" aria-label="폴더 정리 적용">
+                    <div class="utility-actions utility-apply-actions">
+                      <button id="applyUtilityOrganizationButton" class="danger-outline-action" type="button" disabled>검토한 정리 적용</button>
+                    </div>
+                    <span class="utility-folder-action-note">미리보기와 현재 Project panel 상태가 일치할 때만 적용됩니다.</span>
+                  </section>
+                </div>
+
+                <p id="utilityStatus" class="utility-status-line utility-folder-live-status" aria-live="polite">프로젝트를 스캔하거나 미리보기를 실행하세요.</p>
               </section>
 
               <section id="utilityChapterPanel" class="utility-chapter-panel" aria-label="챕터 마커" style="display: none;">
@@ -620,21 +604,17 @@
 
               <section id="utilityAudioPanel" class="utility-audio-panel" aria-label="오디오" style="display: none;">
                 <div class="audio-workspace">
-                  <section class="silence-block audio-status-block" aria-label="오디오 기능 상태">
-                    <div class="section-heading audio-status-heading">
-                      <div>
-                        <strong>속도 조절 + 피치 자동 적용</strong>
-                        <span id="audioSelectionSummary">선택된 오디오 클립을 확인하세요.</span>
-                      </div>
-                      <div class="audio-api-status">
-                        <strong>100% 기준</strong>
-                        <span id="audioApiStatus">속도 변경은 Premiere QE 어댑터로 시도합니다.</span>
-                      </div>
-                      <button id="refreshAudioSelectionButton" type="button">선택 확인</button>
-                    </div>
-                  </section>
-
                   <section id="audioSpeedPanel" class="silence-block audio-control-panel" aria-label="속도와 피치 설정">
+                    <div class="section-heading audio-control-heading">
+                      <div>
+                        <strong>속도와 피치</strong>
+                        <span>속도를 고르면 원래 음높이에 맞는 보정값을 계산합니다.</span>
+                      </div>
+                      <div class="audio-pitch-readout" aria-live="polite">
+                        <span>자동 피치</span>
+                        <strong id="audioPitchValue">1.00</strong>
+                      </div>
+                    </div>
                     <div class="audio-speed-grid">
                       <label class="field audio-speed-range-field">
                         <span>속도 %</span>
@@ -644,23 +624,34 @@
                         <span>% 입력</span>
                         <input id="audioSpeedInput" type="number" min="50" max="200" step="1" value="100" />
                       </label>
-                      <div class="audio-pitch-readout" aria-live="polite">
-                        <span>자동 피치 보정</span>
-                        <strong id="audioPitchValue">1.00</strong>
+                    </div>
+                    <div class="audio-speed-preset-row">
+                      <span class="audio-speed-preset-label">속도 프리셋</span>
+                      <div id="audioSpeedPresets" class="audio-speed-presets" role="group" aria-label="속도 프리셋">
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="80" aria-pressed="false">80%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="90" aria-pressed="false">90%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="100" aria-pressed="true">100%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="110" aria-pressed="false">110%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="120" aria-pressed="false">120%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="130" aria-pressed="false">130%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="140" aria-pressed="false">140%</button>
+                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="150" aria-pressed="false">150%</button>
                       </div>
                     </div>
-                    <p class="audio-note">속도를 바꿔도 원래 피치처럼 들리도록 Pitch Shifter 값을 자동 계산합니다.</p>
                   </section>
 
-                  <section id="audioPitchPanel" class="silence-block audio-pitch-guide-panel" aria-label="피치값 계산 가이드">
+                  <section id="audioPitchPanel" class="silence-block audio-pitch-guide-panel audio-pitch-guide-collapsed" aria-label="피치값 계산 가이드">
                     <div class="section-heading audio-pitch-guide-heading">
                       <div>
                         <strong>피치값 안내</strong>
                         <span>자동 적용 없이 Premiere에서 직접 조절할 값을 보여줍니다.</span>
                       </div>
-                      <button id="audioPitchCopyButton" type="button">값 복사</button>
+                      <div class="audio-pitch-guide-actions">
+                        <button id="audioPitchCopyButton" class="audio-pitch-guide-expanded-action" type="button">값 복사</button>
+                        <button id="toggleAudioPitchGuideButton" type="button" aria-controls="audioPitchGuideContent" aria-expanded="false">펼치기</button>
+                      </div>
                     </div>
-                    <div class="audio-pitch-guide-grid">
+                    <div id="audioPitchGuideContent" class="audio-pitch-guide-grid" hidden>
                       <div class="audio-pitch-summary-block">
                         <div class="audio-pitch-summary-grid" aria-live="polite">
                           <div class="audio-pitch-metric">
@@ -724,24 +715,33 @@
 
           <div id="libraryDetail" class="tool-detail asset-library-detail library-catalog-view">
             <div class="asset-library-layout">
-              <aside class="library-folder-panel" aria-label="연결된 폴더">
-                <div class="section-heading">
-                  <div>
-                    <strong>소스 폴더</strong>
-                    <span id="libraryFolderSummary">연결된 폴더가 없습니다.</span>
+              <aside class="library-folder-panel" aria-label="소스 폴더 및 드라이브">
+                <div class="library-source-tab-strip" role="tablist" aria-label="라이브러리 소스 선택">
+                  <button id="libraryFoldersTabButton" class="library-source-tab-button active" type="button" role="tab" aria-selected="true" aria-controls="libraryFoldersTabPanel">
+                    <span>소스 폴더</span>
+                    <small id="libraryFolderSummary">0개</small>
+                  </button>
+                  <button id="libraryDrivesTabButton" class="library-source-tab-button" type="button" role="tab" aria-selected="false" aria-controls="libraryDrivesTabPanel" tabindex="-1">
+                    <span>드라이브</span>
+                    <small id="libraryDriveSummary">확인 중</small>
+                  </button>
+                </div>
+                <section id="libraryFoldersTabPanel" class="library-source-tab-panel library-folders-tab-panel" role="tabpanel" aria-labelledby="libraryFoldersTabButton">
+                  <div id="libraryFolderList" class="library-folder-list empty" aria-label="소스 폴더 목록. 우측 폴더 카드를 끌어 놓아 추가할 수 있습니다." title="우측 폴더 카드를 끌어 놓아 소스 폴더로 연결">폴더를 연결하면 여기에 표시됩니다.</div>
+                  <label class="field library-folder-path-field">
+                    <span>폴더 경로 직접 연결</span>
+                    <input id="libraryFolderPathInput" type="text" placeholder="예: D:\PremiereAssets" />
+                  </label>
+                  <input id="libraryDirectoryInput" class="sr-only" type="file" webkitdirectory directory multiple tabindex="-1" />
+                  <div class="button-row stacked library-folder-actions">
+                    <button id="connectLibraryFolderPathButton" class="primary-action" type="button">연결</button>
+                    <button id="chooseLibraryFolderButton" type="button">탐색</button>
+                    <button id="removeLibraryFolderButton" type="button">제거</button>
                   </div>
-                </div>
-                <div id="libraryFolderList" class="library-folder-list empty" aria-label="소스 폴더 목록. 우측 폴더 카드를 끌어 놓아 추가할 수 있습니다." title="우측 폴더 카드를 끌어 놓아 소스 폴더로 연결">폴더를 연결하면 여기에 표시됩니다.</div>
-                <label class="field library-folder-path-field">
-                  <span>폴더 경로 직접 연결</span>
-                  <input id="libraryFolderPathInput" type="text" placeholder="예: D:\PremiereAssets" />
-                </label>
-                <input id="libraryDirectoryInput" class="sr-only" type="file" webkitdirectory directory multiple tabindex="-1" />
-                <div class="button-row stacked library-folder-actions">
-                  <button id="connectLibraryFolderPathButton" class="primary-action" type="button">연결</button>
-                  <button id="chooseLibraryFolderButton" type="button">탐색</button>
-                  <button id="removeLibraryFolderButton" type="button">제거</button>
-                </div>
+                </section>
+                <section id="libraryDrivesTabPanel" class="library-source-tab-panel library-drives-tab-panel" role="tabpanel" aria-labelledby="libraryDrivesTabButton" hidden>
+                  <div id="libraryDriveList" class="library-drive-list empty" aria-label="이 컴퓨터의 드라이브 목록">사용 가능한 드라이브가 없습니다.</div>
+                </section>
               </aside>
               <button id="librarySidebarResizer" class="library-resizer library-sidebar-resizer" type="button" aria-label="폴더 패널 크기 조절"></button>
 
@@ -750,10 +750,10 @@
                   <div class="library-toolbar-primary">
                     <label class="field library-search-field">
                       <span>검색</span>
-                      <input id="librarySearchInput" type="search" placeholder="파일명 또는 하위 폴더" />
+                      <input id="librarySearchInput" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="파일명 또는 하위 폴더" />
                     </label>
                     <button id="refreshLibraryButton" type="button">새로고침</button>
-                    <button id="importLibraryAssetButton" class="library-project-import-button" type="button" title="선택한 파일을 Premiere 프로젝트 패널로 가져오기" disabled>프로젝트에 추가</button>
+                    <button id="toggleLibraryFavoritesButton" class="library-favorites-view-button" type="button" aria-pressed="false" title="즐겨찾기에 저장한 파일만 보기">즐겨찾기 보기</button>
                   </div>
                   <div class="library-toolbar-controls">
                     <label class="field library-browse-mode-field" hidden>
@@ -779,7 +779,7 @@
                         <option value="all">확장자</option>
                       </select>
                     </label>
-                    <button id="pinLibraryCurrentPathButton" class="library-source-pin-button" type="button" title="현재 폴더를 소스 폴더에 추가" disabled>현재 폴더 추가</button>
+                    <button id="pinLibraryCurrentPathButton" class="library-source-pin-button" type="button" title="현재 폴더를 소스 폴더로 등록" disabled>현재 폴더 등록</button>
                   </div>
                 </div>
 
@@ -892,7 +892,10 @@
                           <strong>자막 구간</strong>
                           <span id="subtitleSourceSummary">현재 타임라인 선택 구간을 불러오세요.</span>
                         </div>
-                        <button id="refreshSubtitleSourcesButton" class="subtitle-source-refresh-button" type="button" aria-describedby="subtitleSourceRefreshHint">타임라인 구간 새로고침</button>
+                        <div class="subtitle-source-actions">
+                          <button id="selectSubtitleFullRangeButton" class="subtitle-source-full-range-button" type="button">전체 구간 선택</button>
+                          <button id="refreshSubtitleSourcesButton" class="subtitle-source-refresh-button" type="button" aria-describedby="subtitleSourceRefreshHint">타임라인 구간 새로고침</button>
+                        </div>
                       </div>
                       <p id="subtitleSourceRefreshHint" class="subtitle-source-refresh-hint">타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신&nbsp;구간을 다시 읽습니다.</p>
                       <div id="subtitleSourceList" class="silence-list empty">자막을 만들 타임라인 구간을 선택하세요.</div>
@@ -1014,19 +1017,28 @@
                       <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="translated" disabled>번역본</button>
                       <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="bilingual" disabled>이중 언어</button>
                     </div>
+                    <div id="subtitlePreviewModeSwitch" class="subtitle-preview-mode-switch" role="group" aria-label="생성 자막 편집 모드">
+                      <span class="subtitle-preview-mode-label" aria-hidden="true">편집 모드</span>
+                      <button type="button" aria-pressed="true" data-subtitle-preview-mode="normal">일반</button>
+                      <button type="button" aria-pressed="false" data-subtitle-preview-mode="text">수정</button>
+                      <button type="button" aria-pressed="false" data-subtitle-preview-mode="split-merge">분할·결합</button>
+                    </div>
                     <div id="subtitlePreview" class="subtitle-preview empty" role="list" aria-label="자막 미리보기">아직 생성된 자막이 없습니다.</div>
+                    <div class="subtitle-preview-delivery-action">
+                      <button id="openSubtitleDeliveryButton" type="button">3단계 캡션·내보내기로 이동</button>
+                    </div>
                   </section>
 
                   <section id="subtitleWordsPanel" class="subtitle-subpanel subtitle-word-panel" role="tabpanel" aria-labelledby="subtitleWordsTab" data-subtitle-panel="words" hidden>
                     <div class="section-heading subtitle-word-heading subtitle-word-toolbar">
                       <div>
-                        <strong>단어 목록</strong>
-                        <span id="subtitleWordSummary">자막 생성 후 단어 목록이 표시됩니다.</span>
+                        <strong>명사 목록</strong>
+                        <span id="subtitleWordSummary">자막 생성 후 명사 목록이 표시됩니다.</span>
                       </div>
                       <div class="subtitle-word-controls">
                         <label class="field subtitle-word-search">
                           <span>검색</span>
-                          <input id="subtitleWordSearchInput" type="search" placeholder="단어 검색" autocomplete="off" />
+                          <input id="subtitleWordSearchInput" type="text" inputmode="search" placeholder="명사 검색" autocomplete="off" spellcheck="false" />
                         </label>
                         <label class="field subtitle-word-count-filter">
                           <span>횟수</span>
@@ -1040,7 +1052,7 @@
                         </label>
                       </div>
                     </div>
-                    <div id="subtitleWordList" class="subtitle-word-list empty">자막 생성 후 단어 목록이 표시됩니다.</div>
+                    <div id="subtitleWordList" class="subtitle-word-list empty">자막 생성 후 명사 목록이 표시됩니다.</div>
                   </section>
 
                   <section id="subtitleInsightsPanel" class="subtitle-subpanel subtitle-insight-panel" role="tabpanel" aria-labelledby="subtitleInsightsTab" data-subtitle-panel="insights" hidden>
@@ -1093,68 +1105,36 @@
                       </div>
                       <div class="subtitle-next-action-grid subtitle-review-action-grid">
                         <section class="subtitle-action-section subtitle-refine-section" aria-label="AI 다듬기">
-                          <div class="subtitle-action-section-heading">
-                            <strong>AI 다듬기</strong>
-                            <span>선택 사항</span>
-                          </div>
                           <div class="subtitle-refine-grid">
-                            <div class="subtitle-next-action-group subtitle-next-action-correction" data-subtitle-next-action-group="correction">
-                              <div class="subtitle-next-action-title">
-                                <strong>문맥 보정</strong>
-                                <span>오인식·말버릇 정리</span>
-                              </div>
-                              <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-correct">
-                                <label class="field compact-field subtitle-correction-field">
-                                  <span>보정 언어</span>
-                                  <select id="subtitleCorrectionLanguageInput" aria-label="보정 언어">
-                                    <option value="ko" selected>한국어</option>
-                                    <option value="en">영어</option>
-                                    <option value="ja">일본어</option>
-                                    <option value="zh-Hans">중국어 간체</option>
-                                    <option value="es">스페인어</option>
-                                  </select>
-                                </label>
-                                <button id="correctSubtitleButton" type="button">보정 시작</button>
-                                <label class="checkbox-field subtitle-cleanup-fillers-field">
-                                  <input id="subtitleCleanupFillersCheck" type="checkbox" />
-                                  <span class="subtitle-cleanup-fillers-copy">
-                                    <strong>추임새 정리</strong>
-                                    <small>음/어/그/저 등 불필요한 말버릇 정리</small>
-                                  </span>
-                                </label>
-                              </div>
+                            <label class="field compact-field subtitle-preferred-terms-field">
+                              <span>유사어·유의어 단어</span>
+                              <input id="subtitlePreferredTermsInput" type="text" maxlength="800" placeholder="뉴스, 제품, 행사" autocomplete="off" spellcheck="false" aria-describedby="subtitlePreferredTermsHelp" title="올바른 표기를 콤마로 구분하세요. 비슷하게 인식된 단어를 문맥에 맞을 때만 이 표기로 유도합니다." />
+                              <small id="subtitlePreferredTermsHelp" class="sr-only">올바른 표기를 콤마로 구분하세요. 비슷하게 인식된 단어를 문맥에 맞을 때만 이 표기로 유도합니다.</small>
+                            </label>
+                            <div class="subtitle-refine-command-row" aria-label="자막 보정 및 번역 설정">
+                              <label class="field compact-field subtitle-correction-field">
+                                <span>보정 언어</span>
+                                <select id="subtitleCorrectionLanguageInput" aria-label="보정 언어">
+                                  <option value="ko" selected>한국어</option>
+                                  <option value="en">영어</option>
+                                  <option value="ja">일본어</option>
+                                  <option value="zh-Hans">중국어 간체</option>
+                                  <option value="es">스페인어</option>
+                                </select>
+                              </label>
+                              <label class="field compact-field subtitle-translation-field">
+                                <span>번역 언어</span>
+                                <select id="subtitleTranslationLanguageInput" aria-label="번역 언어">
+                                  <option value="en">영어</option>
+                                  <option value="ja">일본어</option>
+                                  <option value="zh-Hans">중국어 간체</option>
+                                  <option value="es">스페인어</option>
+                                </select>
+                              </label>
+                              <button id="correctSubtitleButton" type="button">보정 시작</button>
+                              <button id="translateSubtitleButton" type="button">번역 시작</button>
+                              <button id="subtitleCleanupFillersButton" class="subtitle-cleanup-fillers-button" type="button" aria-pressed="false">추임새 정리</button>
                             </div>
-                            <div class="subtitle-next-action-group subtitle-next-action-translation" data-subtitle-next-action-group="translation">
-                              <div class="subtitle-next-action-title">
-                                <strong>번역</strong>
-                                <span>선택 언어로 변환</span>
-                              </div>
-                              <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-translate">
-                                <label class="field compact-field subtitle-translation-field">
-                                  <span>번역 언어</span>
-                                  <select id="subtitleTranslationLanguageInput" aria-label="번역 언어">
-                                    <option value="en">영어</option>
-                                    <option value="ja">일본어</option>
-                                    <option value="zh-Hans">중국어 간체</option>
-                                    <option value="es">스페인어</option>
-                                  </select>
-                                </label>
-                                <button id="translateSubtitleButton" type="button">번역 시작</button>
-                              </div>
-                            </div>
-                          </div>
-                        </section>
-                        <section class="subtitle-next-action-group subtitle-review-caption-action" aria-label="Premiere 자막 캡션 적용">
-                          <div class="subtitle-next-action-title">
-                            <strong>Premiere 캡션</strong>
-                            <span>현재 검수 결과 적용</span>
-                          </div>
-                          <label class="checkbox-field inline-check subtitle-fill-gap-field subtitle-review-fill-gap-field">
-                            <input id="subtitleReviewFillGapsCheck" type="checkbox" />
-                            <span>자막 사이 빈 공간 채우기</span>
-                          </label>
-                          <div class="subtitle-caption-run">
-                            <button id="applySubtitleCaptionButton" type="button">자막 캡션 적용</button>
                           </div>
                         </section>
                       </div>
@@ -1189,31 +1169,25 @@
                     <span>원본·보정본·번역본과 캡션 방식을 선택한 뒤 내보내세요.</span>
                   </div>
                   <div class="subtitle-delivery-grid">
-                    <section class="subtitle-next-action-group subtitle-next-action-caption subtitle-delivery-card" data-subtitle-next-action-group="caption">
+                    <section class="subtitle-next-action-group subtitle-delivery-caption-action subtitle-delivery-card" data-subtitle-next-action-group="caption" aria-label="Premiere 자막 캡션 적용">
                       <div class="subtitle-next-action-title">
-                        <strong>Premiere로 보내기</strong>
-                        <span>타임라인 캡션 트랙</span>
+                        <strong>Premiere 캡션</strong>
+                        <span>현재 검수 결과 적용</span>
                       </div>
-                      <div class="subtitle-next-action-controls subtitle-codex-action-group subtitle-codex-caption">
-                        <label class="field compact-field subtitle-caption-version-field">
-                          <span>메인 자막</span>
-                          <select id="subtitleCaptionVariantInput" aria-label="캡션 트랙으로 가져올 메인 언어 자막 버전">
-                            <option value="processed">원본</option>
-                            <option value="corrected">보정본</option>
-                          </select>
-                        </label>
-                        <label class="field compact-field subtitle-caption-mode-field">
-                          <span>캡션 방식</span>
-                          <select id="subtitleCaptionModeInput" aria-label="캡션 트랙 생성 방식">
-                            <option value="korean">메인 언어만</option>
-                            <option value="translated">번역 언어만</option>
-                            <option value="bilingual">이중 언어 2줄</option>
-                            <option value="separate">언어별 트랙 분리</option>
-                          </select>
-                        </label>
-                        <div class="subtitle-caption-run">
-                          <button id="importSubtitleButton" type="button">Premiere 캡션 만들기</button>
-                        </div>
+                      <label class="field compact-field subtitle-caption-mode-field">
+                        <span>캡션 방식</span>
+                        <select id="subtitleCaptionModeInput" aria-label="캡션 트랙 생성 방식">
+                          <option value="korean">메인 언어만</option>
+                          <option value="translated">번역 언어만</option>
+                          <option value="bilingual">이중 언어 2줄</option>
+                        </select>
+                      </label>
+                      <label class="checkbox-field inline-check subtitle-fill-gap-field subtitle-review-fill-gap-field">
+                        <input id="subtitleReviewFillGapsCheck" type="checkbox" />
+                        <span>자막 사이 빈 공간 채우기</span>
+                      </label>
+                      <div class="subtitle-caption-run">
+                        <button id="applySubtitleCaptionButton" type="button">자막 캡션 적용</button>
                       </div>
                     </section>
                     <section class="subtitle-next-action-group subtitle-file-actions subtitle-delivery-card" data-subtitle-next-action-group="file" aria-label="자막 파일">
@@ -1231,7 +1205,7 @@
                 </section>
               </section>
 
-              <div class="subtitle-command-dock">
+              <div id="subtitleCommandDock" class="subtitle-command-dock">
                 <div class="subtitle-command-status">
                   <span id="subtitleDockSequenceStatus">활성 타임라인 연결 확인 중</span>
                   <p id="subtitleStatus" class="panel-status">WhisperX 설치 후 활성 시퀀스의 오디오를 선택해 실행하세요.</p>
@@ -1250,10 +1224,16 @@
                     <span id="multicamSequenceStatus">활성 시퀀스의 트랙을 불러오세요.</span>
                   </div>
                   <div class="multicam-status-actions">
-                    <button id="refreshMulticamTracksButton" type="button" title="현재 타임라인 트랙 다시 읽기" aria-label="현재 타임라인 트랙 다시 읽기">트랙 새로고침</button>
+                    <button id="refreshMulticamTracksButton" type="button" title="현재 타임라인 시퀀스와 트랙 인식" aria-label="현재 타임라인 시퀀스와 트랙 인식">시퀀스 인식</button>
                     <button id="repairMulticamEngineButton" type="button">다시 불러오기</button>
                   </div>
                 </div>
+                <ol id="multicamWorkflowSteps" class="subtitle-workflow-stepper multicam-workflow-steps" aria-label="멀티캠 작업 단계">
+                  <li data-multicam-stage="recognize" class="subtitle-workflow-step multicam-workflow-step active" aria-current="step"><span class="subtitle-workflow-step-index">1</span><span class="subtitle-workflow-step-copy"><strong>시퀀스 인식</strong><small>활성 시퀀스·파일 오디오</small></span></li>
+                  <li data-multicam-stage="map" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">2</span><span class="subtitle-workflow-step-copy"><strong>화자 매핑</strong><small>카메라·오디오 연결</small></span></li>
+                  <li data-multicam-stage="review" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">3</span><span class="subtitle-workflow-step-copy"><strong>컷 후보 검토</strong><small>상대 음량·음성 활동</small></span></li>
+                  <li data-multicam-stage="apply" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">4</span><span class="subtitle-workflow-step-copy"><strong>멀티캠 적용</strong><small>검수한 컷만 반영</small></span></li>
+                </ol>
                 <div class="multicam-status-grid">
                   <div class="multicam-status-item">
                     <span>범위</span>
@@ -1332,11 +1312,11 @@
                 <div class="section-heading project-media-heading">
                   <div>
                     <strong>프로젝트 미디어</strong>
-                    <span>Premiere 프로젝트의 영상 항목과 소스 범위 길이를 탐색합니다.</span>
+                    <span>Premiere 프로젝트의 영상·이미지·디자인 항목과 소스 범위를 탐색합니다.</span>
                   </div>
                   <div class="project-media-metrics" aria-label="프로젝트 미디어 집계">
                     <div class="project-media-metric">
-                      <span>전체 영상</span>
+                      <span>전체 미디어</span>
                       <strong id="projectMediaTotalCount">0</strong>
                     </div>
                     <div class="project-media-metric">
@@ -1356,11 +1336,16 @@
                 <div class="project-media-primary-row">
                   <label class="field project-media-search-field">
                     <span>이름, 프로젝트 위치 또는 파일 경로 검색</span>
-                    <input id="projectMediaSearchInput" type="search" placeholder="프로젝트 미디어 검색" autocomplete="off" />
+                    <input id="projectMediaSearchInput" type="text" inputmode="search" placeholder="프로젝트 미디어 검색" autocomplete="off" spellcheck="false" />
                   </label>
                   <div class="project-media-extension-field">
-                    <span class="project-media-control-label">확장자 · 여러 개 선택 가능</span>
-                    <div id="projectMediaExtensionFilters" class="project-media-extension-filters" role="group" aria-label="확장자 다중 필터">
+                    <span class="project-media-control-label">확장자 필터 · 여러 개 선택 가능</span>
+                    <button id="projectMediaExtensionToggleButton" class="project-media-extension-toggle" type="button" aria-expanded="false" aria-controls="projectMediaExtensionFilters">
+                      <span id="projectMediaExtensionToggleLabel">전체 확장자</span>
+                      <span class="project-media-extension-toggle-count">0개</span>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+                    </button>
+                    <div id="projectMediaExtensionFilters" class="project-media-extension-filters" role="group" aria-label="확장자 다중 필터" hidden>
                       <span class="project-media-filter-empty-hint">새로고침하면 발견된 확장자가 표시됩니다.</span>
                     </div>
                   </div>
@@ -1369,7 +1354,7 @@
                   <label class="field project-media-bin-field">
                     <span>프로젝트 위치</span>
                     <select id="projectMediaBinFilter">
-                      <option value="all">모든 위치</option>
+                      <option value="all">전체보기</option>
                     </select>
                   </label>
                   <label class="field project-media-status-field">
@@ -1399,11 +1384,11 @@
               </section>
 
               <p id="projectMediaStatus" class="panel-status project-media-panel-status" role="status" aria-live="polite">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</p>
-              <section class="silence-block project-media-inventory" aria-label="프로젝트 영상 미디어 목록">
+              <section class="silence-block project-media-inventory" aria-label="프로젝트 미디어 목록">
                 <div class="project-media-list-head" aria-hidden="true">
-                  <span>이름</span><span>형식</span><span>프로젝트 위치</span><span>파일 경로</span><span>소스 범위</span><span>상태</span>
+                  <span>이름</span><span>형식</span><span>파일 경로</span><span>소스 범위</span><span>상태</span>
                 </div>
-                <div id="projectMediaList" class="project-media-list empty" role="list" aria-label="프로젝트 영상 미디어" aria-busy="false">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</div>
+                <div id="projectMediaList" class="project-media-list empty" role="list" aria-label="프로젝트 미디어" aria-busy="false">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</div>
               </section>
             </div>
           </div>
@@ -1452,69 +1437,70 @@
                 <span id="ttsProgressText">대기</span>
               </div>
 
-              <section class="silence-block tts-current-voice-panel" aria-label="현재 선택 음성">
+              <section class="silence-block tts-current-voice-panel tts-selected-voice-strip" aria-label="현재 선택 음성">
                 <div class="tts-current-voice-copy">
-                  <strong>현재 음성</strong>
-                  <span id="ttsSelectedVoiceSummary">F1 · 서윤</span>
+                  <span class="tts-selected-voice-label">선택된 음성</span>
+                  <div class="tts-selected-voice-identity">
+                    <span id="ttsSelectedVoiceCode" class="tts-selected-voice-code">F1</span>
+                    <strong id="ttsSelectedVoiceName">서윤</strong>
+                    <span id="ttsSelectedVoiceMeta" class="tts-selected-voice-meta">여자 성우</span>
+                    <span class="tts-selected-voice-meta">샘플 문구</span>
+                  </div>
+                  <span id="ttsSelectedVoiceSummary" class="sr-only">F1 · 서윤 · 여자 성우</span>
+                </div>
+                <div class="tts-selected-voice-preview">
+                  <span>미리듣기</span>
+                  <audio id="ttsPreviewAudio" controls preload="metadata"></audio>
                 </div>
                 <div class="tts-current-voice-actions">
-                  <label class="field tts-voice-sync-field">
-                    <span>빠른 변경</span>
-                    <select id="ttsVoiceInput">
-                      <optgroup label="여자 성우">
-                        <option value="F1">서윤</option>
-                        <option value="F2">민서</option>
-                        <option value="F3">지아</option>
-                        <option value="F4">하린</option>
-                        <option value="F5">나은</option>
-                      </optgroup>
-                      <optgroup label="남자 성우">
-                        <option value="M1">지훈</option>
-                        <option value="M2">도현</option>
-                        <option value="M3">민준</option>
-                        <option value="M4">서준</option>
-                        <option value="M5">현우</option>
-                      </optgroup>
-                    </select>
-                  </label>
-                  <button id="openTtsVoiceTabButton" type="button">음성 보기</button>
-                </div>
-              </section>
-
-              <section class="silence-block tts-preview-panel" aria-label="TTS 미리듣기">
-                <div class="section-heading">
-                  <div>
-                    <strong>미리듣기</strong>
-                    <span>생성 결과 또는 샘플 문구</span>
-                  </div>
-                </div>
-                <audio id="ttsPreviewAudio" controls preload="metadata"></audio>
-                <div class="engine-note tts-engine-note">
-                  <strong>실행 환경</strong>
-                  <span>GPU 실행 환경이 감지된 경우에만 생성합니다. 결과는 TF agent 관리 폴더에 저장됩니다.</span>
-                  <strong>정리</strong>
-                  <span>Premiere 프로젝트에는 “TF agent TTS” Bin을 만들고 이미 있으면 재사용합니다.</span>
+                  <label class="sr-only" for="ttsVoiceInput">빠른 음성 변경</label>
+                  <select id="ttsVoiceInput">
+                    <optgroup label="여자 성우">
+                      <option value="F1">서윤</option>
+                      <option value="F2">민서</option>
+                      <option value="F3">지아</option>
+                      <option value="F4">하린</option>
+                      <option value="F5">나은</option>
+                    </optgroup>
+                    <optgroup label="남자 성우">
+                      <option value="M1">지훈</option>
+                      <option value="M2">도현</option>
+                      <option value="M3">민준</option>
+                      <option value="M4">서준</option>
+                      <option value="M5">현우</option>
+                    </optgroup>
+                  </select>
+                  <button id="openTtsVoiceTabButton" type="button">음성 목록</button>
                 </div>
               </section>
 
               <section class="tts-subpanel active" role="tabpanel" data-tts-panel="voice">
                 <section class="silence-block tts-voice-panel" aria-label="TTS 음성 선택">
-                  <div class="section-heading">
-                    <div>
-                      <strong>음성 선택</strong>
-                      <span>샘플을 바로 듣고 사용할 음성을 선택하세요.</span>
-                    </div>
+                  <div class="tts-voice-panel-heading">
+                    <strong>음성 선택</strong>
+                    <span id="ttsCatalogCount">10개 음성</span>
                   </div>
-                  <div id="ttsRemoteCatalog" class="tts-catalog-shell" data-tts-remote-only hidden>
+                  <div class="tts-voice-discovery">
+                    <label class="tts-catalog-search">
+                      <span class="sr-only">음성 검색</span>
+                      <input id="ttsVoiceSearchInput" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="음성 이름 또는 코드 검색" />
+                    </label>
+                    <div id="ttsLocalVoiceFilters" class="tts-local-voice-filters" role="group" aria-label="Supertonic 음성 필터" data-tts-local-only>
+                      <button class="active" type="button" data-tts-local-filter="all" aria-pressed="true">전체</button>
+                      <button type="button" data-tts-local-filter="female" aria-pressed="false">여성</button>
+                      <button type="button" data-tts-local-filter="male" aria-pressed="false">남성</button>
+                    </div>
+                    <details id="ttsRemoteCatalog" class="tts-catalog-shell" data-tts-remote-only hidden>
+                      <summary>필터</summary>
                     <div class="tts-catalog-toolbar">
-                      <label class="field tts-catalog-search"><span>음성 검색</span><input id="ttsVoiceSearchInput" type="search" autocomplete="off" placeholder="이름, 설명, 태그 검색" /></label>
                       <label class="field"><span>언어</span><select id="ttsLanguageFilter"><option value="all">전체</option><option value="korean">한국어</option><option value="english">영어</option><option value="multilingual">다국어</option><option value="unknown">미분류</option></select></label>
                       <label class="field"><span>성별</span><select id="ttsGenderFilter"><option value="all">전체</option></select></label>
                       <label class="field"><span>연령</span><select id="ttsAgeFilter"><option value="all">전체</option></select></label>
                       <label class="field"><span>용도</span><select id="ttsUseCaseFilter"><option value="all">전체</option></select></label>
                       <label class="checkbox-field tts-favorite-filter"><input id="ttsFavoriteOnlyInput" type="checkbox" /><span>즐겨찾기만</span></label>
                     </div>
-                    <div class="tts-catalog-summary"><strong id="ttsCatalogCount">0개 음성</strong><span id="ttsCatalogStatus" role="status" aria-live="polite">공급자를 선택하면 음성 목록을 불러옵니다.</span></div>
+                    </details>
+                    <span id="ttsCatalogStatus" class="tts-catalog-status" role="status" aria-live="polite">Supertonic 3 · 로컬 GPU</span>
                   </div>
                   <div id="ttsVoiceList" class="tts-voice-list tts-catalog-grid" role="listbox" aria-label="TTS 음성 목록">음성 목록을 불러오는 중입니다.</div>
                   <template id="ttsVoiceCardTemplate">
@@ -1524,7 +1510,7 @@
                       <div class="tts-voice-actions"><button type="button" data-tts-voice-action="preview">미리듣기</button><button type="button" data-tts-voice-action="favorite" aria-pressed="false">즐겨찾기</button></div>
                     </article>
                   </template>
-                  <nav id="ttsVoicePager" class="tts-voice-pager" aria-label="음성 목록 페이지">
+                  <nav id="ttsVoicePager" class="tts-voice-pager" aria-label="음성 목록 페이지" hidden>
                     <button id="ttsPreviousPageButton" type="button" disabled>이전</button><span id="ttsPageStatus" aria-live="polite">1 / 1</span><button id="ttsNextPageButton" type="button" disabled>다음</button>
                   </nav>
                 </section>
@@ -1601,7 +1587,7 @@
                   <div class="media-search-row">
                     <label class="field media-search-field">
                       <span>검색어</span>
-                      <input id="mediaSearchInput" type="search" placeholder="예: 영상, 인터뷰, 도시" autocomplete="off" />
+                      <input id="mediaSearchInput" type="text" inputmode="search" placeholder="예: 영상, 인터뷰, 도시" autocomplete="off" spellcheck="false" />
                     </label>
                     <label class="field media-source-field">
                       <span>소스</span>
@@ -1620,7 +1606,16 @@
                     <button id="mediaLoadMoreButton" type="button" hidden>더 불러오기</button>
                   </div>
                 </div>
-                <div id="mediaResultGrid" class="media-result-grid empty">검색 결과가 여기에 표시됩니다.</div>
+                <div id="mediaResultGrid" class="media-result-grid view-card empty">검색 결과가 여기에 표시됩니다.</div>
+                <div class="media-display-footer" aria-label="미디어 결과 표시 설정">
+                  <label class="field media-size-field">
+                    <input id="mediaCardSizeRange" type="range" min="176" max="320" step="8" value="184" aria-label="미디어 카드 및 썸네일 크기" />
+                  </label>
+                  <div class="media-layout-switch" role="group" aria-label="미디어 결과 보기 방식">
+                    <button id="mediaCardViewButton" type="button" aria-pressed="true">카드형</button>
+                    <button id="mediaListViewButton" type="button" aria-pressed="false">리스트형</button>
+                  </div>
+                </div>
               </section>
             </div>
           </div>
@@ -1722,7 +1717,7 @@
                         <strong>무음 기준</strong>
                         <span id="silenceDefaultSummary">-35 dB · 0.5초 이상 · 앞뒤 0.3초 유지</span>
                       </div>
-                      <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">설정 변경</button>
+                      <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">세부 설정</button>
                     </div>
 
                     <div id="silenceAdvancedPanel" class="silence-advanced-panel" hidden>
@@ -1778,14 +1773,15 @@
                     </div>
                   </section>
 
-                  <section class="silence-block silence-review-block" aria-label="무음 구간 검토">
+                  <section id="silenceReviewBlock" class="silence-block silence-review-block silence-review-collapsed" aria-label="무음 구간 검토">
                     <div class="section-heading">
                       <div>
                         <strong>감지된 무음 구간</strong>
                         <span id="silencePreviewSummary">클립 이름을 누르면 정보가 표시됩니다.</span>
                       </div>
                       <div class="segmented-actions silence-review-actions">
-                        <button id="toggleSilenceListExpandedButton" type="button" aria-pressed="false">넓게 보기</button>
+                        <button id="toggleSilenceReviewCollapsedButton" type="button" aria-expanded="false" aria-controls="silenceTargetInfo silenceRangeList">펼치기</button>
+                        <button id="toggleSilenceListExpandedButton" class="silence-review-detail-action" type="button" aria-pressed="false">넓게 보기</button>
                         <div class="silence-context-toggles" aria-label="자막 맥락 표시" hidden>
                           <label title="무음 구간 앞의 가장 가까운 자막 표시">
                             <input id="silenceContextBeforeCheck" type="checkbox" checked />
@@ -1796,33 +1792,32 @@
                             <span>뒤</span>
                           </label>
                         </div>
-                        <button id="selectAllSilenceRangesButton" type="button">전체 유지</button>
-                        <button id="keepAllSilenceRangesButton" type="button">전체 제거</button>
+                        <button id="selectAllSilenceRangesButton" class="silence-review-detail-action" type="button">전체 유지</button>
+                        <button id="keepAllSilenceRangesButton" class="silence-review-detail-action" type="button">전체 제거</button>
                       </div>
                     </div>
-                    <div id="silenceTargetInfo" class="silence-target-info empty">오디오 클립 이름을 선택하면 정보가 표시됩니다.</div>
-                    <div id="silenceRangeList" class="silence-list range-list empty">스캔 후 유지할 구간만 체크하세요. 구간 행을 누르면 Premiere 타임라인 위치로 이동합니다.</div>
+                    <div id="silenceTargetInfo" class="silence-target-info silence-review-content empty">오디오 클립 이름을 선택하면 정보가 표시됩니다.</div>
+                    <div id="silenceRangeList" class="silence-list range-list silence-review-content empty">스캔 후 유지할 구간만 체크하세요. 구간 행을 누르면 Premiere 타임라인 위치로 이동합니다.</div>
                   </section>
                 </div>
               </div>
 
               <div id="silenceActions" class="silence-command-dock">
+                <div class="silence-command-actions">
+                  <button id="scanSilenceButton" class="primary-action" type="button">선택 클립 스캔</button>
+                  <button id="cancelSilenceScanButton" type="button" hidden>스캔 취소</button>
+                  <button id="applySilenceButton" class="silence-apply-button" type="button">검토한 구간 제거</button>
+                </div>
                 <div class="silence-command-status">
-                  <span id="silenceCommandSummary">클립을 확인하고 무음 스캔을 시작하세요.</span>
-                  <div id="silenceScanProgress" class="silence-scan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+                  <div id="silenceScanProgress" class="silence-scan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div class="silence-scan-progress-track" aria-hidden="true">
                       <span id="silenceScanProgressBar"></span>
                     </div>
-                    <span id="silenceScanProgressText">대기</span>
+                    <span id="silenceScanProgressText">클립을 확인하고 무음 스캔을 시작하세요.</span>
                   </div>
-                  <p id="silenceTrackPolicyNotice" class="panel-status subtle-status">시퀀스 기준 무음 제거는 A1 오디오만 처리합니다. 선택 클립 기준은 선택한 영상과 연결 오디오만 임시 중첩에서 검증한 뒤 원본에 반영합니다.</p>
-                  <p id="silenceStatus" class="panel-status">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
-                </div>
-                <div class="silence-command-actions">
-                  <button id="scanSilenceButton" class="primary-action" type="button">선택 클립 스캔</button>
-                  <button id="cancelSilenceScanButton" type="button" hidden>취소</button>
-                  <button id="applySilenceButton" class="silence-apply-button" type="button">검토한 구간 제거</button>
-                  <button id="openSettingsFromSilenceButton" type="button">기본값</button>
+                  <span id="silenceCommandSummary" class="sr-only">클립을 확인하고 무음 스캔을 시작하세요.</span>
+                  <p id="silenceTrackPolicyNotice" class="panel-status subtle-status sr-only">시퀀스 기준 무음 제거는 A1 오디오만 처리합니다. 선택 클립 기준은 선택한 영상과 연결 오디오만 임시 중첩에서 검증한 뒤 원본에 반영합니다.</p>
+                  <p id="silenceStatus" class="panel-status sr-only" aria-live="polite">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
                 </div>
               </div>
             </div>
@@ -1830,6 +1825,40 @@
       </section>
 
     </main>
+
+    <div id="utilityOrganizationMethodModal" class="utility-guide-overlay" role="dialog" aria-modal="true" aria-labelledby="utilityOrganizationMethodTitle" hidden>
+      <section class="utility-guide-dialog" aria-describedby="utilityOrganizationMethodDescription" tabindex="-1">
+        <header class="utility-guide-header">
+          <div>
+            <span>FOLDER ORGANIZATION</span>
+            <h2 id="utilityOrganizationMethodTitle">정리 방식</h2>
+            <p id="utilityOrganizationMethodDescription">원본 파일 위치는 유지하고 Premiere Project panel의 항목만 확장자 폴더로 이동합니다.</p>
+          </div>
+          <button id="closeUtilityOrganizationMethodButton" type="button">닫기</button>
+        </header>
+        <div class="utility-workflow-steps" aria-label="폴더 정리 단계">
+          <div class="utility-workflow-step">
+            <span>1</span>
+            <strong>고급 설정 확인</strong>
+            <small>정리 폴더 이름과 시퀀스, 경로 없는 항목 처리만 조정합니다.</small>
+          </div>
+          <div class="utility-workflow-step">
+            <span>2</span>
+            <strong>미리보기 검토</strong>
+            <small>생성될 확장자 폴더와 이동 예정 항목을 실제 적용 전에 확인합니다.</small>
+          </div>
+          <div class="utility-workflow-step">
+            <span>3</span>
+            <strong>검토한 계획 적용</strong>
+            <small>미리보기 이후 Project panel이 바뀌지 않았을 때만 같은 계획을 적용합니다.</small>
+          </div>
+        </div>
+        <div class="utility-guide-notice">
+          <strong>안전 범위</strong>
+          <span>디스크의 영상·오디오·이미지 파일은 이름을 바꾸거나 이동하지 않습니다.</span>
+        </div>
+      </section>
+    </div>
 
     <div id="subtitleStatusModal" class="subtitle-status-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subtitleStatusModalTitle" hidden>
       <section class="subtitle-status-modal" aria-describedby="subtitleStatusModalDescription" tabindex="-1">
@@ -1925,29 +1954,9 @@
       <div class="settings-header">
         <div>
           <h2>설정</h2>
-          <p>자동 편집 기본값과 미디어·클라우드 TTS API를 관리합니다.</p>
+            <p>미디어와 클라우드 TTS API를 관리합니다.</p>
         </div>
         <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">닫기</button>
-      </div>
-
-      <div class="settings-section">
-        <h3>무음 제거 기본값</h3>
-        <label class="field">
-          <span>기본 무음 기준 dB</span>
-          <input id="defaultSilenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
-        </label>
-        <label class="field">
-          <span>기본 최소 무음 길이(초)</span>
-          <input id="defaultMinSilenceInput" type="number" min="0.05" max="10" step="0.05" value="0.5" />
-        </label>
-        <label class="field">
-          <span>기본 앞뒤 여유(초)</span>
-          <input id="defaultSilencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.3" />
-        </label>
-        <div class="button-row">
-          <button id="saveFeatureDefaultsButton" type="button">기본값 저장</button>
-          <button id="resetFeatureDefaultsButton" type="button">초기화</button>
-        </div>
       </div>
 
       <div class="settings-section media-api-settings">

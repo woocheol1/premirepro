@@ -56,17 +56,17 @@ test("Given an active Premiere project host, When the host contract is loaded, T
   assert.equal(typeof sandbox.PremiereAgent.selectProjectMediaItem, "function");
 });
 
-test("Given nested project bins and mixed ProjectItems, When media is listed, Then only video and path-backed unknown candidates remain", () => {
+test("Given nested project bins and mixed ProjectItems, When media is listed, Then Library-supported media and path-backed unknown candidates remain", () => {
   const nestedVideo = projectItem({ name: "deep.MOV", nodeId: "video-deep", treePath: "Project/Footage/Nested/deep.MOV", getMediaPath: () => "D:/media/shared.mov", getInPoint: () => ({ seconds: 2 }), getOutPoint: () => ({ seconds: 7 }) });
   const duplicateVideo = projectItem({ name: "duplicate.mp4", nodeId: "video-duplicate", getMediaPath: () => "D:/media/shared.mov" });
   const unknown = projectItem({ name: "data.XYZ", nodeId: "unknown-1", treePath: "Project/Other/data.XYZ", getMediaPath: () => "D:/media/data.XYZ" });
+  const stillImage = projectItem({ name: "Still.png", nodeId: "image", treePath: "Project/Design/Still.png", getMediaPath: () => "D:/media/still.png" });
   const noPathVideo = projectItem({ name: "offline.MP4", nodeId: "video-no-path", getMediaPath: () => "", isOffline: () => true });
   const noPathUnknown = projectItem({ name: "unknown.xyz", nodeId: "unknown-no-path", getMediaPath: () => "" });
   const nestedBin = { name: "Nested", type: 2, children: collection([nestedVideo]) };
   const rootBin = { name: "Footage", type: 2, children: collection([nestedBin, duplicateVideo]) };
   const excluded = [
     { name: "Audio.wav", nodeId: "audio", type: 1, getMediaPath: () => "D:/media/audio.wav", isSequence: () => false },
-    { name: "Still.png", nodeId: "image", type: 1, getMediaPath: () => "D:/media/still.png", isSequence: () => false },
     { name: "Captions.srt", nodeId: "captions", type: 1, getMediaPath: () => "D:/media/captions.srt", isSequence: () => false },
     { name: "Graphic.mogrt", nodeId: "mogrt", type: 1, getMediaPath: () => "D:/media/Graphic.mogrt", isSequence: () => false },
     { name: "Nested.prproj", nodeId: "premiere", type: 1, getMediaPath: () => "D:/media/Nested.prproj", isSequence: () => false },
@@ -76,7 +76,7 @@ test("Given nested project bins and mixed ProjectItems, When media is listed, Th
     { name: "Merged.mov", nodeId: "merged", type: 1, getMediaPath: () => "D:/media/Merged.mov", isSequence: () => false, isMergedClip: () => true },
     { name: "NoExtension", nodeId: "no-extension", type: 1, getMediaPath: () => "D:/media/no-extension", isSequence: () => false }
   ];
-  const project = fixtureProject([rootBin, unknown, noPathVideo, noPathUnknown].concat(excluded), { "D:/media/data.XYZ": true, "D:/media/shared.mov": true });
+  const project = fixtureProject([rootBin, stillImage, unknown, noPathVideo, noPathUnknown].concat(excluded), { "D:/media/data.XYZ": true, "D:/media/shared.mov": true, "D:/media/still.png": true });
   const result = responseFor(project, {});
 
   assert.equal(result.ok, true, result.error);
@@ -84,15 +84,16 @@ test("Given nested project bins and mixed ProjectItems, When media is listed, Th
   assert.equal(result.data.hasProject, true);
   assert.equal(result.data.projectName, "Fixture Project");
   assert.equal(result.data.projectPath, "D:/Project/fixture.prproj");
-  assert.deepEqual(result.data.items.map((item) => item.projectItemId), ["video-deep", "video-duplicate", "unknown-1", "video-no-path"]);
+  assert.deepEqual(result.data.items.map((item) => item.projectItemId), ["video-deep", "video-duplicate", "image", "unknown-1", "video-no-path", "audio", "captions", "mogrt", "premiere", "after-effects"]);
   assert.equal(result.data.items[0].binPath, "Footage/Nested");
   assert.equal(result.data.items[0].extension, "mov");
   assert.equal(result.data.items[0].mediaClass, "video");
-  assert.equal(result.data.items[2].mediaClass, "unknown");
+  assert.equal(result.data.items[2].mediaClass, "image");
+  assert.equal(result.data.items[3].mediaClass, "unknown");
   assert.equal(result.data.items[0].durationSeconds, 5);
   assert.equal(result.data.items[0].durationSource, "source-range");
-  assert.equal(result.data.items[3].status, "unknown");
-  assert.equal(result.data.items[3].isOffline, null);
+  assert.equal(result.data.items[4].status, "unknown");
+  assert.equal(result.data.items[4].isOffline, null);
   assert.equal(result.data.items[0].isMulticam, false);
   assert.equal(result.data.items[0].isMerged, false);
   assert.deepEqual(Object.keys(result.data.items[0]).sort(), [
@@ -102,9 +103,9 @@ test("Given nested project bins and mixed ProjectItems, When media is listed, Th
   ]);
   assert.equal(Object.prototype.hasOwnProperty.call(result.data.items[0], "duration"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result.data.items[0], "hasVideo"), false);
-  assert.equal(result.data.items.length, 4);
+  assert.equal(result.data.items.length, 10);
   assert.equal(result.data.items.filter((item) => item.mediaPath === "D:/media/shared.mov").length, 2);
-  assert.ok(result.data.excludedCount >= 12);
+  assert.ok(result.data.excludedCount >= 6);
   assert.equal(result.data.truncated, false);
 });
 
@@ -173,17 +174,52 @@ test("Given every Library-supported video extension, When project media is liste
   assert.deepEqual(result.data.items.map((item) => item.mediaClass), extensions.map(() => "video"));
 });
 
-test("Given multiple open project views and a nested clip nodeId, When selection is requested, Then the matching active-project view receives that exact ProjectItem", () => {
+test("Given every Library-supported visual still extension, When project media is listed, Then each extension is returned as client-ready image", () => {
+  // Given
+  const extensions = ["png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp", "psd", "ai", "eps", "svg", "exr", "dpx", "apng"];
+  const items = extensions.map((extension) => projectItem({ name: `design.${extension.toUpperCase()}`, nodeId: `image-${extension}`, getMediaPath: () => `D:/media/design.${extension}` }));
+
+  // When
+  const result = responseFor(fixtureProject(items), {});
+
+  // Then
+  assert.equal(result.ok, true, result.error);
+  assert.deepEqual(result.data.items.map((item) => item.extension), extensions);
+  assert.deepEqual(result.data.items.map((item) => item.mediaClass), extensions.map(() => "image"));
+});
+
+test("Given every remaining Library-supported extension, When project media is listed, Then audio, project, and other file families are retained", () => {
+  const groups = {
+    audio: ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "wma", "ac3", "mp2", "mpa"],
+    project: ["mogrt", "prproj", "prfpset", "prpreset", "sqpreset", "aep", "aepx", "aet", "ffx", "srt", "vtt"],
+    other: ["jsx", "jsxbin", "json", "mgjson", "csv", "tsv", "txt", "c4d", "pdf", "ttf", "otf", "ttc", "otc", "woff", "woff2", "eot"]
+  };
+  const items = Object.keys(groups).flatMap((family) => groups[family].map((extension) => projectItem({ name: `sample.${extension.toUpperCase()}`, nodeId: `${family}-${extension}`, getMediaPath: () => `D:/media/sample.${extension}` })));
+  const result = responseFor(fixtureProject(items), {});
+
+  assert.equal(result.ok, true, result.error);
+  Object.keys(groups).forEach((family) => {
+    const extensions = groups[family];
+    const listed = result.data.items.filter((item) => item.projectItemId.indexOf(family + "-") === 0);
+    assert.deepEqual(listed.map((item) => item.extension), extensions);
+    assert.deepEqual(listed.map((item) => item.mediaClass), extensions.map(() => family));
+  });
+});
+
+test("Given multiple open project views and a nested clip nodeId, When selection is requested, Then the deepest matching Bin tab is focused before the target ProjectItem is selected", () => {
   const target = projectItem({ name: "선택할 클립.braw", nodeId: "target-node", getMediaPath: () => "D:/media/선택할 클립.braw" });
   const nested = { name: "저장소2", type: 2, children: collection([target]) };
   const parent = { name: "저장소1", type: 2, children: collection([nested]) };
   const project = fixtureProject([parent]);
   project.documentID = "active-doc";
   const selections = [];
+  const events = [];
   const sandbox = loadHost(project, {
     getProjectViewIDs: () => [101, 202],
     getProjectFromViewID: (viewId) => viewId === 202 ? project : { documentID: "other-doc" },
-    setProjectViewSelection: (items, viewId) => { selections.push({ items, viewId }); }
+    setProjectViewSelection: (items, viewId) => { selections.push({ items, viewId }); events.push(`selection:${viewId}`); },
+    findMenuCommandId: (label) => label === "저장소: 저장소2" ? 9001 : 0,
+    executeCommand: (commandId) => { events.push(`command:${commandId}`); }
   });
 
   const response = JSON.parse(sandbox.PremiereAgent.selectProjectMediaItem(JSON.stringify({ projectItemId: "target-node" })));
@@ -196,6 +232,7 @@ test("Given multiple open project views and a nested clip nodeId, When selection
   assert.equal(selections[0].viewId, 202);
   assert.equal(selections[0].items.length, 1);
   assert.equal(selections[0].items[0], target);
+  assert.deepEqual(events, ["command:9001", "selection:202"]);
 });
 
 test("Given a stale Project Media identity, When selection is requested, Then the host returns an actionable error and changes no selection", () => {

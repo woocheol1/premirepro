@@ -1,0 +1,30 @@
+{
+  "mode": "mutated",
+  "delay": 0,
+  "selectError": false,
+  "calls": [
+    "ping",
+    "listProjectSequences",
+    "listPremiereEffects",
+    "listProjectMedia",
+    "listProjectMedia",
+    "listProjectMedia",
+    "listProjectMedia",
+    "listProjectMedia",
+    "selectProjectMediaItem"
+  ],
+  "scripts": [
+    "PremiereAgent.ping()",
+    "PremiereAgent.listProjectSequences(\"{}\")",
+    "PremiereAgent.listPremiereEffects(\"{}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.selectProjectMediaItem(\"{\\\"projectItemId\\\":\\\"int-mp4-short\\\"}\")"
+  ],
+  "listProjectMediaCalls": 5,
+  "selectProjectMediaCalls": 1,
+  "selectedProjectItemId": "int-mp4-short"
+}

@@ -44,7 +44,7 @@
 
   function mediaClass(value) {
     var candidate = text(value).toLowerCase();
-    return candidate === "video" || candidate === "audio" || candidate === "image" ? candidate : "unknown";
+    return candidate === "video" || candidate === "audio" || candidate === "image" || candidate === "project" || candidate === "other" ? candidate : "unknown";
   }
 
   function mediaStatus(raw) {

@@ -11,6 +11,7 @@
   var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";
   var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";
   var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";
+  var MEDIA_DISPLAY_STORAGE_KEY = "premiereAgent.mediaDisplay";
   var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";
   var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";
   var MEDIA_CACHE_DIR_NAME = "media-cache";
@@ -57,7 +58,7 @@
   var ttsProviderApi = window.TFAgentTtsProviderApi || {};
   var audioToolModel = ensureAudioToolModel(window.TFAgentAudioToolModel || requireOptionalAudioToolModel());
   var multicamModel = window.TFAgentMulticamModel || requireOptionalMulticamModel();
-  var multicamAudioModel = window.TFAgentMulticamAudioModel || requireOptionalMulticamAudioModel();
+  var multicamAudioModel = resolveMulticamAudioModel();
   var projectMediaModel = window.TFAgentProjectMediaModel;
   var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();
   var pdfjsLib = window.pdfjsLib || null;
@@ -75,6 +76,8 @@
   var SUBTITLE_HISTORY_TAB_REFRESH_TTL_MS = 5000;
   var SUBTITLE_CODEX_TIMEOUT_MS = 8 * 60 * 1000;
   var SUBTITLE_CODEX_HARD_TIMEOUT_MS = Math.max(SUBTITLE_CODEX_TIMEOUT_MS, 30 * 60 * 1000);
+  var CODEX_MODEL = "gpt-5.6-terra";
+  var CODEX_REASONING_EFFORT = "medium";
   var AUTO_EDIT_MAX_ACTIONS = 20;
   var SUBTITLE_AUDIO_EXTRACT_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);
   var SUBTITLE_TRANSCRIBE_HARD_TIMEOUT_MS = Math.max(SUBTITLE_TRANSCRIBE_TIMEOUT_MS, 3 * 60 * 60 * 1000);
@@ -129,8 +132,10 @@
   var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";
   var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = false;
   var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;
-  var UTILITY_SKIP_SEQUENCES_DEFAULT = false;
-  var UTILITY_INCLUDE_OFFLINE_DEFAULT = true;
+  var UTILITY_SKIP_SEQUENCES_DEFAULT = true;
+  var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;
+  var UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT = true;
+  var UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT = false;
   var UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);
   var TTS_VOICES = [
     { voiceId: "F1", label: "서윤", sampleText: TTS_DEFAULT_SAMPLE_TEXT },
@@ -150,7 +155,7 @@
     image: ["png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp", "psd", "ai", "eps", "svg", "exr", "dpx", "apng"],
     audio: ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "wma", "ac3", "mp2", "mpa"],
     project: ["prproj", "aep", "aepx", "aet", "mogrt", "ffx", "prfpset", "prpreset", "sqpreset"],
-    other: ["jsx", "jsxbin", "json", "mgjson", "csv", "tsv", "txt", "srt", "vtt", "c4d"]
+    other: ["jsx", "jsxbin", "json", "mgjson", "csv", "tsv", "txt", "srt", "vtt", "c4d", "pdf", "ttf", "otf", "ttc", "otc", "woff", "woff2", "eot"]
   };
   var cs = createCSInterface();
   var node = loadNode();
@@ -201,6 +206,8 @@
     toolsSidebarCollapsed: false,
     libraryBusy: false,
     libraryFolders: [],
+    libraryDrives: [],
+    librarySourceTab: "folders",
     activeLibraryFolder: "",
     libraryCurrentPath: "",
     libraryAssets: [],
@@ -232,6 +239,8 @@
     libraryFavoritesOnly: false,
     utilityBusy: false,
     activeUtilitySubtab: "folder",
+    activeUtilityFolderTab: "criteria",
+    activeUtilityPreviewTab: "folders",
     utilityScan: null,
     utilityPreview: null,
     utilityLastResult: null,
@@ -257,6 +266,8 @@
     mediaProjectKey: "project-unsaved",
     mediaSearchStatusText: "",
     mediaSearchStatusError: false,
+    mediaLayoutMode: "card",
+    mediaCardSize: 184,
     mediaArchiveItems: [],
     mediaApiKeys: { pexels: "", unsplash: "", pixabay: "" },
     pasteBusy: false,
@@ -271,6 +282,7 @@
     silenceWorkflowStep: "select",
     silenceTargetPanelWidth: 320,
     silenceListExpanded: false,
+    silenceReviewCollapsed: true,
     silenceSubtitleContextBefore: true,
     silenceSubtitleContextAfter: true,
     silenceProjectSequences: [],
@@ -323,6 +335,7 @@
     subtitleDefaultTargetIds: [],
     subtitleTargetSequenceKey: "",
     subtitleResult: null,
+    subtitleCaptionApplied: false,
     subtitleInsight: null,
     activeSubtitleInsightPlatform: "all",
     subtitleNgCandidates: [],
@@ -331,6 +344,8 @@
     activeSubtitleWorkflowStep: "create",
     activeSubtitleSubtab: "preview",
     activeSubtitlePreviewIndex: -1,
+    subtitlePreviewMode: "normal",
+    subtitlePreviewRenderVersion: 0,
     subtitleProjectContext: null,
     subtitleProjectKey: "",
     subtitleHistoryRecords: [],
@@ -352,6 +367,7 @@
     subtitleCaptionVariant: "processed",
     subtitleCaptionMode: "korean",
     subtitleCorrectionLanguage: subtitleCodexModel.DEFAULT_CORRECTION_LANGUAGE || "ko",
+    subtitlePreferredTerms: "",
     subtitleCleanupFillers: false,
     subtitleTranslationLanguage: subtitleCodexModel.DEFAULT_TRANSLATION_LANGUAGE || "en",
     ttsBusy: false,
@@ -366,14 +382,18 @@
     ttsProviderClient: null,
     ttsRemoteCatalogs: { typecast: [], elevenlabs: [] },
     ttsPendingSharedSave: null,
+    ttsLocalVoiceSearch: "",
+    ttsLocalVoiceFilter: "all",
     ttsRemoteFilters: { search: "", language: "all", gender: "all", age: "all", useCase: "all", favoriteOnly: false, page: 1 },
     ttsFavoriteStates: {},
     ttsSelectedRemoteVoices: { typecast: "", elevenlabs: "" },
     audioBusy: false,
     audioSpeedPercent: AUDIO_SPEED_DEFAULT_PERCENT,
     audioPitchRatio: 1,
+    audioPitchGuideCollapsed: true,
     audioLastResult: null,
     multicamBusy: false,
+    multicamStage: "recognize",
     multicamContext: null,
     multicamAnalysis: null,
     multicamSegments: [],
@@ -385,6 +405,7 @@
     multicamMinShotSeconds: 1.2,
     projectMediaItems: projectMediaModel.normalizeProjectMediaResponse([]),
     projectMediaFilters: projectMediaModel.resetFilters(),
+    projectMediaExtensionPanelOpen: false,
     projectMediaBusy: false,
     projectMediaLoaded: false,
     projectMediaError: "",
@@ -429,6 +450,7 @@
       loadLibraryFolders();
       loadMediaApiKeys();
       loadMediaSearchSettings();
+      loadMediaDisplaySettings();
       loadMediaArchive();
       renderMediaControls();
       renderMediaResults();
@@ -439,6 +461,7 @@
       setTtsSubtab("voice");
       revealStoredTtsResultsOnce();
       syncAudioSpeedControls("init");
+      applyAudioPitchGuideCollapsedState();
       renderAudioResult(null);
       renderMulticamTracks();
       renderMulticamSpeakerMappings();
@@ -800,23 +823,61 @@
         return require("./multicam-audio-model.js");
       }
     } catch (_) {}
-    return {
-      DEFAULTS: {
-        dominanceMarginDb: 4,
-        minSnrDb: 6,
-        minActivityDb: -65,
-        switchHoldSeconds: 0.3,
-        releaseHoldSeconds: 0.35,
-        minShotSeconds: 1.2,
-        frameDuration: 0.1
-      },
-      parseRmsFrames: function () {
-        return [];
-      },
-      buildSpeakerSegments: function () {
-        throw new Error("멀티캠 상대 음량 분석 모듈을 불러오지 못했습니다. 패널을 다시 시작하세요.");
-      }
-    };
+    return null;
+  }
+
+  function resolveMulticamAudioModel() {
+    var browserModel = window.TFAgentMulticamAudioModel;
+    var requiredModel;
+    if (browserModel && typeof browserModel.buildSpeakerSegments === "function") {
+      multicamAudioModel = browserModel;
+      return browserModel;
+    }
+    if (multicamAudioModel && typeof multicamAudioModel.buildSpeakerSegments === "function") {
+      return multicamAudioModel;
+    }
+    requiredModel = requireOptionalMulticamAudioModel();
+    if (requiredModel && typeof requiredModel.buildSpeakerSegments === "function") {
+      multicamAudioModel = requiredModel;
+      return requiredModel;
+    }
+    return null;
+  }
+
+  function requireMulticamAudioModel() {
+    var model = resolveMulticamAudioModel();
+    if (!model) {
+      throw new Error("멀티캠 상대 음량 분석 모듈을 불러오지 못했습니다. 패널을 다시 시작하세요.");
+    }
+    return model;
+  }
+
+  async function ensureMulticamAudioModel() {
+    var model = resolveMulticamAudioModel();
+    if (model) {
+      return model;
+    }
+    await retryMulticamAudioModelLoad();
+    return requireMulticamAudioModel();
+  }
+
+  function retryMulticamAudioModelLoad() {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.async = false;
+      script.src = "./multicam-audio-model.js?retry=" + Date.now();
+      script.onload = function () {
+        if (resolveMulticamAudioModel()) {
+          resolve();
+          return;
+        }
+        reject(new Error("멀티캠 상대 음량 분석 모듈을 초기화하지 못했습니다."));
+      };
+      script.onerror = function () {
+        reject(new Error("멀티캠 상대 음량 분석 모듈 파일을 다시 불러오지 못했습니다."));
+      };
+      document.head.appendChild(script);
+    });
   }
 
   function requireOptionalCodexAdapter() {
@@ -938,9 +999,18 @@
       normalizeSubtitleVariant: function (value) {
         return /^(processed|corrected|translated)$/.test(String(value || "")) ? String(value) : "processed";
       },
+      normalizeCorrectionTerms: function (value) {
+        return String(value || "").split(",").map(function (term) {
+          return trimText(term).replace(/[\r\n\t]+/g, " ");
+        }).filter(function (term, index, terms) {
+          return term && terms.indexOf(term) === index;
+        }).slice(0, 50);
+      },
       buildSubtitleCorrectionPrompt: function (entries, options) {
         var language = this.normalizeCorrectionLanguage(options && options.language);
-        return language + " 자막 전사 오류와 영어/외래어 오인식을 문맥 보정하세요. 타임코드 절대 변경 금지. 자막 개수와 순서 유지.\n" + subtitleNgModel.formatSrtEntries(entries || []);
+        var preferredTerms = this.normalizeCorrectionTerms(options && options.preferredTerms);
+        var preferredRule = preferredTerms.length ? " 유사 발음이 같은 대상을 뜻할 때 올바른 표기 " + preferredTerms.join(", ") + "를 우선하세요." : "";
+        return language + " 자막 전사 오류와 영어/외래어 오인식을 문맥 보정하세요." + preferredRule + " 타임코드 절대 변경 금지. 자막 개수와 순서 유지.\n" + subtitleNgModel.formatSrtEntries(entries || []);
       },
       buildSubtitleTranslationPrompt: function (entries) {
         return "자막을 번역하세요. 타임코드 절대 변경 금지. 자막 개수와 순서 유지.\n" + subtitleNgModel.formatSrtEntries(entries || []);
@@ -991,7 +1061,6 @@
       "bootFallbackTitle",
       "bootFallbackMessage",
       "toolsView",
-      "effectPaletteButton",
       "effectPaletteHostOverlay",
       "effectPaletteFrame",
       "toggleToolSidebarButton",
@@ -1088,6 +1157,9 @@
       "searchMediaButton",
       "mediaLoadMoreButton",
       "mediaResultGrid",
+      "mediaCardSizeRange",
+      "mediaCardViewButton",
+      "mediaListViewButton",
       "mediaSearchStatus",
       "mediaArchiveSummary",
       "chooseLibraryFolderButton",
@@ -1100,25 +1172,35 @@
       "utilityModeStatus",
       "utilityLastResult",
       "scanUtilityProjectButton",
+      "openUtilityOrganizationMethodButton",
       "utilityFolderTabButton",
-      "utilityChapterTabButton",
-      "utilitySubtitleRemovalTabButton",
       "utilityAudioTabButton",
       "utilityFolderPanel",
       "utilityChapterPanel",
       "utilitySubtitleRemovalPanel",
       "utilityAudioPanel",
-      "utilityOrganizeModeInput",
+      "utilityFolderCriteriaTabButton",
+      "utilityFolderPreviewTabButton",
+      "utilityFolderCriteriaPanel",
+      "utilityFolderPreviewPanel",
+      "utilityPreviewTabCount",
       "utilityRootBinNameInput",
       "utilityReuseBinsCheck",
-      "utilityCreateEmptyBinsCheck",
       "utilitySkipSequencesCheck",
-      "utilityOfflineBinCheck",
+      "utilityGroupPathlessByFolderCheck",
+      "utilityArchiveExistingFoldersCheck",
       "previewUtilityOrganizationButton",
       "applyUtilityOrganizationButton",
       "utilityStatus",
       "utilityOrganizationSummary",
-      "utilityOrganizationPreviewList",
+      "utilityCreatedFoldersPreviewTabButton",
+      "utilityPlannedMovesPreviewTabButton",
+      "utilityCreatedFoldersPreviewTabCount",
+      "utilityPlannedMovesPreviewTabCount",
+      "utilityCreatedFoldersPreviewPanel",
+      "utilityPlannedMovesPreviewPanel",
+      "utilityOrganizationMethodModal",
+      "closeUtilityOrganizationMethodButton",
       "scanUtilityCaptionMarkersButton",
       "utilityChapterSequenceStatus",
       "utilityChapterSourceStatus",
@@ -1166,6 +1248,12 @@
       "librarySidebarResizer",
       "libraryFolderList",
       "libraryFolderSummary",
+      "libraryDriveList",
+      "libraryDriveSummary",
+      "libraryFoldersTabButton",
+      "libraryDrivesTabButton",
+      "libraryFoldersTabPanel",
+      "libraryDrivesTabPanel",
       "librarySearchInput",
       "libraryBrowseModeInput",
       "libraryTypeFilter",
@@ -1174,6 +1262,7 @@
       "libraryListViewButton",
       "libraryThumbSizeRange",
       "pinLibraryCurrentPathButton",
+      "toggleLibraryFavoritesButton",
       "refreshLibraryButton",
       "libraryAssetGrid",
       "libraryUpFolderButton",
@@ -1221,7 +1310,9 @@
       "silenceTargetList",
       "silenceRangeList",
       "silenceTargetInfo",
+      "silenceReviewBlock",
       "silencePanelResizer",
+      "toggleSilenceReviewCollapsedButton",
       "toggleSilenceListExpandedButton",
       "silenceContextBeforeCheck",
       "silenceContextAfterCheck",
@@ -1230,7 +1321,6 @@
       "silenceDbMarker",
       "selectAllSilenceRangesButton",
       "keepAllSilenceRangesButton",
-      "openSettingsFromSilenceButton",
       "silenceScanProgress",
       "silenceScanProgressBar",
       "silenceScanProgressText",
@@ -1280,6 +1370,7 @@
       "refreshSubtitleGateButton",
       "subtitleSetupGrid",
       "subtitleSourceSummary",
+      "selectSubtitleFullRangeButton",
       "refreshSubtitleSourcesButton",
       "subtitleSourceList",
       "subtitleLanguageInput",
@@ -1291,14 +1382,16 @@
       "subtitleCodexStatus",
       "correctSubtitleButton",
       "subtitleCorrectionLanguageInput",
-      "subtitleCleanupFillersCheck",
+      "subtitlePreferredTermsInput",
+      "subtitleCleanupFillersButton",
       "subtitleTranslationLanguageInput",
       "translateSubtitleButton",
-      "subtitleCaptionVariantInput",
       "subtitleCaptionModeInput",
+      "openSubtitleDeliveryButton",
       "subtitleResultSummary",
       "subtitlePreviewHint",
       "subtitlePreviewVariantTabs",
+      "subtitlePreviewModeSwitch",
       "showSubtitleCorrectionDiffButton",
       "subtitlePreview",
       "subtitleInsightStatus",
@@ -1325,7 +1418,6 @@
       "cancelSubtitleGenerationButton",
       "recognizeSequenceCaptionsButton",
       "applySubtitleCaptionButton",
-      "importSubtitleButton",
       "exportSubtitleSrtButton",
       "exportSubtitleBackupButton",
       "importSubtitleBackupButton",
@@ -1337,6 +1429,7 @@
       "subtitleProgressPercent",
       "subtitleProgressSteps",
       "subtitleStatus",
+      "subtitleCommandDock",
       "subtitleDockSequenceStatus",
       "subtitleDockActionButton",
       "ttsEngineStatus",
@@ -1350,9 +1443,13 @@
       "ttsAutoNormalizeCheck",
       "ttsNormalizedPreview",
       "ttsVoiceInput",
+      "ttsSelectedVoiceCode",
+      "ttsSelectedVoiceName",
+      "ttsSelectedVoiceMeta",
       "ttsSelectedVoiceSummary",
       "ttsSelectedVoiceInline",
       "ttsVoiceList",
+      "ttsLocalVoiceFilters",
       "openTtsVoiceTabButton",
       "generateTtsButton",
       "ttsPreviewAudio",
@@ -1387,13 +1484,11 @@
       "ttsElevenModelInput",
       "ttsElevenOutputFormatInput",
       "ttsElevenSpeakerBoostInput",
-      "audioSelectionSummary",
-      "audioApiStatus",
       "audioSpeedPanel",
       "audioPitchPanel",
-      "refreshAudioSelectionButton",
       "audioSpeedRange",
       "audioSpeedInput",
+      "audioSpeedPresets",
       "audioPitchValue",
       "audioPitchCurrentSpeed",
       "audioPitchRecommendedValue",
@@ -1403,11 +1498,14 @@
       "audioPitchKoreanGuide",
       "audioPitchEnglishGuide",
       "audioPitchCopyButton",
+      "audioPitchGuideContent",
+      "toggleAudioPitchGuideButton",
       "audioPitchReferenceTable",
       "audioPitchReferenceRows",
       "audioResultList",
       "audioStatus",
       "multicamSequenceStatus",
+      "multicamWorkflowSteps",
       "multicamRangeModeInput",
       "multicamSourceModeInput",
       "multicamEditPolicyInput",
@@ -1430,6 +1528,8 @@
       "projectMediaExtensionCount",
       "projectMediaOfflineCount",
       "projectMediaSearchInput",
+      "projectMediaExtensionToggleButton",
+      "projectMediaExtensionToggleLabel",
       "projectMediaExtensionFilters",
       "projectMediaBinFilter",
       "projectMediaStatusFilter",
@@ -1451,12 +1551,7 @@
       "saveMediaApiKeysButton",
       "clearMediaApiKeysButton",
       "testMediaApiKeysButton",
-      "mediaSettingsStatus",
-      "defaultSilenceDbInput",
-      "defaultMinSilenceInput",
-      "defaultSilencePaddingInput",
-      "saveFeatureDefaultsButton",
-      "resetFeatureDefaultsButton"
+      "mediaSettingsStatus"
     ].forEach(function (id) {
       els[id] = document.getElementById(id);
     });
@@ -1494,7 +1589,6 @@
   function wireEvents() {
     wireToolNavTooltips();
     on(els.toggleToolSidebarButton, "click", toggleToolsSidebar);
-    on(els.effectPaletteButton, "click", function () { openEffectQuickPalette({ source: "panelButton" }); });
     on(els.effectPaletteHostOverlay, "click", function (event) {
       if (event.target === els.effectPaletteHostOverlay) {
         closeEffectQuickEmbeddedPalette();
@@ -1553,13 +1647,14 @@
     on(els.multicamToolButton, "click", openMulticamWorkflow);
     on(els.projectMediaToolButton, "click", openProjectMediaWorkflow);
     on(els.ttsToolButton, "click", openTtsWorkflow);
-    on(els.refreshAudioSelectionButton, "click", refreshAudioSelection);
     on(els.audioSpeedRange, "input", function () { syncAudioSpeedControls("range"); });
     on(els.audioSpeedInput, "input", function () { syncAudioSpeedControls("input"); });
     on(els.audioSpeedInput, "change", function () { syncAudioSpeedControls("input"); });
+    on(els.audioSpeedPresets, "click", handleAudioSpeedPresetClick);
     on(els.audioPitchCopyButton, "click", copyAudioPitchGuide);
+    on(els.toggleAudioPitchGuideButton, "click", toggleAudioPitchGuide);
     on(els.refreshMulticamTracksButton, "click", refreshMulticamTracks);
-    on(els.repairMulticamEngineButton, "click", refreshMulticamTracks);
+    on(els.repairMulticamEngineButton, "click", reloadMulticamAudioEngine);
     on(els.addMulticamSpeakerButton, "click", addMulticamSpeakerMapping);
     on(els.multicamRangeModeInput, "change", handleMulticamOptionChange);
     on(els.multicamSourceModeInput, "change", handleMulticamOptionChange);
@@ -1575,8 +1670,10 @@
     on(els.multicamSegmentList, "keydown", handleMulticamSegmentKeydown);
     on(els.projectMediaRefreshButton, "click", refreshProjectMedia);
     on(els.projectMediaList, "click", handleProjectMediaListClick);
-    on(els.projectMediaSearchInput, "input", updateProjectMediaFilters);
+    wireImeSafeSearchInput(els.projectMediaSearchInput, updateProjectMediaFilters);
+    on(els.projectMediaExtensionToggleButton, "click", toggleProjectMediaExtensionPanel);
     on(els.projectMediaExtensionFilters, "click", handleProjectMediaExtensionFilterClick);
+    on(els.projectMediaExtensionFilters, "keydown", handleProjectMediaExtensionPanelKeydown);
     on(els.projectMediaBinFilter, "change", updateProjectMediaFilters);
     on(els.projectMediaStatusFilter, "change", updateProjectMediaFilters);
     on(els.projectMediaSortKeyInput, "change", updateProjectMediaFilters);
@@ -1593,9 +1690,19 @@
     });
     on(els.removeLibraryFolderButton, "click", removeActiveLibraryFolder);
     on(els.utilityFolderTabButton, "click", function () { setUtilitySubtab("folder"); });
-    on(els.utilityChapterTabButton, "click", function () { setUtilitySubtab("chapter"); });
-    on(els.utilitySubtitleRemovalTabButton, "click", function () { setUtilitySubtab("subtitleRemoval"); });
     on(els.utilityAudioTabButton, "click", function () { setUtilitySubtab("audio"); });
+    on(els.utilityFolderCriteriaTabButton, "click", function () { setUtilityFolderTab("criteria"); });
+    on(els.utilityFolderPreviewTabButton, "click", function () { setUtilityFolderTab("preview"); });
+    on(els.utilityCreatedFoldersPreviewTabButton, "click", function () { setUtilityPreviewTab("folders"); });
+    on(els.utilityPlannedMovesPreviewTabButton, "click", function () { setUtilityPreviewTab("moves"); });
+    on(els.openUtilityOrganizationMethodButton, "click", openUtilityOrganizationMethodModal);
+    on(els.closeUtilityOrganizationMethodButton, "click", closeUtilityOrganizationMethodModal);
+    on(els.utilityOrganizationMethodModal, "click", function (event) {
+      if (event.target === els.utilityOrganizationMethodModal) {
+        closeUtilityOrganizationMethodModal();
+      }
+    });
+    document.addEventListener("keydown", handleUtilityOrganizationMethodKeydown);
     on(els.scanUtilityProjectButton, "click", scanUtilityProjectLibrary);
     on(els.scanUtilityCaptionMarkersButton, "click", scanUtilityCaptionMarkers);
     on(els.analyzeUtilityChapterMarkersButton, "click", analyzeUtilityChapterMarkers);
@@ -1621,21 +1728,20 @@
     on(els.utilitySubtitleHeightInput, "input", handleUtilitySubtitleDefaultAreaChange);
     on(els.utilitySubtitleShowAreaCheck, "change", handleUtilitySubtitleOptionChange);
     on(els.utilitySubtitlePreviewOnlyCheck, "change", refreshUtilityActionAvailability);
-    on(els.utilityOrganizeModeInput, "change", function () {
-      state.utilityPreview = null;
-      renderUtilityOrganizationPreview();
-      updateUtilityStatusCards();
-    });
     on(els.utilityRootBinNameInput, "input", function () {
       state.utilityPreview = null;
       renderUtilityOrganizationPreview();
     });
     on(els.utilityReuseBinsCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
-    on(els.utilityCreateEmptyBinsCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.utilitySkipSequencesCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
-    on(els.utilityOfflineBinCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
-    on(els.refreshLibraryButton, "click", refreshLibraryAssets);
-    on(els.librarySearchInput, "input", function () {
+    on(els.utilityGroupPathlessByFolderCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
+    on(els.utilityArchiveExistingFoldersCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
+    on(els.libraryFoldersTabButton, "click", function () { setLibrarySourceTab("folders"); });
+    on(els.libraryDrivesTabButton, "click", function () { setLibrarySourceTab("drives"); });
+    on(els.libraryFoldersTabButton, "keydown", handleLibrarySourceTabKeydown);
+    on(els.libraryDrivesTabButton, "keydown", handleLibrarySourceTabKeydown);
+    on(els.refreshLibraryButton, "click", refreshLibraryCatalog);
+    wireImeSafeSearchInput(els.librarySearchInput, function () {
       state.librarySearchQuery = els.librarySearchInput ? els.librarySearchInput.value : "";
       state.libraryPage = 1;
       saveLibrarySessionState();
@@ -1660,6 +1766,7 @@
     on(els.libraryThumbSizeRange, "dblclick", resetLibraryThumbSize);
     on(els.toggleLibraryInfoButton, "click", toggleLibraryPreviewInfo);
     on(els.pinLibraryCurrentPathButton, "click", pinCurrentLibraryPathAsSourceFolder);
+    on(els.toggleLibraryFavoritesButton, "click", toggleLibraryFavoritesView);
     on(els.libraryFolderList, "dragenter", dragLibraryFolderOverSourceList);
     on(els.libraryFolderList, "dragover", dragLibraryFolderOverSourceList);
     on(els.libraryFolderList, "dragleave", leaveLibraryFolderSourceList);
@@ -1709,6 +1816,7 @@
     on(els.silenceSequenceSelect, "change", handleSilenceSequenceSelectionChange);
     on(els.refreshSilenceTargetsButton, "click", refreshSilenceTargets);
     on(els.silencePanelResizer, "mousedown", beginSilencePanelResize);
+    on(els.toggleSilenceReviewCollapsedButton, "click", toggleSilenceReviewCollapsed);
     on(els.toggleSilenceListExpandedButton, "click", toggleSilenceListExpanded);
     on(els.silenceContextBeforeCheck, "change", handleSilenceContextToggleChange);
     on(els.silenceContextAfterCheck, "change", handleSilenceContextToggleChange);
@@ -1716,7 +1824,6 @@
     wireSilenceStepTabs();
     on(els.selectAllSilenceRangesButton, "click", function () { setAllSilenceRangeChecks(true); });
     on(els.keepAllSilenceRangesButton, "click", function () { setAllSilenceRangeChecks(false); });
-    on(els.openSettingsFromSilenceButton, "click", openSettingsPanel);
     on(els.refreshSubtitleStatusButton, "click", openSubtitleStatusModal);
     on(els.closeSubtitleStatusModalButton, "click", closeSubtitleStatusModal);
     on(els.confirmSubtitleStatusModalButton, "click", closeSubtitleStatusModal);
@@ -1728,12 +1835,13 @@
     on(els.syncSubtitleToActiveButton, "click", syncSubtitleToActiveSequence);
     on(els.refreshSubtitleGateButton, "click", applySelectedSubtitleSequence);
     on(els.subtitleSequenceSelect, "change", handleSubtitleSequenceSelectionChange);
+    on(els.selectSubtitleFullRangeButton, "click", selectSubtitleFullRange);
     on(els.refreshSubtitleSourcesButton, "click", refreshSubtitleSources);
     on(els.generateSubtitleButton, "click", generateSubtitleFromSelection);
     on(els.cancelSubtitleGenerationButton, "click", cancelSubtitleGeneration);
     on(els.recognizeSequenceCaptionsButton, "click", recognizeSequenceCaptions);
     on(els.applySubtitleCaptionButton, "click", importGeneratedSubtitle);
-    on(els.importSubtitleButton, "click", importGeneratedSubtitle);
+    on(els.openSubtitleDeliveryButton, "click", openSubtitleDeliveryFromReview);
     on(els.exportSubtitleSrtButton, "click", exportSubtitleSrt);
     on(els.exportSubtitleBackupButton, "click", exportSubtitleBackup);
     on(els.importSubtitleBackupButton, "click", importSubtitleBackupFromFile);
@@ -1746,12 +1854,13 @@
     on(els.subtitleReviewFillGapsCheck, "change", handleSubtitleReviewFillGapsChange);
     on(els.correctSubtitleButton, "click", correctCurrentSubtitleWithCodex);
     on(els.subtitleCorrectionLanguageInput, "change", handleSubtitleCorrectionLanguageChange);
-    on(els.subtitleCleanupFillersCheck, "change", handleSubtitleCleanupFillersChange);
+    on(els.subtitlePreferredTermsInput, "input", handleSubtitlePreferredTermsInput);
+    on(els.subtitleCleanupFillersButton, "click", toggleSubtitleCleanupFillers);
     on(els.subtitleTranslationLanguageInput, "change", handleSubtitleTranslationLanguageChange);
     on(els.translateSubtitleButton, "click", translateCurrentSubtitleWithCodex);
-    on(els.subtitleCaptionVariantInput, "change", handleSubtitleCaptionVariantChange);
     on(els.subtitleCaptionModeInput, "change", handleSubtitleCaptionModeChange);
     on(els.subtitlePreviewVariantTabs, "click", handleSubtitlePreviewVariantTabClick);
+    on(els.subtitlePreviewModeSwitch, "click", handleSubtitlePreviewModeClick);
     on(els.showSubtitleCorrectionDiffButton, "click", showSubtitleCorrectionDiffModal);
     on(els.analyzeSubtitleInsightsButton, "click", analyzeCurrentSubtitleInsights);
     on(els.copySubtitleInsightTitlesButton, "click", copySubtitleInsightTitles);
@@ -1759,7 +1868,7 @@
     on(els.subtitleInsightPlatformTabs, "click", handleSubtitleInsightPlatformTabClick);
     on(els.subtitleInsightPlatformOutput, "click", handleSubtitleInsightPlatformAction);
     wireSubtitleInsightPlatformTabs();
-    on(els.subtitleWordSearchInput, "input", renderSubtitleWordList);
+    wireImeSafeSearchInput(els.subtitleWordSearchInput, renderSubtitleWordList);
     on(els.subtitleWordCountFilterInput, "change", renderSubtitleWordList);
     on(els.subtitleNgCandidateList, "click", handleSubtitleNgCandidateListClick);
     on(els.createSubtitleNgMarkersButton, "click", createSubtitleNgMarkers);
@@ -1785,8 +1894,10 @@
     on(els.generateTtsButton, "click", generateTtsFromInput);
     on(els.ttsSaveSharedVoiceButton, "click", resumeTtsAfterExplicitSharedSave);
     on(els.ttsProviderCards, "click", handleTtsProviderClick);
-    [els.ttsVoiceSearchInput, els.ttsLanguageFilter, els.ttsGenderFilter, els.ttsAgeFilter, els.ttsUseCaseFilter, els.ttsFavoriteOnlyInput].forEach(function (control) {
-      on(control, control && control.type === "search" ? "input" : "change", handleRemoteTtsFilterChange);
+    wireImeSafeSearchInput(els.ttsVoiceSearchInput, handleTtsVoiceSearchChange);
+    on(els.ttsLocalVoiceFilters, "click", handleLocalTtsVoiceFilterClick);
+    [els.ttsLanguageFilter, els.ttsGenderFilter, els.ttsAgeFilter, els.ttsUseCaseFilter, els.ttsFavoriteOnlyInput].forEach(function (control) {
+      on(control, "change", handleRemoteTtsFilterChange);
     });
     on(els.ttsPreviousPageButton, "click", function () { changeRemoteTtsPage(-1); });
     on(els.ttsNextPageButton, "click", function () { changeRemoteTtsPage(1); });
@@ -1803,16 +1914,16 @@
     wireTtsSubtabs();
     wireMediaViewTabs();
     wireMediaTypeTabs();
+    on(els.mediaCardViewButton, "click", function () { setMediaLayoutMode("card"); });
+    on(els.mediaListViewButton, "click", function () { setMediaLayoutMode("list"); });
+    on(els.mediaCardSizeRange, "input", updateMediaCardSize);
+    on(els.mediaCardSizeRange, "dblclick", resetMediaCardSize);
     on(els.searchMediaButton, "click", function () { searchMedia(true); });
-    on(els.mediaSearchInput, "input", function () {
+    wireImeSafeSearchInput(els.mediaSearchInput, function () {
       state.mediaQuery = els.mediaSearchInput ? els.mediaSearchInput.value : "";
       saveCurrentMediaSearchSnapshot();
-    });
-    on(els.mediaSearchInput, "keydown", function (event) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        searchMedia(true);
-      }
+    }, function () {
+      searchMedia(true);
     });
     on(els.mediaProviderFilter, "change", function () {
       state.mediaProviderFilter = els.mediaProviderFilter.value || "all";
@@ -1820,8 +1931,6 @@
       renderMediaControls();
     });
     on(els.mediaLoadMoreButton, "click", function () { searchMedia(false); });
-    on(els.saveFeatureDefaultsButton, "click", saveFeatureDefaults);
-    on(els.resetFeatureDefaultsButton, "click", resetFeatureDefaults);
     on(els.settingsButton, "click", openSettingsPanel);
     on(els.closeSettingsButton, "click", function () {
       els.settingsPanel.classList.remove("open");
@@ -1836,6 +1945,34 @@
       return;
     }
     element.addEventListener(eventName, handler);
+  }
+
+  function wireImeSafeSearchInput(element, handleValue, handleEnter) {
+    var composing = false;
+    var lastCompositionEndAt = 0;
+    on(element, "compositionstart", function () {
+      composing = true;
+    });
+    on(element, "input", function (event) {
+      if (!composing && !(event && event.isComposing)) {
+        handleValue(event);
+      }
+    });
+    on(element, "compositionend", function (event) {
+      composing = false;
+      lastCompositionEndAt = Date.now ? Date.now() : new Date().getTime();
+      handleValue(event);
+    });
+    if (handleEnter) {
+      on(element, "keydown", function (event) {
+        var now = Date.now ? Date.now() : new Date().getTime();
+        if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 || composing || now - lastCompositionEndAt < 160) {
+          return;
+        }
+        event.preventDefault();
+        handleEnter(event);
+      });
+    }
   }
 
   function wireToolNavTooltips() {
@@ -2027,6 +2164,13 @@
     }
     renderSubtitleWorkflowStepper();
     refreshSubtitleCommandDock();
+  }
+
+  function openSubtitleDeliveryFromReview() {
+    if (state.subtitleBusy || state.subtitleCodexBusy || !state.subtitleResult || !state.subtitleResult.srtPath) {
+      return;
+    }
+    setSubtitleStagePanel("deliver", { focus: true });
   }
 
   function handleSubtitleDockAction() {
@@ -2288,6 +2432,98 @@
     restoreMediaSearchSnapshot();
   }
 
+  function normalizeMediaCardSize(value) {
+    var clamped = clampNumberValue(value, 184, 176, 320);
+    return 176 + (Math.round((clamped - 176) / 8) * 8);
+  }
+
+  function mediaCardSizeStageLabel(value) {
+    var size = normalizeMediaCardSize(value);
+    if (size <= 192) {
+      return "작게";
+    }
+    if (size <= 232) {
+      return "보통";
+    }
+    if (size <= 280) {
+      return "크게";
+    }
+    return "최대";
+  }
+
+  function loadMediaDisplaySettings() {
+    var stored = {};
+    try {
+      stored = JSON.parse(localStorage.getItem(MEDIA_DISPLAY_STORAGE_KEY) || "{}");
+    } catch (_) {
+      stored = {};
+    }
+    state.mediaLayoutMode = stored.mode === "list" ? "list" : "card";
+    state.mediaCardSize = normalizeMediaCardSize(stored.size);
+    applyMediaDisplaySettings();
+  }
+
+  function saveMediaDisplaySettings() {
+    try {
+      localStorage.setItem(MEDIA_DISPLAY_STORAGE_KEY, JSON.stringify({
+        mode: state.mediaLayoutMode,
+        size: state.mediaCardSize
+      }));
+    } catch (_) {}
+  }
+
+  function setMediaLayoutMode(mode) {
+    state.mediaLayoutMode = mode === "list" ? "list" : "card";
+    saveMediaDisplaySettings();
+    applyMediaDisplaySettings();
+  }
+
+  function updateMediaCardSize() {
+    state.mediaCardSize = normalizeMediaCardSize(els.mediaCardSizeRange ? els.mediaCardSizeRange.value : 184);
+    saveMediaDisplaySettings();
+    applyMediaDisplaySettings();
+  }
+
+  function resetMediaCardSize() {
+    if (!els.mediaCardSizeRange) {
+      return;
+    }
+    els.mediaCardSizeRange.value = "184";
+    updateMediaCardSize();
+  }
+
+  function applyMediaDisplaySettings() {
+    var grid = els.mediaResultGrid;
+    var size = normalizeMediaCardSize(state.mediaCardSize);
+    var thumbHeight = Math.max(120, Math.round(size * 0.68));
+    var listThumbWidth = Math.max(104, Math.round(size * 0.62));
+    var listThumbHeight = Math.max(82, Math.round(size * 0.46));
+    var stage = mediaCardSizeStageLabel(size);
+    state.mediaCardSize = size;
+    if (els.mediaCardSizeRange) {
+      els.mediaCardSizeRange.value = String(size);
+      els.mediaCardSizeRange.setAttribute("aria-valuetext", stage + " " + String(size) + "픽셀");
+      els.mediaCardSizeRange.title = "현재 " + stage + " " + String(size) + "픽셀 · 더블클릭하면 기본 크기로 복원";
+    }
+    if (els.mediaCardViewButton) {
+      els.mediaCardViewButton.setAttribute("aria-pressed", state.mediaLayoutMode === "card" ? "true" : "false");
+      els.mediaCardViewButton.title = state.mediaLayoutMode === "card" ? "현재 카드형 보기" : "카드형 보기로 전환";
+    }
+    if (els.mediaListViewButton) {
+      els.mediaListViewButton.setAttribute("aria-pressed", state.mediaLayoutMode === "list" ? "true" : "false");
+      els.mediaListViewButton.title = state.mediaLayoutMode === "list" ? "현재 리스트형 보기" : "리스트형 보기로 전환";
+    }
+    if (!grid || !grid.classList || !grid.style) {
+      return;
+    }
+    grid.classList.toggle("view-card", state.mediaLayoutMode === "card");
+    grid.classList.toggle("view-list", state.mediaLayoutMode === "list");
+    grid.style.setProperty("--media-card-min", String(size) + "px");
+    grid.style.setProperty("--media-thumb-height", String(thumbHeight) + "px");
+    grid.style.setProperty("--media-list-thumb-width", String(listThumbWidth) + "px");
+    grid.style.setProperty("--media-list-thumb-height", String(listThumbHeight) + "px");
+  }
+
   function saveMediaSearchSettings() {
     saveCurrentMediaSearchSnapshot();
   }
@@ -2375,6 +2611,7 @@
 
   function restoreMediaSearchSnapshot() {
     var snapshot = mediaSearchSnapshot(state.mediaSearchStorage, state.mediaProjectKey, state.mediaType);
+    var refreshLegacyGif = snapshot.mediaType === "gif" && !!snapshot.refreshRequired && !!snapshot.query;
     state.mediaType = snapshot.mediaType || state.mediaType || "photo";
     state.mediaQuery = snapshot.query || "";
     state.mediaProviderFilter = snapshot.providerFilter || "all";
@@ -2393,6 +2630,14 @@
     renderMediaResults();
     setMediaSearchStatus(state.mediaSearchStatusText, state.mediaSearchStatusError);
     updateMediaLoadMoreButton();
+    if (refreshLegacyGif) {
+      setMediaSearchStatus("저장된 GIF 미리보기를 새 형식으로 갱신합니다.");
+      window.setTimeout(function () {
+        if (state.mediaView === "search" && state.mediaType === "gif" && state.mediaQuery === snapshot.query && !state.mediaBusy) {
+          searchMedia(true);
+        }
+      }, 0);
+    }
   }
 
   function defaultMediaSearchStatus() {
@@ -2483,10 +2728,12 @@
     if (!grid) {
       return;
     }
+    stopAllMediaResultVideoPreviews();
     grid.innerHTML = "";
     grid.classList.toggle("loading", !!state.mediaBusy);
     grid.classList.toggle("empty", !state.mediaBusy && !results.length);
     grid.classList.toggle("archive", state.mediaView === "archive");
+    applyMediaDisplaySettings();
     updateMediaArchiveSummary();
     if (state.mediaBusy && !results.length) {
       for (i = 0; i < skeletonCount; i += 1) {
@@ -2547,10 +2794,12 @@
     var actions = document.createElement("div");
     var addButton = document.createElement("button");
     var archiveButton = document.createElement("button");
+    var archiveRemoveButton = document.createElement("button");
     var editButton = document.createElement("button");
     var sourceButton = document.createElement("button");
     var dimensions = result && result.width && result.height ? result.width + "x" + result.height : "해상도 미상";
     var archived = mediaArchiveHasResult(result);
+    var videoPreviewSource = mediaResultVideoPreviewSource(result);
     card.className = "media-card";
     card.setAttribute("data-provider", result.provider || "");
     card.setAttribute("data-media-result-index", String(index));
@@ -2578,6 +2827,10 @@
     archiveButton.textContent = archived ? "보관됨" : "보관함 추가";
     archiveButton.setAttribute("data-media-archive-add-index", String(index));
     archiveButton.disabled = archived || state.mediaView === "archive";
+    archiveRemoveButton.type = "button";
+    archiveRemoveButton.className = "media-archive-remove-button";
+    archiveRemoveButton.textContent = "보관함 제거";
+    archiveRemoveButton.setAttribute("data-media-archive-remove-index", String(index));
     editButton.type = "button";
     editButton.textContent = "편집하기";
     editButton.setAttribute("data-media-edit-index", String(index));
@@ -2588,18 +2841,196 @@
     actions.appendChild(addButton);
     if (state.mediaView === "search") {
       actions.appendChild(archiveButton);
+    } else {
+      actions.appendChild(archiveRemoveButton);
     }
     actions.appendChild(editButton);
     actions.appendChild(sourceButton);
     card.appendChild(thumb);
     card.appendChild(body);
     card.appendChild(actions);
+    if (videoPreviewSource) {
+      card.classList.add("media-video-card");
+      card.addEventListener("mouseenter", function () {
+        startMediaResultVideoPreview(card, thumb, videoPreviewSource);
+      });
+      card.addEventListener("mouseleave", function () {
+        if (!card._mediaSeekDragging) {
+          stopMediaResultVideoPreview(card);
+        }
+      });
+      card.addEventListener("focusin", function () {
+        startMediaResultVideoPreview(card, thumb, videoPreviewSource);
+      });
+      card.addEventListener("focusout", function (event) {
+        if (!event.relatedTarget || !card.contains(event.relatedTarget)) {
+          stopMediaResultVideoPreview(card);
+        }
+      });
+    }
     return card;
+  }
+
+  function mediaResultVideoPreviewSource(result) {
+    var previewUrl;
+    var sourceUrl;
+    if (!result || (result.mediaType !== "video" && result.mediaType !== "gif")) {
+      return "";
+    }
+    if (result.mediaType === "gif" && mediaSearchModel.mediaResultSeekablePreviewUrl) {
+      return mediaSearchModel.mediaResultSeekablePreviewUrl(result);
+    }
+    previewUrl = String(result.previewUrl || "");
+    sourceUrl = String(result.sourceUrl || "");
+    if (previewUrl && previewUrl !== sourceUrl) {
+      return previewUrl;
+    }
+    return String(result.downloadUrl || "");
+  }
+
+  function mediaResultHoverPreviewEnabled() {
+    return !(typeof window !== "undefined" && window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function mediaResultVideoTimeLabel(value) {
+    var total = Math.max(0, Math.floor(Number(value) || 0));
+    var minutes = Math.floor(total / 60);
+    var seconds = total % 60;
+    return String(minutes) + ":" + (seconds < 10 ? "0" : "") + String(seconds);
+  }
+
+  function updateMediaResultVideoSeek(card, media) {
+    var seek = card ? card.querySelector(".media-card-video-seek") : null;
+    var duration = Number(media && media.duration);
+    var current = Number(media && media.currentTime);
+    var ratio = duration > 0 && isFinite(duration) ? Math.max(0, Math.min(1, current / duration)) : 0;
+    if (!seek) {
+      return;
+    }
+    seek.value = String(Math.round(ratio * 1000));
+    seek.style.setProperty("--media-seek-progress", String(ratio * 100) + "%");
+    seek.setAttribute("aria-valuetext", mediaResultVideoTimeLabel(current) + " / " + mediaResultVideoTimeLabel(duration));
+    seek.title = "재생 위치 " + mediaResultVideoTimeLabel(current) + " / " + mediaResultVideoTimeLabel(duration);
+  }
+
+  function seekMediaResultVideo(media, seek) {
+    var duration = Number(media && media.duration);
+    var ratio = Math.max(0, Math.min(1, (Number(seek && seek.value) || 0) / 1000));
+    if (!media || !(duration > 0) || !isFinite(duration)) {
+      return;
+    }
+    media.currentTime = duration * ratio;
+    updateMediaResultVideoSeek(seek.closest(".media-card"), media);
+  }
+
+  function startMediaResultVideoPreview(card, thumb, sourceUrl) {
+    var media;
+    var seek;
+    var playResult;
+    if (!card || !thumb || !sourceUrl || !mediaResultHoverPreviewEnabled()) {
+      return;
+    }
+    stopAllMediaResultVideoPreviews(card);
+    media = thumb.querySelector(".media-card-hover-video");
+    if (!media) {
+      media = document.createElement("video");
+      seek = document.createElement("input");
+      media.className = "media-card-hover-video";
+      media.src = sourceUrl;
+      media.muted = true;
+      media.defaultMuted = true;
+      media.loop = true;
+      media.playsInline = true;
+      media.preload = "metadata";
+      media.setAttribute("aria-hidden", "true");
+      seek.type = "range";
+      seek.className = "media-card-video-seek";
+      seek.min = "0";
+      seek.max = "1000";
+      seek.step = "1";
+      seek.value = "0";
+      seek.setAttribute("aria-label", "미리보기 재생 위치");
+      seek.addEventListener("pointerdown", function () {
+        card._mediaSeekDragging = true;
+        window.addEventListener("pointerup", function () {
+          card._mediaSeekDragging = false;
+          if (card.isConnected && !card.matches(":hover")) {
+            stopMediaResultVideoPreview(card);
+          }
+        }, { once: true });
+      });
+      seek.addEventListener("input", function () {
+        seekMediaResultVideo(media, seek);
+      });
+      media.addEventListener("loadedmetadata", function () {
+        updateMediaResultVideoSeek(card, media);
+      });
+      media.addEventListener("timeupdate", function () {
+        updateMediaResultVideoSeek(card, media);
+      });
+      media.addEventListener("playing", function () {
+        if (card.isConnected) {
+          card.classList.add("media-video-previewing");
+        }
+      });
+      media.addEventListener("error", function () {
+        stopMediaResultVideoPreview(card);
+      });
+      thumb.insertBefore(media, thumb.firstChild);
+      thumb.appendChild(seek);
+    }
+    playResult = media.play();
+    if (playResult && typeof playResult.catch === "function") {
+      playResult.catch(function () {
+        stopMediaResultVideoPreview(card);
+      });
+    }
+  }
+
+  function stopMediaResultVideoPreview(card) {
+    var media;
+    var seek;
+    if (!card || card._mediaVideoPreviewStopping) {
+      return;
+    }
+    card._mediaVideoPreviewStopping = true;
+    card._mediaSeekDragging = false;
+    card.classList.remove("media-video-previewing");
+    media = card.querySelector(".media-card-hover-video");
+    seek = card.querySelector(".media-card-video-seek");
+    if (seek && seek.parentNode) {
+      seek.parentNode.removeChild(seek);
+    }
+    if (!media) {
+      card._mediaVideoPreviewStopping = false;
+      return;
+    }
+    try {
+      media.pause();
+      media.removeAttribute("src");
+      media.load();
+    } catch (_) {}
+    if (media.parentNode) {
+      media.parentNode.removeChild(media);
+    }
+    card._mediaVideoPreviewStopping = false;
+  }
+
+  function stopAllMediaResultVideoPreviews(exceptCard) {
+    var cards = els.mediaResultGrid ? els.mediaResultGrid.querySelectorAll(".media-video-card") : [];
+    var i;
+    for (i = 0; i < cards.length; i += 1) {
+      if (cards[i] !== exceptCard) {
+        stopMediaResultVideoPreview(cards[i]);
+      }
+    }
   }
 
   function wireMediaResultActions(grid) {
     var addButtons = grid.querySelectorAll("[data-media-add-index]");
     var archiveButtons = grid.querySelectorAll("[data-media-archive-add-index]");
+    var archiveRemoveButtons = grid.querySelectorAll("[data-media-archive-remove-index]");
     var editButtons = grid.querySelectorAll("[data-media-edit-index]");
     var sourceButtons = grid.querySelectorAll("[data-media-source-index]");
     var i;
@@ -2611,6 +3042,11 @@
     for (i = 0; i < archiveButtons.length; i += 1) {
       archiveButtons[i].addEventListener("click", function (event) {
         addMediaResultToArchive(Number(event.currentTarget.getAttribute("data-media-archive-add-index")));
+      });
+    }
+    for (i = 0; i < archiveRemoveButtons.length; i += 1) {
+      archiveRemoveButtons[i].addEventListener("click", function (event) {
+        removeMediaResultFromArchive(Number(event.currentTarget.getAttribute("data-media-archive-remove-index")));
       });
     }
     for (i = 0; i < editButtons.length; i += 1) {
@@ -2794,6 +3230,37 @@
       updateMediaArchiveSummary();
     } catch (error) {
       setMediaSearchStatus("보관함 저장에 실패했습니다: " + errorMessage(error), true);
+    }
+  }
+
+  function removeMediaResultFromArchive(index) {
+    var result = mediaResultByIndex(index);
+    var previousItems = state.mediaArchiveItems || [];
+    var removed;
+    if (!result) {
+      setMediaSearchStatus("제거할 보관함 미디어를 찾을 수 없습니다.", true);
+      return;
+    }
+    if (!mediaSearchModel.removeMediaArchiveItem) {
+      setMediaSearchStatus("보관함 제거 기능을 사용할 수 없습니다.", true);
+      return;
+    }
+    try {
+      removed = mediaSearchModel.removeMediaArchiveItem(previousItems, result.archiveId || result);
+      if (!removed.removed) {
+        setMediaSearchStatus("이미 보관함에서 제거된 미디어입니다.");
+        renderMediaResults();
+        return;
+      }
+      state.mediaArchiveItems = removed.items || [];
+      saveMediaArchive();
+      setMediaSearchStatus("보관함에서 제거했습니다: " + (result.title || result.id || "미디어"));
+      renderMediaResults();
+      updateMediaArchiveSummary();
+    } catch (error) {
+      state.mediaArchiveItems = previousItems;
+      renderMediaResults();
+      setMediaSearchStatus("보관함 제거 저장에 실패했습니다: " + errorMessage(error), true);
     }
   }
 
@@ -5507,9 +5974,7 @@
     renderMulticamTracks();
     renderMulticamSpeakerMappings();
     renderMulticamSegments();
-    if (!state.multicamContext && !state.multicamBusy) {
-      refreshMulticamTracks();
-    }
+    renderMulticamWorkflowStage();
   }
 
   function openProjectMediaWorkflow() {
@@ -6640,7 +7105,6 @@
     var emptyIcon;
     var emptyTitle;
     var emptyCopy;
-    var audioMeta;
     if (els.autoEditClipMetric) {
       els.autoEditClipMetric.textContent = scan ? String(scan.clipCount || 0) : "—";
     }
@@ -8326,8 +8790,8 @@
       renderSilenceRanges([]);
       renderSilenceWorkMode();
       renderSilenceRefreshGate();
-      setSilenceAdvancedOpen(true);
-      updateSilenceStepFlow(state.silenceTargets.length ? "settings" : "select");
+      setSilenceAdvancedOpen(false);
+      updateSilenceStepFlow(state.silenceTargets.length ? "scan" : "select");
       setSilenceStatus(
         (data.selectedClipName || "선택 클립") + "의 연결 오디오 " +
         state.silenceTargets.length + "개를 확인했습니다. 무음 기준을 확인하고 스캔하세요."
@@ -8399,6 +8863,7 @@
     if (els.silenceDetail && els.silenceDetail.style) {
       els.silenceDetail.style.setProperty("--silence-target-panel-w", String(state.silenceTargetPanelWidth || 320) + "px");
     }
+    applySilenceReviewCollapsedState();
     applySilenceListExpandedState();
   }
 
@@ -8433,6 +8898,25 @@
     state.silenceListExpanded = !state.silenceListExpanded;
     applySilenceListExpandedState();
     saveSilenceLayoutSettings();
+  }
+
+  function applySilenceReviewCollapsedState() {
+    if (els.silenceReviewBlock && els.silenceReviewBlock.classList) {
+      els.silenceReviewBlock.classList.toggle("silence-review-collapsed", !!state.silenceReviewCollapsed);
+    }
+    if (els.toggleSilenceReviewCollapsedButton) {
+      els.toggleSilenceReviewCollapsedButton.textContent = state.silenceReviewCollapsed ? "펼치기" : "접기";
+      els.toggleSilenceReviewCollapsedButton.setAttribute("aria-expanded", state.silenceReviewCollapsed ? "false" : "true");
+    }
+  }
+
+  function setSilenceReviewCollapsed(isCollapsed) {
+    state.silenceReviewCollapsed = !!isCollapsed;
+    applySilenceReviewCollapsedState();
+  }
+
+  function toggleSilenceReviewCollapsed() {
+    setSilenceReviewCollapsed(!state.silenceReviewCollapsed);
   }
 
   function handleSilenceContextToggleChange() {
@@ -8594,6 +9078,10 @@
     loadLibraryViewSettings(persisted && persisted.libraryView ? persisted.libraryView : null);
     loadLibraryFavorites(persisted && persisted.libraryFavorites ? persisted.libraryFavorites : null);
     state.libraryFolders = normalizeLibraryFolders(stored);
+    state.libraryDrives = detectLibraryDrives();
+    if (!state.libraryFolders.length) {
+      state.librarySourceTab = "drives";
+    }
     state.activeLibraryFolder = resolveSavedLibraryFolder(persisted && persisted.activeLibraryFolder ? persisted.activeLibraryFolder : "");
     state.libraryCurrentPath = resolveSavedLibraryCurrentPath(persisted && persisted.activeLibraryPath ? persisted.activeLibraryPath : "");
     applyLibrarySessionControls();
@@ -8639,6 +9127,7 @@
     state.libraryTypeFilter = libraryTypeFilterValue(stored.typeFilter || "all");
     state.libraryExtensionFilter = typeof stored.extensionFilter === "string" && stored.extensionFilter ? stored.extensionFilter : "all";
     state.libraryPage = Math.max(1, Math.round(Number(stored.page) || 1));
+    state.librarySourceTab = stored.sourceTab === "drives" ? "drives" : "folders";
     state.libraryFavoritesOnly = false;
     applyLibrarySessionControls();
   }
@@ -8662,7 +9151,8 @@
         searchQuery: state.librarySearchQuery || "",
         typeFilter: libraryTypeFilterValue(state.libraryTypeFilter || "all"),
         extensionFilter: state.libraryExtensionFilter || "all",
-        page: state.libraryPage || 1
+        page: state.libraryPage || 1,
+        sourceTab: state.librarySourceTab === "drives" ? "drives" : "folders"
       }));
     } catch (_) {}
   }
@@ -8918,6 +9408,150 @@
       });
     }
     return folders;
+  }
+
+  function detectLibraryDrives() {
+    var drives = [];
+    var seen = {};
+    var platform = typeof process !== "undefined" && process.platform ? process.platform : "";
+    var candidates = [];
+    var raw;
+    var parsed;
+    var item;
+    var root;
+    var i;
+    function addDrive(candidateRoot, description, displayRoot) {
+      var normalized = normalizePath(candidateRoot);
+      var key = normalized.toLowerCase();
+      var remote = trimText(displayRoot || "");
+      var label = trimText(description || "") || (remote ? "네트워크 드라이브" : "로컬 디스크");
+      if (!normalized || seen[key]) {
+        return;
+      }
+      try {
+        if (node.fs && !node.fs.existsSync(normalized)) {
+          return;
+        }
+      } catch (_) {
+        return;
+      }
+      seen[key] = true;
+      drives.push({
+        path: normalized,
+        name: label + " (" + normalized.replace(/[\\\/]$/, "") + ")",
+        detail: remote || normalized,
+        kind: remote ? "network" : "local"
+      });
+    }
+    if (!node.available || !node.fs) {
+      return drives;
+    }
+    if (platform === "win32") {
+      if (node.childProcess && node.childProcess.execFileSync) {
+        try {
+          raw = node.childProcess.execFileSync("powershell.exe", [
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            "[Console]::OutputEncoding = [Text.UTF8Encoding]::new(); @(Get-PSDrive -PSProvider FileSystem | Select-Object Root,Description,DisplayRoot) | ConvertTo-Json -Compress"
+          ], { encoding: "utf8", windowsHide: true, timeout: 4000 });
+          parsed = raw ? JSON.parse(String(raw).replace(/^\uFEFF/, "")) : [];
+          candidates = isArrayLike(parsed) ? parsed : [parsed];
+        } catch (_) {
+          candidates = [];
+        }
+      }
+      for (i = 0; i < candidates.length; i += 1) {
+        item = candidates[i] || {};
+        root = String(item.Root || item.root || "");
+        if (/^[A-Za-z]:[\\\/]?$/.test(root)) {
+          addDrive(root, item.Description || item.description, item.DisplayRoot || item.displayRoot);
+        }
+      }
+      if (!drives.length) {
+        for (i = 65; i <= 90; i += 1) {
+          root = String.fromCharCode(i) + ":\\";
+          addDrive(root, "로컬 디스크", "");
+        }
+      }
+    } else {
+      addDrive("/", platform === "darwin" ? "Macintosh HD" : "파일 시스템", "");
+      if (platform === "darwin") {
+        try {
+          candidates = node.fs.readdirSync("/Volumes");
+        } catch (_) {
+          candidates = [];
+        }
+        for (i = 0; i < candidates.length; i += 1) {
+          addDrive(node.path.join("/Volumes", candidates[i]), candidates[i], "");
+        }
+      }
+    }
+    drives.sort(function (a, b) {
+      var pathA = lowerText(a.path);
+      var pathB = lowerText(b.path);
+      return pathA < pathB ? -1 : (pathA > pathB ? 1 : 0);
+    });
+    return drives;
+  }
+
+  function refreshLibraryDrives() {
+    state.libraryDrives = detectLibraryDrives();
+    renderLibraryDrives();
+    renderLibrarySourceTabs();
+  }
+
+  async function refreshLibraryCatalog() {
+    refreshLibraryDrives();
+    await refreshLibraryAssets();
+  }
+
+  function setLibrarySourceTab(tab, focusTab) {
+    state.librarySourceTab = tab === "drives" ? "drives" : "folders";
+    renderLibrarySourceTabs();
+    saveLibrarySessionState();
+    if (focusTab) {
+      try {
+        (state.librarySourceTab === "drives" ? els.libraryDrivesTabButton : els.libraryFoldersTabButton).focus();
+      } catch (_) {}
+    }
+  }
+
+  function renderLibrarySourceTabs() {
+    var drivesActive = state.librarySourceTab === "drives";
+    if (els.libraryFoldersTabButton) {
+      els.libraryFoldersTabButton.classList.toggle("active", !drivesActive);
+      els.libraryFoldersTabButton.setAttribute("aria-selected", drivesActive ? "false" : "true");
+      els.libraryFoldersTabButton.tabIndex = drivesActive ? -1 : 0;
+    }
+    if (els.libraryDrivesTabButton) {
+      els.libraryDrivesTabButton.classList.toggle("active", drivesActive);
+      els.libraryDrivesTabButton.setAttribute("aria-selected", drivesActive ? "true" : "false");
+      els.libraryDrivesTabButton.tabIndex = drivesActive ? 0 : -1;
+    }
+    if (els.libraryFoldersTabPanel) {
+      els.libraryFoldersTabPanel.hidden = drivesActive;
+    }
+    if (els.libraryDrivesTabPanel) {
+      els.libraryDrivesTabPanel.hidden = !drivesActive;
+    }
+  }
+
+  function handleLibrarySourceTabKeydown(event) {
+    var key = event && event.key ? event.key : "";
+    var target = "";
+    if (key === "ArrowLeft" || key === "ArrowUp" || key === "Home") {
+      target = "folders";
+    } else if (key === "ArrowRight" || key === "ArrowDown" || key === "End") {
+      target = "drives";
+    }
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    setLibrarySourceTab(target, true);
   }
 
   function resolveSavedLibraryFolder(folderPath) {
@@ -9361,6 +9995,7 @@
     }
     state.activeLibraryFolder = normalized;
     state.libraryCurrentPath = normalized;
+    state.librarySourceTab = "folders";
     state.libraryFavoritesOnly = false;
     state.libraryPage = 1;
     state.libraryAssets = [];
@@ -9431,6 +10066,7 @@
     }
     state.activeLibraryFolder = normalized;
     state.libraryCurrentPath = normalized;
+    state.librarySourceTab = "folders";
     state.libraryFavoritesOnly = false;
     state.libraryPage = 1;
     state.libraryAssets = [];
@@ -9448,13 +10084,48 @@
     refreshLibraryAssets();
   }
 
+  function setActiveLibraryDrive(folderPath) {
+    var normalized = normalizePath(folderPath);
+    if (!normalized || !node.available || !node.fs) {
+      return;
+    }
+    try {
+      if (!node.fs.existsSync(normalized) || !node.fs.statSync(normalized).isDirectory()) {
+        refreshLibraryDrives();
+        setLibraryStatus("드라이브를 사용할 수 없습니다: " + normalized, true);
+        return;
+      }
+    } catch (error) {
+      setLibraryStatus("드라이브를 열지 못했습니다: " + errorMessage(error), true);
+      return;
+    }
+    state.activeLibraryFolder = normalized;
+    state.libraryCurrentPath = normalized;
+    state.librarySourceTab = "drives";
+    state.libraryFavoritesOnly = false;
+    state.libraryPage = 1;
+    state.libraryAssets = [];
+    state.libraryFilteredAssets = [];
+    state.selectedLibraryAsset = null;
+    state.libraryVideoThumbs = {};
+    state.libraryDesignThumbs = {};
+    state.libraryDesignRunId += 1;
+    state.libraryThumbRunId += 1;
+    writeLibraryStateFile();
+    renderLibraryFolders();
+    renderLibraryExtensionFilter();
+    renderLibraryAssets();
+    renderLibraryPreview();
+    refreshLibraryAssets();
+  }
+
   function currentLibrarySourcePinTarget() {
     var root = normalizePath(state.activeLibraryFolder);
     var current = normalizePath(state.libraryCurrentPath || root);
     if (!root || !current || state.libraryFavoritesOnly || state.libraryBrowseMode === "all") {
       return "";
     }
-    if (!pathInsideLibraryRoot(current, root) || current === root) {
+    if (!pathInsideLibraryRoot(current, root)) {
       return "";
     }
     if (findLibraryFolder(current)) {
@@ -9472,7 +10143,7 @@
     els.pinLibraryCurrentPathButton.disabled = disabled || !target;
     els.pinLibraryCurrentPathButton.title = target
       ? "현재 폴더를 소스 폴더에 추가: " + target
-      : "소스 폴더의 하위 폴더에서 사용할 수 있습니다.";
+      : "등록되지 않은 현재 폴더에서 사용할 수 있습니다.";
   }
 
   async function pinCurrentLibraryPathAsSourceFolder() {
@@ -9480,10 +10151,8 @@
     var current = normalizePath(state.libraryCurrentPath || root);
     var target = currentLibrarySourcePinTarget();
     if (!target) {
-      if (current && root && current !== root && findLibraryFolder(current)) {
+      if (current && findLibraryFolder(current)) {
         setLibraryStatus("현재 위치는 이미 소스 폴더로 연결되어 있습니다: " + current);
-      } else if (current && root && current === root) {
-        setLibraryStatus("현재 위치는 이미 소스 폴더입니다.");
       } else {
         setLibraryStatus("현재 폴더를 추가할 수 없습니다.", true);
       }
@@ -9671,10 +10340,13 @@
     var title;
     var pathLabel;
     if (summary) {
-      summary.textContent = state.libraryFolders.length
+      summary.textContent = state.libraryFolders.length + "개";
+      summary.title = state.libraryFolders.length
         ? state.libraryFolders.length + "개 폴더 연결됨"
         : "연결된 폴더가 없습니다.";
     }
+    renderLibraryDrives();
+    renderLibrarySourceTabs();
     if (!list) {
       return;
     }
@@ -9717,6 +10389,53 @@
         finishLibrarySourceFolderDrag(this);
       });
       button.setAttribute("data-folder-path", folder.path);
+      list.appendChild(button);
+    }
+  }
+
+  function renderLibraryDrives() {
+    var list = els.libraryDriveList;
+    var summary = els.libraryDriveSummary;
+    var drives = state.libraryDrives || [];
+    var drive;
+    var button;
+    var title;
+    var pathLabel;
+    var i;
+    if (summary) {
+      summary.textContent = drives.length ? drives.length + "개" : "없음";
+      summary.title = drives.length ? drives.length + "개 드라이브 사용 가능" : "사용 가능한 드라이브가 없습니다.";
+    }
+    if (!list) {
+      return;
+    }
+    list.innerHTML = "";
+    list.classList.toggle("empty", !drives.length);
+    if (!drives.length) {
+      list.textContent = node.available ? "사용 가능한 드라이브가 없습니다." : "CEP Node 파일 접근이 필요합니다.";
+      return;
+    }
+    for (i = 0; i < drives.length; i += 1) {
+      drive = drives[i];
+      button = document.createElement("button");
+      title = document.createElement("strong");
+      pathLabel = document.createElement("small");
+      button.type = "button";
+      button.className = "library-folder-button library-drive-button";
+      button.classList.toggle("active", drive.path === state.activeLibraryFolder && !findLibraryFolder(drive.path));
+      button.setAttribute("data-drive-path", drive.path);
+      button.setAttribute("data-drive-kind", drive.kind || "local");
+      button.setAttribute("aria-label", drive.name + " 열기");
+      button.title = "클릭하여 드라이브 탐색: " + drive.path;
+      title.textContent = drive.name;
+      pathLabel.textContent = drive.detail || drive.path;
+      button.appendChild(title);
+      button.appendChild(pathLabel);
+      button.addEventListener("click", (function (drivePath) {
+        return function () {
+          setActiveLibraryDrive(drivePath);
+        };
+      }(drive.path)));
       list.appendChild(button);
     }
   }
@@ -9957,10 +10676,12 @@
   function pathInsideLibraryRoot(filePath, rootPath) {
     var path = normalizePath(filePath).replace(/\//g, "\\").toLowerCase();
     var root = normalizePath(rootPath).replace(/\//g, "\\").toLowerCase();
+    var boundary;
     if (!path || !root) {
       return false;
     }
-    return path === root || path.indexOf(root + "\\") === 0;
+    boundary = /\\$/.test(root) ? root : root + "\\";
+    return path === root || path.indexOf(boundary) === 0;
   }
 
   function libraryCurrentRelativePath() {
@@ -10034,7 +10755,7 @@
     var atRoot = !relative;
     var label = state.libraryFavoritesOnly
       ? "즐겨찾기 / " + activeFavoriteGroup().name
-      : (state.libraryBrowseMode === "all" ? "전체보기" : (relative || "루트"));
+      : (state.libraryBrowseMode === "all" ? "전체보기" : (relative || (findLibraryFolder(state.activeLibraryFolder) ? "루트" : state.activeLibraryFolder || "루트")));
     if (els.libraryCurrentPathLabel) {
       els.libraryCurrentPathLabel.textContent = label;
       els.libraryCurrentPathLabel.title = state.libraryFavoritesOnly ? label : (state.libraryCurrentPath || state.activeLibraryFolder || "");
@@ -10042,6 +10763,10 @@
     if (els.libraryUpFolderButton) {
       els.libraryUpFolderButton.disabled = state.libraryFavoritesOnly || state.libraryBrowseMode === "all" || atRoot || !state.activeLibraryFolder;
       els.libraryUpFolderButton.style.display = state.libraryFavoritesOnly || state.libraryBrowseMode === "all" ? "none" : "";
+    }
+    if (els.toggleLibraryFavoritesButton) {
+      els.toggleLibraryFavoritesButton.setAttribute("aria-pressed", state.libraryFavoritesOnly ? "true" : "false");
+      els.toggleLibraryFavoritesButton.title = state.libraryFavoritesOnly ? "현재 폴더 파일 보기" : "즐겨찾기에 저장한 파일만 보기";
     }
     refreshLibraryPathPinButton();
   }
@@ -10204,6 +10929,17 @@
     return state.libraryFavoritesOnly ? activeFavoriteAssets() : state.libraryAssets;
   }
 
+  function toggleLibraryFavoritesView() {
+    state.libraryFavoritesOnly = !state.libraryFavoritesOnly;
+    state.libraryPage = 1;
+    state.selectedLibraryAsset = null;
+    saveLibrarySessionState();
+    renderLibraryExtensionFilter();
+    renderLibraryAssets();
+    renderLibraryPreview();
+    setLibraryStatus(state.libraryFavoritesOnly ? "즐겨찾기 파일을 표시합니다." : "현재 폴더 파일을 표시합니다.");
+  }
+
   function libraryAssetCardMetaText(asset) {
     if (!asset) {
       return "";
@@ -10229,6 +10965,7 @@
 
   function libraryFileVisual(asset) {
     var ext = lowerText(asset && asset.ext ? asset.ext : "");
+    var audioExtensions = ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "wma"];
     var label = ext ? ext.toUpperCase() : "FILE";
     var visual = { theme: "text", mark: label.slice(0, 3), label: label };
     if (ext === "prproj" || ext === "prfpset" || ext === "prpreset" || ext === "sqpreset") {
@@ -10255,12 +10992,19 @@
     } else if (ext === "c4d") {
       visual.theme = "c4d";
       visual.mark = "3D";
+    } else if (ext === "pdf") {
+      visual.theme = "pdf";
+      visual.mark = "PDF";
+    } else if (["ttf", "otf", "ttc", "otc", "woff", "woff2", "eot"].indexOf(ext) >= 0) {
+      visual.theme = "font";
+      visual.mark = "Aa";
+    } else if (audioExtensions.indexOf(ext) >= 0 || (asset && asset.kind === "audio")) {
+      visual.theme = "audio";
+      visual.mark = "";
+      visual.icon = "audio";
     } else if (asset && asset.kind === "video") {
       visual.theme = "video";
       visual.mark = "▶";
-    } else if (asset && asset.kind === "audio") {
-      visual.theme = "audio";
-      visual.mark = "Au";
     } else if (asset && asset.kind === "image") {
       visual.theme = "image";
       visual.mark = "Im";
@@ -10277,6 +11021,8 @@
     var page = document.createElement("span");
     var mark = document.createElement("span");
     var extension = document.createElement("span");
+    var glyph;
+    var glyphPath;
     icon.className = "asset-file-visual";
     icon.setAttribute("aria-hidden", "true");
     page.className = "asset-file-page";
@@ -10284,7 +11030,23 @@
     mark.textContent = visual.mark;
     extension.className = "asset-file-extension";
     extension.textContent = visual.label;
-    page.appendChild(mark);
+    if (visual.icon === "audio") {
+      glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      glyph.setAttribute("class", "asset-file-glyph");
+      glyph.setAttribute("viewBox", "0 0 32 32");
+      glyph.setAttribute("focusable", "false");
+      glyphPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      glyphPath.setAttribute("d", "M2 16h4l3-8 5 16 4-13 4 10 4-5h4");
+      glyphPath.setAttribute("fill", "none");
+      glyphPath.setAttribute("stroke", "currentColor");
+      glyphPath.setAttribute("stroke-width", "2.4");
+      glyphPath.setAttribute("stroke-linecap", "round");
+      glyphPath.setAttribute("stroke-linejoin", "round");
+      glyph.appendChild(glyphPath);
+      page.appendChild(glyph);
+    } else {
+      page.appendChild(mark);
+    }
     icon.appendChild(page);
     icon.appendChild(extension);
     return icon;
@@ -10824,6 +11586,9 @@
         roots.push(normalizePath(state.libraryFolders[i].path));
       }
     }
+    if (state.activeLibraryFolder && roots.indexOf(normalizePath(state.activeLibraryFolder)) < 0) {
+      roots.push(normalizePath(state.activeLibraryFolder));
+    }
     return roots;
   }
 
@@ -10837,6 +11602,27 @@
 
   function isLibraryDesignPreviewAsset(asset) {
     return !!(asset && asset.kind === "image" && (asset.ext === "psd" || asset.ext === "ai") && asset.path);
+  }
+
+  function createLibraryPdfCanvasFactory() {
+    return {
+      create: function (width, height) {
+        var canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        return { canvas: canvas, context: canvas.getContext("2d") };
+      },
+      reset: function (target, width, height) {
+        target.canvas.width = width;
+        target.canvas.height = height;
+      },
+      destroy: function (target) {
+        target.canvas.width = 0;
+        target.canvas.height = 0;
+        target.canvas = null;
+        target.context = null;
+      }
+    };
   }
 
   function ensureLibraryDesignPreview(asset) {
@@ -10947,7 +11733,10 @@
             if (pdfjsLib.GlobalWorkerOptions) {
               pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./lib/pdf.worker.min.js", window.location.href).href;
             }
-            loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+            loadingTask = pdfjsLib.getDocument({
+              data: new Uint8Array(buffer),
+              canvasFactory: createLibraryPdfCanvasFactory()
+            });
             loadingTask.promise.then(function (pdf) {
               pdfDocument = pdf;
               return pdf.getPage(1);
@@ -12306,18 +13095,10 @@
   }
 
   function setUtilitySubtab(tab) {
-    state.activeUtilitySubtab = tab === "chapter" ? "chapter" : (tab === "subtitleRemoval" ? "subtitleRemoval" : (tab === "audio" ? "audio" : "folder"));
+    state.activeUtilitySubtab = tab === "audio" ? "audio" : "folder";
     if (els.utilityFolderTabButton) {
       els.utilityFolderTabButton.classList.toggle("active", state.activeUtilitySubtab === "folder");
       els.utilityFolderTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "folder" ? "true" : "false");
-    }
-    if (els.utilityChapterTabButton) {
-      els.utilityChapterTabButton.classList.toggle("active", state.activeUtilitySubtab === "chapter");
-      els.utilityChapterTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "chapter" ? "true" : "false");
-    }
-    if (els.utilitySubtitleRemovalTabButton) {
-      els.utilitySubtitleRemovalTabButton.classList.toggle("active", state.activeUtilitySubtab === "subtitleRemoval");
-      els.utilitySubtitleRemovalTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "subtitleRemoval" ? "true" : "false");
     }
     if (els.utilityAudioTabButton) {
       els.utilityAudioTabButton.classList.toggle("active", state.activeUtilitySubtab === "audio");
@@ -12326,42 +13107,82 @@
     if (els.utilityFolderPanel) {
       els.utilityFolderPanel.style.display = state.activeUtilitySubtab === "folder" ? "" : "none";
     }
-    if (els.utilityChapterPanel) {
-      els.utilityChapterPanel.style.display = state.activeUtilitySubtab === "chapter" ? "" : "none";
-    }
-    if (els.utilitySubtitleRemovalPanel) {
-      els.utilitySubtitleRemovalPanel.style.display = state.activeUtilitySubtab === "subtitleRemoval" ? "" : "none";
-    }
     if (els.utilityAudioPanel) {
       els.utilityAudioPanel.style.display = state.activeUtilitySubtab === "audio" ? "" : "none";
     }
-    if (state.activeUtilitySubtab === "chapter") {
-      updateUtilityChapterStatusCards();
-      renderUtilityChapterMarkers();
-    } else if (state.activeUtilitySubtab === "subtitleRemoval") {
-      updateUtilitySubtitleRemovalStatusCards();
-      renderUtilitySubtitleRemovalClips();
-      renderUtilitySubtitleRemovalResults();
-    } else if (state.activeUtilitySubtab === "audio") {
+    if (state.activeUtilitySubtab === "audio") {
       syncAudioSpeedControls("init");
       renderAudioResult(state.audioLastResult);
+    } else {
+      setUtilityFolderTab(state.activeUtilityFolderTab);
     }
   }
 
-  function utilityModeLabel(value) {
-    var mode = value || (els.utilityOrganizeModeInput ? els.utilityOrganizeModeInput.value : "extension");
-    if (mode === "mediaType") {
-      return "미디어 타입별";
+  function setUtilityFolderTab(tab) {
+    state.activeUtilityFolderTab = tab === "preview" ? "preview" : "criteria";
+    if (els.utilityFolderCriteriaTabButton) {
+      els.utilityFolderCriteriaTabButton.classList.toggle("active", state.activeUtilityFolderTab === "criteria");
+      els.utilityFolderCriteriaTabButton.setAttribute("aria-selected", state.activeUtilityFolderTab === "criteria" ? "true" : "false");
     }
-    if (mode === "sourceFolder") {
-      return "소스 폴더별";
+    if (els.utilityFolderPreviewTabButton) {
+      els.utilityFolderPreviewTabButton.classList.toggle("active", state.activeUtilityFolderTab === "preview");
+      els.utilityFolderPreviewTabButton.setAttribute("aria-selected", state.activeUtilityFolderTab === "preview" ? "true" : "false");
     }
-    if (mode === "date") {
-      return "날짜별";
+    if (els.utilityFolderCriteriaPanel) {
+      els.utilityFolderCriteriaPanel.hidden = state.activeUtilityFolderTab !== "criteria";
     }
-    if (mode === "offline") {
-      return "오프라인 분리";
+    if (els.utilityFolderPreviewPanel) {
+      els.utilityFolderPreviewPanel.hidden = state.activeUtilityFolderTab !== "preview";
     }
+  }
+
+  function setUtilityPreviewTab(tab) {
+    state.activeUtilityPreviewTab = tab === "moves" ? "moves" : "folders";
+    if (els.utilityCreatedFoldersPreviewTabButton) {
+      els.utilityCreatedFoldersPreviewTabButton.classList.toggle("active", state.activeUtilityPreviewTab === "folders");
+      els.utilityCreatedFoldersPreviewTabButton.setAttribute("aria-selected", state.activeUtilityPreviewTab === "folders" ? "true" : "false");
+    }
+    if (els.utilityPlannedMovesPreviewTabButton) {
+      els.utilityPlannedMovesPreviewTabButton.classList.toggle("active", state.activeUtilityPreviewTab === "moves");
+      els.utilityPlannedMovesPreviewTabButton.setAttribute("aria-selected", state.activeUtilityPreviewTab === "moves" ? "true" : "false");
+    }
+    if (els.utilityCreatedFoldersPreviewPanel) {
+      els.utilityCreatedFoldersPreviewPanel.hidden = state.activeUtilityPreviewTab !== "folders";
+    }
+    if (els.utilityPlannedMovesPreviewPanel) {
+      els.utilityPlannedMovesPreviewPanel.hidden = state.activeUtilityPreviewTab !== "moves";
+    }
+  }
+
+  function openUtilityOrganizationMethodModal() {
+    if (!els.utilityOrganizationMethodModal) {
+      return;
+    }
+    els.utilityOrganizationMethodModal.hidden = false;
+    var dialog = els.utilityOrganizationMethodModal.querySelector(".utility-guide-dialog");
+    if (dialog) {
+      dialog.focus();
+    }
+  }
+
+  function closeUtilityOrganizationMethodModal() {
+    if (!els.utilityOrganizationMethodModal || els.utilityOrganizationMethodModal.hidden) {
+      return;
+    }
+    els.utilityOrganizationMethodModal.hidden = true;
+    if (els.openUtilityOrganizationMethodButton) {
+      els.openUtilityOrganizationMethodButton.focus();
+    }
+  }
+
+  function handleUtilityOrganizationMethodKeydown(event) {
+    if (event.key === "Escape" && els.utilityOrganizationMethodModal && !els.utilityOrganizationMethodModal.hidden) {
+      event.preventDefault();
+      closeUtilityOrganizationMethodModal();
+    }
+  }
+
+  function utilityModeLabel() {
     return "확장자별";
   }
 
@@ -12377,12 +13198,11 @@
     [
       els.scanUtilityProjectButton,
       els.previewUtilityOrganizationButton,
-      els.utilityOrganizeModeInput,
       els.utilityRootBinNameInput,
       els.utilityReuseBinsCheck,
-      els.utilityCreateEmptyBinsCheck,
       els.utilitySkipSequencesCheck,
-      els.utilityOfflineBinCheck,
+      els.utilityGroupPathlessByFolderCheck,
+      els.utilityArchiveExistingFoldersCheck,
       els.scanUtilityCaptionMarkersButton,
       els.analyzeUtilityChapterMarkersButton,
       els.previewUtilityChapterMarkersButton,
@@ -12447,17 +13267,19 @@
   }
 
   function utilityOrganizationPayload(previewOnly) {
-    var mode = els.utilityOrganizeModeInput ? els.utilityOrganizeModeInput.value : "extension";
+    var mode = "extension";
     var skipSequences = els.utilitySkipSequencesCheck ? !!els.utilitySkipSequencesCheck.checked : UTILITY_SKIP_SEQUENCES_DEFAULT;
     return {
       organizeMode: mode,
       groupBy: mode,
       rootBinName: els.utilityRootBinNameInput ? els.utilityRootBinNameInput.value.trim() || "TF Organized" : "TF Organized",
       reuseExistingBins: els.utilityReuseBinsCheck ? !!els.utilityReuseBinsCheck.checked : UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT,
-      createEmptyBins: els.utilityCreateEmptyBinsCheck ? !!els.utilityCreateEmptyBinsCheck.checked : UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT,
+      createEmptyBins: UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT,
       skipSequences: skipSequences,
       includeSequences: !skipSequences,
-      includeOffline: els.utilityOfflineBinCheck ? !!els.utilityOfflineBinCheck.checked : UTILITY_INCLUDE_OFFLINE_DEFAULT,
+      includeOffline: UTILITY_INCLUDE_OFFLINE_DEFAULT,
+      groupPathlessByProjectFolder: els.utilityGroupPathlessByFolderCheck ? !!els.utilityGroupPathlessByFolderCheck.checked : UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT,
+      archiveExistingFolders: els.utilityArchiveExistingFoldersCheck ? !!els.utilityArchiveExistingFoldersCheck.checked : UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT,
       previewOnly: !!previewOnly,
       dryRun: !!previewOnly,
       plannedMoves: state.utilityPreview && state.utilityPreview.plannedMoves ? state.utilityPreview.plannedMoves : [],
@@ -12540,7 +13362,9 @@
       if (result && result.ok) {
         state.utilityPreview = result.data || {};
         state.utilityLastResult = null;
+        setUtilityPreviewTab("folders");
         setUtilityStatus("미리보기 완료: " + String(state.utilityPreview.plannedMoveCount || 0) + "개 이동 예정. 정리 적용을 누르면 확인 후 적용합니다.");
+        setUtilityFolderTab("preview");
       } else {
         state.utilityPreview = null;
         setUtilityStatus(result && result.error ? result.error : "정리 미리보기에 실패했습니다.", true);
@@ -12558,14 +13382,19 @@
   function utilityApplyConfirmMessage(preview) {
     var moveCount = preview && preview.plannedMoveCount !== undefined ? preview.plannedMoveCount : ((preview && preview.plannedMoves) || []).length;
     var binCount = preview && preview.targetBins ? preview.targetBins.length : 0;
-    return [
+    var lines = [
       "Project panel 폴더 정리를 적용할까요?",
       "",
-      "실제 파일은 이동하지 않고 Premiere Project panel의 항목만 폴더로 이동합니다.",
-      "남아 있는 기존 폴더는 삭제하지 않고 정리 폴더 안의 '기존 폴더'로 모읍니다.",
+      "실제 파일은 이동하지 않고 Premiere Project panel의 항목만 폴더로 이동합니다."
+    ];
+    lines.push(preview && preview.archiveExistingFolders
+      ? "기존 Project 폴더는 삭제하지 않고 정리 폴더 안의 '기존 폴더'로 모읍니다."
+      : "기존 Project 폴더는 현재 위치에 그대로 유지합니다.");
+    lines.push(
       "이동 예정: " + String(moveCount || 0) + "개",
       "생성/사용 폴더: " + String(binCount || 0) + "개"
-    ].join("\n");
+    );
+    return lines.join("\n");
   }
 
   function showUtilityApplyConfirmModal(preview) {
@@ -12674,21 +13503,10 @@
     return message;
   }
 
-  function appendUtilityPreviewSectionHeading(list, label, count) {
-    var row = document.createElement("div");
-    var title = document.createElement("strong");
-    var meta = document.createElement("span");
-    row.className = "utility-preview-section-heading";
-    title.textContent = label;
-    meta.textContent = String(count || 0) + "개";
-    row.appendChild(title);
-    row.appendChild(meta);
-    list.appendChild(row);
-  }
-
   function renderUtilityOrganizationPreview() {
     var preview = state.utilityPreview;
-    var list = els.utilityOrganizationPreviewList;
+    var folderList = els.utilityCreatedFoldersPreviewPanel;
+    var moveList = els.utilityPlannedMovesPreviewPanel;
     var summary = els.utilityOrganizationSummary;
     var moves;
     var bins;
@@ -12709,23 +13527,33 @@
         summary.textContent = "아직 미리보기 결과가 없습니다.";
       }
     }
-    if (!list) {
+    if (els.utilityPreviewTabCount) {
+      els.utilityPreviewTabCount.textContent = preview ? String(preview.plannedMoveCount || 0) : "0";
+    }
+    if (!folderList || !moveList) {
       return;
     }
-    while (list.firstChild) {
-      list.removeChild(list.firstChild);
+    while (folderList.firstChild) {
+      folderList.removeChild(folderList.firstChild);
+    }
+    while (moveList.firstChild) {
+      moveList.removeChild(moveList.firstChild);
     }
     if (!preview) {
       row = document.createElement("div");
       row.className = "utility-preview-empty";
-      row.textContent = "정리 미리보기를 먼저 실행하세요. 적용 버튼은 preview 이후에만 사용할 수 있습니다.";
-      list.appendChild(row);
+      row.textContent = "정리 미리보기를 먼저 실행하세요.";
+      folderList.appendChild(row);
+      row = document.createElement("div");
+      row.className = "utility-preview-empty";
+      row.textContent = "정리 미리보기 이후 이동 예정 항목을 확인할 수 있습니다.";
+      moveList.appendChild(row);
+      setUtilityPreviewTab(state.activeUtilityPreviewTab);
       refreshUtilityActionAvailability();
       return;
     }
     bins = preview.targetBins || [];
     warnings = preview.warnings || [];
-    appendUtilityPreviewSectionHeading(list, "생성될 폴더", bins.length);
     for (i = 0; i < bins.length; i += 1) {
       row = document.createElement("div");
       row.className = "utility-preview-bin";
@@ -12735,10 +13563,15 @@
       meta.textContent = bins[i].archive ? String(bins[i].count || 0) + "개 기존 폴더" : String(bins[i].count || 0) + "개 항목";
       row.appendChild(title);
       row.appendChild(meta);
-      list.appendChild(row);
+      folderList.appendChild(row);
+    }
+    if (!bins.length) {
+      row = document.createElement("div");
+      row.className = "utility-preview-empty";
+      row.textContent = "생성할 폴더가 없습니다.";
+      folderList.appendChild(row);
     }
     moves = preview.plannedMoves || [];
-    appendUtilityPreviewSectionHeading(list, "이동 예정 항목", moves.length);
     for (i = 0; i < moves.length && i < 80; i += 1) {
       row = document.createElement("button");
       row.className = "utility-preview-move";
@@ -12749,20 +13582,32 @@
       meta.textContent = (moves[i].extension ? "." + moves[i].extension + " · " : "") + (moves[i].targetBinPath || moves[i].targetBin || "");
       row.appendChild(title);
       row.appendChild(meta);
-      list.appendChild(row);
+      moveList.appendChild(row);
     }
     if (moves.length > 80) {
       row = document.createElement("div");
       row.className = "utility-preview-empty";
       row.textContent = "추가 " + String(moves.length - 80) + "개 이동 예정 항목은 적용 payload에 포함됩니다.";
-      list.appendChild(row);
+      moveList.appendChild(row);
+    } else if (!moves.length) {
+      row = document.createElement("div");
+      row.className = "utility-preview-empty";
+      row.textContent = "이동 예정 항목이 없습니다.";
+      moveList.appendChild(row);
     }
     for (i = 0; i < warnings.length; i += 1) {
       row = document.createElement("div");
       row.className = "utility-preview-warning";
       row.textContent = warnings[i];
-      list.appendChild(row);
+      moveList.appendChild(row);
     }
+    if (els.utilityCreatedFoldersPreviewTabCount) {
+      els.utilityCreatedFoldersPreviewTabCount.textContent = String(bins.length);
+    }
+    if (els.utilityPlannedMovesPreviewTabCount) {
+      els.utilityPlannedMovesPreviewTabCount.textContent = String(moves.length);
+    }
+    setUtilityPreviewTab(state.activeUtilityPreviewTab);
     refreshUtilityActionAvailability();
   }
 
@@ -14482,8 +15327,8 @@
       els.libraryFolderPathInput.disabled = disabled;
     }
     if (els.removeLibraryFolderButton) {
-      els.removeLibraryFolderButton.disabled = disabled || !state.activeLibraryFolder;
-      els.removeLibraryFolderButton.style.display = state.activeLibraryFolder ? "" : "none";
+      els.removeLibraryFolderButton.disabled = disabled || !findLibraryFolder(state.activeLibraryFolder);
+      els.removeLibraryFolderButton.style.display = findLibraryFolder(state.activeLibraryFolder) ? "" : "none";
     }
     refreshLibraryPathPinButton(disabled);
     if (!disabled) {
@@ -14511,8 +15356,8 @@
       els.revealLibraryAssetButton.disabled = !usableAsset;
     }
     if (els.removeLibraryFolderButton && !state.libraryBusy) {
-      els.removeLibraryFolderButton.disabled = !state.activeLibraryFolder;
-      els.removeLibraryFolderButton.style.display = state.activeLibraryFolder ? "" : "none";
+      els.removeLibraryFolderButton.disabled = !findLibraryFolder(state.activeLibraryFolder);
+      els.removeLibraryFolderButton.style.display = findLibraryFolder(state.activeLibraryFolder) ? "" : "none";
     }
   }
 
@@ -15113,6 +15958,7 @@
       els.confirmSilenceClipSelectionButton.disabled = !!isBusy || state.hostPremiere === false;
     }
     if (els.scanSilenceButton) {
+      els.scanSilenceButton.hidden = !!state.silenceScanInProgress;
       els.scanSilenceButton.disabled = !!isBusy;
     }
     if (els.refreshSilenceTargetsButton) {
@@ -15162,6 +16008,11 @@
       } else {
         els.silenceCommandSummary.textContent =
           state.silencePreview.detectedRanges + "개 감지 · " + removableCount + "개 제거 예정";
+      }
+      if (els.silenceScanProgressText &&
+          !state.silenceScanInProgress &&
+          (!els.silenceScanProgress || els.silenceScanProgress.getAttribute("aria-valuenow") === "0")) {
+        els.silenceScanProgressText.textContent = els.silenceCommandSummary.textContent;
       }
     }
   }
@@ -15408,14 +16259,15 @@
 
   function hideSilenceScanProgress() {
     if (els.silenceScanProgress) {
-      els.silenceScanProgress.hidden = true;
+      els.silenceScanProgress.hidden = false;
       els.silenceScanProgress.setAttribute("aria-valuenow", "0");
+      els.silenceScanProgress.classList.remove("error");
     }
     if (els.silenceScanProgressBar && els.silenceScanProgressBar.style) {
       els.silenceScanProgressBar.style.width = "0%";
     }
     if (els.silenceScanProgressText) {
-      els.silenceScanProgressText.textContent = "대기";
+      els.silenceScanProgressText.textContent = "무음 스캔 대기";
     }
   }
 
@@ -15912,6 +16764,8 @@
     state.activeSilenceTargetId = "";
     state.activeSilenceRangeId = "";
     state.silencePreview = null;
+    setSilenceAdvancedOpen(false);
+    setSilenceReviewCollapsed(true);
     renderSilenceTargets([], []);
     renderSilenceRanges([]);
     updateSilenceStepFlow("select");
@@ -16238,11 +17092,11 @@
     }
     panel.innerHTML = "";
     if (!target) {
-      panel.className = "silence-target-info empty";
+      panel.className = "silence-target-info silence-review-content empty";
       panel.textContent = "오디오 클립 이름을 선택하면 정보가 표시됩니다.";
       return;
     }
-    panel.className = "silence-target-info";
+    panel.className = "silence-target-info silence-review-content";
     title = document.createElement("strong");
     title.textContent = targetTitle(target);
     meta = document.createElement("span");
@@ -16495,6 +17349,7 @@
           detectedRanges: 0,
           truncated: false
         };
+        setSilenceReviewCollapsed(false);
         renderSilenceRanges([]);
         updateSilenceStepFlow("scan");
         setSilenceScanProgress(100, "스캔 가능한 클립 없음");
@@ -16530,6 +17385,7 @@
         detectedRanges: merged.length,
         truncated: truncated
       };
+      setSilenceReviewCollapsed(false);
       if (!silenceTargetInList(state.activeSilenceTargetId, previewTargets) && previewTargets.length) {
         state.activeSilenceTargetId = previewTargets[0].id || "";
       }
@@ -16788,7 +17644,7 @@
     }
     if (!displayRanges || !displayRanges.length) {
       state.activeSilenceRangeId = "";
-      list.className = "silence-list range-list empty";
+      list.className = "silence-list range-list silence-review-content empty";
       list.removeAttribute("role");
       list.removeAttribute("aria-label");
       list.textContent = state.silencePreview && ranges && ranges.length
@@ -16800,7 +17656,7 @@
       updateSilenceActionAvailability();
       return;
     }
-    list.className = "silence-list range-list grouped-range-list";
+    list.className = "silence-list range-list silence-review-content grouped-range-list";
     list.tabIndex = 0;
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", "무음 구간 목록");
@@ -16846,7 +17702,7 @@
           if (this.focus) {
             this.focus();
           }
-          seekSilenceRange(this.getAttribute("data-silence-range-row-id"));
+          seekSilenceRange(this.getAttribute("data-silence-range-row-id"), { keepPanelFocus: true });
         });
         row.addEventListener("keydown", function (event) {
           if (event.key === "Enter") {
@@ -17424,6 +18280,12 @@
     }
     els.silenceStatus.textContent = text;
     els.silenceStatus.classList.toggle("error-text", !!isError);
+    if (els.silenceScanProgress) {
+      els.silenceScanProgress.classList.toggle("error", !!isError);
+    }
+    if (els.silenceScanProgressText && !state.silenceScanInProgress) {
+      els.silenceScanProgressText.textContent = text;
+    }
   }
 
   function setSubtitleStatus(text, isError) {
@@ -17573,15 +18435,9 @@
   }
 
   function multicamAudioAnalysisFilter(thresholdDb, minDuration, frameDuration) {
-    var duration = clampNumberValue(frameDuration, 0.1, 0.05, 0.5);
-    var samples = Math.max(800, Math.round(16000 * duration));
     return [
       "asetpts=PTS-STARTPTS",
-      silenceDetectFilter(thresholdDb, minDuration),
-      "aresample=16000",
-      "asetnsamples=n=" + samples + ":p=0",
-      "astats=metadata=1:reset=1",
-      "ametadata=print:key=lavfi.astats.Overall.RMS_level"
+      silenceDetectFilter(thresholdDb, minDuration)
     ].join(",");
   }
 
@@ -17598,6 +18454,13 @@
       var args;
       var child;
       var stderr = "";
+      var frames = [];
+      var sampleRate = 16000;
+      var frameSamples = Math.max(800, Math.round(sampleRate * clampNumberValue(frameDuration, 0.1, 0.05, 0.5)));
+      var frameStartSample = 0;
+      var sampleCount = 0;
+      var squareSum = 0;
+      var pendingByte = null;
       var timer;
       var done = false;
       var outputLimitExceeded = false;
@@ -17626,8 +18489,10 @@
           "-i", mediaPath,
           "-vn",
           "-af", multicamAudioAnalysisFilter(thresholdDb, minDuration, frameDuration),
-          "-f", "null",
-          "-"
+          "-ac", "1",
+          "-ar", "16000",
+          "-f", "s16le",
+          "pipe:1"
         );
         child = node.childProcess.spawn(ffmpeg, args, { windowsHide: true });
         if (cancelToken) {
@@ -17656,6 +18521,52 @@
           } catch (_) {}
         }
       });
+      function emitPcmFrame() {
+        var start;
+        var end;
+        var rms;
+        if (!sampleCount) {
+          return;
+        }
+        start = frameStartSample / sampleRate;
+        end = (frameStartSample + sampleCount) / sampleRate;
+        rms = Math.sqrt(squareSum / sampleCount);
+        frames.push({
+          start: start,
+          end: end,
+          rmsDb: rms > 0 ? Math.max(-120, 20 * Math.log(rms) / Math.LN10) : -120
+        });
+        frameStartSample += sampleCount;
+        sampleCount = 0;
+        squareSum = 0;
+      }
+      child.stdout.on("data", function (chunk) {
+        var offset = 0;
+        var sample;
+        if (pendingByte !== null && chunk.length) {
+          sample = pendingByte | (chunk[0] << 8);
+          sample = sample > 32767 ? sample - 65536 : sample;
+          squareSum += (sample / 32768) * (sample / 32768);
+          sampleCount += 1;
+          offset = 1;
+          pendingByte = null;
+          if (sampleCount >= frameSamples) {
+            emitPcmFrame();
+          }
+        }
+        while (offset + 1 < chunk.length) {
+          sample = chunk.readInt16LE(offset);
+          squareSum += (sample / 32768) * (sample / 32768);
+          sampleCount += 1;
+          offset += 2;
+          if (sampleCount >= frameSamples) {
+            emitPcmFrame();
+          }
+        }
+        if (offset < chunk.length) {
+          pendingByte = chunk[offset];
+        }
+      });
       child.on("error", function (error) {
         if (done) {
           return;
@@ -17665,7 +18576,6 @@
         reject(new Error("멀티캠 ffmpeg 실행 실패: " + errorMessage(error)));
       });
       child.on("close", function (code) {
-        var frames;
         if (done) {
           return;
         }
@@ -17686,7 +18596,7 @@
           reject(new Error("멀티캠 ffmpeg 분석이 종료 코드 " + code + "로 실패했습니다."));
           return;
         }
-        frames = multicamAudioModel.parseRmsFrames(stderr, frameDuration);
+        emitPcmFrame();
         resolve({
           silences: offsetSilenceRanges(parseFfmpegSilences(stderr), seekStart),
           frames: frames
@@ -17858,9 +18768,9 @@
     var generationRunning = subtitleBusy && !!state.subtitleGenerationCancelToken;
     var variants = ensureSubtitleVariants(state.subtitleResult);
     var hasSubtitleContent = subtitleInsightEntries().length > 0;
-    var hasCorrected = subtitleVariantHasEntries(variants.corrected);
     var hasTranslated = subtitleVariantHasEntries(variants.translated);
     var previewButtons;
+    var captionModeInputs;
     var i;
     renderSubtitleRefreshGate();
     if (els.generateSubtitleButton) {
@@ -17889,6 +18799,10 @@
       els.refreshSubtitleSourcesButton.disabled = subtitleBusy || !!state.subtitleSourceBusy || !!state.subtitleSequenceListBusy || !!state.subtitleSequenceSyncBusy;
       els.refreshSubtitleSourcesButton.title = "타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다.";
     }
+    if (els.selectSubtitleFullRangeButton) {
+      els.selectSubtitleFullRangeButton.disabled = subtitleBusy || !!state.subtitleSourceBusy || !subtitleTargetByMode("sequence");
+      els.selectSubtitleFullRangeButton.title = "선택 또는 In/Out 대신 현재 시퀀스 전체 오디오 구간을 자막 대상으로 선택합니다.";
+    }
     if (els.refreshSubtitleStatusButton) {
       els.refreshSubtitleStatusButton.disabled = false;
       els.refreshSubtitleStatusButton.textContent = state.subtitleEngineBusy || state.subtitleSequenceListBusy ? "상태 확인 중" : "상태 확인";
@@ -17902,13 +18816,12 @@
         (state.subtitleInstallCancelRequested ? "중지 중..." : "설치 중지") :
         "WhisperX 자동 설치/복구";
     }
-    if (els.importSubtitleButton) {
-      els.importSubtitleButton.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
-      els.importSubtitleButton.classList.toggle("primary-action", hasSubtitleResult);
-    }
     if (els.applySubtitleCaptionButton) {
       els.applySubtitleCaptionButton.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
       els.applySubtitleCaptionButton.classList.toggle("primary-action", hasSubtitleResult);
+    }
+    if (els.openSubtitleDeliveryButton) {
+      els.openSubtitleDeliveryButton.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
     }
     if (els.exportSubtitleSrtButton) {
       els.exportSubtitleSrtButton.disabled = subtitleBusy || !hasSubtitleResult;
@@ -17941,35 +18854,35 @@
       els.subtitleCorrectionLanguageInput.disabled = subtitleBusy || codexBusy;
       els.subtitleCorrectionLanguageInput.value = subtitleCodexModel.normalizeCorrectionLanguage(state.subtitleCorrectionLanguage);
     }
-    if (els.subtitleCleanupFillersCheck) {
-      els.subtitleCleanupFillersCheck.disabled = subtitleBusy || codexBusy;
-      els.subtitleCleanupFillersCheck.checked = !!state.subtitleCleanupFillers;
+    if (els.subtitlePreferredTermsInput) {
+      els.subtitlePreferredTermsInput.disabled = subtitleBusy || codexBusy;
+      if (els.subtitlePreferredTermsInput.value !== state.subtitlePreferredTerms) {
+        els.subtitlePreferredTermsInput.value = state.subtitlePreferredTerms;
+      }
+    }
+    if (els.subtitleCleanupFillersButton) {
+      els.subtitleCleanupFillersButton.disabled = subtitleBusy || codexBusy;
+      els.subtitleCleanupFillersButton.setAttribute("aria-pressed", state.subtitleCleanupFillers ? "true" : "false");
+      els.subtitleCleanupFillersButton.title = state.subtitleCleanupFillers ? "추임새 정리 사용 중" : "추임새 정리 사용 안 함";
     }
     if (els.subtitleTranslationLanguageInput) {
       els.subtitleTranslationLanguageInput.disabled = subtitleBusy || codexBusy;
       els.subtitleTranslationLanguageInput.value = subtitleCodexModel.normalizeTranslationLanguage(state.subtitleTranslationLanguage);
     }
-    if (els.subtitleCaptionVariantInput) {
-      els.subtitleCaptionVariantInput.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
-      if (els.subtitleCaptionVariantInput.options && els.subtitleCaptionVariantInput.options.length >= 2) {
-        els.subtitleCaptionVariantInput.options[1].disabled = !hasCorrected;
-      }
-      if (state.subtitleCaptionVariant === "translated") {
-        state.subtitleCaptionVariant = hasCorrected ? "corrected" : "processed";
-      }
-      els.subtitleCaptionVariantInput.value = subtitleCodexModel.normalizeSubtitleVariant(state.subtitleCaptionVariant);
+    captionModeInputs = [els.subtitleCaptionModeInput];
+    if (!hasTranslated && state.subtitleCaptionMode !== "korean") {
+      state.subtitleCaptionMode = "korean";
     }
-    if (els.subtitleCaptionModeInput) {
-      els.subtitleCaptionModeInput.disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
-      if (els.subtitleCaptionModeInput.options && els.subtitleCaptionModeInput.options.length >= 4) {
-        els.subtitleCaptionModeInput.options[1].disabled = !hasTranslated;
-        els.subtitleCaptionModeInput.options[2].disabled = !hasTranslated;
-        els.subtitleCaptionModeInput.options[3].disabled = !hasTranslated;
+    syncSubtitleCaptionModeInputs(state.subtitleCaptionMode);
+    for (i = 0; i < captionModeInputs.length; i += 1) {
+      if (!captionModeInputs[i]) {
+        continue;
       }
-      if (!hasTranslated && state.subtitleCaptionMode !== "korean") {
-        state.subtitleCaptionMode = "korean";
+      captionModeInputs[i].disabled = subtitleBusy || codexBusy || !hasSubtitleResult;
+      if (captionModeInputs[i].options && captionModeInputs[i].options.length >= 3) {
+        captionModeInputs[i].options[1].disabled = !hasTranslated;
+        captionModeInputs[i].options[2].disabled = !hasTranslated;
       }
-      els.subtitleCaptionModeInput.value = normalizeSubtitleCaptionMode(state.subtitleCaptionMode);
     }
     if (els.showSubtitleCorrectionDiffButton) {
       els.showSubtitleCorrectionDiffButton.disabled = subtitleBusy || codexBusy || !subtitleCorrectionDiffHasChanges(state.subtitleResult && state.subtitleResult.subtitleCorrectionDiff);
@@ -17991,6 +18904,7 @@
         previewButtons[i].setAttribute("aria-selected", active ? "true" : "false");
       }
     }
+    updateSubtitlePreviewModeSwitch();
   }
 
   function setTtsStatus(text, isError) {
@@ -18091,14 +19005,16 @@
 
   function setAudioBusy(isBusy) {
     state.audioBusy = !!isBusy;
-    if (els.refreshAudioSelectionButton) {
-      els.refreshAudioSelectionButton.disabled = !!isBusy;
-    }
     if (els.audioSpeedRange) {
       els.audioSpeedRange.disabled = !!isBusy;
     }
     if (els.audioSpeedInput) {
       els.audioSpeedInput.disabled = !!isBusy;
+    }
+    if (els.audioSpeedPresets) {
+      Array.prototype.forEach.call(els.audioSpeedPresets.querySelectorAll("[data-audio-speed-preset]"), function (button) {
+        button.disabled = !!isBusy;
+      });
     }
   }
 
@@ -18225,6 +19141,50 @@
     }
   }
 
+  function renderAudioSpeedPresets() {
+    var speedPercent = audioToolModel.normalizeSpeedPercent(state.audioSpeedPercent || AUDIO_SPEED_DEFAULT_PERCENT);
+    var buttons;
+    if (!els.audioSpeedPresets) {
+      return;
+    }
+    buttons = els.audioSpeedPresets.querySelectorAll("[data-audio-speed-preset]");
+    Array.prototype.forEach.call(buttons, function (button) {
+      var isActive = Number(button.getAttribute("data-audio-speed-preset")) === speedPercent;
+      button.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+  }
+
+  function handleAudioSpeedPresetClick(event) {
+    var button = event && event.target && event.target.closest ? event.target.closest("[data-audio-speed-preset]") : null;
+    if (!button || !els.audioSpeedPresets || !els.audioSpeedPresets.contains(button) || button.disabled) {
+      return;
+    }
+    state.audioSpeedPercent = audioToolModel.normalizeSpeedPercent(button.getAttribute("data-audio-speed-preset"));
+    syncAudioSpeedControls("preset");
+  }
+
+  function applyAudioPitchGuideCollapsedState() {
+    var isCollapsed = !!state.audioPitchGuideCollapsed;
+    if (els.audioPitchPanel) {
+      els.audioPitchPanel.classList.toggle("audio-pitch-guide-collapsed", isCollapsed);
+    }
+    if (els.audioPitchGuideContent) {
+      els.audioPitchGuideContent.hidden = isCollapsed;
+    }
+    if (els.audioPitchCopyButton) {
+      els.audioPitchCopyButton.hidden = isCollapsed;
+    }
+    if (els.toggleAudioPitchGuideButton) {
+      els.toggleAudioPitchGuideButton.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+      els.toggleAudioPitchGuideButton.textContent = isCollapsed ? "펼치기" : "접기";
+    }
+  }
+
+  function toggleAudioPitchGuide() {
+    state.audioPitchGuideCollapsed = !state.audioPitchGuideCollapsed;
+    applyAudioPitchGuideCollapsedState();
+  }
+
   function syncAudioSpeedControls(source) {
     var raw = state.audioSpeedPercent || AUDIO_SPEED_DEFAULT_PERCENT;
     var speedPercent;
@@ -18251,6 +19211,7 @@
     if (els.audioPitchValue) {
       els.audioPitchValue.textContent = pitchRatio.toFixed(2);
     }
+    renderAudioSpeedPresets();
     renderAudioPitchGuide();
   }
 
@@ -18264,36 +19225,6 @@
       throw new Error(firstError.error || "오디오 작업이 실패했습니다.");
     }
     return data.results && data.results.length ? data.results[0] : data;
-  }
-
-  async function refreshAudioSelection() {
-    var raw;
-    var parsed;
-    var result;
-    if (state.hostPremiere === false) {
-      setAudioStatus("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
-      return;
-    }
-    if (state.audioBusy) {
-      return;
-    }
-    setAudioBusy(true);
-    setAudioStatus("선택된 오디오 클립을 확인하는 중입니다.");
-    try {
-      raw = await hostJsonCall("applyActions", { actions: [{ type: "inspectSelectedAudioClips" }] }, 30000);
-      parsed = parseHostResult(raw);
-      result = audioApplyActionResult(parsed);
-      if (els.audioSelectionSummary) {
-        els.audioSelectionSummary.textContent = result.selectedCount
-          ? "선택된 오디오 클립 " + result.selectedCount + "개"
-          : "선택된 오디오 클립이 없습니다.";
-      }
-      setAudioStatus(result.selectedCount ? "선택 확인 완료: " + result.selectedCount + "개" : "선택된 오디오 클립이 필요합니다.", !result.selectedCount);
-    } catch (error) {
-      setAudioStatus("선택 확인 실패: " + errorMessage(error), true);
-    } finally {
-      setAudioBusy(false);
-    }
   }
 
   function renderAudioResult(result) {
@@ -18336,6 +19267,18 @@
     }
     els.multicamStatus.textContent = text || "";
     els.multicamStatus.classList.toggle("error-text", !!isError);
+  }
+
+  function renderMulticamWorkflowStage() {
+    var order = ["recognize", "map", "review", "apply"];
+    var activeIndex = Math.max(0, order.indexOf(state.multicamStage || "recognize"));
+    var nodes = els.multicamWorkflowSteps ? els.multicamWorkflowSteps.querySelectorAll("[data-multicam-stage]") : [];
+    Array.prototype.forEach.call(nodes, function (node) {
+      var index = order.indexOf(node.getAttribute("data-multicam-stage"));
+      node.classList.toggle("active", index === activeIndex);
+      node.classList.toggle("is-complete", index >= 0 && index < activeIndex);
+      node.setAttribute("aria-current", index === activeIndex ? "step" : "false");
+    });
   }
 
   function setMulticamBusy(isBusy) {
@@ -18464,14 +19407,16 @@
 
   function renderMulticamTracks() {
     var context = state.multicamContext;
+    var audioTracks = context && context.audioTracks ? context.audioTracks : {};
+    var ignoredTrackCount = Number(audioTracks.ignoredTrackCount || 0);
     if (els.multicamSequenceStatus) {
       els.multicamSequenceStatus.textContent = context
-        ? (context.sequenceName || context.name || "활성 시퀀스") + " · V" + ((context.videoTracks && context.videoTracks.count) || 0) + " / A" + ((context.audioTracks && context.audioTracks.count) || 0)
+        ? (context.sequenceName || context.name || "활성 시퀀스") + " · V" + ((context.videoTracks && context.videoTracks.count) || 0) + " / 파일 오디오 A" + (audioTracks.count || 0)
         : "활성 시퀀스의 트랙을 불러오세요.";
     }
     if (els.multicamTrackSummary) {
       els.multicamTrackSummary.textContent = context
-        ? "오디오 " + ((context.audioTracks && context.audioTracks.count) || 0) + "개 · 비디오 " + ((context.videoTracks && context.videoTracks.count) || 0) + "개 · 화자 " + ((state.multicamSpeakerMappings && state.multicamSpeakerMappings.length) || 0) + "명"
+        ? "파일 오디오 " + (audioTracks.count || 0) + "개 · 비디오 " + ((context.videoTracks && context.videoTracks.count) || 0) + "개" + (ignoredTrackCount ? " · 빈/파일 없음 " + ignoredTrackCount + "개 제외" : "") + " · 화자 " + ((state.multicamSpeakerMappings && state.multicamSpeakerMappings.length) || 0) + "명"
         : "비디오와 오디오 트랙을 화자별로 연결하세요.";
     }
   }
@@ -18565,6 +19510,7 @@
     var meta;
     var speakerSelect;
     var option;
+    var audioMeta;
     var i;
     var j;
     if (els.multicamSegmentSummary) {
@@ -18662,6 +19608,8 @@
     syncMulticamOptionState();
     state.multicamAnalysis = null;
     state.multicamSegments = [];
+    state.multicamStage = state.multicamContext ? "map" : "recognize";
+    renderMulticamWorkflowStage();
     renderMulticamSegments();
     if (els.multicamEngineStatus) {
       els.multicamEngineStatus.textContent = state.multicamSourceMode === "diarization" ? "단일 믹스 화자 분리 준비 중" : "상대 음량 분석 대기";
@@ -18673,6 +19621,8 @@
     readMulticamSpeakerMappingsFromDom();
     state.multicamAnalysis = null;
     state.multicamSegments = [];
+    state.multicamStage = state.multicamContext ? "map" : "recognize";
+    renderMulticamWorkflowStage();
     renderMulticamSegments();
     setMulticamStatus("화자 매핑이 변경되었습니다. 다시 컷 후보를 생성하세요.");
   }
@@ -18697,6 +19647,35 @@
     setMulticamStatus(next.speakerLabel + " 매핑을 추가했습니다.");
   }
 
+  async function reloadMulticamAudioEngine() {
+    if (state.multicamBusy) {
+      return;
+    }
+    if (resolveMulticamAudioModel()) {
+      if (els.multicamEngineStatus) {
+        els.multicamEngineStatus.textContent = "상대 음량 분석 준비 완료";
+      }
+      setMulticamStatus("상대 음량 분석 모듈을 확인했습니다. 컷 후보를 다시 생성하세요.");
+      return;
+    }
+    setMulticamBusy(true);
+    setMulticamStatus("상대 음량 분석 모듈을 다시 불러오는 중입니다.");
+    try {
+      await retryMulticamAudioModelLoad();
+      if (els.multicamEngineStatus) {
+        els.multicamEngineStatus.textContent = "상대 음량 분석 준비 완료";
+      }
+      setMulticamStatus("상대 음량 분석 모듈을 다시 불러왔습니다. 컷 후보를 다시 생성하세요.");
+    } catch (error) {
+      if (els.multicamEngineStatus) {
+        els.multicamEngineStatus.textContent = "상대 음량 분석 불러오기 실패";
+      }
+      setMulticamStatus("상대 음량 분석 모듈을 다시 불러오지 못했습니다: " + errorMessage(error), true);
+    } finally {
+      setMulticamBusy(false);
+    }
+  }
+
   async function refreshMulticamTracks() {
     var raw;
     var parsed;
@@ -18718,11 +19697,19 @@
       state.multicamAnalysis = null;
       state.multicamSegments = [];
       state.multicamSpeakerMappings = multicamModel.reconcileSpeakerMappingsForContext(previousMappings, previousContext, data);
+      state.multicamStage = data.audioTracks && data.audioTracks.count ? "map" : "recognize";
       renderMulticamTracks();
       renderMulticamSpeakerMappings();
       renderMulticamSegments();
-      setMulticamStatus("트랙을 불러왔습니다. 화자 매핑을 확인한 뒤 컷 후보를 생성하세요.");
+      renderMulticamWorkflowStage();
+      if (data.audioTracks && data.audioTracks.count) {
+        setMulticamStatus("시퀀스와 파일 오디오 트랙을 인식했습니다. 기본 화자 2개의 매핑을 확인하고 필요하면 화자를 추가하세요.");
+      } else {
+        setMulticamStatus("파일 오디오 클립이 배치된 트랙을 찾지 못했습니다. 음성 파일이 놓인 오디오 트랙을 확인한 뒤 다시 인식하세요.", true);
+      }
     } catch (error) {
+      state.multicamStage = "recognize";
+      renderMulticamWorkflowStage();
       setMulticamStatus("멀티캠 트랙 확인 실패: " + errorMessage(error), true);
     } finally {
       setMulticamBusy(false);
@@ -18759,7 +19746,9 @@
       data = await refineMulticamSegmentsWithTrackAudio(data, payload);
       state.multicamAnalysis = data;
       state.multicamSegments = data.segments || [];
+      state.multicamStage = "review";
       renderMulticamSegments();
+      renderMulticamWorkflowStage();
       if (els.multicamEngineStatus) {
         els.multicamEngineStatus.textContent = data.engineStatus || "컷 후보 생성 완료";
       }
@@ -18775,7 +19764,8 @@
   }
 
   function multicamTrackAudioOptions() {
-    var defaults = multicamAudioModel.DEFAULTS || {};
+    var model = resolveMulticamAudioModel();
+    var defaults = model && model.DEFAULTS ? model.DEFAULTS : {};
     return {
       thresholdDb: -55,
       minDuration: 0.3,
@@ -18888,6 +19878,7 @@
 
   async function refineMulticamSegmentsWithTrackAudio(data, payload) {
     var candidates = data && data.segments ? data.segments : [];
+    var audioModel;
     var options = multicamTrackAudioOptions();
     var refined = {};
     var speakerAnalyses = [];
@@ -18903,6 +19894,7 @@
     var selection;
     var key;
     var i;
+    audioModel = await ensureMulticamAudioModel();
     requireAudioAnalyzer();
     for (key in data || {}) {
       if (Object.prototype.hasOwnProperty.call(data, key)) {
@@ -18936,7 +19928,7 @@
     if (!analyzedFrames && candidates.length > skipped) {
       throw new Error("ffmpeg RMS 분석 프레임을 만들지 못했습니다. 매핑된 오디오 클립에 재생 가능한 소리가 있는지 확인하세요.");
     }
-    selection = multicamAudioModel.buildSpeakerSegments(speakerAnalyses, options);
+    selection = audioModel.buildSpeakerSegments(speakerAnalyses, options);
     refined.segments = selection.segments || [];
     refined.analysisMethod = "relativeTrackLoudness";
     refined.audioAnalysis = {
@@ -19071,6 +20063,8 @@
       if (data.failedSegments) {
         setMulticamStatus("멀티캠 컷 일부 적용: 성공 " + (data.appliedSegments || 0) + "개, 실패 " + data.failedSegments + "개. 첫 오류: " + (data.errors && data.errors[0] ? data.errors[0].error : "알 수 없는 오류"), true);
       } else {
+        state.multicamStage = "apply";
+        renderMulticamWorkflowStage();
         setMulticamStatus("멀티캠 컷 적용 완료: " + (data.appliedSegments || 0) + "개 구간 · " + policyLabel);
       }
     } catch (error) {
@@ -19098,6 +20092,19 @@
     if (extension) {
       toggleProjectMediaExtension(extension);
     }
+  }
+
+  function toggleProjectMediaExtensionPanel() {
+    state.projectMediaExtensionPanelOpen = !state.projectMediaExtensionPanelOpen;
+    renderProjectMediaExtensionPanelState();
+  }
+
+  function handleProjectMediaExtensionPanelKeydown(event) {
+    if (!event || event.key !== "Escape") return;
+    event.preventDefault();
+    state.projectMediaExtensionPanelOpen = false;
+    renderProjectMediaExtensionPanelState();
+    if (els.projectMediaExtensionToggleButton) els.projectMediaExtensionToggleButton.focus();
   }
 
   function toggleProjectMediaExtension(extension) {
@@ -19180,7 +20187,7 @@
     var controls = [
       els.projectMediaRefreshButton, els.projectMediaSearchInput, els.projectMediaBinFilter,
       els.projectMediaStatusFilter, els.projectMediaSortKeyInput, els.projectMediaSortDirectionButton,
-      els.projectMediaResetButton
+      els.projectMediaResetButton, els.projectMediaExtensionToggleButton
     ];
     var workspace = els.projectMediaDetail ? els.projectMediaDetail.querySelector(".project-media-workspace") : null;
     var extensionButtons = els.projectMediaExtensionFilters ? els.projectMediaExtensionFilters.querySelectorAll("button") : [];
@@ -19217,6 +20224,7 @@
       els.projectMediaSortDirectionButton.setAttribute("aria-label", "정렬 방향: " + els.projectMediaSortDirectionButton.textContent);
     }
     renderProjectMediaExtensionFilters(view);
+    renderProjectMediaExtensionPanelState(view);
     renderProjectMediaBinOptions(view);
     renderProjectMediaRows(view);
     if (!els.projectMediaStatus) return;
@@ -19268,6 +20276,24 @@
     }
   }
 
+  function renderProjectMediaExtensionPanelState(view) {
+    var filters = view ? view.filters : state.projectMediaFilters;
+    var extensionCount = view ? Object.keys(view.extensionCounts).length : 0;
+    var selectedCount = filters && filters.selectedExtensions ? filters.selectedExtensions.length : 0;
+    if (els.projectMediaExtensionToggleLabel) {
+      els.projectMediaExtensionToggleLabel.textContent = selectedCount ? selectedCount + "개 선택" : "전체 확장자";
+    }
+    if (els.projectMediaExtensionToggleButton) {
+      els.projectMediaExtensionToggleButton.setAttribute("aria-expanded", state.projectMediaExtensionPanelOpen ? "true" : "false");
+      els.projectMediaExtensionToggleButton.title = selectedCount ? selectedCount + "개 확장자 선택됨" : "발견된 확장자 " + extensionCount + "개";
+      var count = els.projectMediaExtensionToggleButton.querySelector(".project-media-extension-toggle-count");
+      if (count) count.textContent = extensionCount + "개";
+    }
+    if (els.projectMediaExtensionFilters) {
+      els.projectMediaExtensionFilters.hidden = !state.projectMediaExtensionPanelOpen;
+    }
+  }
+
   function renderProjectMediaBinOptions(view) {
     var select = els.projectMediaBinFilter;
     var option;
@@ -19279,8 +20305,8 @@
       item = view.binOptions[i];
       option = document.createElement("option");
       option.value = item.id;
-      option.textContent = (item.id === "all" ? "모든 위치" : projectMediaModel.formatProjectLocation(item.label)) + " · " + item.count;
-      option.title = item.id === "all" ? "모든 프로젝트 위치" : projectMediaModel.formatProjectLocation(item.label);
+      option.textContent = (item.id === "all" ? "전체보기" : projectMediaModel.formatProjectLocation(item.label)) + " · " + item.count;
+      option.title = item.id === "all" ? "전체보기" : projectMediaModel.formatProjectLocation(item.label);
       select.appendChild(option);
     }
     select.value = view.filters.binPath;
@@ -19292,7 +20318,6 @@
     var item;
     var row;
     var action;
-    var projectLocation;
     var sourceDirectory;
     var statusLabel;
     var i;
@@ -19302,7 +20327,7 @@
     else if (state.projectMediaError) emptyText = "프로젝트 미디어를 불러오지 못했습니다: " + state.projectMediaError;
     else if (!state.projectMediaLoaded) emptyText = "프로젝트 미디어 탭을 열면 목록을 불러옵니다.";
     else if (!state.projectMediaMetadata.hasProject) emptyText = "열린 Premiere 프로젝트가 없습니다.";
-    else if (!view.total) emptyText = "프로젝트에 영상 미디어가 없습니다.";
+    else if (!view.total) emptyText = "프로젝트에 표시 가능한 미디어가 없습니다.";
     else if (!view.visible) emptyText = "현재 필터와 일치하는 미디어가 없습니다.";
     list.classList.toggle("empty", !!emptyText);
     if (emptyText) {
@@ -19326,14 +20351,12 @@
       action.setAttribute("aria-current", state.projectMediaSelectedId === item.projectItemId ? "true" : "false");
       action.setAttribute("aria-label", (item.name || "이름 없는 미디어") + " 항목을 Premiere 프로젝트 패널에서 선택");
       action.disabled = !!state.projectMediaBusy || !!state.projectMediaSelectingId;
-      projectLocation = projectMediaModel.formatProjectLocation(item.binPath);
       sourceDirectory = projectMediaModel.sourceDirectory(item.mediaPath) || "경로 없음";
       statusLabel = item.status === "online" ? "온라인" : item.status === "offline" ? "오프라인" : "확인 불가";
-      action.appendChild(projectMediaTextCell("project-media-name", item.name || "이름 없음", item.projectItemId));
-      action.appendChild(projectMediaTextCell("project-media-format", item.extension ? item.extension.toUpperCase() : "—", item.mediaClass === "video" ? "VIDEO" : "UNKNOWN"));
-      action.appendChild(projectMediaTextCell("project-media-bin", projectLocation, ""));
+      action.appendChild(projectMediaTextCell("project-media-name", item.name || "이름 없음", ""));
+      action.appendChild(projectMediaFormatCell(item));
       action.appendChild(projectMediaTextCell("project-media-file", sourceDirectory, ""));
-      action.appendChild(projectMediaTextCell("project-media-duration", formatProjectMediaSourceRange(item.durationSeconds), "소스 범위" + (item.durationSource ? " · " + item.durationSource : "")));
+      action.appendChild(projectMediaTextCell("project-media-duration", formatProjectMediaSourceRange(item.durationSeconds), ""));
       action.appendChild(projectMediaTextCell("project-media-status is-" + item.status, statusLabel, item.status));
       row.appendChild(action);
       list.appendChild(row);
@@ -19369,7 +20392,7 @@
       state.projectMediaSelectionStatus = (data.name ? data.name + " · " : "") + "Premiere 프로젝트 패널에서 선택했습니다.";
     } catch (error) {
       state.projectMediaSelectionError = true;
-      state.projectMediaSelectionStatus = "Premiere 프로젝트 패널에서 선택하지 못했습니다: " + errorMessage(error);
+      state.projectMediaSelectionStatus = "선택 실패: " + errorMessage(error);
     } finally {
       state.projectMediaSelectingId = "";
       renderProjectMedia();
@@ -19389,9 +20412,26 @@
     return cell;
   }
 
+  function projectMediaFormatCell(item) {
+    var mediaClass = item && /^(video|audio|image|project|other)$/.test(item.mediaClass) ? item.mediaClass.toUpperCase() : "UNKNOWN";
+    var extension = item && item.extension ? item.extension.toUpperCase() : "—";
+    var visual = libraryFileVisual({ ext: item && item.extension, kind: item && item.mediaClass });
+    var cell = projectMediaTextCell("project-media-format", extension, mediaClass);
+    cell.setAttribute("data-file-theme", visual && visual.theme ? visual.theme : "text");
+    cell.setAttribute("data-file-extension", lowerText(item && item.extension ? item.extension : ""));
+    return cell;
+  }
+
   function formatProjectMediaSourceRange(value) {
-    if (value === null || value === undefined) return "—";
-    return formatSeconds(value) + "초";
+    var numeric = Number(value);
+    var roundedSeconds;
+    var minutes;
+    var seconds;
+    if (value === null || value === undefined || !isFinite(numeric) || numeric < 0) return "—";
+    roundedSeconds = Math.round(numeric);
+    minutes = Math.floor(roundedSeconds / 60);
+    seconds = roundedSeconds % 60;
+    return minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
   }
 
   function normalizeSubtitleModel(model) {
@@ -19469,6 +20509,7 @@
       stored = {};
     }
     state.subtitleSplitSettings = subtitleNgModel.normalizeSubtitleSplitSettings(stored);
+    state.subtitlePreferredTerms = String(stored.preferredTerms || "");
     state.subtitleCleanupFillers = stored.cleanupFillers === true;
     applySubtitleSplitControls(state.subtitleSplitSettings);
   }
@@ -19482,6 +20523,7 @@
       }
     }
     stored.timingModeVersion = 2;
+    stored.preferredTerms = state.subtitlePreferredTerms;
     stored.cleanupFillers = state.subtitleCleanupFillers === true;
     try {
       localStorage.setItem(SUBTITLE_SETTINGS_STORAGE_KEY, JSON.stringify(stored));
@@ -19570,36 +20612,36 @@
     refreshSubtitleActionAvailability();
   }
 
-  function handleSubtitleCleanupFillersChange() {
-    state.subtitleCleanupFillers = els.subtitleCleanupFillersCheck ? !!els.subtitleCleanupFillersCheck.checked : false;
+  function handleSubtitlePreferredTermsInput() {
+    state.subtitlePreferredTerms = els.subtitlePreferredTermsInput ? String(els.subtitlePreferredTermsInput.value || "") : "";
+    persistSubtitleSplitSettings();
+  }
+
+  function toggleSubtitleCleanupFillers() {
+    if (state.subtitleBusy || state.subtitleCodexBusy) {
+      return;
+    }
+    state.subtitleCleanupFillers = !state.subtitleCleanupFillers;
     persistSubtitleSplitSettings();
     refreshSubtitleActionAvailability();
   }
 
   function normalizeSubtitleCaptionMode(value) {
     var id = String(value || "");
-    return /^(korean|translated|bilingual|separate)$/.test(id) ? id : "korean";
+    return /^(korean|translated|bilingual)$/.test(id) ? id : "korean";
   }
 
-  function handleSubtitleCaptionVariantChange() {
-    var next = subtitleCodexModel.normalizeSubtitleVariant(els.subtitleCaptionVariantInput ? els.subtitleCaptionVariantInput.value : "");
-    var variants = ensureSubtitleVariants(state.subtitleResult);
-    if (next === "translated") {
-      next = "processed";
+  function syncSubtitleCaptionModeInputs(value) {
+    var mode = normalizeSubtitleCaptionMode(value);
+    if (els.subtitleCaptionModeInput) {
+      els.subtitleCaptionModeInput.value = mode;
     }
-    if (next !== "processed" && (!variants[next] || !variants[next].entries || !variants[next].entries.length)) {
-      setSubtitleStatus("선택한 한국어 자막 버전이 아직 생성되지 않았습니다.", true);
-      state.subtitleCaptionVariant = "processed";
-      refreshSubtitleActionAvailability();
-      return;
-    }
-    state.subtitleCaptionVariant = next;
-    refreshSubtitleActionAvailability();
-    setSubtitleStatus("한국어 캡션 기준을 " + subtitleCodexModel.subtitleVariantLabel(next, state.subtitleTranslationLanguage) + "으로 전환했습니다.");
+    return mode;
   }
 
-  function handleSubtitleCaptionModeChange() {
-    state.subtitleCaptionMode = normalizeSubtitleCaptionMode(els.subtitleCaptionModeInput ? els.subtitleCaptionModeInput.value : "");
+  function handleSubtitleCaptionModeChange(event) {
+    var input = event && event.target ? event.target : els.subtitleCaptionModeInput;
+    state.subtitleCaptionMode = syncSubtitleCaptionModeInputs(input ? input.value : state.subtitleCaptionMode);
     refreshSubtitleActionAvailability();
     setSubtitleStatus("캡션 생성 방식을 변경했습니다.");
   }
@@ -20417,14 +21459,49 @@
       card.setAttribute("aria-pressed", selected ? "true" : "false");
     });
     if (els.ttsRemoteCatalog) els.ttsRemoteCatalog.hidden = !remote;
+    if (els.ttsLocalVoiceFilters) els.ttsLocalVoiceFilters.hidden = remote;
+    if (els.ttsVoicePager) els.ttsVoicePager.hidden = !remote;
+    if (els.ttsVoiceSearchInput) {
+      els.ttsVoiceSearchInput.value = remote ? state.ttsRemoteFilters.search : state.ttsLocalVoiceSearch;
+    }
     document.querySelectorAll("[data-tts-options-provider]").forEach(function (panel) { panel.hidden = panel.getAttribute("data-tts-options-provider") !== provider; });
     document.querySelectorAll("[data-tts-provider-panel='supertonic']").forEach(function (panel) { panel.hidden = provider !== "supertonic"; });
+    updateTtsSelectedVoiceSummary();
+    if (remote && els.ttsCatalogCount) els.ttsCatalogCount.textContent = "음성 불러오는 중";
     if (remote) loadRemoteTtsCatalog(provider); else renderTtsVoices();
   }
 
   function handleTtsProviderClick(event) {
     var card = event.target && event.target.closest ? event.target.closest("[data-tts-provider]") : null;
     if (card) setTtsProvider(card.getAttribute("data-tts-provider"));
+  }
+
+  function handleTtsVoiceSearchChange() {
+    var value = els.ttsVoiceSearchInput ? els.ttsVoiceSearchInput.value : "";
+    if (state.ttsProvider === "supertonic") {
+      state.ttsLocalVoiceSearch = value;
+      renderTtsVoices();
+      return;
+    }
+    state.ttsRemoteFilters = Object.assign({}, state.ttsRemoteFilters, { search: value, page: 1 });
+    renderTtsVoices();
+  }
+
+  function handleLocalTtsVoiceFilterClick(event) {
+    var button = event.target && event.target.closest ? event.target.closest("[data-tts-local-filter]") : null;
+    var filter;
+    var buttons;
+    if (!button || state.ttsProvider !== "supertonic") return;
+    filter = button.getAttribute("data-tts-local-filter");
+    if (["all", "female", "male"].indexOf(filter) < 0) return;
+    state.ttsLocalVoiceFilter = filter;
+    buttons = els.ttsLocalVoiceFilters ? els.ttsLocalVoiceFilters.querySelectorAll("[data-tts-local-filter]") : [];
+    Array.prototype.forEach.call(buttons, function (item) {
+      var active = item.getAttribute("data-tts-local-filter") === filter;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    renderTtsVoices();
   }
 
   function remoteFavoriteState(provider) {
@@ -20465,6 +21542,7 @@
       var messages = { API_KEY_MISSING: "API key가 설정되지 않았습니다.", RATE_LIMITED: "요청 한도를 초과했습니다. 잠시 후 다시 시도하세요.", QUOTA_EXCEEDED: "공급자 사용량이 소진되었습니다." };
       if (els.ttsCatalogStatus) els.ttsCatalogStatus.textContent = messages[error.code] || "음성 목록을 불러오지 못했습니다.";
       if (els.ttsVoiceList) els.ttsVoiceList.textContent = messages[error.code] || "목록 요청에 실패했습니다.";
+      updateTtsSelectedVoiceSummary();
     }
   }
 
@@ -20559,7 +21637,7 @@
       ]);
       selectedCheck.className = "tts-selected-check"; selectedCheck.setAttribute("aria-hidden", "true"); selectedCheck.textContent = "✓";
       preview.type = "button"; preview.textContent = "미리듣기"; preview.setAttribute("aria-label", voice.label + " 샘플 재생");
-      favorite.type = "button"; favorite.textContent = voice.favorite ? "★" : "☆"; favorite.setAttribute("aria-pressed", voice.favorite ? "true" : "false"); favorite.setAttribute("aria-label", voice.label + (voice.favorite ? " 즐겨찾기 해제" : " 즐겨찾기 추가"));
+      favorite.type = "button"; favorite.textContent = voice.favorite ? "해제" : "저장"; favorite.setAttribute("aria-pressed", voice.favorite ? "true" : "false"); favorite.setAttribute("aria-label", voice.label + (voice.favorite ? " 즐겨찾기 해제" : " 즐겨찾기 추가"));
       card.addEventListener("click", function () {
         state.ttsSelectedRemoteVoices[provider] = voice.id;
         if (provider === "typecast" && els.ttsTypecastEmotionInput) {
@@ -20614,12 +21692,18 @@
       var remoteId = state.ttsSelectedRemoteVoices[state.ttsProvider];
       var remoteVoice = (state.ttsRemoteCatalogs[state.ttsProvider] || []).find(function (item) { return item.id === remoteId; });
       var remoteSummary = remoteVoice ? remoteVoice.label + " · " + state.ttsProvider : "음성을 선택하세요";
+      if (els.ttsSelectedVoiceCode) els.ttsSelectedVoiceCode.textContent = state.ttsProvider === "typecast" ? "TC" : "11";
+      if (els.ttsSelectedVoiceName) els.ttsSelectedVoiceName.textContent = remoteVoice ? remoteVoice.label : "미선택";
+      if (els.ttsSelectedVoiceMeta) els.ttsSelectedVoiceMeta.textContent = state.ttsProvider === "typecast" ? "Typecast" : "ElevenLabs";
       if (els.ttsSelectedVoiceSummary) els.ttsSelectedVoiceSummary.textContent = remoteSummary;
       if (els.ttsSelectedVoiceInline) els.ttsSelectedVoiceInline.textContent = "선택 음성: " + remoteSummary;
       return;
     }
     var voice = selectedTtsVoice();
     var summary = voice.voiceId + " · " + voice.label + " · " + ttsVoiceGroupLabel(voice);
+    if (els.ttsSelectedVoiceCode) els.ttsSelectedVoiceCode.textContent = voice.voiceId;
+    if (els.ttsSelectedVoiceName) els.ttsSelectedVoiceName.textContent = voice.label;
+    if (els.ttsSelectedVoiceMeta) els.ttsSelectedVoiceMeta.textContent = ttsVoiceGroupLabel(voice);
     if (els.ttsSelectedVoiceSummary) {
       els.ttsSelectedVoiceSummary.textContent = summary;
     }
@@ -20649,7 +21733,8 @@
     if (isPrimary) {
       button.className = "primary-action";
     }
-    button.addEventListener("click", function () {
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
       if (action === "sample") {
         previewTtsVoiceSample(voice.voiceId);
         return;
@@ -20667,6 +21752,13 @@
     }
     var list = els.ttsVoiceList;
     var selected = selectedTtsVoice();
+    var search = String(state.ttsLocalVoiceSearch || "").trim().toLowerCase();
+    var filter = state.ttsLocalVoiceFilter || "all";
+    var voices = TTS_VOICES.filter(function (item) {
+      var matchesSearch = !search || item.voiceId.toLowerCase().indexOf(search) >= 0 || item.label.toLowerCase().indexOf(search) >= 0;
+      var matchesFilter = filter === "all" || (filter === "female" ? /^F/.test(item.voiceId) : /^M/.test(item.voiceId));
+      return matchesSearch && matchesFilter;
+    });
     var i;
     var voice;
     var card;
@@ -20683,13 +21775,28 @@
       return;
     }
     list.innerHTML = "";
-    for (i = 0; i < TTS_VOICES.length; i += 1) {
-      voice = TTS_VOICES[i];
+    for (i = 0; i < voices.length; i += 1) {
+      voice = voices[i];
       isSelected = selected.voiceId === voice.voiceId;
-      card = document.createElement("div");
+      card = document.createElement("article");
       card.className = "tts-voice-card" + (isSelected ? " active" : "");
-      card.setAttribute("role", "listitem");
+      card.tabIndex = 0;
+      card.setAttribute("role", "option");
+      card.setAttribute("aria-selected", isSelected ? "true" : "false");
       card.setAttribute("data-tts-voice-id", voice.voiceId);
+      card.addEventListener("click", (function (voiceId) {
+        return function () {
+          if (!state.ttsBusy) selectTtsVoice(voiceId);
+        };
+      })(voice.voiceId));
+      card.addEventListener("keydown", (function (voiceId) {
+        return function (event) {
+          if ((event.key === "Enter" || event.key === " ") && !state.ttsBusy) {
+            event.preventDefault();
+            selectTtsVoice(voiceId);
+          }
+        };
+      })(voice.voiceId));
       copy = document.createElement("div");
       copy.className = "tts-voice-copy";
       title = document.createElement("strong");
@@ -20697,24 +21804,27 @@
       meta = document.createElement("div");
       meta.className = "tts-voice-meta";
       id = document.createElement("span");
+      id.className = "tts-voice-code";
       id.textContent = voice.voiceId;
       group = document.createElement("span");
       group.textContent = ttsVoiceGroupLabel(voice);
       sample = document.createElement("span");
       sample.textContent = "샘플 문구";
-      meta.appendChild(id);
       meta.appendChild(group);
       meta.appendChild(sample);
       copy.appendChild(title);
       copy.appendChild(meta);
       actions = document.createElement("div");
       actions.className = "tts-voice-actions";
-      actions.appendChild(ttsVoiceButton("샘플 듣기", "sample", voice, false, state.ttsBusy));
-      actions.appendChild(ttsVoiceButton(isSelected ? "선택됨" : "선택", "select", voice, !isSelected, state.ttsBusy || isSelected));
+      actions.appendChild(ttsVoiceButton("미리듣기", "sample", voice, false, state.ttsBusy));
+      card.appendChild(id);
       card.appendChild(copy);
       card.appendChild(actions);
       list.appendChild(card);
     }
+    if (!voices.length) list.textContent = "검색 조건에 맞는 음성이 없습니다.";
+    if (els.ttsCatalogCount) els.ttsCatalogCount.textContent = "표시 " + voices.length + " / " + TTS_VOICES.length + "개";
+    if (els.ttsCatalogStatus) els.ttsCatalogStatus.textContent = "Supertonic 3 · 로컬 GPU";
     updateTtsSelectedVoiceSummary();
   }
 
@@ -22350,7 +23460,8 @@
     var activeName = state.subtitleCurrentSequenceName || "열린 시퀀스 없음";
     var buttonLabel = "현재 타임라인 연결";
     var disabled = state.hostPremiere === false || !!state.subtitleSequenceSyncBusy || !!state.subtitleSourceBusy || !!state.subtitleBusy;
-    var hideAction = !!state.subtitleResult && state.activeSubtitleStage === "deliver";
+    var hideAction = !!state.subtitleResult && (state.activeSubtitleStage === "review" || state.activeSubtitleStage === "deliver");
+    var hideDock = !!(state.subtitleCaptionApplied && state.subtitleResult);
     if (els.subtitleDockSequenceStatus) {
       els.subtitleDockSequenceStatus.textContent = linked
         ? "Premiere · " + activeName + " · 연결됨"
@@ -22372,16 +23483,19 @@
       els.subtitleDockActionButton.textContent = buttonLabel;
       els.subtitleDockActionButton.disabled = disabled;
       els.subtitleDockActionButton.hidden = hideAction;
-      if (els.subtitleDockActionButton.parentNode) {
-        els.subtitleDockActionButton.parentNode.classList.toggle("is-status-only", hideAction);
-      }
+    }
+    if (els.subtitleCommandDock) {
+      els.subtitleCommandDock.hidden = hideDock;
+      els.subtitleCommandDock.classList.toggle("is-status-only", hideAction && !hideDock);
     }
   }
 
   function clearLoadedSubtitleForSequenceChange() {
     state.subtitleResult = null;
+    state.subtitleCaptionApplied = false;
     state.activeSubtitleHistoryId = "";
     state.activeSubtitlePreviewIndex = -1;
+    resetSubtitlePreviewMode();
     state.subtitleInsight = null;
     state.subtitleNgCandidates = [];
     renderSubtitlePreview("");
@@ -22832,12 +23946,51 @@
     return null;
   }
 
+  function subtitleTargetByMode(mode) {
+    var i;
+    for (i = 0; i < state.subtitleTargets.length; i += 1) {
+      if (state.subtitleTargets[i] && state.subtitleTargets[i].mode === mode) {
+        return state.subtitleTargets[i];
+      }
+    }
+    return null;
+  }
+
   function selectedSubtitleTarget() {
     var checked = els.subtitleSourceList ? els.subtitleSourceList.querySelector("input[data-subtitle-target-id]:checked") : null;
     if (!checked) {
       return null;
     }
     return subtitleTargetById(checked.getAttribute("data-subtitle-target-id"));
+  }
+
+  function selectSubtitleFullRange() {
+    var target = subtitleTargetByMode("sequence");
+    var radio;
+    if (!target || !els.subtitleSourceList || state.subtitleBusy || state.subtitleSourceBusy) {
+      return;
+    }
+    radio = els.subtitleSourceList.querySelector('input[data-subtitle-target-id="' + target.id + '"]');
+    if (!radio) {
+      return;
+    }
+    radio.checked = true;
+    state.subtitleResult = null;
+    renderSubtitlePreview("");
+    renderSubtitleWordList();
+    refreshSubtitleNgCandidates();
+    updateSubtitleSourceSummary();
+    seekSubtitleTarget(target.id);
+  }
+
+  function hasSubtitleInOutRange() {
+    var i;
+    for (i = 0; i < state.subtitleTargets.length; i += 1) {
+      if (state.subtitleTargets[i] && state.subtitleTargets[i].mode === "inout") {
+        return true;
+      }
+    }
+    return false;
   }
 
   function updateSubtitleSourceSummary() {
@@ -23537,6 +24690,8 @@
       restored.processedSrtPath = restored.srtPath;
     }
     state.subtitleResult = restored;
+    state.subtitleCaptionApplied = false;
+    resetSubtitlePreviewMode();
     state.subtitleSplitSettings = restored.splitSettings;
     state.subtitleCaptionVariant = restored.subtitleCaptionVariant || "processed";
     state.subtitlePreviewVariant = restored.subtitlePreviewVariant || restored.subtitleCaptionVariant || "processed";
@@ -24123,6 +25278,10 @@
         "--ask-for-approval",
         "never",
         "exec",
+        "--model",
+        CODEX_MODEL,
+        "--config",
+        "model_reasoning_effort=" + CODEX_REASONING_EFFORT,
         "--skip-git-repo-check",
         "--ephemeral",
         "--ignore-rules",
@@ -24377,6 +25536,7 @@
     state.subtitleProjectKey = subtitleProjectKeyFromContext(context);
     runDir = createSubtitleRunDir();
     state.subtitleResult = captionResultFromSequence(data, context, runDir);
+    state.subtitleCaptionApplied = false;
     applySubtitleReflowToResult(state.subtitleResult, subtitleSplitPayload());
     assertGeneratedSubtitleResult(state.subtitleResult);
     state.subtitlePreviewVariant = "processed";
@@ -25728,9 +26888,12 @@
     entries = subtitlePreviewEntriesFromInput(text);
     if (!entries.length) {
       state.activeSubtitlePreviewIndex = -1;
+      resetSubtitlePreviewMode();
+      state.subtitlePreviewRenderVersion += 1;
       els.subtitlePreview.classList.add("empty");
       els.subtitlePreview.innerHTML = "";
       els.subtitlePreview.textContent = "아직 생성된 자막이 없습니다.";
+      updateSubtitlePreviewModeSwitch();
       if (els.subtitleResultSummary) {
         els.subtitleResultSummary.textContent = "생성된 자막이 여기에 표시됩니다.";
       }
@@ -25800,8 +26963,16 @@
         ? writeProcessedSubtitleSrt(state.subtitleResult, srt)
         : writeSubtitleCodexVariantSrt(state.subtitleResult, previewVariant, srt, { language: state.subtitleTranslationLanguage });
       syncSubtitlePreviewVariantFromEntries(state.subtitleResult, entries, srt, outputPath);
+      if (options.persist === true) {
+        persistCurrentSubtitleHistoryRecord();
+      }
     } catch (error) {
       setSubtitleStatus("편집한 자막 SRT 파일 저장에 실패했습니다: " + errorMessage(error), true);
+      return false;
+    }
+    if (state.subtitleCaptionApplied) {
+      state.subtitleCaptionApplied = false;
+      refreshSubtitleCommandDock();
     }
     if (els.subtitleResultSummary) {
       els.subtitleResultSummary.textContent = subtitleSplitSummary(state.subtitleResult.splitSettings, entries.length) + " · 편집됨";
@@ -25820,13 +26991,87 @@
   }
 
   function handleSubtitlePreviewClick(event) {
+    var action = subtitlePreviewActionElementFromEvent(event);
     var element = subtitlePreviewTextElementFromEvent(event);
     var row = subtitlePreviewRowElementFromEvent(event);
+    if (action && event && event.type === "click") {
+      event.preventDefault();
+      event.stopPropagation();
+      handleSubtitlePreviewAction(action);
+      return;
+    }
+    if (action) {
+      return;
+    }
     if (element) {
       setActiveSubtitlePreviewIndex(subtitlePreviewIndexFromElement(element));
+      if (event && event.type === "click") {
+        return;
+      }
     }
     if (event && event.type === "click" && row) {
       seekSubtitlePreviewEntry(subtitlePreviewIndexFromRow(row));
+    }
+  }
+
+  function handleSubtitlePreviewAction(action) {
+    var index = Number(action.getAttribute("data-subtitle-preview-index"));
+    var type = action.getAttribute("data-subtitle-preview-action");
+    if (!isFiniteNumber(index) || index < 0 || state.subtitleBusy || state.subtitlePreviewDisplayMode === "bilingual") {
+      return;
+    }
+    if (type === "split-word") {
+      splitSubtitlePreviewAtWordBoundary(index, Number(action.getAttribute("data-subtitle-preview-word-boundary")));
+    } else if (type === "merge-next") {
+      mergeSubtitlePreviewWithNext(index);
+    }
+  }
+
+  function handleSubtitlePreviewModeClick(event) {
+    var target = event && event.target ? event.target : null;
+    var control;
+    if (!target || !target.closest) {
+      return;
+    }
+    control = target.closest("[data-subtitle-preview-mode]");
+    if (!control || control.disabled || !els.subtitlePreviewModeSwitch || !els.subtitlePreviewModeSwitch.contains(control)) {
+      return;
+    }
+    event.preventDefault();
+    setSubtitlePreviewMode(control.getAttribute("data-subtitle-preview-mode"));
+  }
+
+  function setSubtitlePreviewMode(mode) {
+    var nextMode = mode === "text" ? "text" : mode === "split-merge" ? "split-merge" : "normal";
+    if (state.subtitleBusy || (state.subtitlePreviewDisplayMode === "bilingual" && nextMode !== "normal")) {
+      return false;
+    }
+    state.subtitlePreviewMode = nextMode;
+    renderSubtitlePreviewForSelectedVariant();
+    return true;
+  }
+
+  function resetSubtitlePreviewMode() {
+    state.subtitlePreviewMode = "normal";
+  }
+
+  function updateSubtitlePreviewModeSwitch() {
+    var controls;
+    var mode;
+    var active;
+    var disabled;
+    var entries = subtitlePreviewCurrentEntries();
+    var i;
+    if (!els.subtitlePreviewModeSwitch || !els.subtitlePreviewModeSwitch.querySelectorAll) {
+      return;
+    }
+    controls = els.subtitlePreviewModeSwitch.querySelectorAll("[data-subtitle-preview-mode]");
+    for (i = 0; i < controls.length; i += 1) {
+      mode = controls[i].getAttribute("data-subtitle-preview-mode") || "normal";
+      active = mode === state.subtitlePreviewMode;
+      disabled = !entries.length || state.subtitleBusy || (state.subtitlePreviewDisplayMode === "bilingual" && mode !== "normal");
+      controls[i].disabled = disabled;
+      controls[i].setAttribute("aria-pressed", active ? "true" : "false");
     }
   }
 
@@ -25835,7 +27080,7 @@
     if (!element) {
       return;
     }
-    syncSubtitlePreviewEditFromElement(element, { status: false });
+    syncSubtitlePreviewEditFromElement(element, { status: false, persist: true, restoreInvalid: true });
   }
 
   function handleSubtitlePreviewInput(event) {
@@ -25843,7 +27088,7 @@
     if (!element) {
       return;
     }
-    syncSubtitlePreviewEditFromElement(element, { status: false });
+    syncSubtitlePreviewEditFromElement(element, { status: false, persist: false });
   }
 
   function handleSubtitlePreviewKeydown(event) {
@@ -25893,6 +27138,7 @@
     syncSubtitlePreviewEditFromElement(element, { status: false });
     targetIndex = Math.max(0, Math.min(entries.length - 1, index + step));
     setActiveSubtitlePreviewIndex(targetIndex);
+    renderSubtitlePreviewEntries(subtitlePreviewCurrentEntries());
     focusSubtitlePreviewRow(targetIndex, caretOffset);
     return true;
   }
@@ -25903,6 +27149,32 @@
       return Math.max(0, Number(entry && entry.start || 0));
     }
     return Math.max(0, Number(target.timelineStart || 0) + Number(entry && entry.start || 0));
+  }
+
+  async function seekSubtitlePreviewEditBoundary(boundaryTime, label) {
+    var relativeTime = Number(boundaryTime);
+    var timelineTime;
+    var raw;
+    var result;
+    if (!isFiniteNumber(relativeTime) || state.subtitleBusy) {
+      return;
+    }
+    timelineTime = subtitlePreviewEntryTimelineTime({ start: relativeTime });
+    setSubtitleStatus(label + " 위치로 이동 중: " + formatTimeLabel(timelineTime));
+    try {
+      raw = await hostJsonCall("seekTimeline", {
+        time: timelineTime,
+        targetId: "subtitle-edit-boundary"
+      }, HOST_SEEK_TIMEOUT_MS);
+      result = parseHostResult(raw);
+      if (result && result.ok) {
+        setSubtitleStatus(label + " 위치로 이동했습니다: " + formatTimeLabel(result.data && result.data.time !== undefined ? result.data.time : timelineTime));
+      } else {
+        setSubtitleStatus(result && result.error ? result.error : label + " 위치 이동에 실패했습니다.", true);
+      }
+    } catch (error) {
+      setSubtitleStatus(label + " 위치 이동에 실패했습니다: " + errorMessage(error), true);
+    }
   }
 
   async function seekSubtitlePreviewEntry(index) {
@@ -25942,6 +27214,17 @@
     return target.closest("[data-subtitle-preview-text]");
   }
 
+  function subtitlePreviewActionElementFromEvent(event) {
+    var target = event && event.target ? event.target : null;
+    if (target && target.nodeType === 3) {
+      target = target.parentNode;
+    }
+    if (!target || !target.closest) {
+      return null;
+    }
+    return target.closest("[data-subtitle-preview-action]");
+  }
+
   function subtitlePreviewRowElementFromEvent(event) {
     var target = event && event.target ? event.target : null;
     if (target && target.nodeType === 3) {
@@ -25974,14 +27257,27 @@
   function syncSubtitlePreviewEditFromElement(element, options) {
     var index = subtitlePreviewIndexFromElement(element);
     var entries = subtitlePreviewCurrentEntries();
-    if (index < 0 || index >= entries.length) {
+    var nextText;
+    if (!els.subtitlePreview || !els.subtitlePreview.contains(element) || String(element.getAttribute("data-subtitle-preview-render-version")) !== String(state.subtitlePreviewRenderVersion) || index < 0 || index >= entries.length) {
       return false;
     }
-    entries[index].text = trimText(element.textContent || "");
+    nextText = trimText(element.textContent || "");
+    if (!nextText) {
+      if (options && options.restoreInvalid) {
+        element.textContent = trimText(entries[index].text || "");
+        setSubtitleStatus("자막 텍스트는 비워둘 수 없습니다.", true);
+      }
+      return false;
+    }
+    if (nextText !== trimText(entries[index].text || "")) {
+      delete entries[index].words;
+    }
+    entries[index].text = nextText;
     state.activeSubtitlePreviewIndex = index;
     return commitSubtitlePreviewEntries(entries, {
       render: false,
-      status: options && options.status !== undefined ? options.status : false
+      status: options && options.status !== undefined ? options.status : false,
+      persist: !!(options && options.persist)
     });
   }
 
@@ -26014,8 +27310,26 @@
     }
     targetIndex = Math.min(index + 1, result.entries.length - 1);
     state.activeSubtitlePreviewIndex = targetIndex;
-    commitSubtitlePreviewEntries(result.entries, { render: true });
+    if (!commitSubtitlePreviewEntries(result.entries, { render: true, persist: true })) {
+      return;
+    }
     focusSubtitlePreviewRow(targetIndex, 0);
+  }
+
+  function splitSubtitlePreviewAtWordBoundary(index, wordBoundary) {
+    var result = subtitleNgModel.splitSubtitleEntryAtWordBoundary(subtitlePreviewCurrentEntries(), index, wordBoundary, { minDuration: 0.2 });
+    var targetIndex;
+    if (!result || !result.ok) {
+      setSubtitleStatus((result && result.error) || "선택한 단어 경계에서 자막을 분할할 수 없습니다.", true);
+      return;
+    }
+    targetIndex = Math.min(index + 1, result.entries.length - 1);
+    state.activeSubtitlePreviewIndex = targetIndex;
+    if (!commitSubtitlePreviewEntries(result.entries, { render: true, persist: true })) {
+      return;
+    }
+    seekSubtitlePreviewEditBoundary(result.splitTime, "분할");
+    focusSubtitlePreviewSplitControl(targetIndex);
   }
 
   function mergeSubtitlePreviewWithNext(index) {
@@ -26025,7 +27339,14 @@
       return;
     }
     state.activeSubtitlePreviewIndex = Math.max(0, Math.min(index, result.entries.length - 1));
-    commitSubtitlePreviewEntries(result.entries, { render: true });
+    if (!commitSubtitlePreviewEntries(result.entries, { render: true, persist: true })) {
+      return;
+    }
+    seekSubtitlePreviewEditBoundary(result.mergeTime, "결합 경계");
+    if (state.subtitlePreviewMode === "split-merge") {
+      focusSubtitlePreviewSplitControl(state.activeSubtitlePreviewIndex);
+      return;
+    }
     focusSubtitlePreviewRow(state.activeSubtitlePreviewIndex, 99999);
   }
 
@@ -26067,6 +27388,30 @@
     }, 0);
   }
 
+  function focusSubtitlePreviewSplitControl(index) {
+    setTimeout(function () {
+      var controls;
+      var fallback;
+      var i;
+      if (!els.subtitlePreview || !els.subtitlePreview.querySelectorAll) {
+        return;
+      }
+      controls = els.subtitlePreview.querySelectorAll('[data-subtitle-preview-index="' + index + '"][data-subtitle-preview-action="split-word"], [data-subtitle-preview-index="' + index + '"][data-subtitle-preview-action="merge-next"]');
+      for (i = 0; i < controls.length; i += 1) {
+        if (!controls[i].disabled) {
+          controls[i].focus();
+          updateSubtitlePreviewActiveRow();
+          return;
+        }
+      }
+      fallback = els.subtitlePreviewModeSwitch && els.subtitlePreviewModeSwitch.querySelector('[data-subtitle-preview-mode="split-merge"]');
+      if (fallback) {
+        fallback.focus();
+      }
+      updateSubtitlePreviewActiveRow();
+    }, 0);
+  }
+
   function subtitlePreviewSetCaretOffset(element, offset) {
     var selection;
     var range;
@@ -26094,15 +27439,22 @@
   function renderSubtitlePreviewEntries(entries) {
     var row;
     var timecode;
+    var body;
+    var textRow;
     var caption;
+    var boundaries;
     var mainLine;
     var translatedLine;
     var entry;
     var bilingual = state.subtitlePreviewDisplayMode === "bilingual";
+    var editMode;
+    var renderVersion;
     var i;
     if (!els.subtitlePreview) {
       return;
     }
+    state.subtitlePreviewRenderVersion += 1;
+    renderVersion = state.subtitlePreviewRenderVersion;
     els.subtitlePreview.innerHTML = "";
     for (i = 0; i < entries.length; i += 1) {
       entry = entries[i] || {};
@@ -26118,6 +27470,10 @@
       timecode = document.createElement("span");
       timecode.className = "subtitle-preview-timecode";
       timecode.textContent = subtitlePreviewTimecode(entry);
+      body = document.createElement("div");
+      body.className = "subtitle-preview-body";
+      textRow = document.createElement("div");
+      textRow.className = "subtitle-preview-text-row";
       caption = document.createElement("span");
       caption.className = "subtitle-preview-text" + (bilingual ? " is-bilingual" : "");
       if (bilingual) {
@@ -26131,18 +27487,107 @@
         caption.appendChild(mainLine);
         caption.appendChild(translatedLine);
       } else {
-        caption.setAttribute("contenteditable", "true");
-        caption.setAttribute("role", "textbox");
-        caption.setAttribute("aria-label", "자막 텍스트 편집");
-        caption.setAttribute("spellcheck", "false");
-        caption.setAttribute("tabindex", "0");
-        caption.setAttribute("data-subtitle-preview-text", String(i));
+        editMode = !bilingual ? state.subtitlePreviewMode : "normal";
+        if (editMode === "text") {
+          caption.setAttribute("contenteditable", "true");
+          caption.setAttribute("role", "textbox");
+          caption.setAttribute("aria-label", "자막 텍스트 편집");
+          caption.setAttribute("spellcheck", "false");
+          caption.setAttribute("tabindex", "0");
+          caption.setAttribute("data-subtitle-preview-text", String(i));
+          caption.setAttribute("data-subtitle-preview-render-version", String(renderVersion));
+        }
         caption.textContent = trimText(entry.text || "");
+        textRow.appendChild(caption);
+        if (editMode !== "split-merge") {
+          body.appendChild(textRow);
+        }
+        if (editMode === "split-merge") {
+          boundaries = document.createElement("div");
+          boundaries.className = "subtitle-preview-boundaries";
+          appendSubtitlePreviewWordBoundaries(boundaries, entry, i, i < entries.length - 1);
+          body.appendChild(boundaries);
+        }
       }
       row.appendChild(timecode);
-      row.appendChild(caption);
+      if (bilingual) {
+        body.appendChild(caption);
+      }
+      row.appendChild(body);
       els.subtitlePreview.appendChild(row);
     }
+    updateSubtitlePreviewModeSwitch();
+  }
+
+  function appendSubtitlePreviewWordBoundaries(container, entry, index, canMerge) {
+    var words = subtitlePreviewWords(entry);
+    var label;
+    var list;
+    var token;
+    var boundary;
+    var boundaryTime;
+    var boundaryTitle;
+    var merge;
+    var i;
+    if (!words.length) {
+      return;
+    }
+    label = document.createElement("span");
+    label.className = "subtitle-preview-boundary-label";
+    label.textContent = "단어 경계";
+    list = document.createElement("span");
+    list.className = "subtitle-preview-word-boundaries";
+    for (i = 0; i < words.length; i += 1) {
+      token = document.createElement("span");
+      token.className = "subtitle-preview-word-token";
+      token.textContent = words[i];
+      list.appendChild(token);
+      if (i < words.length - 1) {
+        boundary = document.createElement("button");
+        boundary.type = "button";
+        boundary.className = "subtitle-preview-word-boundary";
+        boundary.textContent = "/";
+        boundary.setAttribute("data-subtitle-preview-action", "split-word");
+        boundary.setAttribute("data-subtitle-preview-index", String(index));
+        boundary.setAttribute("data-subtitle-preview-word-boundary", String(i + 1));
+        boundaryTime = typeof subtitleNgModel.subtitleWordBoundaryTime === "function"
+          ? subtitleNgModel.subtitleWordBoundaryTime(entry, i + 1, { minDuration: 0.2 })
+          : null;
+        boundaryTitle = words[i] + " 뒤에서 자막 분할";
+        if (boundaryTime !== null && isFiniteNumber(Number(boundaryTime))) {
+          boundary.setAttribute("data-subtitle-preview-boundary-time", String(boundaryTime));
+          boundaryTitle = words[i] + " 뒤 · " + subtitlePreviewTime(boundaryTime) + "에서 자막 분할";
+        }
+        boundary.setAttribute("aria-label", boundaryTitle);
+        boundary.title = boundaryTitle;
+        list.appendChild(boundary);
+      }
+    }
+    merge = document.createElement("button");
+    merge.type = "button";
+    merge.className = "subtitle-preview-word-boundary subtitle-preview-merge-boundary";
+    merge.textContent = "/";
+    merge.disabled = !canMerge;
+    merge.setAttribute("data-subtitle-preview-action", "merge-next");
+    merge.setAttribute("data-subtitle-preview-index", String(index));
+    merge.setAttribute("aria-label", canMerge ? "다음 자막과 결합" : "마지막 자막은 다음 자막과 결합할 수 없음");
+    merge.title = canMerge ? "다음 자막과 결합" : "마지막 자막은 다음 자막과 결합할 수 없음";
+    list.appendChild(merge);
+    container.appendChild(label);
+    container.appendChild(list);
+  }
+
+  function subtitlePreviewWords(entry) {
+    var source = trimText(entry && entry.text || "");
+    var timed = entry && Array.isArray(entry.words) ? entry.words.map(function (word) {
+      return trimText(word && (word.text || word.word) || "");
+    }).filter(function (word) {
+      return !!word;
+    }) : [];
+    if (timed.length && timed.join("").replace(/\s+/g, "") === source.replace(/\s+/g, "")) {
+      return timed;
+    }
+    return source ? source.split(/\s+/) : [];
   }
 
   function subtitlePreviewTimecode(entry) {
@@ -26193,9 +27638,9 @@
     list.innerHTML = "";
     if (!source) {
       list.className = "subtitle-word-list empty";
-      list.textContent = "자막 생성 후 단어 목록이 표시됩니다.";
+      list.textContent = "자막 생성 후 명사 목록이 표시됩니다.";
       if (summary) {
-        summary.textContent = "자막 생성 후 단어 목록이 표시됩니다.";
+        summary.textContent = "자막 생성 후 명사 목록이 표시됩니다.";
       }
       return;
     }
@@ -26208,22 +27653,57 @@
       return sum + Number(item.count || 0);
     }, 0);
     if (summary) {
-      summary.textContent = "총 " + totalCount + "개 단어 · 고유 단어 " + allWords.length + "개" +
+      summary.textContent = "총 " + totalCount + "개 명사 · 고유 명사 " + allWords.length + "개" +
         (query ? " · 검색 " + queryWords.length + "개" : "") +
         (minCount > 1 ? " · " + minCount + "회 이상 " + words.length + "개" : "");
     }
     if (!words.length) {
       list.className = "subtitle-word-list empty";
-      list.textContent = minCount > 1 ? "횟수 필터에 맞는 단어가 없습니다." : (query ? "검색 결과가 없습니다." : "표시할 단어가 없습니다.");
+      list.textContent = minCount > 1 ? "횟수 필터에 맞는 명사가 없습니다." : (query ? "검색 결과가 없습니다." : "표시할 명사가 없습니다.");
       return;
     }
     list.className = "subtitle-word-list";
     for (i = 0; i < words.length; i += 1) {
-      chip = document.createElement("span");
+      chip = document.createElement("button");
+      chip.type = "button";
       chip.className = "subtitle-word-chip";
       chip.textContent = words[i].word + "(" + words[i].count + ")";
       chip.title = words[i].word + " · " + words[i].count + "회";
+      chip.setAttribute("data-subtitle-word", words[i].word);
+      chip.addEventListener("click", (function (word) {
+        return function () {
+          seekSubtitleWord(word);
+        };
+      }(words[i])));
       list.appendChild(chip);
+    }
+  }
+
+  function subtitleWordTimelineTime(word) {
+    return subtitlePreviewEntryTimelineTime({ start: Number(word && word.start || 0) });
+  }
+
+  async function seekSubtitleWord(word) {
+    var raw;
+    var result;
+    if (!word || state.subtitleBusy) {
+      return;
+    }
+    setSubtitleStatus("명사 위치로 이동 중: " + word.word);
+    try {
+      raw = await hostJsonCall("seekTimeline", {
+        time: subtitleWordTimelineTime(word),
+        targetId: "subtitle-word-" + String(word.word || "")
+      }, HOST_SEEK_TIMEOUT_MS);
+      result = parseHostResult(raw);
+      if (result && result.ok) {
+        setSubtitleStatus("명사 위치로 이동했습니다: " + word.word + " · " + formatTimeLabel(result.data.time));
+        blurActiveElementForPremiereKeys();
+      } else {
+        setSubtitleStatus(result && result.error ? result.error : "명사 위치 이동에 실패했습니다.", true);
+      }
+    } catch (error) {
+      setSubtitleStatus("명사 위치 이동에 실패했습니다: " + errorMessage(error), true);
     }
   }
 
@@ -27187,6 +28667,8 @@
   function restoreSubtitleBackup(backup) {
     var restored = normalizeSubtitleBackup(backup);
     state.subtitleResult = restored;
+    state.subtitleCaptionApplied = false;
+    resetSubtitlePreviewMode();
     state.subtitleSplitSettings = restored.splitSettings;
     state.subtitleCaptionVariant = restored.subtitleCaptionVariant || "processed";
     state.subtitlePreviewVariant = restored.subtitlePreviewVariant || restored.subtitleCaptionVariant || "processed";
@@ -27552,6 +29034,10 @@
     if (state.subtitleBusy) {
       return;
     }
+    if (!hasSubtitleInOutRange()) {
+      setSubtitleStatus("인/아웃 구간을 지정한 뒤 자막 생성을 실행하세요.", true);
+      return;
+    }
     previousSubtitleResult = state.subtitleResult;
     previousSubtitleHistoryId = state.activeSubtitleHistoryId;
     cancelToken = { cancelled: false };
@@ -27652,6 +29138,7 @@
         historyStatusSuffix = removeReplacedSubtitleHistoryRun(savedHistoryRecord, state.subtitleProjectContext);
       }
       state.subtitleResult = generatedSubtitleResult;
+      state.subtitleCaptionApplied = false;
       state.subtitlePreviewVariant = "processed";
       state.subtitleCaptionVariant = "processed";
       state.subtitleCaptionMode = "korean";
@@ -27712,12 +29199,24 @@
 
   function cloneSubtitleEntries(entries) {
     return (entries || []).map(function (entry, index) {
-      return {
+      var clone = {
         index: index + 1,
         start: Number(entry && entry.start ? entry.start : 0),
         end: Number(entry && entry.end ? entry.end : 0),
         text: trimText(entry && (entry.text || entry.caption || entry.label) ? (entry.text || entry.caption || entry.label) : "")
       };
+      if (entry && Array.isArray(entry.words) && entry.words.length) {
+        clone.words = entry.words.map(function (word) {
+          return {
+            text: trimText(word && (word.text || word.word) ? (word.text || word.word) : ""),
+            start: Number(word && word.start !== undefined ? word.start : 0),
+            end: Number(word && word.end !== undefined ? word.end : 0)
+          };
+        }).filter(function (word) {
+          return !!word.text;
+        });
+      }
+      return clone;
     });
   }
 
@@ -27890,6 +29389,7 @@
       state.subtitlePreviewVariant = kind;
       variant = variants[kind] || variants.processed || null;
       entries = bilingualSubtitlePreviewEntries(result);
+      resetSubtitlePreviewMode();
     } else if (!result || !variant || !subtitleVariantHasEntries(variant)) {
       state.subtitlePreviewVariant = "processed";
       variant = variants.processed || null;
@@ -27903,7 +29403,11 @@
     if (els.subtitlePreviewHint) {
       els.subtitlePreviewHint.textContent = bilingual
         ? "메인 언어와 번역 언어를 줄바꿈해 표시합니다. 이중 언어 보기는 읽기 전용입니다."
-        : "Enter: 커서 위치에서 분할 · Shift+Enter: 다음 자막과 병합";
+        : state.subtitlePreviewMode === "text"
+          ? "수정 모드 · Enter: 커서 위치에서 분할 · Shift+Enter: 다음 자막과 병합"
+          : state.subtitlePreviewMode === "split-merge"
+            ? "분할·결합 모드 · 단어 사이 /는 분할, 문장 끝 /는 다음 자막과 결합"
+            : "일반 모드 · 위에서 수정 또는 분할·결합 모드를 선택하세요.";
     }
     if (els.subtitleResultSummary && result) {
       els.subtitleResultSummary.textContent = bilingual
@@ -27928,6 +29432,7 @@
       state.subtitlePreviewDisplayMode = "bilingual";
       state.subtitleCaptionVariant = mainKind;
       state.subtitleCaptionMode = "bilingual";
+      resetSubtitlePreviewMode();
       renderSubtitlePreviewForSelectedVariant();
       setSubtitleStatus("메인 언어와 번역 언어를 두 줄로 표시합니다.");
       return true;
@@ -27942,6 +29447,7 @@
     if (id !== "translated") {
       state.subtitleCaptionVariant = id;
     }
+    resetSubtitlePreviewMode();
     renderSubtitlePreviewForSelectedVariant();
     setSubtitleStatus("미리보기 버전을 " + subtitleCodexModel.subtitleVariantLabel(id, variants[id] && variants[id].language) + "으로 전환했습니다.");
     return true;
@@ -27981,6 +29487,7 @@
     }
     state.subtitlePreviewVariant = variant.kind || id;
     state.subtitlePreviewDisplayMode = "single";
+    resetSubtitlePreviewMode();
     renderSubtitlePreviewForSelectedVariant();
     return true;
   }
@@ -27994,6 +29501,7 @@
     if (!result || !normalizedEntries.length) {
       throw new Error("적용할 자막 결과가 없습니다.");
     }
+    state.subtitleCaptionApplied = false;
     outputPath = writeSubtitleCodexVariantSrt(result, kind, srt, meta || {});
     result.subtitleVariants = variants;
     result.subtitleVariants[kind] = {
@@ -28151,6 +29659,7 @@
 
   async function correctCurrentSubtitleWithCodex() {
     var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);
+    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);
     var cleanupFillers = !!state.subtitleCleanupFillers;
     var entries;
     var prompt;
@@ -28170,7 +29679,7 @@
       setSubtitleStatus("보정할 자막 내용이 없습니다.", true);
       return;
     }
-    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, cleanupFillers: cleanupFillers });
+    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers });
     setSubtitleCodexBusy(true);
     setSubtitleCodexStage("correcting", "문맥 보정 중");
     setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");
@@ -28189,6 +29698,7 @@
         source: "codex",
         language: language.id,
         languageLabel: language.label,
+        preferredTerms: preferredTerms,
         cleanupFillers: cleanupFillers,
         correctionDiff: correctionDiff
       });
@@ -28353,7 +29863,6 @@
     var startAtTime = Number(target && target.timelineStart ? target.timelineStart : 0);
     var mode = normalizeSubtitleCaptionMode(state.subtitleCaptionMode);
     var koreanEntries = captionEntriesForImport(result);
-    var translatedEntries;
     if (mode !== "korean" && !subtitleVariantHasEntries(ensureSubtitleVariants(result).translated)) {
       throw new Error("번역본 자막이 없습니다. 먼저 번역을 실행하세요.");
     }
@@ -28371,21 +29880,6 @@
         captions: bilingualCaptionEntriesForImport(result),
         startAtTime: startAtTime,
         name: subtitleCaptionTrackName(result, "bilingual")
-      }];
-    }
-    if (mode === "separate") {
-      translatedEntries = translatedCaptionEntriesForImport(result);
-      assertParallelCaptionEntries(koreanEntries, translatedEntries);
-      return [{
-        type: "createCaptionTrack",
-        captions: koreanEntries,
-        startAtTime: startAtTime,
-        name: subtitleCaptionTrackName(result, "korean")
-      }, {
-        type: "createCaptionTrack",
-        captions: translatedEntries,
-        startAtTime: startAtTime,
-        name: subtitleCaptionTrackName(result, "translated")
       }];
     }
     return [{
@@ -28407,9 +29901,6 @@
     }
     if (captionMode === "bilingual") {
       return "TF agent Captions - 한국어+번역";
-    }
-    if (captionMode === "separate") {
-      return "TF agent Captions - 트랙 분리";
     }
     return "TF agent Captions - " + subtitleCodexModel.subtitleVariantLabel(koreanVariant, korean.language || state.subtitleTranslationLanguage);
   }
@@ -28635,6 +30126,7 @@
         historyStatusSuffix = removeReplacedSubtitleHistoryRun(savedHistoryRecord, state.subtitleProjectContext);
       }
       state.subtitleResult = generatedCaptionResult;
+      state.subtitleCaptionApplied = false;
       state.subtitlePreviewVariant = "processed";
       state.subtitleCaptionVariant = "processed";
       state.subtitleCaptionMode = "korean";
@@ -28682,7 +30174,9 @@
     try {
       syncSubtitlePreviewForCaptionImport(state.subtitleResult);
       data = await createCaptionTrackFromSubtitleResult(state.subtitleResult);
+      state.subtitleCaptionApplied = true;
       setSubtitleStatus(formatSubtitleImportResult(data));
+      refreshSubtitleCommandDock();
       addMessage("system", "캡션 트랙 생성 완료\n" + formatSubtitleImportResult(data));
     } catch (error) {
       setSubtitleStatus("캡션 트랙 생성에 실패했습니다: " + errorMessage(error), true);
@@ -28699,45 +30193,13 @@
     if (els.silenceDbInput) {
       els.silenceDbInput.value = String(defaults.silenceDb);
     }
-    if (els.defaultSilenceDbInput) {
-      els.defaultSilenceDbInput.value = String(defaults.silenceDb);
-    }
     if (els.silenceMinDurationInput) {
       els.silenceMinDurationInput.value = String(defaults.minSilence);
-    }
-    if (els.defaultMinSilenceInput) {
-      els.defaultMinSilenceInput.value = String(defaults.minSilence);
     }
     if (els.silencePaddingInput) {
       els.silencePaddingInput.value = String(defaults.silencePadding);
     }
-    if (els.defaultSilencePaddingInput) {
-      els.defaultSilencePaddingInput.value = String(defaults.silencePadding);
-    }
     syncSilenceDb("number");
-  }
-
-  function saveFeatureDefaults() {
-    var defaults = {
-      silenceDb: clampNumberValue(els.defaultSilenceDbInput.value, SILENCE_DEFAULT_DB, -70, -10),
-      minSilence: clampNumberValue(els.defaultMinSilenceInput.value, SILENCE_DEFAULT_MIN_DURATION, 0.05, 10),
-      silencePadding: clampNumberValue(els.defaultSilencePaddingInput.value, SILENCE_DEFAULT_PADDING, 0, 3)
-    };
-    try {
-      localStorage.setItem(FEATURE_DEFAULTS_STORAGE_KEY, JSON.stringify(defaults));
-    } catch (_) {}
-    loadFeatureDefaults();
-    markSilencePreviewStale();
-    setSilenceStatus("무음 제거 기본값을 저장했습니다.");
-  }
-
-  function resetFeatureDefaults() {
-    try {
-      localStorage.removeItem(FEATURE_DEFAULTS_STORAGE_KEY);
-    } catch (_) {}
-    loadFeatureDefaults();
-    markSilencePreviewStale();
-    setSilenceStatus("무음 제거 기본값을 초기화했습니다.");
   }
 
   function readFeatureDefaults() {
@@ -28832,6 +30294,12 @@
       text = decodeURIComponent(text);
     } catch (_) {}
     text = text.replace(/^\/([A-Za-z]:[\\/])/, "$1");
+    if (/^[A-Za-z]:[\\/]$/.test(text)) {
+      return text.charAt(0).toUpperCase() + ":\\";
+    }
+    if (text === "/") {
+      return text;
+    }
     return text.replace(/[\\/]$/, "");
   }
 

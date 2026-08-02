@@ -1,0 +1,32 @@
+[
+  {
+    "paused": false,
+    "muted": true,
+    "currentTime": 3.746305,
+    "duration": 6,
+    "readyState": 4,
+    "seekValue": "619",
+    "seekText": "0:03 / 0:06",
+    "width": 1280
+  },
+  {
+    "paused": false,
+    "muted": true,
+    "currentTime": 3.749093,
+    "duration": 6,
+    "readyState": 4,
+    "seekValue": "621",
+    "seekText": "0:03 / 0:06",
+    "width": 768
+  },
+  {
+    "paused": false,
+    "muted": true,
+    "currentTime": 3.752769,
+    "duration": 6,
+    "readyState": 4,
+    "seekValue": "621",
+    "seekText": "0:03 / 0:06",
+    "width": 375
+  }
+]

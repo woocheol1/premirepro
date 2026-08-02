@@ -43,8 +43,8 @@ test("provider requests use documented endpoints and omit unsupported sources", 
   assert.equal(pexelsPhoto.headers.Authorization, "px-key");
   assert.match(unsplashPhoto.url, /^https:\/\/api\.unsplash\.com\/search\/photos\?/);
   assert.equal(unsplashPhoto.headers.Authorization, "Client-ID un-key");
-  assert.match(pixabayGif.url, /^https:\/\/pixabay\.com\/api\/\?/);
-  assert.match(pixabayGif.url, /image_type=all/);
+  assert.match(pixabayGif.url, /^https:\/\/pixabay\.com\/api\/videos\/\?/);
+  assert.match(pixabayGif.url, /video_type=animation/);
   assert.throws(
     () => media.buildProviderRequest("unsplash", "video", "city lights", 1, 12, keys),
     /지원하지/
@@ -114,6 +114,48 @@ test("normalizers return common media result shape", () => {
     assert.ok(item.downloadUrl);
     assert.ok(item.sourceUrl);
   }
+});
+
+test("video normalizers keep lightweight previews separate from full downloads", () => {
+  const pexels = media.normalizePexelsVideo({
+    id: 88,
+    url: "https://www.pexels.com/video/88/",
+    user: { name: "Ada" },
+    video_files: [
+      { link: "https://videos.pexels.com/88-hd.mp4", file_type: "video/mp4", width: 1920, height: 1080 },
+      { link: "https://videos.pexels.com/88-sd.mp4", file_type: "video/mp4", width: 640, height: 360 }
+    ],
+    video_pictures: [{ picture: "https://images.pexels.com/88.jpg" }]
+  });
+  const pixabay = media.normalizePixabayVideo({
+    id: 99,
+    pageURL: "https://pixabay.com/videos/id-99/",
+    user: "Lin",
+    videos: {
+      large: { url: "https://cdn.pixabay.com/99-large.mp4", width: 1920, height: 1080, thumbnail: "large.jpg" },
+      tiny: { url: "https://cdn.pixabay.com/99-tiny.mp4", width: 320, height: 180, thumbnail: "tiny.jpg" }
+    }
+  });
+  const pixabayGif = media.normalizePixabayVideo({
+    id: 100,
+    pageURL: "https://pixabay.com/videos/id-100/",
+    user: "Mina",
+    videos: {
+      large: { url: "https://cdn.pixabay.com/100-large.mp4", width: 1920, height: 1080, thumbnail: "gif-large.jpg" },
+      tiny: { url: "https://cdn.pixabay.com/100-tiny.mp4", width: 320, height: 180, thumbnail: "gif-tiny.jpg" }
+    }
+  }, "gif");
+
+  assert.equal(pexels.previewUrl, "https://videos.pexels.com/88-sd.mp4");
+  assert.equal(pexels.downloadUrl, "https://videos.pexels.com/88-hd.mp4");
+  assert.equal(pixabay.previewUrl, "https://cdn.pixabay.com/99-tiny.mp4");
+  assert.equal(pixabay.downloadUrl, "https://cdn.pixabay.com/99-large.mp4");
+  assert.equal(pixabay.thumbnailUrl, "tiny.jpg");
+  assert.equal(pixabayGif.id, "pixabay-gif-100");
+  assert.equal(pixabayGif.mediaType, "gif");
+  assert.equal(pixabayGif.previewMediaType, "video");
+  assert.equal(pixabayGif.previewUrl, "https://cdn.pixabay.com/100-tiny.mp4");
+  assert.equal(pixabayGif.downloadUrl, "https://cdn.pixabay.com/100-large.mp4");
 });
 
 test("download file names are sanitized and stable for cache reuse", () => {
@@ -233,6 +275,29 @@ test("media search snapshots are isolated by project and media type", () => {
   assert.equal(media.mediaSearchSnapshot(storage, "project-b", "video").query, "");
 });
 
+test("legacy image-backed GIF snapshots request a refresh instead of opening JPEG URLs as video", () => {
+  const snapshot = media.normalizeMediaSearchSnapshot({
+    mediaType: "gif",
+    query: "animated sticker",
+    providerFilter: "pixabay",
+    results: [{
+      id: "pixabay-gif-10",
+      provider: "pixabay",
+      mediaType: "gif",
+      previewUrl: "https://cdn.example.com/legacy-preview.jpg",
+      downloadUrl: "https://cdn.example.com/legacy-download.jpg"
+    }]
+  });
+
+  assert.deepEqual(snapshot.results, [], "legacy image search results must not be passed to the video preview element");
+  assert.equal(snapshot.refreshRequired, true, "the saved GIF query should be refreshed from the animation-video endpoint");
+  assert.equal(media.mediaResultSeekablePreviewUrl({
+    mediaType: "gif",
+    previewUrl: "https://cdn.example.com/poster.jpg",
+    downloadUrl: "https://cdn.example.com/animation.mp4"
+  }), "https://cdn.example.com/animation.mp4");
+});
+
 test("media archive items are global, type-filterable, and deduped by media identity", () => {
   const first = media.addMediaArchiveItem([], {
     id: "pexels-photo-1",
@@ -273,4 +338,20 @@ test("media archive items are global, type-filterable, and deduped by media iden
   assert.equal(withVideo.items[0].archivedAt, "2026-06-16T00:00:00.000Z");
   assert.deepEqual(media.filterMediaArchiveItems(withVideo.items, "photo").map((item) => item.archiveId), ["pexels:photo:pexels-photo-1"]);
   assert.deepEqual(media.filterMediaArchiveItems(withVideo.items, "video").map((item) => item.archiveId), ["pixabay:video:pixabay-video-2"]);
+});
+
+test("media archive items can be removed by card identity without affecting other items", () => {
+  const items = media.normalizeMediaArchiveItems([
+    { id: "photo-1", provider: "pexels", mediaType: "photo", title: "First" },
+    { id: "photo-2", provider: "pexels", mediaType: "photo", title: "Second" }
+  ]);
+
+  const removed = media.removeMediaArchiveItem(items, items[0].archiveId);
+  const missing = media.removeMediaArchiveItem(removed.items, items[0].archiveId);
+
+  assert.equal(removed.removed, true);
+  assert.equal(removed.item.archiveId, "pexels:photo:photo-1");
+  assert.deepEqual(removed.items.map((item) => item.archiveId), ["pexels:photo:photo-2"]);
+  assert.equal(missing.removed, false);
+  assert.deepEqual(missing.items, removed.items);
 });

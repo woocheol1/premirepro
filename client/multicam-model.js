@@ -9,6 +9,7 @@
 
   var DEFAULT_EDIT_POLICY = "videoOnly";
   var DEFAULT_SOURCE_MODE = "separateAudio";
+  var DEFAULT_SPEAKER_COUNT = 2;
   var GPU_ONLY = true;
 
   function numberValue(value, fallback) {
@@ -118,7 +119,7 @@
   function defaultSpeakerMappingsForContext(context) {
     var audioIndexes = trackIndexes(context, "audio");
     var videoIndexes = trackIndexes(context, "video");
-    var limit = speakerMappingCapacity(context);
+    var limit = Math.min(DEFAULT_SPEAKER_COUNT, speakerMappingCapacity(context));
     var mappings = [];
     var i;
     if (!limit) {
@@ -213,7 +214,9 @@
 
   function nextSpeakerMappingForContext(mappings, context) {
     var current = normalizeSpeakerMappings(mappings, context);
-    var defaults = defaultSpeakerMappingsForContext(context);
+    var audioIndexes = trackIndexes(context, "audio");
+    var videoIndexes = trackIndexes(context, "video");
+    var limit = Math.min(audioIndexes.length, videoIndexes.length);
     var usedAudio = {};
     var usedVideo = {};
     var i;
@@ -221,13 +224,13 @@
       usedAudio[String(current[i].audioTrackIndex)] = true;
       usedVideo[String(current[i].videoTrackIndex)] = true;
     }
-    for (i = 0; i < defaults.length; i += 1) {
-      if (!usedAudio[String(defaults[i].audioTrackIndex)] && !usedVideo[String(defaults[i].videoTrackIndex)]) {
+    for (i = 0; i < limit; i += 1) {
+      if (!usedAudio[String(audioIndexes[i])] && !usedVideo[String(videoIndexes[i])]) {
         return {
-          speakerId: defaults[i].speakerId,
-          speakerLabel: defaults[i].speakerLabel,
-          videoTrackIndex: defaults[i].videoTrackIndex,
-          audioTrackIndex: defaults[i].audioTrackIndex,
+          speakerId: "speaker-" + (i + 1),
+          speakerLabel: speakerLabelForIndex(i),
+          videoTrackIndex: videoIndexes[i],
+          audioTrackIndex: audioIndexes[i],
           enabled: true
         };
       }

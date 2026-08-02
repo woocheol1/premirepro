@@ -156,7 +156,10 @@
       lang: "ko",
       safesearch: "true"
     };
-    if (type === "video") {
+    if (type === "video" || type === "gif") {
+      if (type === "gif") {
+        params.video_type = "animation";
+      }
       url = "https://pixabay.com/api/videos/?" + queryString(params);
       return { provider: source, mediaType: type, method: "GET", url: url, headers: {} };
     }
@@ -187,9 +190,11 @@
       items = payload.results || [];
       return items.map(normalizeUnsplashPhoto).filter(Boolean);
     }
-    if (source === "pixabay" && type === "video") {
+    if (source === "pixabay" && (type === "video" || type === "gif")) {
       items = payload.hits || [];
-      return items.map(normalizePixabayVideo).filter(Boolean);
+      return items.map(function (hit) {
+        return normalizePixabayVideo(hit, type);
+      }).filter(Boolean);
     }
     if (source === "pixabay") {
       items = payload.hits || [];
@@ -224,6 +229,7 @@
 
   function normalizePexelsVideo(video) {
     var file = choosePexelsVideoFile(video && video.video_files ? video.video_files : []);
+    var previewFile = choosePexelsVideoPreviewFile(video && video.video_files ? video.video_files : []);
     var picture = choosePexelsVideoPicture(video);
     var user = video && video.user ? video.user : {};
     if (!video || !video.id || !file || !file.link) {
@@ -238,7 +244,7 @@
       width: numberValue(file.width || video.width),
       height: numberValue(file.height || video.height),
       thumbnailUrl: picture || video.image || "",
-      previewUrl: video.url || "",
+      previewUrl: previewFile && previewFile.link ? previewFile.link : file.link,
       downloadUrl: file.link,
       sourceUrl: video.url || "",
       attribution: attributionText("pexels", user.name || ""),
@@ -256,6 +262,19 @@
       return bScore - aScore;
     });
     return mp4Files[0] || files[0] || null;
+  }
+
+  function choosePexelsVideoPreviewFile(files) {
+    var mp4Files = (files || []).filter(function (file) {
+      return file && file.link && /mp4/i.test(String(file.file_type || file.link));
+    });
+    var measuredFiles = mp4Files.filter(function (file) {
+      return numberValue(file.width) * numberValue(file.height) > 0;
+    });
+    measuredFiles.sort(function (a, b) {
+      return numberValue(a.width) * numberValue(a.height) - numberValue(b.width) * numberValue(b.height);
+    });
+    return measuredFiles[0] || mp4Files[0] || files[0] || null;
   }
 
   function choosePexelsVideoPicture(video) {
@@ -311,21 +330,24 @@
     };
   }
 
-  function normalizePixabayVideo(hit) {
+  function normalizePixabayVideo(hit, mediaType) {
+    var type = normalizeMediaType(mediaType || "video");
     var file = choosePixabayVideoFile(hit && hit.videos ? hit.videos : {});
+    var previewFile = choosePixabayVideoPreviewFile(hit && hit.videos ? hit.videos : {});
     if (!hit || !hit.id || !file || !file.url) {
       return null;
     }
     return {
-      id: "pixabay-video-" + String(hit.id),
+      id: "pixabay-" + type + "-" + String(hit.id),
       provider: "pixabay",
-      mediaType: "video",
+      mediaType: type,
       title: hit.tags || "Pixabay video " + String(hit.id),
       author: hit.user || "Pixabay",
       width: numberValue(file.width),
       height: numberValue(file.height),
-      thumbnailUrl: file.thumbnail || "",
-      previewUrl: hit.pageURL || "",
+      thumbnailUrl: (previewFile && previewFile.thumbnail) || file.thumbnail || "",
+      previewUrl: previewFile && previewFile.url ? previewFile.url : file.url,
+      previewMediaType: "video",
       downloadUrl: file.url,
       sourceUrl: hit.pageURL || "",
       attribution: attributionText("pixabay", hit.user || ""),
@@ -342,6 +364,18 @@
           ? videos.small
           : videos.tiny && videos.tiny.url
             ? videos.tiny
+            : null;
+  }
+
+  function choosePixabayVideoPreviewFile(videos) {
+    return videos.tiny && videos.tiny.url
+      ? videos.tiny
+      : videos.small && videos.small.url
+        ? videos.small
+        : videos.medium && videos.medium.url
+          ? videos.medium
+          : videos.large && videos.large.url
+            ? videos.large
             : null;
   }
 
@@ -535,15 +569,45 @@
   function normalizeMediaSearchSnapshot(snapshot) {
     var source = snapshot || {};
     var type = normalizeMediaType(source.mediaType || source.type || "photo");
-    return {
+    var sourceResults = Array.isArray(source.results) ? source.results.filter(Boolean).map(clonePlainObject) : [];
+    var results = sourceResults;
+    var normalized;
+    var refreshRequired = !!source.refreshRequired;
+    if (type === "gif") {
+      results = sourceResults.filter(mediaResultHasSeekablePreview);
+      refreshRequired = refreshRequired || results.length !== sourceResults.length;
+    }
+    normalized = {
       mediaType: type,
       query: String(source.query || ""),
       providerFilter: normalizeProviderFilterValue(source.providerFilter || source.provider || "all"),
       page: clampPage(source.page || 1),
-      results: Array.isArray(source.results) ? source.results.filter(Boolean).map(clonePlainObject) : [],
+      results: results,
       statusText: String(source.statusText || ""),
       statusError: !!source.statusError
     };
+    if (refreshRequired) {
+      normalized.refreshRequired = true;
+    }
+    return normalized;
+  }
+
+  function mediaResultSeekablePreviewUrl(result) {
+    var item = result || {};
+    var previewExtension = extensionFromUrl(item.previewUrl, "bin");
+    var downloadExtension = extensionFromUrl(item.downloadUrl, "bin");
+    var videoExtensions = ["mp4", "webm", "ogv", "mov", "m4v"];
+    if ((item.previewMediaType === "video" || videoExtensions.indexOf(previewExtension) >= 0) && item.previewUrl) {
+      return String(item.previewUrl);
+    }
+    if (videoExtensions.indexOf(downloadExtension) >= 0 && item.downloadUrl) {
+      return String(item.downloadUrl);
+    }
+    return "";
+  }
+
+  function mediaResultHasSeekablePreview(result) {
+    return !!mediaResultSeekablePreviewUrl(result);
   }
 
   function normalizeMediaSearchProject(value) {
@@ -693,6 +757,22 @@
     return { items: normalized, item: item, added: true };
   }
 
+  function removeMediaArchiveItem(items, result) {
+    var normalized = normalizeMediaArchiveItems(items);
+    var archiveId = typeof result === "string"
+      ? result
+      : String(result && result.archiveId || mediaAssetIdentity(result || {}));
+    var removed = null;
+    var remaining = normalized.filter(function (item) {
+      if (item.archiveId === archiveId) {
+        removed = item;
+        return false;
+      }
+      return true;
+    });
+    return { items: remaining, item: removed, removed: !!removed };
+  }
+
   function filterMediaArchiveItems(items, mediaType) {
     var type = normalizeMediaType(mediaType || "photo");
     return normalizeMediaArchiveItems(items).filter(function (item) {
@@ -733,6 +813,8 @@
     uniqueMediaFileName: uniqueMediaFileName,
     mediaTimelinePayload: mediaTimelinePayload,
     mediaSearchProjectKeyFromContext: mediaSearchProjectKeyFromContext,
+    mediaResultSeekablePreviewUrl: mediaResultSeekablePreviewUrl,
+    mediaResultHasSeekablePreview: mediaResultHasSeekablePreview,
     normalizeMediaSearchSnapshot: normalizeMediaSearchSnapshot,
     normalizeMediaSearchStorage: normalizeMediaSearchStorage,
     mediaSearchSnapshot: mediaSearchSnapshot,
@@ -742,6 +824,7 @@
     normalizeMediaArchiveItems: normalizeMediaArchiveItems,
     mediaArchiveHasItem: mediaArchiveHasItem,
     addMediaArchiveItem: addMediaArchiveItem,
+    removeMediaArchiveItem: removeMediaArchiveItem,
     filterMediaArchiveItems: filterMediaArchiveItems
   };
 });

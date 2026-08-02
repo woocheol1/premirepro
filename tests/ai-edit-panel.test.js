@@ -130,6 +130,9 @@ function parsePremiereAgentResult(text) {
 
 function createSubtitleHostSandbox(options = {}) {
   const host = read("host/index.jsx");
+  const files = new Set();
+  const exportCalls = [];
+  const inOutState = { inPoint: 0, outPoint: 60 };
   const nestedProjectItem = options.projectItem || {
     name: "Nested Timeline",
     nodeId: "project-nested-1",
@@ -182,6 +185,23 @@ function createSubtitleHostSandbox(options = {}) {
     timebase: 30,
     zeroPoint: { seconds: 0 },
     end: { seconds: 60 },
+    getInPoint() {
+      return inOutState.inPoint;
+    },
+    getOutPoint() {
+      return inOutState.outPoint;
+    },
+    setInPoint(value) {
+      inOutState.inPoint = Number(value);
+    },
+    setOutPoint(value) {
+      inOutState.outPoint = Number(value);
+    },
+    exportAsMediaDirect(outputPath, presetPath, rangeMode) {
+      exportCalls.push({ outputPath, presetPath, rangeMode, inPoint: inOutState.inPoint, outPoint: inOutState.outPoint });
+      files.add(String(outputPath));
+      return true;
+    },
     getSelection() {
       return selectedItems;
     },
@@ -237,7 +257,7 @@ function createSubtitleHostSandbox(options = {}) {
     Time: function TimeMock() {},
     File: function FileMock(filePath) {
       this.fsName = String(filePath || "");
-      this.exists = false;
+      this.exists = files.has(this.fsName);
     },
     Folder: function FolderMock(folderPath) {
       this.fsName = String(folderPath || "");
@@ -246,7 +266,7 @@ function createSubtitleHostSandbox(options = {}) {
   };
 
   vm.runInNewContext(host, sandbox);
-  return { sandbox, sequence, selectedClip };
+  return { sandbox, sequence, selectedClip, exportCalls, inOutState };
 }
 
 function createPremiereEffectHostSandbox(options = {}) {
@@ -781,6 +801,38 @@ test("subtitle target discovery prioritizes selected nested timeline clips with 
   assert.match(first.modeLabel, /선택/);
 });
 
+test("subtitle full sequence stops at the last timeline audio clip instead of stale sequence end", () => {
+  const { sandbox } = createSubtitleHostSandbox({ selectedItems: [] });
+
+  const data = parsePremiereAgentResult(sandbox.PremiereAgent.listSubtitleRanges("{}"));
+  const fullSequence = data.targets.find((target) => target.mode === "sequence");
+  const resolved = parsePremiereAgentResult(sandbox.PremiereAgent.resolveSubtitleRange(JSON.stringify({ target: fullSequence })));
+
+  assert.equal(fullSequence.timelineStart, 10);
+  assert.equal(fullSequence.timelineEnd, 22);
+  assert.equal(fullSequence.duration, 12);
+  assert.equal(resolved.target.timelineEnd, 22);
+  assert.equal(resolved.target.duration, 12);
+});
+
+test("subtitle full sequence export keeps Premiere In Out on the real clip bounds", () => {
+  const { sandbox, exportCalls, inOutState } = createSubtitleHostSandbox({ selectedItems: [] });
+  const ranges = parsePremiereAgentResult(sandbox.PremiereAgent.listSubtitleRanges("{}"));
+  const fullSequence = ranges.targets.find((target) => target.mode === "sequence");
+
+  parsePremiereAgentResult(sandbox.PremiereAgent.exportSubtitleTimelineAudio(JSON.stringify({
+    target: fullSequence,
+    outputPath: "C:\\Fixture\\subtitle-range.wav",
+    presetPath: "C:\\Fixture\\audio.epr"
+  })));
+
+  assert.equal(exportCalls.length, 1);
+  assert.equal(exportCalls[0].inPoint, 10);
+  assert.equal(exportCalls[0].outPoint, 22);
+  assert.equal(inOutState.inPoint, 10);
+  assert.equal(inOutState.outPoint, 22);
+});
+
 test("sequence caption recognition reads only captions inside the selected subtitle target", () => {
   const { sandbox } = createSubtitleHostSandbox({
     captionItems: [
@@ -909,17 +961,29 @@ test("Premiere effect quick palette is embedded in the TF agent panel with searc
   assert.match(paletteCss, /\[data-item-type="preset"\]/);
 });
 
-test("Premiere effect quick palette keeps the explicit FX button open path", () => {
+test("Premiere effect quick palette has no FX button in the panel", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
 
-  assert.match(html, /id="effectPaletteButton"/);
-  assert.match(html, /title="Open effects palette"/);
+  assert.doesNotMatch(html, /id="effectPaletteButton"/);
   assert.doesNotMatch(html, /Alt\+Enter|ALT \+ ENTER/);
-  assert.match(js, /"effectPaletteButton"/);
-  assert.match(js, /on\(els\.effectPaletteButton,\s*"click",\s*function \(\) \{ openEffectQuickPalette\(\{ source: "panelButton" \}\); \}\)/);
-  assert.match(css, /\.effect-palette-trigger/);
+  assert.doesNotMatch(js, /"effectPaletteButton"/);
+  assert.doesNotMatch(css, /\.effect-palette-trigger/);
+});
+
+test("settings is the fixed bottom control in the tool sidebar", () => {
+  const html = read("client/index.html");
+  const css = read("client/styles.css");
+  const sidebarMatch = html.match(/<aside class="tool-sidebar"[\s\S]*?<\/aside>/);
+
+  assert.doesNotMatch(html, /<header class="topbar">/);
+  assert.ok(sidebarMatch, "tool sidebar is missing");
+  assert.match(sidebarMatch[0], /<div class="tool-sidebar-scroll">/);
+  assert.match(sidebarMatch[0], /id="settingsButton"[\s\S]*?tool-sidebar-settings-button/);
+  assert.ok(sidebarMatch[0].indexOf('id="settingsButton"') > sidebarMatch[0].indexOf('id="pasteToolButton"'));
+  assert.match(css, /\.tool-sidebar\s*\{[\s\S]*?grid-template-rows:\s*minmax\(0,\s*1fr\)\s+auto;/);
+  assert.match(css, /\.tool-sidebar-scroll\s*\{[\s\S]*?overflow-y:\s*auto;/);
 });
 
 test("Premiere effect quick palette does not register Alt+Enter shortcuts", () => {
@@ -2279,6 +2343,28 @@ test("Codex adapter rejects non-Codex CODEX_BIN at runtime", () => {
   assert.equal(runner, null);
 });
 
+test("Codex adapter pins exec and app-server calls to Terra medium", () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+
+  assert.equal(adapter.CODEX_MODEL, "gpt-5.6-terra");
+  assert.equal(adapter.CODEX_REASONING_EFFORT, "medium");
+  assert.deepEqual(adapter.buildCodexExecArgs({}).slice(0, 6), [
+    "exec",
+    "--model",
+    "gpt-5.6-terra",
+    "--config",
+    "model_reasoning_effort=medium",
+    "--skip-git-repo-check"
+  ]);
+  assert.deepEqual(adapter.buildCodexAppServerArgs().slice(0, 5), [
+    "--config",
+    "model=gpt-5.6-terra",
+    "--config",
+    "model_reasoning_effort=medium",
+    "app-server"
+  ]);
+});
+
 test("Frame AI imagegen keeps slow machines alive past the soft timeout while polling output", () => {
   const js = read("client/index.js");
   const generateMatch = js.match(/async function generateFrameAiImage\(\) \{([\s\S]*?)\n  async function addFrameAiImageToTimeline\([^)]*\)/);
@@ -2816,7 +2902,16 @@ test("Codex app-server imageGeneration decodes base64 result into managed output
     harness.deps
   );
 
-  assert.deepEqual(harness.spawnCall.args, ["app-server", "--stdio", "--enable", "image_generation"]);
+  assert.deepEqual(harness.spawnCall.args, [
+    "--config",
+    "model=gpt-5.6-terra",
+    "--config",
+    "model_reasoning_effort=medium",
+    "app-server",
+    "--stdio",
+    "--enable",
+    "image_generation"
+  ]);
   assert.equal(harness.writes[0].method, "initialize");
   emitAppServerMessage(harness.child, { id: 1, result: { userAgent: "codex-test" } });
   assert.equal(harness.writes[1].method, "initialized");

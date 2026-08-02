@@ -135,7 +135,7 @@ test("Given raw candidates with explicit and fallback fields, When normalized, T
 
 test("Given malformed and unknown candidates, When normalized, Then unknown candidates are retained with safe nullable fields", () => {
   // Given: an unknown media class/status, invalid duration, and a non-object candidate.
-  const raw = [null, { id: 0, name: "other.bin", mediaClass: "other", status: "gone", durationSeconds: -2, hasVideo: true }, "bad"];
+  const raw = [null, { id: 0, name: "other.bin", mediaClass: "unrecognized", status: "gone", durationSeconds: -2, hasVideo: true }, "bad"];
 
   // When: the malformed boundary is normalized.
   const result = model().normalizeProjectMediaResponse(raw);
@@ -150,6 +150,16 @@ test("Given malformed and unknown candidates, When normalized, Then unknown cand
   assert.equal(Object.prototype.hasOwnProperty.call(result[1], "duration"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result[1], "hasVideo"), false);
   assert.equal(result[2].projectItemId, "");
+});
+
+test("Given Library file families, When project media items are normalized, Then audio, project, and other labels remain available to the format column", () => {
+  const result = model().normalizeProjectMediaResponse([
+    item({ projectItemId: "audio", extension: "wav", mediaClass: "audio" }),
+    item({ projectItemId: "project", extension: "mogrt", mediaClass: "project" }),
+    item({ projectItemId: "other", extension: "pdf", mediaClass: "other" })
+  ]);
+
+  assert.deepEqual(result.map((item) => item.mediaClass), ["audio", "project", "other"]);
 });
 
 test("Given normalized candidates, When extension and bin/status options are derived, Then counts and option order are deterministic", () => {

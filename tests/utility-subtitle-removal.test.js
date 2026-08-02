@@ -153,7 +153,7 @@ test("utility subtitle removal model allows manual areas after explicit confirma
   assert.equal(model.buildDelogoFilter(config, { width: 1920, height: 1080 }), "delogo=x=220:y=820:w=1480:h=160:show=1");
 });
 
-test("utility subtitle removal tab is wired through UI, client, and host", () => {
+test("utility subtitle removal tab is removed while its internal pipeline remains intact", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
@@ -165,7 +165,7 @@ test("utility subtitle removal tab is wired through UI, client, and host", () =>
   const resultListRule = css.match(/(?:^|\n)\.utility-subtitle-result-list\s*\{([\s\S]*?)\}/);
   const progressStepsRule = css.match(/(?:^|\n)\.utility-subtitle-progress-steps\s*\{([\s\S]*?)\}/);
 
-  assert.match(html, /utilitySubtitleRemovalTabButton/);
+  assert.doesNotMatch(html, /utilitySubtitleRemovalTabButton/);
   assert.match(html, /utilitySubtitleRemovalPanel/);
   assert.match(html, /scanUtilitySubtitleRemovalClipsButton/);
   assert.match(html, /analyzeUtilitySubtitleAreasButton/);
@@ -184,7 +184,8 @@ test("utility subtitle removal tab is wired through UI, client, and host", () =>
   assert.doesNotMatch(html, /id="utilitySubtitleHeightInput"[^>]*value=/);
 
   assert.match(js, /TFAgentUtilitySubtitleRemovalModel/);
-  assert.match(js, /on\(els\.utilitySubtitleRemovalTabButton,\s*"click",\s*function \(\) \{ setUtilitySubtab\("subtitleRemoval"\); \}\)/);
+  assert.doesNotMatch(js, /"utilitySubtitleRemovalTabButton"/);
+  assert.doesNotMatch(js, /on\(els\.utilitySubtitleRemovalTabButton,\s*"click"/);
   assert.match(js, /on\(els\.applyUtilitySubtitleManualAreaButton,\s*"click",\s*applyUtilitySubtitleManualAreaToSelection\)/);
   assert.match(js, /hostJsonCall\("scanUtilitySubtitleRemovalClips"/);
   assert.match(js, /buildDelogoFilter/);

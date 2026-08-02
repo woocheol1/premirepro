@@ -252,9 +252,9 @@
   }
 
   function serializeIds(ids) { return JSON.stringify(Array.from(ids).sort()); }
-  function getPageSize(width) { return width >= 1024 ? 9 : width >= 640 ? 6 : 3; }
+  function getPageSize(width) { return width >= 1024 ? 8 : width >= 640 ? 6 : 3; }
   function getPage(items, requestedPage, pageSize) {
-    var size = pageSize === 3 || pageSize === 6 || pageSize === 9 ? pageSize : 3;
+    var size = pageSize === 3 || pageSize === 6 || pageSize === 8 ? pageSize : 3;
     var totalPages = Math.max(1, Math.ceil(items.length / size));
     var currentPage = Math.min(Math.max(1, Math.floor(Number(requestedPage) || 1)), totalPages);
     return Object.freeze({ currentPage: currentPage, totalPages: totalPages, pageSize: size, items: items.slice((currentPage - 1) * size, currentPage * size) });

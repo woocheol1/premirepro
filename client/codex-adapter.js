@@ -2,6 +2,8 @@
   "use strict";
 
   var CODEX_TIMEOUT_MS = 8 * 60 * 1000;
+  var CODEX_MODEL = "gpt-5.6-terra";
+  var CODEX_REASONING_EFFORT = "medium";
 
   function appendLimitedText(current, chunk, maxLength) {
     var next = String(current || "") + String(chunk || "");
@@ -219,6 +221,10 @@
   function buildCodexExecArgs(options) {
     var args = [
       "exec",
+      "--model",
+      CODEX_MODEL,
+      "--config",
+      "model_reasoning_effort=" + CODEX_REASONING_EFFORT,
       "--skip-git-repo-check",
       "--ephemeral",
       "--ignore-rules",
@@ -587,7 +593,16 @@
   }
 
   function buildCodexAppServerArgs() {
-    return ["app-server", "--stdio", "--enable", "image_generation"];
+    return [
+      "--config",
+      "model=" + CODEX_MODEL,
+      "--config",
+      "model_reasoning_effort=" + CODEX_REASONING_EFFORT,
+      "app-server",
+      "--stdio",
+      "--enable",
+      "image_generation"
+    ];
   }
 
   function canonicalPath(filePath, deps) {
@@ -1195,6 +1210,8 @@
 
   var api = {
     CODEX_TIMEOUT_MS: CODEX_TIMEOUT_MS,
+    CODEX_MODEL: CODEX_MODEL,
+    CODEX_REASONING_EFFORT: CODEX_REASONING_EFFORT,
     buildCodexExecArgs: buildCodexExecArgs,
     buildCodexAppServerArgs: buildCodexAppServerArgs,
     buildImagegen2Prompt: buildImagegen2Prompt,

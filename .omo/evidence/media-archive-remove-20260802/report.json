@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "observations": [
+    {
+      "width": 1280,
+      "cards": 2,
+      "layout": {
+        "viewport": 1280,
+        "documentWidth": 1280,
+        "bodyWidth": 1280
+      }
+    },
+    {
+      "width": 768,
+      "cards": 2,
+      "layout": {
+        "viewport": 768,
+        "documentWidth": 768,
+        "bodyWidth": 768
+      }
+    },
+    {
+      "width": 375,
+      "cards": 2,
+      "layout": {
+        "viewport": 375,
+        "documentWidth": 375,
+        "bodyWidth": 375
+      }
+    }
+  ],
+  "persistedAfterReload": true
+}
