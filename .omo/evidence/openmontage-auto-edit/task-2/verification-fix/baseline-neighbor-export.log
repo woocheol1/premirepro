@@ -1,0 +1,22 @@
+SCENARIO: neighboring Project Media model regression baseline after verifier fixes
+INVOCATION: node --test tests/project-media-model.test.js
+✔ Given the Project Media boundary, When the model is loaded, Then its complete public API is explicit (1.8712ms)
+✔ Given project and source paths, When display helpers format them, Then bins use rooted backslashes and source filenames are removed (0.2349ms)
+✔ Given CommonJS and browser loaders, When the UMD model is loaded, Then both environments expose the API (1.684ms)
+✔ Given raw candidates with explicit and fallback fields, When normalized, Then boundaries are canonical without mutating input (0.5628ms)
+✔ Given malformed and unknown candidates, When normalized, Then unknown candidates are retained with safe nullable fields (0.1665ms)
+✔ Given Library file families, When project media items are normalized, Then audio, project, and other labels remain available to the format column (0.1322ms)
+✔ Given normalized candidates, When extension and bin/status options are derived, Then counts and option order are deterministic (0.3238ms)
+✔ Given name/path search, multiple extensions, a bin, and online status, When a view is derived, Then every predicate is ANDed and extensions are ORed (0.4579ms)
+✔ Given duplicate project media sort keys, When each key is sorted both directions, Then null durations stay last and ties use name then ID (0.418ms)
+✔ Given stale filters and available options, When filters are normalized or reconciled, Then reset defaults and pruning are stable (0.2794ms)
+✔ Given no project media input, When a view is derived, Then the empty state has zero counts and no items (0.1454ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77.268
+EXIT_CODE: 0

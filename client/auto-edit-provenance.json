@@ -1,0 +1,570 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contract_id": "premiere-auto-edit-openmontage-provenance",
+  "schema_version": "1.0",
+  "version": "1.0",
+  "source_sha": "8fd96c8357923ad8edac74da6fd690bae16ad7c9",
+  "source": {
+    "repository": "OpenMontage",
+    "path": "OpenMontage",
+    "commit_sha": "8fd96c8357923ad8edac74da6fd690bae16ad7c9",
+    "tree_sha": "f829b27825ea951e8502cafe156446a3ad73a5bd",
+    "worktree_status": "dirty-before-task; consulted read-only",
+    "license_path": "LICENSE",
+    "license_spdx": "AGPL-3.0-only",
+    "license_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "manifest_layout": {
+      "expected_by_plan": [
+        "pipeline_defs/production/*.yaml",
+        "pipeline_defs/beta/*.yaml"
+      ],
+      "observed_in_frozen_source": ["pipeline_defs/*.yaml"],
+      "classification_rule": "source_manifest.stability determines production or beta when the checked source revision stores the authoritative files at the root"
+    }
+  },
+  "license": {
+    "spdx": "AGPL-3.0-only",
+    "source_path": "OpenMontage/LICENSE",
+    "source_sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "reuse_boundary": "The source is a read-only reference. No implementation, prompt, asset, or generated media is redistributed."
+  },
+  "schema_reference": {
+    "path": "schemas/artifacts/edit_decisions.schema.json",
+    "sha256": "409893222369bcce2f1341aaebfbca6c339bf8021a4ab70a63771bcaeaaf5097",
+    "boundary": "The target owns its edit-plan contract; this source schema is consulted for terminology only."
+  },
+  "target_policy": {
+    "component": "Premiere Pro automatic-edit analysis and staged work-sequence editing",
+    "implementation_owner": "target-owned client and CEP host code",
+    "reuse_modes": ["clean-room-reimplement", "exclude"],
+    "speech_or_subtitle_runtime": false,
+    "target_runtime_dependencies": [
+      "Premiere Pro active-sequence snapshot",
+      "deterministic timeline and media-feature analysis",
+      "target-owned edit-plan schema validation"
+    ],
+    "source_material_boundary": "Do not copy AGPL implementation files, prompts, assets, or generated media into the CEP payload or installer."
+  },
+  "pipelines": [
+    {
+      "name": "animated-explainer",
+      "source_manifest": {
+        "path": "pipeline_defs/animated-explainer.yaml",
+        "sha256": "b836a0c0b9a7f1300b591fbbd2f6db7e7cd66c1135ee04fb047f11c5b2245d89",
+        "version": "2.0",
+        "stability": "production"
+      },
+      "manifest_path": "pipeline_defs/animated-explainer.yaml",
+      "source_manifest_sha256": "b836a0c0b9a7f1300b591fbbd2f6db7e7cd66c1135ee04fb047f11c5b2245d89",
+      "source_status": "production",
+      "capability": "visual scene and cut concept analysis",
+      "inputs": ["topic or idea", "optional reference media", "visual and audio production intent"],
+      "outputs": ["research brief", "scene plan", "edit decisions", "render report"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "deterministic scene-boundary features", "candidate-plan validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["narration generation", "asset generation", "renderer execution"]
+      },
+      "target_capability": {
+        "id": "scene-boundary-analysis",
+        "implementation": "clean-room deterministic scene and cut candidates",
+        "source_concept": "visual scene planning and bounded edit decisions"
+      },
+      "reuse_mode": "clean-room-reimplement",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "concept reference only"
+      },
+      "relevance": "Useful as a vocabulary reference for visual scene boundaries and bounded edit-decision concepts; production and narration stages are outside the target.",
+      "risk_exclusion_reason": "Renderer, generated-asset, and narration behavior is excluded so no source runtime or media enters the CEP payload."
+    },
+    {
+      "name": "animation",
+      "source_manifest": {
+        "path": "pipeline_defs/animation.yaml",
+        "sha256": "9e5e9de1dadbbd64d42a0c2d5e5f0a856f8f1459e491f76dcafb7a97cf3db7f2",
+        "version": "2.0",
+        "stability": "production"
+      },
+      "manifest_path": "pipeline_defs/animation.yaml",
+      "source_manifest_sha256": "9e5e9de1dadbbd64d42a0c2d5e5f0a856f8f1459e491f76dcafb7a97cf3db7f2",
+      "source_status": "production",
+      "capability": "animation-first visual boundary analysis",
+      "inputs": ["animation brief", "visual beats", "optional source media"],
+      "outputs": ["animation brief", "scene plan", "edit decisions", "render report"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "non-mutating media feature extraction", "candidate-plan validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["animation renderer", "asset generation"]
+      },
+      "target_capability": {
+        "id": "visual-boundary-analysis",
+        "implementation": "clean-room non-mutating visual boundary candidates",
+        "source_concept": "animation scene and visual treatment planning"
+      },
+      "reuse_mode": "clean-room-reimplement",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "concept reference only"
+      },
+      "relevance": "Provides a high-level vocabulary for non-mutating visual beats and scene boundaries that can inform target-owned candidate signals.",
+      "risk_exclusion_reason": "Animation rendering and generated-asset paths are excluded; only independently implemented boundary concepts are relevant."
+    },
+    {
+      "name": "avatar-spokesperson",
+      "source_manifest": {
+        "path": "pipeline_defs/avatar-spokesperson.yaml",
+        "sha256": "a4bd652f911603c1c8a0fed14e6026566eecfa3591584e216663e91fb6334657",
+        "version": "2.0",
+        "stability": "production"
+      },
+      "manifest_path": "pipeline_defs/avatar-spokesperson.yaml",
+      "source_manifest_sha256": "a4bd652f911603c1c8a0fed14e6026566eecfa3591584e216663e91fb6334657",
+      "source_status": "production",
+      "capability": "presenter and avatar media production",
+      "inputs": ["presenter brief", "script", "support visuals"],
+      "outputs": ["presenter script", "avatar assets", "composed video"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "target-owned candidate validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["avatar rendering", "voice generation", "caption rendering"]
+      },
+      "target_capability": {
+        "id": "presenter-content-exclusion",
+        "implementation": "exclude presenter-only production from timeline analysis",
+        "source_concept": "presenter-led production"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "The presenter/avatar pipeline does not describe a safe target-owned timeline-analysis primitive.",
+      "risk_exclusion_reason": "Presenter, voice, and caption production would introduce unsupported media and speech behavior, so this pipeline is excluded."
+    },
+    {
+      "name": "character-animation",
+      "source_manifest": {
+        "path": "pipeline_defs/character-animation.yaml",
+        "sha256": "f1a49b295807d641027c0d8ac88c381e8afedc2445acf21e6b1118e51e3023f3",
+        "version": "0.1",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/character-animation.yaml",
+      "source_manifest_sha256": "f1a49b295807d641027c0d8ac88c381e8afedc2445acf21e6b1118e51e3023f3",
+      "source_status": "beta",
+      "capability": "character rig and animation rendering",
+      "inputs": ["character specification", "rig plan", "pose and action timeline"],
+      "outputs": ["character assets", "animation timeline", "rendered scenes"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "target-owned candidate validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["character rig renderer", "pose library builder", "animation renderer"]
+      },
+      "target_capability": {
+        "id": "character-rendering-exclusion",
+        "implementation": "exclude character-rendering behavior from auto-edit",
+        "source_concept": "character rig and action timeline"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "Character rigging and rendering are outside structural edits to existing Premiere clip occurrences.",
+      "risk_exclusion_reason": "A renderer or pose runtime would expand scope and could create media; neither is installed or reused by the target."
+    },
+    {
+      "name": "cinematic",
+      "source_manifest": {
+        "path": "pipeline_defs/cinematic.yaml",
+        "sha256": "d64f3593ebb3af10e657e1e2883b9a074d81ca8efab663d0678a6ef0214ef1c1",
+        "version": "2.0",
+        "stability": "production"
+      },
+      "manifest_path": "pipeline_defs/cinematic.yaml",
+      "source_manifest_sha256": "d64f3593ebb3af10e657e1e2883b9a074d81ca8efab663d0678a6ef0214ef1c1",
+      "source_status": "production",
+      "capability": "source-footage scene and cut planning",
+      "inputs": ["source footage or stills", "montage intent", "optional visual reference"],
+      "outputs": ["source-media review", "scene plan", "edit decisions", "render report"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "timeline geometry features", "non-mutating scene-boundary analysis", "candidate-plan validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["support-asset generation", "renderer execution", "caption generation"]
+      },
+      "target_capability": {
+        "id": "cut-decision-analysis",
+        "implementation": "clean-room cut, keep, and reorder candidates",
+        "source_concept": "mood-led source-footage montage planning"
+      },
+      "reuse_mode": "clean-room-reimplement",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "concept reference only"
+      },
+      "relevance": "The source-footage focus aligns with deterministic cut, keep, remove, and reorder candidates over existing timeline occurrences.",
+      "risk_exclusion_reason": "Only source-footage decision concepts are reimplemented; generated support media, subtitle services, and renderers remain excluded."
+    },
+    {
+      "name": "clip-factory",
+      "source_manifest": {
+        "path": "pipeline_defs/clip-factory.yaml",
+        "sha256": "90cd548b38b01f5d64d0d48d909fd662b4d364b1f70efa98099d55a129654d84",
+        "version": "2.0",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/clip-factory.yaml",
+      "source_manifest_sha256": "90cd548b38b01f5d64d0d48d909fd662b4d364b1f70efa98099d55a129654d84",
+      "source_status": "beta",
+      "capability": "multi-clip candidate extraction",
+      "inputs": ["long-form source media", "clip intent", "target delivery constraints"],
+      "outputs": ["clip candidates", "independent edit decisions", "composed clips"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "timeline gap and duration analysis", "candidate-plan validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["multi-clip renderer", "speech-derived highlight ranking", "caption generation"]
+      },
+      "target_capability": {
+        "id": "bounded-clip-candidates",
+        "implementation": "clean-room candidate ranges from existing occurrences",
+        "source_concept": "multi-clip extraction"
+      },
+      "reuse_mode": "clean-room-reimplement",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "concept reference only"
+      },
+      "relevance": "Its bounded multi-clip concept can inform candidate grouping while the target uses timeline identity and deterministic ranges only.",
+      "risk_exclusion_reason": "The target does not use speech-derived ranking or subtitle generation and never emits separate rendered media."
+    },
+    {
+      "name": "documentary-montage",
+      "source_manifest": {
+        "path": "pipeline_defs/documentary-montage.yaml",
+        "sha256": "7323f6994a2059989dab4dd357b925d4e1e890a99fe511002a8f640ffd9a5b1d",
+        "version": "1.0",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/documentary-montage.yaml",
+      "source_manifest_sha256": "7323f6994a2059989dab4dd357b925d4e1e890a99fe511002a8f640ffd9a5b1d",
+      "source_status": "beta",
+      "capability": "visual retrieval and thematic montage analysis",
+      "inputs": ["theme", "visual slot descriptions", "retrievable media corpus"],
+      "outputs": ["retrieved media selections", "thematic scene plan", "edit decisions"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "optional visual feature signals", "candidate-plan validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["remote corpus retrieval", "media download", "renderer execution"]
+      },
+      "target_capability": {
+        "id": "visual-understanding-signals",
+        "implementation": "clean-room optional visual-content signals",
+        "source_concept": "thematic visual retrieval"
+      },
+      "reuse_mode": "clean-room-reimplement",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "concept reference only"
+      },
+      "relevance": "The idea of optional visual-understanding signals maps to target-owned, non-mutating media features when available.",
+      "risk_exclusion_reason": "Remote retrieval and downloaded media are out of scope; missing visual signals must remain an empty capability."
+    },
+    {
+      "name": "framework-smoke",
+      "source_manifest": {
+        "path": "pipeline_defs/framework-smoke.yaml",
+        "sha256": "597b46b3a160341d18d61ab4e9033e995875013dd80720746ca0c8801553313d",
+        "version": "1.0",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/framework-smoke.yaml",
+      "source_manifest_sha256": "597b46b3a160341d18d61ab4e9033e995875013dd80720746ca0c8801553313d",
+      "source_status": "beta",
+      "capability": "pipeline contract smoke validation",
+      "inputs": ["minimal research input", "minimal script input"],
+      "outputs": ["research brief", "script artifact"],
+      "runtime": {
+        "dependencies": ["target-owned schema validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["all production media stages"]
+      },
+      "target_capability": {
+        "id": "contract-validation",
+        "implementation": "exclude smoke-only orchestration from editing",
+        "source_concept": "framework contract exercise"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "This manifest exists to exercise framework contracts and contains no auto-edit capability.",
+      "risk_exclusion_reason": "Smoke-only stages do not provide a timeline signal or safe reuse surface."
+    },
+    {
+      "name": "hybrid",
+      "source_manifest": {
+        "path": "pipeline_defs/hybrid.yaml",
+        "sha256": "b0a6f63640ecc5f568ee57cdfcc7e4a283d109e1fea530fb1dce3bb9da96cd78",
+        "version": "2.0",
+        "stability": "production"
+      },
+      "manifest_path": "pipeline_defs/hybrid.yaml",
+      "source_manifest_sha256": "b0a6f63640ecc5f568ee57cdfcc7e4a283d109e1fea530fb1dce3bb9da96cd78",
+      "source_status": "production",
+      "capability": "source footage plus support-asset edit planning",
+      "inputs": ["source footage", "support visual brief", "edit intent"],
+      "outputs": ["source review", "scene plan", "asset manifest", "edit decisions"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "timeline geometry and gap analysis", "optional visual features", "candidate-plan validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["support-asset generation", "renderer execution", "caption generation"]
+      },
+      "target_capability": {
+        "id": "timeline-layout-candidates",
+        "implementation": "clean-room keep, remove, reorder, and track-placement candidates",
+        "source_concept": "hybrid source and support edit planning"
+      },
+      "reuse_mode": "clean-room-reimplement",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "concept reference only"
+      },
+      "relevance": "The source-plus-support distinction helps bound placement concepts to existing analyzed occurrences without importing new media.",
+      "risk_exclusion_reason": "Support assets and any renderer are excluded; only target-owned structural planning over existing occurrences is retained."
+    },
+    {
+      "name": "localization-dub",
+      "source_manifest": {
+        "path": "pipeline_defs/localization-dub.yaml",
+        "sha256": "369cdc896d6009aebedd19732f71894933a74540f5728ebaad3ab4b929814bfe",
+        "version": "2.0",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/localization-dub.yaml",
+      "source_manifest_sha256": "369cdc896d6009aebedd19732f71894933a74540f5728ebaad3ab4b929814bfe",
+      "source_status": "beta",
+      "capability": "translation, dubbing, and language-variant production",
+      "inputs": ["source video", "language direction", "translation brief"],
+      "outputs": ["translated text", "dubbed audio", "language variants"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "target-owned candidate validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["translation", "dubbed audio", "caption rendering", "lip synchronization"]
+      },
+      "target_capability": {
+        "id": "language-variant-exclusion",
+        "implementation": "exclude language-variant production from auto-edit",
+        "source_concept": "localization and dubbing"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "Localization and dubbing do not provide a target-safe structural edit signal.",
+      "risk_exclusion_reason": "Text, dubbed-audio, caption, and lip-sync paths are explicitly excluded by the no-speech/no-subtitle target boundary."
+    },
+    {
+      "name": "podcast-repurpose",
+      "source_manifest": {
+        "path": "pipeline_defs/podcast-repurpose.yaml",
+        "sha256": "1ec667bc804ae9696c636f388b302af825b9dbb63e5936e8a1399fbd5a953928",
+        "version": "2.0",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/podcast-repurpose.yaml",
+      "source_manifest_sha256": "1ec667bc804ae9696c636f388b302af825b9dbb63e5936e8a1399fbd5a953928",
+      "source_status": "beta",
+      "capability": "podcast highlight and caption-led repurposing",
+      "inputs": ["podcast audio or video", "highlight intent", "social delivery targets"],
+      "outputs": ["highlight clips", "quote-led assets", "full-episode companion"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "target-owned candidate validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["speech highlight extraction", "caption-led composition", "audio repurposing"]
+      },
+      "target_capability": {
+        "id": "podcast-repurposing-exclusion",
+        "implementation": "exclude speech-led repurposing from auto-edit",
+        "source_concept": "podcast clips and quote cards"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "The podcast workflow is centered on speech-led repurposing rather than deterministic active-sequence structure.",
+      "risk_exclusion_reason": "Speech-derived highlights and caption-led outputs are outside the target and would violate the protected-content boundary."
+    },
+    {
+      "name": "screen-demo",
+      "source_manifest": {
+        "path": "pipeline_defs/screen-demo.yaml",
+        "sha256": "6862febd4e4a957d9c8ca08ec25c93195b3213e9033005857c398672dc5911ac",
+        "version": "2.1",
+        "stability": "production"
+      },
+      "manifest_path": "pipeline_defs/screen-demo.yaml",
+      "source_manifest_sha256": "6862febd4e4a957d9c8ca08ec25c93195b3213e9033005857c398672dc5911ac",
+      "source_status": "production",
+      "capability": "real or synthetic screen-demo capture and composition",
+      "inputs": ["screen recording or terminal flow", "workflow script", "callout intent"],
+      "outputs": ["screen-demo scenes", "callout assets", "composed demonstration"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "target-owned candidate validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["screen capture", "terminal renderer", "callout composition"]
+      },
+      "target_capability": {
+        "id": "screen-capture-exclusion",
+        "implementation": "exclude capture and composition runtimes from auto-edit",
+        "source_concept": "screen-demo production modes"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "Screen-demo capture and composition describe a production surface, not safe structural edits to the active Premiere sequence.",
+      "risk_exclusion_reason": "Capture and renderer dependencies are excluded to prevent new media creation and runtime expansion."
+    },
+    {
+      "name": "talking-head",
+      "source_manifest": {
+        "path": "pipeline_defs/talking-head.yaml",
+        "sha256": "52b4ceb7a21c4d7caa29d765e8bfaf3c86e99508f0ba36ec2bf2b1071c1eddf6",
+        "version": "2.0",
+        "stability": "beta"
+      },
+      "manifest_path": "pipeline_defs/talking-head.yaml",
+      "source_manifest_sha256": "52b4ceb7a21c4d7caa29d765e8bfaf3c86e99508f0ba36ec2bf2b1071c1eddf6",
+      "source_status": "beta",
+      "capability": "talking-head speech-led editing and caption composition",
+      "inputs": ["raw talking-head footage", "speaker performance", "edit intent"],
+      "outputs": ["transcribed script", "jump-cut decisions", "captioned composition"],
+      "runtime": {
+        "dependencies": ["active-sequence snapshot", "timeline gap analysis", "target-owned candidate validation"],
+        "target_owned": true,
+        "speech_or_subtitle": false,
+        "renderers_excluded": true,
+        "excluded_source_runtime": ["speaker analysis", "caption composition", "voice processing"]
+      },
+      "target_capability": {
+        "id": "speech-led-edit-exclusion",
+        "implementation": "exclude speaker and caption processing from auto-edit",
+        "source_concept": "talking-head jump-cut workflow"
+      },
+      "reuse_mode": "exclude",
+      "agpl_reuse": {
+        "license": "AGPL-3.0-only",
+        "source_code_copied": false,
+        "code_copy": false,
+        "prompts_copied": false,
+        "assets_copied": false,
+        "generated_media_copied": false,
+        "distributable": false,
+        "status": "excluded source capability"
+      },
+      "relevance": "The talking-head workflow is explicitly speech-led and does not offer a permissible target capability.",
+      "risk_exclusion_reason": "Speaker, speech, caption, and voice-processing behavior is excluded; existing caption tracks remain immutable target content."
+    }
+  ]
+}

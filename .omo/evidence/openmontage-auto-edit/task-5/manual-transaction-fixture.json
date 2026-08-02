@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "scenario": "Todo5 deterministic staged host transaction",
+  "protocol": [
+    "beginAutoEditTransaction",
+    "applyAutoEditBatch",
+    "inspectAutoEditTransaction",
+    "finalizeAutoEditTransaction",
+    "rollbackAutoEditTransaction",
+    "retryAutoEditCleanup"
+  ],
+  "stateTransitions": [
+    "preflight",
+    "staging",
+    "ready",
+    "rollingBack",
+    "rolledBack"
+  ],
+  "originalIdentity": {
+    "sequenceKey": "id:original-1",
+    "sequenceName": "Editorial Original"
+  },
+  "stagingIdentity": {
+    "distinctFromOriginal": true,
+    "workNamePrefix": true
+  },
+  "cleanupReceipt": {
+    "attempted": true,
+    "ok": true,
+    "stagingDeleted": true,
+    "originalReopened": true,
+    "originalUnchanged": true,
+    "nextAction": "refresh-analysis"
+  },
+  "realPremiere": {
+    "exercised": false,
+    "boundary": "Premiere Pro is not available in this deterministic Node VM fixture."
+  }
+}

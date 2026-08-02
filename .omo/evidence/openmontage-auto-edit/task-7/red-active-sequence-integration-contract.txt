@@ -1,0 +1,121 @@
+﻿PHASE: INTEGRATION RED
+COMMAND: node --test tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js
+STARTED: 2026-08-02T16:58:46.9011704+09:00
+EXIT_CODE: 1
+
+OUTPUT:
+✖ auto edit tab uses current sequence, Codex CLI, and review-first apply (25.0002ms)
+✔ current frame AI image remains a first-class tool tab (12.8923ms)
+✔ current frame AI image screen exposes simplified controls, previews, and state (13.3773ms)
+✔ Frame AI thumbnail request combines YouTube reference and latest subtitle insight (0.7891ms)
+✔ subtitle target discovery prioritizes selected nested timeline clips with metadata (11.7557ms)
+✔ subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out (8.7798ms)
+✔ subtitle full sequence stops at the last timeline audio clip instead of stale sequence end (5.9895ms)
+✔ subtitle full sequence export keeps Premiere In Out on the real clip bounds (3.0359ms)
+✔ sequence caption recognition reads only captions inside the selected subtitle target (6.9948ms)
+✔ Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI (24.4198ms)
+✔ Premiere effect quick palette has no FX button in the panel (9.2752ms)
+✔ settings is the fixed bottom control in the tool sidebar (2.9399ms)
+✔ Premiere effect quick palette does not register Alt+Enter shortcuts (11.1257ms)
+✔ Premiere effect palette has a dark first-paint shell before JavaScript or host data (1.6995ms)
+✔ Premiere effect palette does not block first body paint on the CEP host bridge script (0.7095ms)
+✔ Premiere effect palette opens as a larger modeless window near the pointer (7.8644ms)
+✔ Premiere effect quick palette prefers a panel-owned popup before cold CEP modeless fallback (5.9021ms)
+✔ Premiere effect quick palette removes global hotkey auto-repeat (10.1383ms)
+✔ Premiere effect quick palette does not include the Windows global hotkey helper (8.7819ms)
+✔ Premiere effect quick palette removes hotkey diagnostics and panel activation logs (9.8093ms)
+✔ Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing (5.0409ms)
+✔ Premiere effect palette rows expose separate apply and favorite text buttons (1.3537ms)
+✔ Premiere effect palette supports multi-select batch apply controls (0.649ms)
+✔ Premiere effect palette preserves Korean IME composition in the search input (0.465ms)
+✔ Premiere effect palette uses restrained readable neutral styling (0.5468ms)
+✔ Premiere native effect overlay remains styled only as a packaged fallback (0.6953ms)
+✔ Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy (5.2069ms)
+✔ Premiere preset apply failures keep status short and full Korean guidance in the apply log detail (0.7373ms)
+✔ Premiere HTML effect palette clears stale native actions without starting native polling (3.6894ms)
+✔ Premiere effect palette close-after-apply checkbox controls whether apply closes the modal (0.6014ms)
+✔ Premiere effect quick palette does not start a global hotkey on panel startup (10.9108ms)
+✔ Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default (12.242ms)
+✔ Premiere effect quick palette does not prewarm cold CEP modeless on panel startup (5.8465ms)
+✔ Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer (0.7346ms)
+✔ Premiere effect host lists QE effects and applies one to selected timeline clips (5.7926ms)
+✔ Premiere effect host previews selected effect targets without applying (8.9844ms)
+✔ Premiere effect host reports component diagnostics for successful video effect apply (5.1681ms)
+✔ Premiere effect host resolves QE list effects by hostRef when localized name lookup fails (7.0026ms)
+✔ Premiere effect host scans QE video tracks when selected clip has no resolved track index (6.4341ms)
+✔ Premiere effect host rejects QE no-op effect apply instead of reporting fake success (5.1156ms)
+✔ Premiere effect host applies audio effects through selected audio QE clips (5.7062ms)
+✔ Premiere effect host distinguishes selected clip QE mapping failure from no selection (3.567ms)
+✔ Premiere effect host includes QE preset items with searchable preset metadata (3.7851ms)
+✔ Premiere effect host reports diagnostics for fallback-only effect listing (8.4889ms)
+✔ Premiere effect host scans Documents Premiere profile and parses prfpset preset names (7.7496ms)
+✔ Premiere effect host infers audio-only personal presets from prfpset component type (6.6238ms)
+✔ Premiere effect host reports clear preset apply limitation without fake effect success (5.287ms)
+✔ Premiere effect host applies file-scanned personal presets through QE clip preset path methods (7.2449ms)
+✔ Premiere effect host imports personal preset files and applies the resolved QE preset object (6.8955ms)
+✔ Premiere effect host relocates stale preset hostRef paths by scanning the current computer (4.0243ms)
+✔ Premiere effect host normalizes nested QE effect categories without fallback rows (4.2126ms)
+✔ Premiere effect host parses newline QE effect lists as effect paths (5.9945ms)
+✔ Premiere effect host reads QE effect collections through accessor methods (4.3353ms)
+✔ Premiere effect host reports a clear no-selection message without fake apply success (9.745ms)
+✔ current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload (7.0259ms)
+✔ current frame capture accepts Premiere QE double-png export output (4.8664ms)
+✔ current frame capture reports two-parameter QE export failure without invalid path-only retry (6.7973ms)
+✔ current frame AI image auto-checks long imagegen2 output and can auto-add when complete (6.4186ms)
+✔ current frame AI image output is verified before success (11.6293ms)
+✔ current frame AI image timeline add uses generated output path at playhead without replace or overwrite (7.2529ms)
+✔ generic Codex chat or bridge UI is not restored for AI edit (15.5495ms)
+✔ Codex adapter keeps actionable failure details (2.4448ms)
+✔ Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations (3.0217ms)
+✔ Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew (1.3443ms)
+✔ Codex adapter rejects non-Codex CODEX_BIN at runtime (2.3248ms)
+✔ Codex adapter pins exec and app-server calls to Terra medium (0.3638ms)
+✔ Frame AI imagegen keeps slow machines alive past the soft timeout while polling output (6.0282ms)
+✔ Codex adapter soft timeout reports progress without killing a slow process (17.5891ms)
+✔ Codex adapter recovers a completed output file when the CLI process times out (8.5601ms)
+✔ Codex adapter preserves complete stdout for parser input (1.6569ms)
+✔ Codex adapter terminates the Windows process tree when a batch runner times out (14.5866ms)
+✔ Codex adapter rejects injectable Windows batch runner values (1.6694ms)
+✔ Codex adapter runs a Windows PowerShell shim through powershell.exe (2.8782ms)
+✔ Codex adapter cancelRun terminates the Windows process tree (1.5469ms)
+✔ Codex adapter cancelRun reports failure when the process cannot be killed (1.2366ms)
+✔ Codex adapter redacts secret-like values from failure details (0.7458ms)
+✔ Codex adapter redacts secret-like values from progress callbacks (1.4303ms)
+✔ Codex app-server imageGeneration decodes base64 result into managed output path (4.4156ms)
+✔ Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath (1.9328ms)
+✔ source contract preserves getContext and the existing safe Auto Edit allowlist (17.8085ms)
+✔ empty active sequence returns a complete text-free snapshot with no scene mutation (7.8294ms)
+✔ multi-track identity snapshot has finite frame ranges and explicit locked and offline eligibility (7.9641ms)
+✔ linked A/V occurrences and multi-track gaps are represented without index-only identity (10.5005ms)
+✔ unsupported reverse time-remap nested and multicam clips remain visible but structurally ineligible (3.7524ms)
+✔ duplicate or weak occurrence identity is explicit and never treated as structurally safe (4.3225ms)
+✔ overflow fails closed with stage code reason and no scene mutation (2.9087ms)
+✔ malformed host timing fails without a partial snapshot or mutation (1.8363ms)
+✔ manual fixture emits deterministic empty and multi-track boundary JSON when requested (6.1263ms)
+ℹ tests 88
+ℹ suites 0
+ℹ pass 87
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 632.9247
+
+✖ failing tests:
+
+test at tests\ai-edit-panel.test.js:537:1
+✖ auto edit tab uses current sequence, Codex CLI, and review-first apply (25.0002ms)
+  AssertionError [ERR_ASSERTION]: autoEditSequenceSelect is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\ai-edit-panel.test.js:570:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '<!doctype html>\n<html lang="ko">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <title>TF agent</title>\n    <link rel="stylesheet" href="./styles.css" />\n    <script src="./lib/CSInterface.js"></script>\n    <script defer src="./silence-ui-model.js"></script>\n    <script defer src="./media-search-model.js"></script>\n    <script defer src="./subtitle-ng-model.js"></script>\n    <script defer src="./subtitle-codex-model.js"></script>\n    <script defer src="./subtitle-history-model.js"></script>\n    <script defer src="./tts-text-model.js"></script>\n    <script defer src="./tts-voice-catalog-model.js"></script>\n    <script defer src="./tts-provider-api.js"></script>\n    <script defer src="./tts-credential-settings.js"></script>\n    <script defer src="./audio-tool-model.js"></script>\n    <script defer src="./multicam-model.js"></script>\n    <script defer src="./multicam-audio-model.js"></script>\n    <script defer src="./project-media-model.js"></script>\n    <script defer src="./lib/pdf.min.js"></script>\n    <script defer src="./lib/pdf.worker.min.js"></script>\n    <script defer src="./library-design-preview-model.js"></script>\n    <script defer src="./codex-adapter.js"></script>\n    <script defer src="./utility-subtitle-removal-model.js"></script>\n    <script defer src="./index.js"></script>\n  </head>\n  <body>\n    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\n      <div class="boot-card">\n        <strong id="bootFallbackTitle">TF agent 로딩 중</strong>\n        <span id="bootFallbackMessage">패널 UI를 초기화하고 있습니다.</span>\n      </div>\n    </div>\n\n    <main class="shell">\n      <section id="toolsView" class="workspace-view tools-view active">\n        <aside class="tool-sidebar" aria-label="기능 목록">\n          <div class="tool-sidebar-scroll">\n            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기">&lt;</button>\n          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">IMG</span>\n            <span class="tool-nav-copy">\n              <strong>Frame AI</strong>\n              <small>imagegen2</small>\n            </span>\n          </button>\n          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">AE</span>\n            <span class="tool-nav-copy">\n              <strong>자동 편집</strong>\n              <small>Codex</small>\n            </span>\n          </button>\n          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">dB</span>\n            <span class="tool-nav-copy">\n              <strong>무음 제거</strong>\n              <small>첫 기능</small>\n            </span>\n          </button>\n          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다.">\n            <span class="tool-nav-icon" aria-hidden="true">CC</span>\n            <span class="tool-nav-copy">\n              <strong>자막</strong>\n              <small>WhisperX</small>\n            </span>\n          </button>\n          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">MC</span>\n            <span class="tool-nav-copy">\n              <strong>멀티캠</strong>\n              <small>트랙 컷</small>\n            </span>\n          </button>\n          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다.">\n            <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">\n              <svg viewBox="0 0 24 24" focusable="false">\n                <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />\n                <path d="m10 11.25 4 2.5-4 2.5z" />\n              </svg>\n            </span>\n            <span class="tool-nav-copy">\n              <strong>프로젝트 미디어</strong>\n              <small>탐색·필터</small>\n            </span>\n          </button>\n          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">TTS</span>\n            <span class="tool-nav-copy">\n              <strong>TTS</strong>\n              <small>GPU 음성</small>\n            </span>\n          </button>\n          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다.">\n            <span class="tool-nav-icon" aria-hidden="true">Ut</span>\n            <span class="tool-nav-copy">\n              <strong>유틸리티</strong>\n              <small>정리 도구</small>\n            </span>\n          </button>\n          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">Lib</span>\n            <span class="tool-nav-copy">\n              <strong>라이브러리</strong>\n              <small>자산</small>\n            </span>\n          </button>\n          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">M</span>\n            <span class="tool-nav-copy">\n              <strong>사진/미디어</strong>\n              <small>검색</small>\n            </span>\n          </button>\n          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다.">\n            <span class="tool-nav-icon" aria-hidden="true">P</span>\n            <span class="tool-nav-copy">\n              <strong>Paste</strong>\n              <small>최근 스크린샷 선택</small>\n            </span>\n          </button>\n          </div>\n          <button id="settingsButton" class="tool-nav-button tool-sidebar-settings-button" type="button" aria-label="설정" data-tool-description="TF agent의 연결, 음성, 미디어 설정을 엽니다.">\n            <span class="tool-nav-icon" aria-hidden="true">SET</span>\n            <span class="tool-nav-copy">\n              <strong>설정</strong>\n            </span>\n          </button>\n        </aside>\n\n        <div id="toolNavTooltip" class="tool-nav-tooltip" role="tooltip" aria-hidden="true" hidden></div>\n\n        <section class="detail-panel" aria-label="세부 설정">\n          <div id="frameAiDetail" class="tool-detail frame-ai-detail">\n            <div class="frame-ai-workspace">\n              <section id="frameAiImagePanel" class="frame-ai-panel" aria-label="현재 프레임 AI 이미지">\n                    <div class="section-heading frame-ai-heading">\n                      <div>\n                        <strong>현재 프레임 AI 이미지</strong>\n                        <span id="frameAiStatus">현재 프레임을 캡처하고 imagegen2 결과를 new image asset으로 추가합니다. Source clips are not overwrite targets.</span>\n                      </div>\n                      <span class="frame-ai-mode-pill">new image asset · not overwrite</span>\n                    </div>\n                    <div id="frameAiProgress" class="frame-ai-generation-progress" aria-live="polite" hidden>\n                      <div class="frame-ai-progress-top">\n                        <span>생성 진행</span>\n                        <strong id="frameAiProgressStage">대기</strong>\n                      </div>\n                      <div class="frame-ai-progress-track" aria-hidden="true"></div>\n                      <span id="frameAiProgressText">AI 이미지 생성이 시작되면 여기에 진행 상태가 표시됩니다.</span>\n                    </div>\n                    <section class="frame-ai-content">\n                      <div class="frame-ai-prompt-command">\n                        <label class="field frame-ai-prompt-field">\n                          <span>이미지 수정 요청</span>\n                          <textarea id="frameAiPromptInput" rows="4" placeholder="예: 현재 장면을 더 영화적인 조명으로 바꾸고, 배경은 유지해줘."></textarea>\n                        </label>\n                        <button id="generateFrameAiImageButton" class="frame-ai-generate-button" type="button" disabled>AI 이미지 생성</button>\n                      </div>\n                      <div class="frame-ai-preview-grid" aria-label="프레임 AI 이미지 미리보기">\n                        <div class="frame-ai-preview-card">\n                          <div class="frame-ai-preview-head">\n                            <strong>원본 프레임</strong>\n                            <span>current playhead</span>\n                          </div>\n                          <div class="frame-ai-preview-shell is-empty">\n                            <img id="frameAiSourcePreview" class="frame-ai-preview" alt="현재 playhead 원본 프레임 미리보기" hidden />\n                            <div class="frame-ai-preview-empty">\n                              <strong>프레임 없음</strong>\n                              <span>현재 프레임 가져오기를 누르면 여기에 표시됩니다.</span>\n                            </div>\n                            <button id="frameAiSourcePreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>\n                          </div>\n                        </div>\n                        <div class="frame-ai-preview-card">\n                          <div class="frame-ai-preview-head">\n                            <strong>생성 결과</strong>\n                            <span>imagegen2 output<'... 123313 more characters,
+    expected: /id="autoEditSequenceSelect"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+

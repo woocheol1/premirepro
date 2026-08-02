@@ -1,0 +1,11 @@
+{
+  "scenario": "browser-commonjs-parity",
+  "exitCode": 0,
+  "modelSurfaceEqual": true,
+  "plannerSurfaceEqual": true,
+  "presetsEqual": true,
+  "koreanNormalizationEqual": true,
+  "stableHashEqual": true,
+  "numberIsIntegerAbsent": true,
+  "es5PresetConfirmable": true
+}

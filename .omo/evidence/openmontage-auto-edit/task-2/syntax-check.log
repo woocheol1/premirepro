@@ -1,0 +1,4 @@
+﻿COMMAND: node --check client/auto-edit-model.js
+EXIT_CODE: 0
+COMMAND: node --check tests/auto-edit-model.test.js
+EXIT_CODE: 0

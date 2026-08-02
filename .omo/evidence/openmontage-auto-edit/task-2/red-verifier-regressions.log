@@ -1,0 +1,86 @@
+﻿COMMAND: node --test --test-name-pattern="legacy 32-bit|another normalized snapshot|non-array track|zero or negative rational" tests/auto-edit-model.test.js
+✖ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (7.102ms)
+✖ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (5.7911ms)
+✖ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (0.8995ms)
+✖ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (0.4079ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 144.0343
+
+✖ failing tests:
+
+test at tests\auto-edit-model.test.js:214:1
+✖ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (7.102ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:238:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\auto-edit-model.test.js:244:1
+✖ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (5.7911ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:257:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\auto-edit-model.test.js:264:1
+✖ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (0.8995ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:272:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at tests\auto-edit-model.test.js:280:1
+✖ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (0.4079ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:287:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+EXIT_CODE: 1

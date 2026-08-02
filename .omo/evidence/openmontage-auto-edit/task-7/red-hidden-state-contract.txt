@@ -1,0 +1,6 @@
+Scenario: populated preview must not render its obsolete empty-state copy
+Invocation: node --test tests/auto-edit-ui-contract.test.js
+Exit code: 1
+Binary observable: 3 passed, 1 failed. The scoped CSS contract rejected the missing `.auto-edit-detail [hidden] { display: none !important; }` rule after direct screenshot inspection exposed the defect.
+Repair: added the scoped hidden-state rule and reran the full contract, combined Node suite, and exact browser layout scenario to GREEN.
+

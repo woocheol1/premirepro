@@ -1,0 +1,17 @@
+{
+  "scenario": "preview-apply",
+  "invocation": [
+    "uv",
+    "run",
+    "tests/auto_edit_ui_harness.py",
+    "--scenario",
+    "preview-apply",
+    "--evidence-dir",
+    ".omo/evidence/openmontage-auto-edit/plugin-launch/baseline-browser"
+  ],
+  "passed": false,
+  "failure": "explicit confirm action missing: {'strategy': 'fast', 'plan': {'hash': 'fixture-plan-v1', 'before': 872.6, 'after': 438.7, 'operations': ['remove-01', 'move-02', 'remove-03']}, 'result': {'planHash': 'fixture-plan-v1', 'applied': 3, 'originalPreserved': True}, 'actions': [{'type': 'state', 'name': 'empty'}, {'type': 'state', 'name': 'preview'}, {'type': 'modal-open'}, {'type': 'state', 'name': 'preview'}]}",
+  "screenshots": 1,
+  "serverStopped": true,
+  "integrationSeam": "Preload mock supplies CEP host responses and window.__autoEditUiHarness.setState only; client/index.js is not modified by Todo 7."
+}

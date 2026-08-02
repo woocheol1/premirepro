@@ -1,0 +1,2 @@
+﻿COMMAND: node --test tests/project-media-model.test.js
+EXIT_CODE: 

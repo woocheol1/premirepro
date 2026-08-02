@@ -1,0 +1,20 @@
+COMMAND node --test --test-name-pattern="overall hard action bound" tests/auto-edit-model.test.js
+PRODUCTION_SHA256 client/auto-edit-planner.js=27319c89c2a2e67f449fb4a540a729875673ba35ca385a973dd0c2a8942dd2ac
+EXIT 1
+✖ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (32.1371ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111.4575
+
+✖ failing tests:
+
+test at tests\auto-edit-model.test.js:665:1
+✖ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (32.1371ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at expectPlannerCode (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:99:10)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:688:3)

@@ -1,0 +1,16 @@
+[
+  {
+    "state": "preview",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "success",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  }
+]

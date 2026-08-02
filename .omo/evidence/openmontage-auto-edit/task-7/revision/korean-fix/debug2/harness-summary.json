@@ -1,0 +1,17 @@
+{
+  "scenario": "layout",
+  "invocation": [
+    "uv",
+    "run",
+    "tests/auto_edit_ui_harness.py",
+    "--scenario",
+    "layout",
+    "--evidence-dir",
+    ".omo/evidence/openmontage-auto-edit/task-7/revision/korean-fix/debug2"
+  ],
+  "passed": false,
+  "failure": "Korean eojeol split across rendered lines: layout-long-warning-default-420x760.png ['#autoEditInstructionInput:B-roll은(7)'] values=[{'id': 'autoEditInstructionInput', 'value': '긴 인터뷰에서 반복되는 준비 구간과 의미 없는 정적 장면은 줄이되, 제품 설명이 이어지는 한국어 문맥과 연결 장면의 호흡은 자연스럽게 유지하고 기존 B-roll은 새 미디어를 만들지 말고 분석된 범위 안에서만 재배치해 줘', 'placeholder': '예: 불필요한 구간은 줄이고 핵심 장면이 자연스럽게 이어지도록 편집해 줘'}]",
+  "screenshots": 12,
+  "serverStopped": true,
+  "integrationSeam": "Preload mock supplies CEP host responses and window.__autoEditUiHarness.setState only; client/index.js is not modified by Todo 7."
+}

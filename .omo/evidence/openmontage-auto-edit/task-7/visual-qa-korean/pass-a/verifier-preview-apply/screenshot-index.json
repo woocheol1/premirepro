@@ -1,0 +1,20 @@
+[
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-preview-apply\\preview-apply-confirm.png",
+    "state": "preview",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 52287,
+    "sha256": "c541ec30696b6de86d9b983419c7bdb3db290c318a74c01f634f737ca8777f28"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-preview-apply\\preview-apply-success.png",
+    "state": "success",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 54913,
+    "sha256": "93b5f41ca194b573f48d4d08ccb6169ff8629ca9b79981c01366fe95a6c758e5"
+  }
+]

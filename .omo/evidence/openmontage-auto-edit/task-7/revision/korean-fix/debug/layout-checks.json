@@ -1,0 +1,114 @@
+[
+  {
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1383,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 활성 시퀀스 분석",
+      "활성 시퀀스를 분석하세요."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1383,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 활성 시퀀스 분석",
+      "분석 완료. 편집 요청을 확인하세요."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1558,
+    "content_exceeds": true,
+    "reached": 17,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 편집안 확인 후 적용",
+      "선택 작업 확인 후 적용하세요."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 1566,
+    "content_exceeds": true,
+    "reached": 18,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 편집안 확인 후 적용",
+      "작업 시퀀스 적용 중"
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1558,
+    "content_exceeds": true,
+    "reached": 17,
+    "clipping_violations": [],
+    "footer_lines": [
+      "완료: 작업 시퀀스 활성화",
+      "작업 시퀀스 적용 완료"
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1704,
+    "content_exceeds": true,
+    "reached": 18,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 편집안 확인 후 적용",
+      "선택 작업 확인 후 적용하세요."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1383,
+    "content_exceeds": false,
+    "reached": 13,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 활성 시퀀스 분석",
+      "Premiere 연결 확인 후 다시 시도하세요."
+    ],
+    "korean_word_splits": []
+  }
+]

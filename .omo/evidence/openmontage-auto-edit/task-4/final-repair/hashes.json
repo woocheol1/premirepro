@@ -1,0 +1,60 @@
+{
+  "capturedAt": "2026-08-02T21:44:19.0440474+09:00",
+  "head": "c59af74ce42f46dbabcccff83267e93f4dbbe6ca",
+  "files": [
+    {
+      "path": "host/index.jsx",
+      "gitBlob": "e097a19a5104de4a0a75bd2aefc5de226a38e82f",
+      "sha256": "BF5850B57BADC1787C6ADF7A48BF8840BA85094521EFE9B6EED166F3A7EABC50",
+      "bytes": 454558
+    },
+    {
+      "path": "client/index.js",
+      "gitBlob": "5bd5ea67357faf10c8e65df908abc81b0735ddd1",
+      "sha256": "2B62EE475E3574CA83542B502EF9D41BAD32F696C31BE206D3FB159828105676",
+      "bytes": 1216302
+    },
+    {
+      "path": "tests/auto-edit-host-snapshot.test.js",
+      "gitBlob": "b633a23395f4e7410c710e9c071978001798c145",
+      "sha256": "B945C45AE3F1A128353921DB6AE2B4454E6D636E7955F364B1830FAD6E100AAF",
+      "bytes": 56796
+    },
+    {
+      "path": "tests/ai-edit-panel.test.js",
+      "gitBlob": "e58d71826eef8ae0e02ad31d78d9999d6bbfe2a6",
+      "sha256": "3EC15643696E9115E7E4FE68C5D4318F1FE18D11E3123896497C14EB6D4700DA",
+      "bytes": 128393
+    },
+    {
+      "path": "client/auto-edit-model.js",
+      "gitBlob": "c254259e41e4fb3b28519b4d1093fe5bd92f9343",
+      "sha256": "990B5A031E9AD6198A302FE2793C86EE3434899FF3209E36AFB502BD307B23C9",
+      "bytes": 30219
+    },
+    {
+      "path": ".omo/evidence/openmontage-auto-edit/task-4/manual-host-snapshot.json",
+      "gitBlob": "785a880809a36cfaa89854377186ed1a15ae5c7f",
+      "sha256": "45BC528BBF8D09A7E286FEB71CB94734B3090522EFFD453A4FF42798BEA05C63",
+      "bytes": 17343
+    },
+    {
+      "path": ".omo/evidence/openmontage-auto-edit/task-4/final-repair/verification.md",
+      "gitBlob": "5f8e4169e10d793428c7b8cb690052271f0ea350",
+      "sha256": "A5AD6ADE9CE23A31887890D24404A78BE9A5DA5B6CEC57E8FA2D058DF92AC718",
+      "bytes": 9029
+    },
+    {
+      "path": ".omo/evidence/openmontage-auto-edit/task-4/final-repair/command-results.json",
+      "gitBlob": "48ebc0634c4698a2f6a41d1ee387b1e59fae3629",
+      "sha256": "B37BFEDEECC9DC3DFD2D279587E13785A53DF6F1C206C9A6D9665B7D37F8E921",
+      "bytes": 5125
+    },
+    {
+      "path": ".omo/evidence/openmontage-auto-edit/task-4/done-claim.json",
+      "gitBlob": "036dffb5985e85ba100480209a79806d141a7d9a",
+      "sha256": "9533ECAB6D53ADE4E2A5CAE0CBEE1D6B23A36E4870F2701077CC7FF5E2CF705F",
+      "bytes": 18587
+    }
+  ]
+}

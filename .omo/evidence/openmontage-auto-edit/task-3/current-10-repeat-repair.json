@@ -1,0 +1,19 @@
+{
+  "scenario": "full-model-planner-flake-check",
+  "invocation": "node --test --test-reporter=dot tests/auto-edit-model.test.js",
+  "testsPerRun": 44,
+  "runs": [
+    { "run": 1, "exitCode": 0, "durationMs": 702 },
+    { "run": 2, "exitCode": 0, "durationMs": 859 },
+    { "run": 3, "exitCode": 0, "durationMs": 936 },
+    { "run": 4, "exitCode": 0, "durationMs": 780 },
+    { "run": 5, "exitCode": 0, "durationMs": 719 },
+    { "run": 6, "exitCode": 0, "durationMs": 826 },
+    { "run": 7, "exitCode": 0, "durationMs": 819 },
+    { "run": 8, "exitCode": 0, "durationMs": 732 },
+    { "run": 9, "exitCode": 0, "durationMs": 713 },
+    { "run": 10, "exitCode": 0, "durationMs": 734 }
+  ],
+  "passedRuns": 10,
+  "failedRuns": 0
+}

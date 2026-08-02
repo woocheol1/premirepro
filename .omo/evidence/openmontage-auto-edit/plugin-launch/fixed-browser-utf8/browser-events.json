@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "url": "http://127.0.0.1:55250/index.html",
+  "headed": true,
+  "failure": "",
+  "state": {
+    "appReady": true,
+    "devPreview": true,
+    "badge": "DEV PREVIEW · Premiere is not connected",
+    "heading": "자동 편집",
+    "instructionValue": "",
+    "instructionPlaceholder": "예: 불필요한 구간은 줄이고 핵심 장면이 자연스럽게 이어지도록 편집해 줘",
+    "characterSet": "UTF-8",
+    "autoEditPressed": "true",
+    "autoEditActive": true,
+    "scriptOrder": [
+      "dev-preview-cep-mock.js",
+      "CSInterface.js",
+      "silence-ui-model.js",
+      "media-search-model.js",
+      "subtitle-ng-model.js",
+      "subtitle-codex-model.js",
+      "subtitle-history-model.js",
+      "tts-text-model.js",
+      "tts-voice-catalog-model.js",
+      "tts-provider-api.js",
+      "tts-credential-settings.js",
+      "audio-tool-model.js",
+      "multicam-model.js",
+      "multicam-audio-model.js",
+      "project-media-model.js",
+      "pdf.min.js",
+      "pdf.worker.min.js",
+      "library-design-preview-model.js",
+      "codex-adapter.js",
+      "utility-subtitle-removal-model.js",
+      "auto-edit-model.js",
+      "auto-edit-planner.js",
+      "index.js"
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpFailures": [],
+  "responses": [
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/index.html"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/styles.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/dev-preview-cep-mock.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/effect-palette.html?embedded=1"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/silence-ui-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/media-search-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/subtitle-ng-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/subtitle-codex-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/subtitle-history-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/tts-text-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/tts-voice-catalog-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/tts-provider-api.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/tts-credential-settings.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/audio-tool-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/multicam-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/multicam-audio-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/project-media-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/lib/pdf.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/effect-palette.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/library-design-preview-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/codex-adapter.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/utility-subtitle-removal-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/auto-edit-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/auto-edit-planner.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/lib/pdf.worker.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/index.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:55250/effect-palette.js"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+SCENARIO: full Todo 2 model suite after verifier fixes
+INVOCATION: node --test tests/auto-edit-model.test.js
+✔ Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit (2.9066ms)
+✔ Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface (1.4907ms)
+✔ Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame (16.9863ms)
+✔ Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability (1.1105ms)
+✔ Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence (3.7747ms)
+✔ Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich (12.3551ms)
+✔ Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted (3.5346ms)
+✔ Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash (5.5418ms)
+✔ Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them (3.2299ms)
+✔ Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable (5.6729ms)
+✔ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (3.4462ms)
+✔ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (4.6272ms)
+✔ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (1.3501ms)
+✔ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (0.6138ms)
+✔ Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary (2.7918ms)
+✔ Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected (2.3179ms)
+✔ Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed (2.5904ms)
+✔ Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned (1.9467ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 148.5853
+EXIT_CODE: 0

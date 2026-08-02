@@ -1,0 +1,72 @@
+TAP version 13
+# Subtest: Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+not ok 1 - Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+  ---
+  duration_ms: 15.2844
+  type: 'test'
+  location: 'F:\\CursorDevelopment\\app\\premirepro\\tests\\auto-edit-model.test.js:449:1'
+  failureType: 'testCodeFailure'
+  error: 'Number.isInteger is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    validateAnalysis (F:\CursorDevelopment\app\premirepro\client\auto-edit-planner.js:77:186)
+    Object.createProposal (F:\CursorDevelopment\app\premirepro\client\auto-edit-planner.js:184:17)
+    TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:455:53)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1325:25)
+    Test.start (node:internal/test_runner/test:1191:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17)
+  ...
+# Subtest: Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+not ok 2 - Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+  ---
+  duration_ms: 34.1512
+  type: 'test'
+  location: 'F:\\CursorDevelopment\\app\\premirepro\\tests\\auto-edit-model.test.js:534:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  stack: |-
+    expectPlannerCode (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:99:10)
+    TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:566:3)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1325:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+  ...
+# Subtest: Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+not ok 3 - Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+  ---
+  duration_ms: 18.5008
+  type: 'test'
+  location: 'F:\\CursorDevelopment\\app\\premirepro\\tests\\auto-edit-model.test.js:674:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'AUTO_EDIT_EMPTY_PLAN'
+    - 'AUTO_EDIT_INVALID_SELECTION'
+                 ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'AUTO_EDIT_INVALID_SELECTION'
+  actual: 'AUTO_EDIT_EMPTY_PLAN'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-model.test.js:685:12)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1325:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 0
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 152.1745

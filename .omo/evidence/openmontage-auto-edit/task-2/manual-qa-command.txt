@@ -1,0 +1,3 @@
+﻿COMMAND: node .omo/evidence/openmontage-auto-edit/task-2/manual-qa-cli.js
+EXIT_CODE: 17
+EXPECTED_EXIT_CODE: 17

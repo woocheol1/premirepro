@@ -1,0 +1,43 @@
+﻿SCENARIO: verifier blockers against pre-fix live CommonJS module
+INVOCATION_COLLISION: node -e <exact gate-review collision fixture>
+[eval]:1
+const m=require(./client/auto-edit-model.js);
+                ^
+Expression expected
+System.Management.Automation.RemoteException
+SyntaxError: Unexpected token '.'
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+System.Management.Automation.RemoteException
+Node.js v24.18.0
+EXIT_CODE_COLLISION: 1
+INVOCATION_STALE: node -e <foreign feature-set fixture>
+[eval]:1
+const m=require(./client/auto-edit-model.js);
+                ^
+Expression expected
+System.Management.Automation.RemoteException
+SyntaxError: Unexpected token '.'
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+System.Management.Automation.RemoteException
+Node.js v24.18.0
+EXIT_CODE_STALE_MISLEADING_SUCCESS: 1
+INVOCATION_BOUNDARY: node -e <malformed containers and zero-rational fixture>
+[eval]:1
+const m=require(./client/auto-edit-model.js);
+                ^
+Expression expected
+System.Management.Automation.RemoteException
+SyntaxError: Unexpected token '.'
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+System.Management.Automation.RemoteException
+Node.js v24.18.0
+EXIT_CODE_BOUNDARY_MISLEADING_SUCCESS: 1

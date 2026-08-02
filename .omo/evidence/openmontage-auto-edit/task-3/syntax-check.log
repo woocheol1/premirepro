@@ -1,0 +1,12 @@
+﻿COMMAND node --check client/auto-edit-model.js
+EXIT 0
+COMMAND node --check client/auto-edit-planner.js
+EXIT 0
+COMMAND node --check tests/auto-edit-model.test.js
+EXIT 0
+COMMAND node --check .omo/evidence/openmontage-auto-edit/task-3/manual-qa.js
+EXIT 0
+COMMAND node --check .omo/evidence/openmontage-auto-edit/task-3/adversarial-qa.js
+EXIT 0
+COMMAND node --check .omo/evidence/openmontage-auto-edit/task-3/browser-umd-qa.js
+EXIT 0

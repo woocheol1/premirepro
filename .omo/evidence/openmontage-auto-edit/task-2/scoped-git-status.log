@@ -1,0 +1,5 @@
+﻿COMMAND: git status --short -- client/auto-edit-model.js tests/auto-edit-model.test.js .omo/evidence/openmontage-auto-edit/task-2
+?? .omo/evidence/openmontage-auto-edit/task-2/
+?? client/auto-edit-model.js
+?? tests/auto-edit-model.test.js
+EXIT_CODE: 0

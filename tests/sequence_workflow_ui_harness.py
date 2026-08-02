@@ -135,6 +135,27 @@ def cep_mock_script() -> str:
       sequenceEnd: sequence.sequenceEnd
     };
   }
+  function selectedTargetFor(sequence, count) {
+    return {
+      id: `selected-${sequence.sequenceID}-s6000-e28000`,
+      mode: "selected",
+      title: `현재 선택 클립 ${count}개`,
+      selected: true,
+      selectedItemCount: count,
+      selectedClipName: "인터뷰 클립 1",
+      selectedClipNames: ["인터뷰 클립 1", "인터뷰 클립 2"],
+      timelineStart: 6,
+      timelineEnd: 28,
+      duration: 22,
+      segmentCount: 2,
+      sequenceKey: sequence.sequenceKey,
+      sequenceID: sequence.sequenceID,
+      sequenceName: sequence.sequenceName,
+      sequenceTimebase: sequence.sequenceTimebase,
+      sequenceZeroPoint: sequence.sequenceZeroPoint,
+      sequenceEnd: sequence.sequenceEnd
+    };
+  }
   function ok(data) {
     return JSON.stringify({ ok: true, data });
   }
@@ -155,6 +176,7 @@ def cep_mock_script() -> str:
     calls: [],
     sequenceListDelay: 0,
     silenceListDelay: 0,
+    selectedClipCount: 0,
     activeKey(value) {
       if (value) activeKey = value;
       return activeKey;
@@ -215,9 +237,13 @@ def cep_mock_script() -> str:
       if (name === "listSubtitleRanges") {
         const active = activeSequence();
         const target = targetFor(active);
+        const count = Number(window.__sequenceHost.selectedClipCount || 0);
+        const targets = count > 0
+          ? [selectedTargetFor(active, count), { ...target, selected: false }]
+          : [target];
         respond(ok({
-          targets: [target],
-          defaultTargetIds: [target.id],
+          targets,
+          defaultTargetIds: [targets[0].id],
           ...active
         }));
         return;
@@ -323,6 +349,59 @@ def verify_subtitle_first_click_after_focus(page) -> None:
         "The first subtitle generation click was swallowed by focus-time "
         f"sequence synchronization (starts={starts})."
     )
+
+
+def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
+    seed_subtitle_ready(page)
+    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
+    button = page.locator("#selectSubtitleCurrentClipButton")
+    expect(button).to_be_visible()
+    expect(button).to_be_enabled()
+    button.click()
+    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
+        "현재 선택 클립 2개"
+    )
+    selected_row = page.locator(
+        '#subtitleSourceList input[data-subtitle-target-id]:checked'
+    ).locator("xpath=ancestor::label")
+    expect(selected_row.locator("strong")).to_have_text("현재 선택 클립 2개")
+    expect(selected_row.locator(".silence-row-main span")).to_contain_text(
+        "0:06.0 - 0:28.0"
+    )
+    expect(selected_row.locator(".silence-row-main span")).to_contain_text(
+        "선택 클립 2개"
+    )
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator(".subtitle-source-panel").scroll_into_view_if_needed()
+        page.wait_for_timeout(50)
+        layout = page.evaluate(
+            "() => {"
+            "const panel = document.querySelector('.subtitle-source-panel');"
+            "const actions = document.querySelector('.subtitle-source-actions');"
+            "const buttons = Array.from(actions.querySelectorAll('button'));"
+            "return {"
+            f"width: {width},"
+            "panelOverflow: panel.scrollWidth - panel.clientWidth,"
+            "actionOverflow: actions.scrollWidth - actions.clientWidth,"
+            "buttonOverflows: buttons.map(button => "
+            "button.scrollWidth - button.clientWidth),"
+            "offenders: Array.from(panel.querySelectorAll('*'))"
+            ".filter(element => element.scrollWidth - element.clientWidth > 1)"
+            ".map(element => ({"
+            "tag: element.tagName, id: element.id, className: element.className,"
+            "overflow: element.scrollWidth - element.clientWidth"
+            "}))"
+            "};"
+            "}"
+        )
+        page.locator(".subtitle-source-panel").screenshot(
+            path=artifact_dir / f"subtitle-current-clip-{width}.png"
+        )
+        assert layout["panelOverflow"] <= 1, layout
+        assert layout["actionOverflow"] <= 1, layout
+        assert max(layout["buttonOverflows"], default=0) <= 1, layout
 
 
 def verify_subtitle_generation_cancel(page, artifact_dir: Path) -> None:
@@ -635,6 +714,7 @@ def verify_responsive_layout(page, artifact_dir: Path) -> None:
 
 def main() -> None:
     base_url = os.environ.get("BASE_URL", "http://127.0.0.1:8765")
+    scenario = os.environ.get("HARNESS_SCENARIO", "all")
     artifact_dir = Path(
         os.environ.get(
             "HARNESS_ARTIFACT_DIR",
@@ -649,6 +729,7 @@ def main() -> None:
     )
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
+            channel="chrome",
             headless=os.environ.get("PLAYWRIGHT_HEADLESS", "1") != "0"
         )
         page = browser.new_page(viewport={"width": 980, "height": 820})
@@ -667,10 +748,14 @@ def main() -> None:
             "window.__sequenceWorkflowHarness && "
             "window.__sequenceWorkflowHarness.state"
         )
-        verify_subtitle_first_click_after_focus(page)
-        verify_subtitle_generation_cancel(page, artifact_dir)
-        verify_silence_apply_after_tab_sync(page)
-        verify_responsive_layout(page, artifact_dir)
+        if scenario == "current-clip":
+            verify_current_selected_clip_range(page, artifact_dir)
+        else:
+            verify_subtitle_first_click_after_focus(page)
+            verify_current_selected_clip_range(page, artifact_dir)
+            verify_subtitle_generation_cancel(page, artifact_dir)
+            verify_silence_apply_after_tab_sync(page)
+            verify_responsive_layout(page, artifact_dir)
         browser.close()
 
 

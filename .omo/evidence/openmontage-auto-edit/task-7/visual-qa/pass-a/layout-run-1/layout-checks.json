@@ -1,0 +1,191 @@
+[
+  {
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true"
+  },
+  {
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "empty",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "analyzed",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "preview",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "applying",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true"
+  },
+  {
+    "state": "success",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "long-warning",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "empty",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "analyzed",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "preview",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "applying",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true"
+  },
+  {
+    "state": "success",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "long-warning",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "loading",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true"
+  },
+  {
+    "state": "error",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "recovery",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "stopping",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true"
+  },
+  {
+    "state": "preview",
+    "viewport": "short-420x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  },
+  {
+    "state": "preview",
+    "viewport": "short-wide-971x620",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false"
+  }
+]

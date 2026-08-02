@@ -1,0 +1,802 @@
+TAP version 13
+# Subtest: source contract preserves getContext and the existing safe Auto Edit allowlist
+ok 1 - source contract preserves getContext and the existing safe Auto Edit allowlist
+  ---
+  duration_ms: 13.5209
+  type: 'test'
+  ...
+# Subtest: empty active sequence returns a complete text-free snapshot with no scene mutation
+ok 2 - empty active sequence returns a complete text-free snapshot with no scene mutation
+  ---
+  duration_ms: 4.2547
+  type: 'test'
+  ...
+# Subtest: unavailable caption enumeration is explicitly incomplete and structurally ineligible
+ok 3 - unavailable caption enumeration is explicitly incomplete and structurally ineligible
+  ---
+  duration_ms: 1.3139
+  type: 'test'
+  ...
+# Subtest: caption accessor variants cannot disagree on empty versus non-empty structure
+ok 4 - caption accessor variants cannot disagree on empty versus non-empty structure
+  ---
+  duration_ms: 1.1857
+  type: 'test'
+  ...
+# Subtest: conflicting non-empty caption accessors fail closed without caption text
+ok 5 - conflicting non-empty caption accessors fail closed without caption text
+  ---
+  duration_ms: 1.1316
+  type: 'test'
+  ...
+# Subtest: conflicting numeric and getItemAt caption item sources fail closed
+ok 6 - conflicting numeric and getItemAt caption item sources fail closed
+  ---
+  duration_ms: 0.9619
+  type: 'test'
+  ...
+# Subtest: caption item count zero cannot hide a readable getItemAt item
+ok 7 - caption item count zero cannot hide a readable getItemAt item
+  ---
+  duration_ms: 1.9781
+  type: 'test'
+  ...
+# Subtest: caption item count sources must agree and cannot omit an array-like item
+ok 8 - caption item count sources must agree and cannot omit an array-like item
+  ---
+  duration_ms: 0.8657
+  type: 'test'
+  ...
+# Subtest: matching numeric and getItemAt caption item signatures remain complete
+ok 9 - matching numeric and getItemAt caption item signatures remain complete
+  ---
+  duration_ms: 1.0699
+  type: 'test'
+  ...
+# Subtest: sparse caption item sources fail closed even when one accessor throws
+ok 10 - sparse caption item sources fail closed even when one accessor throws
+  ---
+  duration_ms: 0.863
+  type: 'test'
+  ...
+# Subtest: caption track method count zero cannot hide a readable property track
+ok 11 - caption track method count zero cannot hide a readable property track
+  ---
+  duration_ms: 1.202
+  type: 'test'
+  ...
+# Subtest: caption track count zero cannot hide a method-accessible track
+ok 12 - caption track count zero cannot hide a method-accessible track
+  ---
+  duration_ms: 0.9538
+  type: 'test'
+  ...
+# Subtest: nonzero caption track count disagreement fails closed
+ok 13 - nonzero caption track count disagreement fails closed
+  ---
+  duration_ms: 0.7102
+  type: 'test'
+  ...
+# Subtest: conflicting caption track method and property accessors fail closed
+ok 14 - conflicting caption track method and property accessors fail closed
+  ---
+  duration_ms: 0.7808
+  type: 'test'
+  ...
+# Subtest: sparse caption track collections fail with explicit fingerprint incompleteness
+ok 15 - sparse caption track collections fail with explicit fingerprint incompleteness
+  ---
+  duration_ms: 0.9938
+  type: 'test'
+  ...
+# Subtest: throwing caption track methods can use one complete readable property source
+ok 16 - throwing caption track methods can use one complete readable property source
+  ---
+  duration_ms: 3.3721
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: track zero agreement
+ok 17 - caption reconciliation table: track zero agreement
+  ---
+  duration_ms: 1.3741
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: method count zero versus readable property
+ok 18 - caption reconciliation table: method count zero versus readable property
+  ---
+  duration_ms: 1.1042
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: method and property track signatures conflict
+ok 19 - caption reconciliation table: method and property track signatures conflict
+  ---
+  duration_ms: 1.012
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: property numeric and getItemAt track signatures conflict
+ok 20 - caption reconciliation table: property numeric and getItemAt track signatures conflict
+  ---
+  duration_ms: 0.8376
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: property track count metadata disagree
+ok 21 - caption reconciliation table: property track count metadata disagree
+  ---
+  duration_ms: 0.7237
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: sparse method and property tracks
+ok 22 - caption reconciliation table: sparse method and property tracks
+  ---
+  duration_ms: 0.6416
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing track methods fall back to readable property
+ok 23 - caption reconciliation table: throwing track methods fall back to readable property
+  ---
+  duration_ms: 1.8876
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: method exposes track beyond declared zero
+ok 24 - caption reconciliation table: method exposes track beyond declared zero
+  ---
+  duration_ms: 1.7424
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: property accessors with equal track signatures
+ok 25 - caption reconciliation table: property accessors with equal track signatures
+  ---
+  duration_ms: 2.6671
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: item numeric and getItemAt signatures conflict
+ok 26 - caption reconciliation table: item numeric and getItemAt signatures conflict
+  ---
+  duration_ms: 1.5787
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: item zero count hides readable getItemAt
+ok 27 - caption reconciliation table: item zero count hides readable getItemAt
+  ---
+  duration_ms: 1.2221
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: item numItems underreports length and numeric item
+ok 28 - caption reconciliation table: item numItems underreports length and numeric item
+  ---
+  duration_ms: 0.7909
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: getTrackItems and items sources conflict
+ok 29 - caption reconciliation table: getTrackItems and items sources conflict
+  ---
+  duration_ms: 0.7718
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: empty getTrackItems and non-empty items disagree
+ok 30 - caption reconciliation table: empty getTrackItems and non-empty items disagree
+  ---
+  duration_ms: 0.9062
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: item count metadata disagree without readable extra
+ok 31 - caption reconciliation table: item count metadata disagree without readable extra
+  ---
+  duration_ms: 0.9077
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: sparse item source with throwing accessor
+ok 32 - caption reconciliation table: sparse item source with throwing accessor
+  ---
+  duration_ms: 0.9705
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing item method falls back to readable numeric
+ok 33 - caption reconciliation table: throwing item method falls back to readable numeric
+  ---
+  duration_ms: 1.142
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: matching numeric and getItemAt item signatures
+ok 34 - caption reconciliation table: matching numeric and getItemAt item signatures
+  ---
+  duration_ms: 1.7266
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: getItemAt and getEffectAt item signatures conflict
+ok 35 - caption reconciliation table: getItemAt and getEffectAt item signatures conflict
+  ---
+  duration_ms: 1.0457
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: getTrackItems argument variants disagree empty versus non-empty
+ok 36 - caption reconciliation table: getTrackItems argument variants disagree empty versus non-empty
+  ---
+  duration_ms: 1.2433
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: all item collection sources agree
+ok 37 - caption reconciliation table: all item collection sources agree
+  ---
+  duration_ms: 3.4392
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: clips empty and items non-empty disagree
+ok 38 - caption reconciliation table: clips empty and items non-empty disagree
+  ---
+  duration_ms: 1.3327
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: all track count metadata agree
+ok 39 - caption reconciliation table: all track count metadata agree
+  ---
+  duration_ms: 1.1297
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: all item count metadata agree
+ok 40 - caption reconciliation table: all item count metadata agree
+  ---
+  duration_ms: 1.0186
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing track count getter falls back to length
+ok 41 - caption reconciliation table: throwing track count getter falls back to length
+  ---
+  duration_ms: 0.9506
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing item count getter falls back to length
+ok 42 - caption reconciliation table: throwing item count getter falls back to length
+  ---
+  duration_ms: 1.2724
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: no readable track count metadata fails closed
+ok 43 - caption reconciliation table: no readable track count metadata fails closed
+  ---
+  duration_ms: 1.5819
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: no readable item count metadata fails closed
+ok 44 - caption reconciliation table: no readable item count metadata fails closed
+  ---
+  duration_ms: 1.3594
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing numeric track getter falls back to getItemAt
+ok 45 - caption reconciliation table: throwing numeric track getter falls back to getItemAt
+  ---
+  duration_ms: 1.0992
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing numeric item getter falls back to getItemAt
+ok 46 - caption reconciliation table: throwing numeric item getter falls back to getItemAt
+  ---
+  duration_ms: 1.4365
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: far numeric track beyond declared count fails closed
+ok 47 - caption reconciliation table: far numeric track beyond declared count fails closed
+  ---
+  duration_ms: 1.0827
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: far numeric item beyond declared count fails closed
+ok 48 - caption reconciliation table: far numeric item beyond declared count fails closed
+  ---
+  duration_ms: 0.9385
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing getTrackItems falls back to complete items property
+ok 49 - caption reconciliation table: throwing getTrackItems falls back to complete items property
+  ---
+  duration_ms: 0.9874
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: throwing captionTracks getter falls back to complete methods
+ok 50 - caption reconciliation table: throwing captionTracks getter falls back to complete methods
+  ---
+  duration_ms: 1.3031
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: declared item with only undefined accessor fails closed
+ok 51 - caption reconciliation table: declared item with only undefined accessor fails closed
+  ---
+  duration_ms: 3.3375
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: invalid readable track count metadata fails closed
+ok 52 - caption reconciliation table: invalid readable track count metadata fails closed
+  ---
+  duration_ms: 1.1306
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: invalid readable item count metadata fails closed
+ok 53 - caption reconciliation table: invalid readable item count metadata fails closed
+  ---
+  duration_ms: 0.7252
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: numeric and item method signatures agree
+ok 54 - caption reconciliation table: numeric and item method signatures agree
+  ---
+  duration_ms: 1.6388
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: track getEffectAt conflicts with numeric accessor
+ok 55 - caption reconciliation table: track getEffectAt conflicts with numeric accessor
+  ---
+  duration_ms: 1.0234
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: all empty item sources agree
+ok 56 - caption reconciliation table: all empty item sources agree
+  ---
+  duration_ms: 1.4124
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: invalid falsey caption track collection cannot masquerade as absent
+ok 57 - caption reconciliation table: invalid falsey caption track collection cannot masquerade as absent
+  ---
+  duration_ms: 1.092
+  type: 'test'
+  ...
+# Subtest: caption reconciliation table: invalid falsey caption item collection cannot masquerade as absent
+ok 58 - caption reconciliation table: invalid falsey caption item collection cannot masquerade as absent
+  ---
+  duration_ms: 1.2009
+  type: 'test'
+  ...
+# Subtest: multi-track identity snapshot has finite frame ranges and explicit locked and offline eligibility
+ok 59 - multi-track identity snapshot has finite frame ranges and explicit locked and offline eligibility
+  ---
+  duration_ms: 4.6235
+  type: 'test'
+  ...
+# Subtest: linked A/V occurrences and multi-track gaps are represented without index-only identity
+ok 60 - linked A/V occurrences and multi-track gaps are represented without index-only identity
+  ---
+  duration_ms: 5.2184
+  type: 'test'
+  ...
+# Subtest: unsupported reverse time-remap nested and multicam clips remain visible but structurally ineligible
+ok 61 - unsupported reverse time-remap nested and multicam clips remain visible but structurally ineligible
+  ---
+  duration_ms: 2.5314
+  type: 'test'
+  ...
+# Subtest: duplicate or weak occurrence identity is explicit and never treated as structurally safe
+ok 62 - duplicate or weak occurrence identity is explicit and never treated as structurally safe
+  ---
+  duration_ms: 2.6829
+  type: 'test'
+  ...
+# Subtest: overflow fails closed with stage code reason and no scene mutation
+ok 63 - overflow fails closed with stage code reason and no scene mutation
+  ---
+  duration_ms: 1.9038
+  type: 'test'
+  ...
+# Subtest: malformed host timing fails without a partial snapshot or mutation
+ok 64 - malformed host timing fails without a partial snapshot or mutation
+  ---
+  duration_ms: 1.6732
+  type: 'test'
+  ...
+# Subtest: manual fixture emits deterministic empty and multi-track boundary JSON when requested
+ok 65 - manual fixture emits deterministic empty and multi-track boundary JSON when requested
+  ---
+  duration_ms: 5.6059
+  type: 'test'
+  ...
+# Subtest: Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit
+ok 66 - Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit
+  ---
+  duration_ms: 3.7809
+  type: 'test'
+  ...
+# Subtest: Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface
+ok 67 - Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface
+  ---
+  duration_ms: 2.6135
+  type: 'test'
+  ...
+# Subtest: Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame
+ok 68 - Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame
+  ---
+  duration_ms: 27.6749
+  type: 'test'
+  ...
+# Subtest: Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability
+ok 69 - Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability
+  ---
+  duration_ms: 2.1983
+  type: 'test'
+  ...
+# Subtest: Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence
+ok 70 - Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence
+  ---
+  duration_ms: 5.2664
+  type: 'test'
+  ...
+# Subtest: Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich
+ok 71 - Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich
+  ---
+  duration_ms: 16.4722
+  type: 'test'
+  ...
+# Subtest: Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted
+ok 72 - Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted
+  ---
+  duration_ms: 5.3243
+  type: 'test'
+  ...
+# Subtest: Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash
+ok 73 - Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash
+  ---
+  duration_ms: 7.0841
+  type: 'test'
+  ...
+# Subtest: Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them
+ok 74 - Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them
+  ---
+  duration_ms: 5.9861
+  type: 'test'
+  ...
+# Subtest: Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable
+ok 75 - Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable
+  ---
+  duration_ms: 9.8437
+  type: 'test'
+  ...
+# Subtest: Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped
+ok 76 - Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped
+  ---
+  duration_ms: 5.4758
+  type: 'test'
+  ...
+# Subtest: Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code
+ok 77 - Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code
+  ---
+  duration_ms: 5.8598
+  type: 'test'
+  ...
+# Subtest: Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success
+ok 78 - Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success
+  ---
+  duration_ms: 1.8488
+  type: 'test'
+  ...
+# Subtest: Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN
+ok 79 - Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN
+  ---
+  duration_ms: 0.9476
+  type: 'test'
+  ...
+# Subtest: Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary
+ok 80 - Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary
+  ---
+  duration_ms: 4.9645
+  type: 'test'
+  ...
+# Subtest: Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected
+ok 81 - Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected
+  ---
+  duration_ms: 5.4535
+  type: 'test'
+  ...
+# Subtest: Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed
+ok 82 - Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed
+  ---
+  duration_ms: 8.7174
+  type: 'test'
+  ...
+# Subtest: Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned
+ok 83 - Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned
+  ---
+  duration_ms: 2.48
+  type: 'test'
+  ...
+# Subtest: Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+ok 84 - Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+  ---
+  duration_ms: 1.9738
+  type: 'test'
+  ...
+# Subtest: Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface
+ok 85 - Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface
+  ---
+  duration_ms: 2.3246
+  type: 'test'
+  ...
+# Subtest: Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+ok 86 - Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+  ---
+  duration_ms: 23.9797
+  type: 'test'
+  ...
+# Subtest: Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material
+ok 87 - Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material
+  ---
+  duration_ms: 68.3942
+  type: 'test'
+  ...
+# Subtest: Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+ok 88 - Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+  ---
+  duration_ms: 10.9843
+  type: 'test'
+  ...
+# Subtest: Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned
+ok 89 - Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned
+  ---
+  duration_ms: 8.3856
+  type: 'test'
+  ...
+# Subtest: Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return
+ok 90 - Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return
+  ---
+  duration_ms: 31.3901
+  type: 'test'
+  ...
+# Subtest: Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+ok 91 - Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+  ---
+  duration_ms: 63.327
+  type: 'test'
+  ...
+# Subtest: Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence
+ok 92 - Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence
+  ---
+  duration_ms: 19.0252
+  type: 'test'
+  ...
+# Subtest: Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed
+ok 93 - Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed
+  ---
+  duration_ms: 24.4128
+  type: 'test'
+  ...
+# Subtest: Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation
+ok 94 - Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation
+  ---
+  duration_ms: 36.902
+  type: 'test'
+  ...
+# Subtest: Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+ok 95 - Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+  ---
+  duration_ms: 26.1818
+  type: 'test'
+  ...
+# Subtest: Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them
+ok 96 - Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them
+  ---
+  duration_ms: 23.3246
+  type: 'test'
+  ...
+# Subtest: Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails
+ok 97 - Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails
+  ---
+  duration_ms: 10.4038
+  type: 'test'
+  ...
+# Subtest: Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation
+ok 98 - Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation
+  ---
+  duration_ms: 7.5703
+  type: 'test'
+  ...
+# Subtest: Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation
+ok 99 - Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation
+  ---
+  duration_ms: 13.9459
+  type: 'test'
+  ...
+# Subtest: Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed
+ok 100 - Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed
+  ---
+  duration_ms: 29.094
+  type: 'test'
+  ...
+# Subtest: Given selections at the hard action boundary, When 12 13 and 15 total operations are attempted, Then only 12 can confirm
+ok 101 - Given selections at the hard action boundary, When 12 13 and 15 total operations are attempted, Then only 12 can confirm
+  ---
+  duration_ms: 33.4789
+  type: 'test'
+  ...
+# Subtest: Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it
+ok 102 - Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it
+  ---
+  duration_ms: 16.8115
+  type: 'test'
+  ...
+# Subtest: Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap
+ok 103 - Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap
+  ---
+  duration_ms: 5.889
+  type: 'test'
+  ...
+# Subtest: Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed
+ok 104 - Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed
+  ---
+  duration_ms: 5.3268
+  type: 'test'
+  ...
+# Subtest: Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+ok 105 - Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+  ---
+  duration_ms: 5.2998
+  type: 'test'
+  ...
+# Subtest: Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale
+ok 106 - Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale
+  ---
+  duration_ms: 16.956
+  type: 'test'
+  ...
+# Subtest: Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced
+ok 107 - Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced
+  ---
+  duration_ms: 14.2588
+  type: 'test'
+  ...
+# Subtest: Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected
+ok 108 - Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected
+  ---
+  duration_ms: 5.4532
+  type: 'test'
+  ...
+# Subtest: Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary
+ok 109 - Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary
+  ---
+  duration_ms: 9.3551
+  type: 'test'
+  ...
+# Subtest: multicam model keeps speaker labels separate from track mappings
+ok 110 - multicam model keeps speaker labels separate from track mappings
+  ---
+  duration_ms: 1.5291
+  type: 'test'
+  ...
+# Subtest: multicam analyze payload records review-first workflow and GPU-only diarization requirements
+ok 111 - multicam analyze payload records review-first workflow and GPU-only diarization requirements
+  ---
+  duration_ms: 0.3043
+  type: 'test'
+  ...
+# Subtest: multicam analyze payload preserves host-resolved range modes
+ok 112 - multicam analyze payload preserves host-resolved range modes
+  ---
+  duration_ms: 0.2691
+  type: 'test'
+  ...
+# Subtest: multicam refresh reconciles speaker mappings by active sequence and audio tracks
+ok 113 - multicam refresh reconciles speaker mappings by active sequence and audio tracks
+  ---
+  duration_ms: 0.3085
+  type: 'test'
+  ...
+# Subtest: multicam mappings are capped to usable audio video track pairs
+ok 114 - multicam mappings are capped to usable audio video track pairs
+  ---
+  duration_ms: 0.1278
+  type: 'test'
+  ...
+# Subtest: multicam recognition shows only two default speakers until another is added
+ok 115 - multicam recognition shows only two default speakers until another is added
+  ---
+  duration_ms: 0.2212
+  type: 'test'
+  ...
+# Subtest: multicam refresh drops stale mappings outside current sequence tracks
+ok 116 - multicam refresh drops stale mappings outside current sequence tracks
+  ---
+  duration_ms: 0.1609
+  type: 'test'
+  ...
+# Subtest: multicam next speaker mapping uses the next available matching track number
+ok 117 - multicam next speaker mapping uses the next available matching track number
+  ---
+  duration_ms: 0.1037
+  type: 'test'
+  ...
+# Subtest: multicam analyze payload includes only visible valid mappings
+ok 118 - multicam analyze payload includes only visible valid mappings
+  ---
+  duration_ms: 0.1602
+  type: 'test'
+  ...
+# Subtest: multicam apply payload rejects stale sequence targets before timeline mutation
+ok 119 - multicam apply payload rejects stale sequence targets before timeline mutation
+  ---
+  duration_ms: 0.8682
+  type: 'test'
+  ...
+# Subtest: multicam apply payload carries the resolved analysis range and video-only policy
+ok 120 - multicam apply payload carries the resolved analysis range and video-only policy
+  ---
+  duration_ms: 0.3095
+  type: 'test'
+  ...
+# Subtest: multicam seek payload targets the clicked segment start time
+ok 121 - multicam seek payload targets the clicked segment start time
+  ---
+  duration_ms: 0.0985
+  type: 'test'
+  ...
+# Subtest: Given the Project Media boundary, When the model is loaded, Then its complete public API is explicit
+ok 122 - Given the Project Media boundary, When the model is loaded, Then its complete public API is explicit
+  ---
+  duration_ms: 2.475
+  type: 'test'
+  ...
+# Subtest: Given project and source paths, When display helpers format them, Then bins use rooted backslashes and source filenames are removed
+ok 123 - Given project and source paths, When display helpers format them, Then bins use rooted backslashes and source filenames are removed
+  ---
+  duration_ms: 0.2845
+  type: 'test'
+  ...
+# Subtest: Given CommonJS and browser loaders, When the UMD model is loaded, Then both environments expose the API
+ok 124 - Given CommonJS and browser loaders, When the UMD model is loaded, Then both environments expose the API
+  ---
+  duration_ms: 2.241
+  type: 'test'
+  ...
+# Subtest: Given raw candidates with explicit and fallback fields, When normalized, Then boundaries are canonical without mutating input
+ok 125 - Given raw candidates with explicit and fallback fields, When normalized, Then boundaries are canonical without mutating input
+  ---
+  duration_ms: 0.5843
+  type: 'test'
+  ...
+# Subtest: Given malformed and unknown candidates, When normalized, Then unknown candidates are retained with safe nullable fields
+ok 126 - Given malformed and unknown candidates, When normalized, Then unknown candidates are retained with safe nullable fields
+  ---
+  duration_ms: 0.1761
+  type: 'test'
+  ...
+# Subtest: Given Library file families, When project media items are normalized, Then audio, project, and other labels remain available to the format column
+ok 127 - Given Library file families, When project media items are normalized, Then audio, project, and other labels remain available to the format column
+  ---
+  duration_ms: 0.1421
+  type: 'test'
+  ...
+# Subtest: Given normalized candidates, When extension and bin/status options are derived, Then counts and option order are deterministic
+ok 128 - Given normalized candidates, When extension and bin/status options are derived, Then counts and option order are deterministic
+  ---
+  duration_ms: 0.7792
+  type: 'test'
+  ...
+# Subtest: Given name/path search, multiple extensions, a bin, and online status, When a view is derived, Then every predicate is ANDed and extensions are ORed
+ok 129 - Given name/path search, multiple extensions, a bin, and online status, When a view is derived, Then every predicate is ANDed and extensions are ORed
+  ---
+  duration_ms: 0.5701
+  type: 'test'
+  ...
+# Subtest: Given duplicate project media sort keys, When each key is sorted both directions, Then null durations stay last and ties use name then ID
+ok 130 - Given duplicate project media sort keys, When each key is sorted both directions, Then null durations stay last and ties use name then ID
+  ---
+  duration_ms: 0.5764
+  type: 'test'
+  ...
+# Subtest: Given stale filters and available options, When filters are normalized or reconciled, Then reset defaults and pruning are stable
+ok 131 - Given stale filters and available options, When filters are normalized or reconciled, Then reset defaults and pruning are stable
+  ---
+  duration_ms: 0.3248
+  type: 'test'
+  ...
+# Subtest: Given no project media input, When a view is derived, Then the empty state has zero counts and no items
+ok 132 - Given no project media input, When a view is derived, Then the empty state has zero counts and no items
+  ---
+  duration_ms: 0.1834
+  type: 'test'
+  ...
+1..132
+# tests 132
+# suites 0
+# pass 132
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 774.6015

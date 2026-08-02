@@ -1,0 +1,308 @@
+[
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-empty-minimum-360x520.png",
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 21511,
+    "sha256": "6cb4eb8edb2d7635fe3601df0e0bda46d9b4d7423348539fa366d0a345030f8d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-analyzed-minimum-360x520.png",
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 22040,
+    "sha256": "15ffaad51975a9bf8a5a7741b9d331869064140f6b38f374acfa2c226b30cbd5"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-preview-minimum-360x520.png",
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 39254,
+    "sha256": "c1b54d933097cf3965925fb548110510b179e077c49753f1a8f58cc1a189c00d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-applying-minimum-360x520.png",
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 37654,
+    "sha256": "34f3f53d49959626b22ffc237e470fc3a5c6012b1455f338f362848226be8c61"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-success-minimum-360x520.png",
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 36930,
+    "sha256": "9a90f91c361fe9c90a1b83ad82a65baff6de5796db53241a8be41da34ad71de6"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-long-warning-minimum-360x520.png",
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 37431,
+    "sha256": "e6d62137dee5c79f43a01c80479f7b5d2a79a948ee397690eb342036253b7b9f"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-host-unavailable-minimum-360x520.png",
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 21693,
+    "sha256": "8908ff1bb52e9f5216812ef2070ad5c9eea6432ad0eac2d095f25cd3b6caae33"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-empty-default-420x760.png",
+    "state": "empty",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 28362,
+    "sha256": "46938516527d69f1263c1dd07e4c8b5972ae499ec366f80fd58e460415e218ec"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-analyzed-default-420x760.png",
+    "state": "analyzed",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 28919,
+    "sha256": "5bbf95bdc4fca1f65d10c5f2fd9ba6da24d00608c3401f40103c26f05d99bdb7"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-preview-default-420x760.png",
+    "state": "preview",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56993,
+    "sha256": "363572262c087df41f39990cc0fd47117170979624d4e52ee01da1985a15a19a"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-applying-default-420x760.png",
+    "state": "applying",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 55540,
+    "sha256": "ce6ad0a28e0b92205040f8f6bcdff1d3a0c39a477c08334c460f3c2cae5cef1b"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-success-default-420x760.png",
+    "state": "success",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 54913,
+    "sha256": "93b5f41ca194b573f48d4d08ccb6169ff8629ca9b79981c01366fe95a6c758e5"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-long-warning-default-420x760.png",
+    "state": "long-warning",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56051,
+    "sha256": "3f44232d2ab74ec216a9058252d6778a35e41a52b6e1c87bd7746bbf4d9b8f77"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-host-unavailable-default-420x760.png",
+    "state": "host-unavailable",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 29105,
+    "sha256": "eb58d18dbe52e2e8067655c0430321597ef72aac6906445878878eee1a0f5469"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-empty-concept-971x1628.png",
+    "state": "empty",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 104787,
+    "sha256": "3c5b2f6c2cb6dbf6a2aede2df9d801b76b3790904aa2811c4ebbff85212e72ee"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-analyzed-concept-971x1628.png",
+    "state": "analyzed",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 109665,
+    "sha256": "31f7b29192e47e8bcf835768568162f24dea6c1585e91350bcd1557e9609fd84"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-preview-concept-971x1628.png",
+    "state": "preview",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 133500,
+    "sha256": "e05eaf5e799fedf21116b8cf69defdffa81bb672171597dbb5a3fdbb19adda33"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-applying-concept-971x1628.png",
+    "state": "applying",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 128394,
+    "sha256": "8a419a9899ec068cc8bfa6acbb5cc7f79d9144356901227f3da9d76b3cd7c90e"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-success-concept-971x1628.png",
+    "state": "success",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 127282,
+    "sha256": "67b70d401997e2498c695dc77cbcf3bf512bd50cfc104c2c2be19df14c183a8c"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-long-warning-concept-971x1628.png",
+    "state": "long-warning",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 145495,
+    "sha256": "c8c1d15b401ca1e5f67883f6500403f2e7f9ed63c3df6d2350ea60fc0e866f47"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-host-unavailable-concept-971x1628.png",
+    "state": "host-unavailable",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 106188,
+    "sha256": "b11782b646a99472a42132b3dbd3c0aaf46e54578d865caee5e8ab198c7a97fe"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-empty-reference-971x1619.png",
+    "state": "empty",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 104738,
+    "sha256": "fb47e25414044b3213a92e0afa93cef5ef66aa10ec9f9e01ba161acfccda70ea"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-analyzed-reference-971x1619.png",
+    "state": "analyzed",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 109603,
+    "sha256": "c3ea629f29a3989482eefbc43e4bfc9348d96520098a406c700c686cc74360d0"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-preview-reference-971x1619.png",
+    "state": "preview",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 133437,
+    "sha256": "fd996716303f38465e40a5a793ac285f0ba575cc98d3c27496cc2a7f07fc0561"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-applying-reference-971x1619.png",
+    "state": "applying",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 128330,
+    "sha256": "16926b0850ce65d375394b70666656f5998fb00833e9b74594a7b3f6ee72c972"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-success-reference-971x1619.png",
+    "state": "success",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 127219,
+    "sha256": "28d874001fac972474269613600b70cef2af5899c45b8683db4e452759f142a1"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-long-warning-reference-971x1619.png",
+    "state": "long-warning",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 145452,
+    "sha256": "9ae32d5b176ccacdf9020c9797c1c84c52e17a018c71cc77893c246c54c55838"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-host-unavailable-reference-971x1619.png",
+    "state": "host-unavailable",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 106126,
+    "sha256": "eba9f90c3211259c935cb84db0a86973a2ee9f725a6082b6fdf974cb44fd6342"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\state-loading-default-420x760.png",
+    "state": "loading",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 27434,
+    "sha256": "0181625409cbefadd5ffb22b274c4d671f9caca618ad07471151eefa10948035"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\state-error-default-420x760.png",
+    "state": "error",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 29434,
+    "sha256": "79f2628159a25d7fbbc88829b5b0f0b55e2b943f23ad79f7cbd85a8b246f946f"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\state-recovery-default-420x760.png",
+    "state": "recovery",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 29338,
+    "sha256": "9e9430f44fef9ff9be46217df9d1e3e2da197f6341cf61eaf71d810b9f3bb9b3"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\state-stopping-default-420x760.png",
+    "state": "stopping",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 55249,
+    "sha256": "5a862dcdccac14017f85bd6e59af7faac3d78de395e1b1c111f7bfe64f4c8e7d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-preview-short-420x520.png",
+    "state": "preview",
+    "viewport": "short-420x520",
+    "width": 420,
+    "height": 520,
+    "bytes": 40651,
+    "sha256": "4a65a889b41f8ad260a78f67fa3af0799047b7b5bd4e4a12d533c7217b51991a"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\visual-qa-korean\\pass-a\\verifier-layout-repeat\\layout-preview-short-wide-971x620.png",
+    "state": "preview",
+    "viewport": "short-wide-971x620",
+    "width": 971,
+    "height": 620,
+    "bytes": 65132,
+    "sha256": "8886e96ced02a4fe62b6b5f7efc33f652637eac7cd949048073c432df8cfa9e7"
+  }
+]

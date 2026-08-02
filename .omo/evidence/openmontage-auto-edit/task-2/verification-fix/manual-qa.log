@@ -1,0 +1,16 @@
+SCENARIO: real-module CLI manual QA, happy analysis plus intentional typed failure
+INVOCATION: node .omo/evidence/openmontage-auto-edit/task-2/manual-qa-cli.js
+STDOUT:
+SEQUENCE_HASH ae2-56cf2209c9c763058feb2176b3570308635ec5bbbf40a7d9af7dd1355e187e1a
+CANDIDATE cand-keep-0d1309fecdb06f4f1c617ad0989f47b4953e02420a3b67b5174cfc5249dd2884|keep|시각 분석 신호가 있는 클립 묶음을 유지할 수 있습니다.
+CANDIDATE cand-keep-92f4ee288610cd579a696ad1b3d65c22ee1110762d592d617797252750b24a59|keep|원본 흐름을 유지할 수 있는 클립 묶음입니다.
+CANDIDATE cand-keep-ec364c43e32b1742453338edb5f938483fc138b84c07451045f40647601bb2a7|keep|원본 흐름을 유지할 수 있는 클립 묶음입니다.
+CANDIDATE cand-remove-7ad536db7aca63c033ca3e22df87a8f3fcbe399f842b1f9c1fb490e0c680b4b0|remove|무음 또는 낮은 오디오 에너지 구간을 제거할 수 있습니다.
+CANDIDATE cand-split-0ea4b7536ec03f6fba2bf06f9ed0586fab7b1cd00c8b152754dbe6ed2f2070a4|split|장면 변화 지점에서 연결 클립을 함께 분할할 수 있습니다.
+CANDIDATE cand-move-0b62e6963bf2af175fd6334717019136ae70b0752d11b4671058e5ff12fac4a2|move|앞의 빈 구간을 닫도록 연결 클립을 함께 이동할 수 있습니다.
+CANDIDATE cand-move-e2d9f870f0e6b7de98e5fdd7fe9b2a4f57f56d7a1bf9441f868c08e809fcc5c6|move|앞의 빈 구간을 닫도록 연결 클립을 함께 이동할 수 있습니다.
+CANDIDATE cand-place-9fccbb6b1fe1a1996c49b986ee80b23d7cfcb8562ced849378a0e875188d7eae|place|겹침이 없는 기본 트랙에 기존 클립을 배치할 수 있습니다.
+STDERR:
+TYPED_FAILURE TFAutoEditModelError AUTO_EDIT_INVALID_CLIP
+EXIT_CODE: 17
+EXPECTED_EXIT_CODE: 17

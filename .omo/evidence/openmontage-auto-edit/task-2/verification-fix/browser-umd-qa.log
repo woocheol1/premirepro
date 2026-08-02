@@ -1,0 +1,7 @@
+SCENARIO: browser-global VM load and CommonJS public-surface equality
+INVOCATION: node .omo/evidence/openmontage-auto-edit/task-2/browser-umd-qa.js
+BROWSER_GLOBAL window.TFAutoEditModel
+COMMONJS_SURFACE ModelError,VERSION,analyze,deriveFeatures,generateCandidates,normalizeSnapshot,occurrenceKey,snapToFrame,stableHash
+SURFACE_EQUAL true
+STDERR: empty
+EXIT_CODE: 0

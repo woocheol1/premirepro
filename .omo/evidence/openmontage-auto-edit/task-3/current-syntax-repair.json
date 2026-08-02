@@ -1,0 +1,14 @@
+{
+  "scenario": "final-syntax-check",
+  "exitCode": 0,
+  "files": [
+    { "path": "client/auto-edit-model.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": "client/auto-edit-planner.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": "tests/auto-edit-model.test.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/manual-qa.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/adversarial-qa.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/browser-umd-qa.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/source-audit.js", "invocation": "node --check", "exitCode": 0 },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/browser-surface-qa.py", "invocation": "python ast.parse", "exitCode": 0 }
+  ]
+}

@@ -1,0 +1,6 @@
+﻿SCENARIO: read-only consulted OpenMontage behavior-contract identities
+C:\CursorDevelop2\OpenMontage\tools\analysis\scene_detect.py SHA256=6797D0C712B86BEDAEEEE416F9964E3930E4D4A49E8F4C81C18E2E6B2F232B06
+C:\CursorDevelop2\OpenMontage\tools\video\silence_cutter.py SHA256=093D7ED95B5F7A9B3B838F054DB1E06D24303BBDF5037673304F07950C192821
+C:\CursorDevelop2\OpenMontage\lib\source_media_review.py SHA256=0CBA3309EF95A2F4F35C87770C3514564AB1363334EEEAA48981196A503EA69C
+SOURCE_MODE: read-only behavior/contract consultation; no target dependency or copied implementation
+EXIT_CODE: 0

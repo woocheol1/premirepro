@@ -1,0 +1,35 @@
+SCENARIO: post-verifier Todo 4 fixture refresh remains compatible with the Todo 2 model
+INVOCATION: node .omo/evidence/openmontage-auto-edit/task-2/host-boundary-compat-qa.js && node --test tests/auto-edit-host-snapshot.test.js
+HOST_BOUNDARY_SCHEMA 1
+NORMALIZED_VIDEO_CLIPS 1
+NORMALIZED_AUDIO_CLIPS 1
+LINK_GROUPS ae1-45937da8,ae1-45937da8
+EMPTY_OCCURRENCES 0
+CAPTION_METADATA_CONSUMED false
+✔ source contract preserves getContext and the existing safe Auto Edit allowlist (12.3406ms)
+✔ empty active sequence returns a complete text-free snapshot with no scene mutation (3.3625ms)
+✔ unavailable caption enumeration is explicitly incomplete and structurally ineligible (1.2944ms)
+✔ caption accessor variants cannot silently omit text-free structural items (1.1096ms)
+✔ conflicting non-empty caption accessors fail closed without caption text (1.2109ms)
+✔ multi-track identity snapshot has finite frame ranges and explicit locked and offline eligibility (2.5673ms)
+✔ linked A/V occurrences and multi-track gaps are represented without index-only identity (5.7218ms)
+✔ unsupported reverse time-remap nested and multicam clips remain visible but structurally ineligible (2.5483ms)
+✔ duplicate or weak occurrence identity is explicit and never treated as structurally safe (2.5876ms)
+✔ overflow fails closed with stage code reason and no scene mutation (0.9602ms)
+✔ malformed host timing fails without a partial snapshot or mutation (0.9615ms)
+✔ manual fixture emits deterministic empty and multi-track boundary JSON when requested (3.992ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 131.2233
+FIXTURE_SHA256 45BC528BBF8D09A7E286FEB71CB94734B3090522EFFD453A4FF42798BEA05C63
+PROJECT_KEYS documentId,fingerprint,id,rootItemNodeId,strong
+SEQUENCE_PROJECT_FINGERPRINT true
+CAPABILITY_PROTECTED_TIMELINE_FINGERPRINT_STATUS true
+MULTITRACK_TRUNCATED false
+STDERR: empty
+EXIT_CODE: 0

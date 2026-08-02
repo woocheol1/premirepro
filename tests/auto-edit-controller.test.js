@@ -1,0 +1,396 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "client", "index.html"), "utf8");
+const controllerSource = fs.readFileSync(path.join(root, "client", "index.js"), "utf8");
+const model = require(path.join(root, "client", "auto-edit-model.js"));
+const planner = require(path.join(root, "client", "auto-edit-planner.js"));
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function snapshotFixture(overrides = {}) {
+  const sequence = Object.assign({ key: "seq-active", id: "sequence-1", name: "현재 편집", frameRate: 25, duration: 15 }, overrides.sequence || {});
+  return {
+    type: "autoEditSnapshot",
+    schemaVersion: 1,
+    activeSequenceOnly: true,
+    sequence,
+    tracks: {
+      video: [
+        { index: 0, name: "V1", locked: false, lockStateKnown: true, clipCount: 1, clips: [{ name: "Main", clipNodeId: "v-main", projectItemNodeId: "media-main", occurrenceDiscriminator: "v-main-0", timelineStart: 0, timelineEnd: 10, sourceIn: 0, sourceOut: 10, speed: 1, linkGroupId: "link-main", offline: false, structuralEligibility: { eligible: true } }] },
+        { index: 1, name: "V2", locked: false, lockStateKnown: true, clipCount: 1, clips: [{ name: "B roll", clipNodeId: "v-broll", projectItemNodeId: "media-broll", occurrenceDiscriminator: "v-broll-0", timelineStart: 10, timelineEnd: 15, sourceIn: 20, sourceOut: 25, speed: 1, offline: false, structuralEligibility: { eligible: true } }] }
+      ],
+      audio: [
+        { index: 0, name: "A1", locked: false, lockStateKnown: true, muted: false, clipCount: 1, clips: [{ name: "Main audio", clipNodeId: "a-main", projectItemNodeId: "media-main", occurrenceDiscriminator: "a-main-0", timelineStart: 0, timelineEnd: 10, sourceIn: 0, sourceOut: 10, speed: 1, linkGroupId: "link-main", offline: false, structuralEligibility: { eligible: true } }] }
+      ]
+    },
+    captionTracks: [],
+    captionFingerprint: "protected-empty",
+    capabilities: { activeSequenceOnly: true, mutatingSceneDetection: false, speechAnalysisRead: false, protectedTimelineTextRead: false },
+    truncated: false,
+    snapshotFingerprint: overrides.snapshotFingerprint || "host-snapshot-1"
+  };
+}
+
+function emptySnapshot() {
+  return { type: "autoEditSnapshot", schemaVersion: 1, activeSequenceOnly: true, sequence: { key: "seq-empty", id: "empty", name: "빈 시퀀스", frameRate: 25, duration: 0 }, tracks: { video: [], audio: [] }, captionTracks: [], captionFingerprint: "protected-empty", truncated: false, snapshotFingerprint: "host-empty" };
+}
+
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((onResolve, onReject) => { resolve = onResolve; reject = onReject; });
+  return { promise, resolve, reject };
+}
+
+class FakeClassList {
+  constructor() { this.values = new Set(); }
+  add(value) { this.values.add(value); }
+  remove(value) { this.values.delete(value); }
+  toggle(value, enabled) { enabled === undefined ? (this.values.has(value) ? this.values.delete(value) : this.values.add(value)) : enabled ? this.values.add(value) : this.values.delete(value); }
+  contains(value) { return this.values.has(value); }
+}
+
+class FakeElement {
+  constructor(id, document) {
+    this.id = id;
+    this.ownerDocument = document;
+    this.classList = new FakeClassList();
+    this.dataset = {};
+    this.listeners = {};
+    this.children = [];
+    this.attributes = {};
+    this.textContent = "";
+    this.value = "";
+    this.checked = false;
+    this.disabled = false;
+    this.hidden = false;
+  }
+  get firstChild() { return this.children[0] || null; }
+  appendChild(node) { this.children.push(node); return node; }
+  removeChild(node) { this.children.splice(this.children.indexOf(node), 1); return node; }
+  addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] || null; }
+  focus() { this.ownerDocument.activeElement = this; }
+  async emit(type, event = {}) {
+    const payload = Object.assign({ type, target: this, currentTarget: this, preventDefault() {} }, event);
+    return Promise.all((this.listeners[type] || []).map((handler) => handler(payload)));
+  }
+}
+
+function createDom() {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  const document = {
+    activeElement: null,
+    createElement(tag) { return new FakeElement(tag, document); },
+    getElementById(id) { return elements[id] || null; },
+    querySelector(selector) {
+      if (selector === '[name="autoEditStrategy"]:checked') return strategyInputs().find((element) => element.checked) || null;
+      return null;
+    },
+    querySelectorAll(selector) { return selector === '[name="autoEditStrategy"]' ? strategyInputs() : []; }
+  };
+  const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement(id, document)]));
+  function strategyInputs() { return [elements.autoEditModeInput, elements.autoEditFastStrategyInput, elements.autoEditEssentialStrategyInput].filter(Boolean); }
+  elements.autoEditModeInput.value = "natural";
+  elements.autoEditModeInput.checked = true;
+  elements.autoEditFastStrategyInput.value = "fast";
+  elements.autoEditEssentialStrategyInput.value = "essential";
+  return { document, elements };
+}
+
+function createFixture(options = {}) {
+  const blockStart = controllerSource.indexOf("  function openAutoEditWorkflow()");
+  const blockEnd = controllerSource.indexOf("  function setFrameAiThumbnailStatus", blockStart);
+  assert.ok(blockStart >= 0 && blockEnd > blockStart, "real auto-edit controller block is missing");
+  const { document, elements } = createDom();
+  const hostCalls = [];
+  const safeApplyCalls = [];
+  const schemaWrites = [];
+  const codexCalls = [];
+  const cancelCalls = [];
+  const firstSnapshot = options.snapshot || snapshotFixture();
+  const snapshotQueue = (options.snapshots || [firstSnapshot]).slice();
+  let lastSnapshot = firstSnapshot;
+  const signals = options.signals || [{ id: "silence-main", type: "silence", start: 3, end: 5, confidence: 0.96 }];
+  let capabilities = options.capabilities;
+  if (capabilities === undefined) {
+    try {
+      const baseNormalized = model.normalizeSnapshot(firstSnapshot);
+      const capability = { type: "silence", snapshotHash: baseNormalized.hash, signals };
+      capability.capabilityHash = model.stableHash({ type: capability.type, snapshotHash: capability.snapshotHash, signals: capability.signals });
+      capabilities = [capability];
+    } catch (_error) {
+      capabilities = [];
+    }
+  }
+  const state = {
+    hostPremiere: options.hostPremiere === undefined ? true : options.hostPremiere,
+    autoEditBusy: false,
+    autoEditRunId: 0,
+    autoEditCancelToken: null,
+    autoEditStage: "idle",
+    autoEditProgress: 0,
+    autoEditCurrentSequenceKey: "",
+    autoEditCurrentSequenceName: "",
+    autoEditSnapshotHash: "",
+    autoEditHostSnapshotFingerprint: "",
+    autoEditAnalysis: null,
+    autoEditAnalysisSummary: null,
+    autoEditCandidateHash: "",
+    autoEditDirection: null,
+    autoEditRequestHash: "",
+    autoEditSelectionReceipt: null,
+    autoEditProposal: null,
+    autoEditProposalHash: "",
+    autoEditSimulation: null,
+    autoEditCompatibilityAppliedHash: "",
+    autoEditLastResult: null,
+    autoEditErrorStage: "",
+    autoEditFeatureCapabilities: capabilities,
+    activeTool: "autoEdit"
+  };
+  async function hostJsonCall(name, payload) {
+    hostCalls.push({ name, payload: clone(payload || {}) });
+    if (name === "getAutoEditSnapshot") {
+      const next = snapshotQueue.length ? snapshotQueue.shift() : lastSnapshot;
+      const value = await Promise.resolve(next);
+      if (value && value.ok === false) return JSON.stringify(value);
+      lastSnapshot = value;
+      return JSON.stringify({ ok: true, data: clone(value) });
+    }
+    if (name === "applyAutoEditActions") {
+      safeApplyCalls.push(clone(payload));
+      const result = typeof options.applyResult === "function" ? options.applyResult(payload) : options.applyResult;
+      return JSON.stringify(result || { ok: true, data: { applied: payload.actions.length, failed: 0 } });
+    }
+    throw new Error(`forbidden host action: ${name}`);
+  }
+  const codexAdapter = {
+    async runCodexCli(runner, prompt, runOptions) {
+      codexCalls.push({ runner, prompt, options: runOptions });
+      if (options.codexRun) return options.codexRun({ runner, prompt, runOptions });
+      const request = JSON.parse(prompt.slice(prompt.indexOf("{"))).selectionRequest;
+      const selected = request.candidates.filter((candidate) => candidate.kind === "remove").slice(0, 1).map((candidate) => candidate.candidateId);
+      return { stdout: JSON.stringify({ version: 1, type: "autoEditCandidateSelection", analysisHash: request.analysisHash, requestHash: request.requestHash, rankedCandidateIds: selected }) };
+    },
+    cancelRun(token) { cancelCalls.push(token); if (token) token.child = null; return true; }
+  };
+  const node = {
+    available: true,
+    fs: { mkdirSync() {}, writeFileSync(file, text) { schemaWrites.push({ file, schema: JSON.parse(text) }); }, existsSync() { return false; }, readFileSync() { return ""; } },
+    path: path.posix,
+    childProcess: {}
+  };
+  const context = {
+    console,
+    Promise,
+    JSON,
+    Math,
+    Date,
+    setTimeout,
+    clearTimeout,
+    document,
+    window: { TFAutoEditModel: model, TFAutoEditPlanner: planner },
+    autoEditModel: model,
+    autoEditPlanner: planner,
+    state,
+    els: elements,
+    node,
+    codexAdapter,
+    HOST_ACTION_TIMEOUT_MS: 720000,
+    SUBTITLE_CODEX_TIMEOUT_MS: 480000,
+    SUBTITLE_CODEX_HARD_TIMEOUT_MS: 1800000,
+    hostJsonCall,
+    parseHostResult: JSON.parse,
+    errorMessage(error) { return String(error && error.message ? error.message : error || ""); },
+    trimText(value) { return String(value || "").trim(); },
+    formatSeconds(value) { return Number(value || 0).toFixed(1); },
+    on(element, type, handler) { if (element) element.addEventListener(type, handler); },
+    closePanel() {},
+    setWorkspaceTab() {},
+    setToolDetail() {},
+    detectCodexRunner() { return options.codexAvailable === false ? null : { command: "codex", label: "codex" }; },
+    codexAdapterDeps() { return {}; },
+    agentLocalRoot() { return "/tmp/tf-agent"; },
+    readCodexOutputText(result) { return result && result.stdout || ""; },
+    result: null
+  };
+  vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
+  context.result.wireAutoEditEvents();
+  return { api: context.result, state, elements, hostCalls, safeApplyCalls, schemaWrites, codexCalls, cancelCalls };
+}
+
+async function scan(fixture) {
+  await fixture.api.scanAutoEditSequence();
+  return fixture.state.autoEditAnalysis;
+}
+
+test("Given active multi-track media without captions, When scanned, Then the real snapshot/model controller produces text-free analysis", async () => {
+  const fixture = createFixture();
+  const analysis = await scan(fixture);
+  assert.equal(analysis.snapshot.occurrences.length, 3);
+  assert.equal(analysis.candidates.some((candidate) => candidate.kind === "remove"), true);
+  assert.doesNotMatch(JSON.stringify(analysis), /caption|transcript|subtitle|speaker/i);
+  assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getAutoEditSnapshot"]);
+  assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, false);
+});
+
+test("Given a preset and no Codex, When proposals are generated and the strategy changes, Then offline hashes are deterministic and stale apply is disabled", async () => {
+  const fixture = createFixture({ codexAvailable: false });
+  await scan(fixture);
+  await fixture.api.generateAutoEditProposal();
+  const naturalHash = fixture.state.autoEditProposalHash;
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+  assert.equal(fixture.codexCalls.length, 0);
+  fixture.elements.autoEditModeInput.checked = false;
+  fixture.elements.autoEditFastStrategyInput.checked = true;
+  await fixture.elements.autoEditFastStrategyInput.emit("change");
+  assert.equal(fixture.state.autoEditProposal, null);
+  assert.equal(fixture.elements.applyAutoEditProposalButton.disabled, true);
+  await fixture.api.generateAutoEditProposal();
+  assert.notEqual(fixture.state.autoEditProposalHash, naturalHash);
+});
+
+test("Given a Korean free-form direction, When Codex responds, Then only the bounded candidate request and runtime receipt can build the proposal", async () => {
+  const fixture = createFixture();
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "무음은 줄이고 핵심 장면은 자연스럽게 이어 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+  await fixture.api.generateAutoEditProposal();
+  const payload = JSON.parse(fixture.codexCalls[0].prompt.slice(fixture.codexCalls[0].prompt.indexOf("{")));
+  const request = payload.selectionRequest;
+  assert.equal(request.direction, fixture.elements.autoEditInstructionInput.value);
+  assert.equal(request.candidates.length, fixture.state.autoEditAnalysis.candidates.length);
+  assert.doesNotMatch(JSON.stringify(request), /sourceRanges|destination|timelineStartFrame|operations/i);
+  assert.deepEqual(fixture.schemaWrites[0].schema.properties.rankedCandidateIds.items.enum, request.candidates.map((candidate) => candidate.candidateId));
+  assert.equal(fixture.state.autoEditSelectionReceipt.type, "validatedCandidateSelection");
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+});
+
+for (const scenario of [
+  { name: "malformed", output: "not-json", code: /JSON|응답/i },
+  { name: "injected", output: { version: 1, type: "autoEditCandidateSelection", analysisHash: "replace", requestHash: "replace", rankedCandidateIds: [], operations: [{ action: "remove" }] }, code: /Unknown property|알 수/i },
+  { name: "unknown ID", output: { version: 1, type: "autoEditCandidateSelection", analysisHash: "replace", requestHash: "replace", rankedCandidateIds: ["cand-invented"] }, code: /unknown|supplied|후보/i }
+]) {
+  test(`Given a ${scenario.name} Codex response, When validation runs, Then it fails closed without host mutation`, async () => {
+    const fixture = createFixture({ codexRun({ prompt }) {
+      const request = JSON.parse(prompt.slice(prompt.indexOf("{"))).selectionRequest;
+      const output = clone(scenario.output);
+      if (output && typeof output === "object") { output.analysisHash = request.analysisHash; output.requestHash = request.requestHash; }
+      return { stdout: typeof output === "string" ? output : JSON.stringify(output) };
+    } });
+    await scan(fixture);
+    fixture.elements.autoEditInstructionInput.value = "반복 구간을 줄여 줘";
+    await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+    await fixture.api.generateAutoEditProposal();
+    assert.equal(fixture.state.autoEditProposal, null);
+    assert.equal(fixture.elements.applyAutoEditProposalButton.disabled, true);
+    assert.match(fixture.elements.autoEditStatus.textContent, /\[validation\]/);
+    assert.match(fixture.elements.autoEditStatus.textContent, scenario.code);
+    assert.equal(fixture.safeApplyCalls.length, 0);
+  });
+}
+
+test("Given missing Codex for free-form direction, When planning starts, Then the actionable planning error keeps apply disabled", async () => {
+  const fixture = createFixture({ codexAvailable: false });
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "강조 장면만 남겨 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+  await fixture.api.generateAutoEditProposal();
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[planning\].*(Codex|프리셋)/);
+  assert.equal(fixture.elements.applyAutoEditProposalButton.disabled, true);
+});
+
+test("Given a changed active snapshot, When proposal validation runs, Then analysis and proposal are invalidated", async () => {
+  const changed = snapshotFixture({ sequence: { key: "seq-other", id: "sequence-2", name: "다른 시퀀스", frameRate: 25, duration: 15 }, snapshotFingerprint: "host-snapshot-2" });
+  const fixture = createFixture({ snapshots: [snapshotFixture(), changed] });
+  await scan(fixture);
+  await fixture.api.generateAutoEditProposal();
+  assert.equal(fixture.state.autoEditAnalysis, null);
+  assert.equal(fixture.state.autoEditProposal, null);
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[validation\].*변경/);
+  assert.equal(fixture.safeApplyCalls.length, 0);
+});
+
+test("Given a pending Codex run, When cancelled and its result arrives late, Then cancel wins and apply never enables", async () => {
+  const late = deferred();
+  const fixture = createFixture({ codexRun() { return late.promise; } });
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "빠르게 줄여 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+  const running = fixture.api.generateAutoEditProposal();
+  await new Promise((resolve) => setImmediate(resolve));
+  await fixture.elements.cancelAutoEditAnalysisButton.emit("click");
+  const request = JSON.parse(fixture.codexCalls[0].prompt.slice(fixture.codexCalls[0].prompt.indexOf("{"))).selectionRequest;
+  late.resolve({ stdout: JSON.stringify({ version: 1, type: "autoEditCandidateSelection", analysisHash: request.analysisHash, requestHash: request.requestHash, rankedCandidateIds: [request.candidates.find((candidate) => candidate.kind === "remove").candidateId] }) });
+  await running;
+  assert.equal(fixture.state.autoEditProposal, null);
+  assert.equal(fixture.state.autoEditBusy, false);
+  assert.equal(fixture.elements.applyAutoEditProposalButton.disabled, true);
+  assert.equal(fixture.cancelCalls.length, 1);
+});
+
+test("Given timeout, empty, or missing-active failures, When the controller stops, Then exact stage and original error remain visible", async (t) => {
+  await t.test("timeout", async () => {
+    const fixture = createFixture({ codexRun() { throw new Error("fixture timeout truth"); } });
+    await scan(fixture);
+    fixture.elements.autoEditInstructionInput.value = "정리해 줘";
+    await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+    await fixture.api.generateAutoEditProposal();
+    assert.match(fixture.elements.autoEditStatus.textContent, /\[planning\].*fixture timeout truth/);
+  });
+  await t.test("empty", async () => {
+    const fixture = createFixture({ snapshot: emptySnapshot(), capabilities: [] });
+    await scan(fixture);
+    assert.equal(fixture.state.autoEditAnalysis, null);
+    assert.match(fixture.elements.autoEditStatus.textContent, /\[analysis\].*클립/);
+  });
+  await t.test("missing active", async () => {
+    const fixture = createFixture({ snapshots: [{ ok: false, stage: "snapshot.sequence", code: "NO_ACTIVE_SEQUENCE", reason: "fixture has no active sequence", error: "fixture has no active sequence" }] });
+    await scan(fixture);
+    assert.match(fixture.elements.autoEditStatus.textContent, /\[snapshot\].*fixture has no active sequence/);
+  });
+});
+
+test("Given duplicate scan clicks and an IME composition, When events race, Then scan is single-flight and composition invalidates only at commit", async () => {
+  const pendingSnapshot = deferred();
+  const fixture = createFixture({ snapshots: [pendingSnapshot.promise] });
+  const first = fixture.api.scanAutoEditSequence();
+  const duplicate = fixture.api.scanAutoEditSequence();
+  assert.equal(fixture.hostCalls.filter((call) => call.name === "getAutoEditSnapshot").length, 1);
+  pendingSnapshot.resolve(snapshotFixture());
+  await Promise.all([first, duplicate]);
+  await fixture.api.generateAutoEditProposal();
+  const proposal = fixture.state.autoEditProposal;
+  await fixture.elements.autoEditInstructionInput.emit("compositionstart", { data: "ㅎ" });
+  fixture.elements.autoEditInstructionInput.value = "한";
+  await fixture.elements.autoEditInstructionInput.emit("input", { data: "한", isComposing: true });
+  assert.equal(fixture.state.autoEditProposal, proposal);
+  await fixture.elements.autoEditInstructionInput.emit("compositionend", { data: "한글" });
+  assert.equal(fixture.state.autoEditProposal, null);
+  assert.equal(fixture.elements.autoEditInstructionCount.textContent, "1 / 300");
+});
+
+test("Given a ready proposal, When compatibility apply runs, Then only mapped safe actions reach the host and false success is rejected", async () => {
+  const fixture = createFixture({ applyResult: { ok: true, data: { applied: 0, failed: 0 } } });
+  await scan(fixture);
+  await fixture.api.generateAutoEditProposal();
+  await fixture.api.applyAutoEditProposal();
+  const actions = fixture.safeApplyCalls[0].actions;
+  assert.equal(actions.length > 0, true);
+  assert.equal(actions.every((action) => ["addSequenceMarker", "setSequenceInOut", "setWorkArea", "selectClip"].includes(action.type)), true);
+  assert.equal(actions.some((action) => ["removeClip", "moveClip", "setClipDisabled"].includes(action.type)), false);
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[apply\].*(0|불일치|완료)/);
+  assert.equal(fixture.state.autoEditLastResult, null);
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+});

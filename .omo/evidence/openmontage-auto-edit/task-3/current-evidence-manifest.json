@@ -1,0 +1,114 @@
+{
+    "production":  {
+                       "client/auto-edit-model.js":  "990b5a031e9ad6198a302fe2793c86ee3434899ff3209e36afb502bd307b23c9",
+                       "client/auto-edit-planner.js":  "6af80dc38d3a6d4520bdc6747f518b433d964ce964cf18992f4ef07a2f33d10b",
+                       "tests/auto-edit-model.test.js":  "8bbf2785fa34d72dc6e53edb9a05d1bddaf62471b5c5ff1c01047e2618cfee79"
+                   },
+    "artifacts":  [
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/takeover-baseline.md",
+                          "bytes":  1973,
+                          "sha256":  "f7ab6f32ea6da590411c05a6c22ed3383620e0437c476321d099de9f0a53fcdd"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/red-hard-action-bound.tap",
+                          "bytes":  942,
+                          "sha256":  "b0b4da83103f4becc73f5e4ab2523783877082162b7a279d32429bb4da6bae18"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/green-hard-action-bound.tap",
+                          "bytes":  725,
+                          "sha256":  "e041588dd54e3a8460bc4545b3cb9e66c03e023af2baa3fa2ebb08477a979ffe"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-plan-exact.tap",
+                          "bytes":  5693,
+                          "sha256":  "fc3edfb209bf07b6436a215bcbe80386ef8f749b41778916324694eb6df29031"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-focused.tap",
+                          "bytes":  2806,
+                          "sha256":  "6b0071f96b20c93c5eaa0de33ae801db4eaef9f89f1b21dff41c89212d1387da"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-full-model.tap",
+                          "bytes":  5647,
+                          "sha256":  "f372e773a3e625a148e52c18ad3c752e922e813188ffde5b431408ed5a149ac8"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-relevant-model-suites.tap",
+                          "bytes":  10424,
+                          "sha256":  "2fa72aa56ef70b569b09a2859fc40fbea89f93b2abdb5eb088f9de3206793577"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-legacy-baseline.tap",
+                          "bytes":  30664,
+                          "sha256":  "0243c4defb90d734d440307f993a9282270a468e24ff004c322a0cdd0d509b8c"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-manual.stdout.json",
+                          "bytes":  2397,
+                          "sha256":  "27561093d9fa8fd89ab0ca2d289efabd783d8d628cdc0187ac9b78784ac04fda"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-adversarial.stdout.json",
+                          "bytes":  1391,
+                          "sha256":  "4db2df642595f3adcb887db52e9c9eeddd9f9c8ebdbd87f537c3ad0779f43aca"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-browser-umd.stdout.json",
+                          "bytes":  459,
+                          "sha256":  "b384c56722d60699f64a30da46e4d5fccae0e2c423cfc2fb62a0726b80bf1072"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-browser-surface.stdout.json",
+                          "bytes":  1356,
+                          "sha256":  "76c2ba35c1d75cf757321783cd9cf796a78842b603f8d90150c060ad323e712d"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/browser-surface.png",
+                          "bytes":  27590,
+                          "sha256":  "9d55aa0050460e5f6383fe7014febe8e08f428c24df0ec59c78ef261d73d0a94"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-source-audit.stdout.json",
+                          "bytes":  657,
+                          "sha256":  "1046e0a26149cd6f254c95cbec1ca30759a9e61c06a3a6547b44c4c40e08e2af"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-syntax-check.log",
+                          "bytes":  517,
+                          "sha256":  "b34639a7ef8b412883804af202370cd88d1ceec8824e40bcfb6dd21e04599ab2"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-runtime-receipt.txt",
+                          "bytes":  665,
+                          "sha256":  "faa209a5552b520a989f935dc4c1cc065eb731aa6d3f67183f3b49198c309864"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-target-status.txt",
+                          "bytes":  1516,
+                          "sha256":  "c045bcb79683f788f7b7d5dd29a317cab5ad36967213110a94e1973db46a53a8"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-source-status.txt",
+                          "bytes":  6029,
+                          "sha256":  "e84bcc9ff26294fbe81e265fe1ac0d31fb476ce454d231e1f9c49a89fe0190a3"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/current-dist-manifest.txt",
+                          "bytes":  198,
+                          "sha256":  "33a08e1a3f89c32495e57aa43bddf615117fc7b686a3f1b3721c8b52ebc728c0"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/safety-receipt.md",
+                          "bytes":  2105,
+                          "sha256":  "e9390ce38f8fdef93e9f5d2854bde2e3fce9fe4420fcd385609379a341a10af8"
+                      },
+                      {
+                          "path":  ".omo/evidence/openmontage-auto-edit/task-3/browser-visual-inspection.md",
+                          "bytes":  870,
+                          "sha256":  "ec8f2b2208208a40357f7e18c35f55acafed10a0fae4430916f735e5c1925d34"
+                      }
+                  ]
+}

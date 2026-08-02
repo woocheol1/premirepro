@@ -1,0 +1,9 @@
+﻿{
+    "source_logical_id":  "OpenMontage",
+    "source_head_after":  "8fd96c8357923ad8edac74da6fd690bae16ad7c9",
+    "source_tree_after":  "f829b27825ea951e8502cafe156446a3ad73a5bd",
+    "source_status_command":  "git -C C:\\CursorDevelop2\\OpenMontage status --short",
+    "source_status_exit_code":  0,
+    "source_write_attempted":  false,
+    "source_status_note":  "Source checkout remains read-only; only owned target contract/test paths changed."
+}

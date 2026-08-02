@@ -1,0 +1,23 @@
+{
+  "scenario": "source-scope-loc-architecture-audit",
+  "hashes": {
+    "model": "990b5a031e9ad6198a302fe2793c86ee3434899ff3209e36afb502bd307b23c9",
+    "planner": "27319c89c2a2e67f449fb4a540a729875673ba35ca385a973dd0c2a8942dd2ac"
+  },
+  "pureLoc": {
+    "model": 250,
+    "planner": 181
+  },
+  "maximumNamedFunctionParameters": 3,
+  "requires": [
+    "\"./auto-edit-model.js\""
+  ],
+  "forbidden": {
+    "captionOrTranscript": false,
+    "hostBridge": false,
+    "dom": false,
+    "networkOrProcess": false,
+    "debugOutput": false
+  },
+  "productionBoundary": "pure planner only; no DOM, host, process, network, transcript, caption, or mutation call"
+}

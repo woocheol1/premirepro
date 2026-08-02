@@ -1,0 +1,13 @@
+{
+  "scenario": "todo-3-repair-final-integrity",
+  "exitCode": 0,
+  "artifactCount": 20,
+  "allPresentAndNonempty": true,
+  "hashesMatchManifest": true,
+  "mismatches": [],
+  "manifest": {
+    "path": ".omo/evidence/openmontage-auto-edit/task-3/current-repair-evidence-manifest.json",
+    "bytes": 3756,
+    "sha256": "17cb68f05d129c5834823861f67454522da55bc70213623ddb8770d33d7b59f8"
+  }
+}

@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich
+ok 1 - Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich
+  ---
+  duration_ms: 16.8224
+  type: 'test'
+  ...
+# Subtest: Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable
+ok 2 - Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable
+  ---
+  duration_ms: 6.3699
+  type: 'test'
+  ...
+# Subtest: Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped
+ok 3 - Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped
+  ---
+  duration_ms: 4.1025
+  type: 'test'
+  ...
+# Subtest: Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+ok 4 - Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+  ---
+  duration_ms: 1.8198
+  type: 'test'
+  ...
+# Subtest: Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+ok 5 - Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+  ---
+  duration_ms: 10.9786
+  type: 'test'
+  ...
+# Subtest: Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+ok 6 - Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+  ---
+  duration_ms: 6.1397
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 128.0103

@@ -1,0 +1,274 @@
+TAP version 13
+# Subtest: Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit
+ok 1 - Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit
+  ---
+  duration_ms: 4.6309
+  type: 'test'
+  ...
+# Subtest: Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface
+ok 2 - Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface
+  ---
+  duration_ms: 3.7026
+  type: 'test'
+  ...
+# Subtest: Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame
+ok 3 - Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame
+  ---
+  duration_ms: 23.1157
+  type: 'test'
+  ...
+# Subtest: Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability
+ok 4 - Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability
+  ---
+  duration_ms: 1.6085
+  type: 'test'
+  ...
+# Subtest: Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence
+ok 5 - Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence
+  ---
+  duration_ms: 5.7857
+  type: 'test'
+  ...
+# Subtest: Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich
+ok 6 - Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich
+  ---
+  duration_ms: 17.9631
+  type: 'test'
+  ...
+# Subtest: Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted
+ok 7 - Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted
+  ---
+  duration_ms: 6.3776
+  type: 'test'
+  ...
+# Subtest: Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash
+ok 8 - Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash
+  ---
+  duration_ms: 7.9511
+  type: 'test'
+  ...
+# Subtest: Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them
+ok 9 - Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them
+  ---
+  duration_ms: 4.2922
+  type: 'test'
+  ...
+# Subtest: Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable
+ok 10 - Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable
+  ---
+  duration_ms: 9.1172
+  type: 'test'
+  ...
+# Subtest: Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped
+ok 11 - Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped
+  ---
+  duration_ms: 5.1955
+  type: 'test'
+  ...
+# Subtest: Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code
+ok 12 - Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code
+  ---
+  duration_ms: 6.2339
+  type: 'test'
+  ...
+# Subtest: Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success
+ok 13 - Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success
+  ---
+  duration_ms: 1.5975
+  type: 'test'
+  ...
+# Subtest: Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN
+ok 14 - Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN
+  ---
+  duration_ms: 1.5109
+  type: 'test'
+  ...
+# Subtest: Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary
+ok 15 - Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary
+  ---
+  duration_ms: 5.2088
+  type: 'test'
+  ...
+# Subtest: Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected
+ok 16 - Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected
+  ---
+  duration_ms: 3.275
+  type: 'test'
+  ...
+# Subtest: Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed
+ok 17 - Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed
+  ---
+  duration_ms: 3.2993
+  type: 'test'
+  ...
+# Subtest: Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned
+ok 18 - Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned
+  ---
+  duration_ms: 2.6602
+  type: 'test'
+  ...
+# Subtest: Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+ok 19 - Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+  ---
+  duration_ms: 2.9724
+  type: 'test'
+  ...
+# Subtest: Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface
+ok 20 - Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface
+  ---
+  duration_ms: 1.9909
+  type: 'test'
+  ...
+# Subtest: Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+ok 21 - Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+  ---
+  duration_ms: 31.1338
+  type: 'test'
+  ...
+# Subtest: Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material
+ok 22 - Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material
+  ---
+  duration_ms: 70.1029
+  type: 'test'
+  ...
+# Subtest: Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+ok 23 - Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+  ---
+  duration_ms: 11.7594
+  type: 'test'
+  ...
+# Subtest: Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned
+ok 24 - Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned
+  ---
+  duration_ms: 8.8377
+  type: 'test'
+  ...
+# Subtest: Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return
+ok 25 - Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return
+  ---
+  duration_ms: 31.5856
+  type: 'test'
+  ...
+# Subtest: Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+ok 26 - Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+  ---
+  duration_ms: 63.3387
+  type: 'test'
+  ...
+# Subtest: Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence
+ok 27 - Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence
+  ---
+  duration_ms: 20.7617
+  type: 'test'
+  ...
+# Subtest: Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed
+ok 28 - Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed
+  ---
+  duration_ms: 26.4199
+  type: 'test'
+  ...
+# Subtest: Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation
+ok 29 - Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation
+  ---
+  duration_ms: 36.9046
+  type: 'test'
+  ...
+# Subtest: Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+ok 30 - Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+  ---
+  duration_ms: 27.9343
+  type: 'test'
+  ...
+# Subtest: Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them
+ok 31 - Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them
+  ---
+  duration_ms: 19.8788
+  type: 'test'
+  ...
+# Subtest: Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails
+ok 32 - Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails
+  ---
+  duration_ms: 12.9818
+  type: 'test'
+  ...
+# Subtest: Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation
+ok 33 - Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation
+  ---
+  duration_ms: 8.2097
+  type: 'test'
+  ...
+# Subtest: Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation
+ok 34 - Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation
+  ---
+  duration_ms: 17.4265
+  type: 'test'
+  ...
+# Subtest: Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed
+ok 35 - Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed
+  ---
+  duration_ms: 32.688
+  type: 'test'
+  ...
+# Subtest: Given selections at the hard action boundary, When 12 13 and 15 total operations are attempted, Then only 12 can confirm
+ok 36 - Given selections at the hard action boundary, When 12 13 and 15 total operations are attempted, Then only 12 can confirm
+  ---
+  duration_ms: 33.4511
+  type: 'test'
+  ...
+# Subtest: Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it
+ok 37 - Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it
+  ---
+  duration_ms: 16.0645
+  type: 'test'
+  ...
+# Subtest: Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap
+ok 38 - Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap
+  ---
+  duration_ms: 8.3116
+  type: 'test'
+  ...
+# Subtest: Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed
+ok 39 - Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed
+  ---
+  duration_ms: 10.0284
+  type: 'test'
+  ...
+# Subtest: Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+ok 40 - Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+  ---
+  duration_ms: 6.075
+  type: 'test'
+  ...
+# Subtest: Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale
+ok 41 - Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale
+  ---
+  duration_ms: 16.0913
+  type: 'test'
+  ...
+# Subtest: Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced
+ok 42 - Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced
+  ---
+  duration_ms: 6.3961
+  type: 'test'
+  ...
+# Subtest: Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected
+ok 43 - Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected
+  ---
+  duration_ms: 7.1361
+  type: 'test'
+  ...
+# Subtest: Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary
+ok 44 - Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary
+  ---
+  duration_ms: 9.7526
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 774.2519

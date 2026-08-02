@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: auto edit exposes only the current active sequence and transcript-free metrics
+ok 1 - auto edit exposes only the current active sequence and transcript-free metrics
+  ---
+  duration_ms: 0.7367
+  type: 'test'
+  ...
+# Subtest: auto edit direction keeps IME input and three machine-readable strategies
+ok 2 - auto edit direction keeps IME input and three machine-readable strategies
+  ---
+  duration_ms: 1.4278
+  type: 'test'
+  ...
+# Subtest: auto edit preview, recovery, and explicit confirmation have accessible hooks
+ok 3 - auto edit preview, recovery, and explicit confirmation have accessible hooks
+  ---
+  duration_ms: 0.2764
+  type: 'test'
+  ...
+# Subtest: auto edit CSS is scoped, token-driven, responsive, and motion-safe
+ok 4 - auto edit CSS is scoped, token-driven, responsive, and motion-safe
+  ---
+  duration_ms: 1.5218
+  type: 'test'
+  ...
+# Subtest: auto edit owns one intrinsic workflow scroll path with Korean-safe footer copy
+ok 5 - auto edit owns one intrinsic workflow scroll path with Korean-safe footer copy
+  ---
+  duration_ms: 0.2588
+  type: 'test'
+  ...
+# Subtest: wide auto edit keeps concept emphasis and fail-closed rendered evidence hooks
+ok 6 - wide auto edit keeps concept emphasis and fail-closed rendered evidence hooks
+  ---
+  duration_ms: 0.2687
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.4856

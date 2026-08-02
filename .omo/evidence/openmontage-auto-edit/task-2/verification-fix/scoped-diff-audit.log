@@ -1,0 +1,9 @@
+SCENARIO: scoped dirty-tree attribution and debug-artifact scan
+INVOCATION: git status --short -- client/auto-edit-model.js tests/auto-edit-model.test.js .omo/evidence/openmontage-auto-edit/task-2; git diff --check; rg debug-marker scan over the two owned product/test files
+?? .omo/evidence/openmontage-auto-edit/task-2/
+?? client/auto-edit-model.js
+?? tests/auto-edit-model.test.js
+DEBUG_ARTIFACT_SCAN clean
+GIT_DIFF_CHECK_EXIT_CODE: 0
+COMMAND_EXIT_CODE: 0
+NOTE: The shared worktree contains unrelated pre-existing changes; this scoped receipt attributes only the assigned new paths and no files were staged or committed.

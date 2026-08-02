@@ -1,0 +1,23 @@
+﻿ M .omo/boulder.json
+ M .omo/drafts/premiere-openmontage-auto-edit.md
+ M .omo/plans/premiere-openmontage-auto-edit.md
+ M .omo/start-work/ledger.jsonl
+ M DESIGN.md
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M host/index.jsx
+ M tests/ai-edit-panel.test.js
+ M tests/panel-regressions.test.js
+ M tests/sequence_workflow_ui_harness.py
+?? .gstack/
+?? .omo/evidence/openmontage-auto-edit/task-1/
+?? .omo/evidence/openmontage-auto-edit/task-2/
+?? .omo/ultraresearch/20260802-161245-ai-pdf-original-timeline/
+?? Microsoft/
+?? client/auto-edit-provenance.json
+?? docs/AUTO_EDIT_OPENMONTAGE_INTEGRATION.md
+?? harnesses/premiere-agent-runtime-qa/runs/2026-08-02-subtitle-current-clip/
+?? tests/auto-edit-host-snapshot.test.js
+?? tests/auto-edit-model.test.js
+?? tests/auto-edit-provenance.test.js

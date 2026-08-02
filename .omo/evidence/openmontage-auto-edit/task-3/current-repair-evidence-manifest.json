@@ -1,0 +1,27 @@
+{
+  "scenario": "todo-3-repair-current-evidence-manifest",
+  "head": "c59af74ce42f46dbabcccff83267e93f4dbbe6ca",
+  "allArtifactsPresentAndNonempty": true,
+  "artifacts": [
+    { "path": "client/auto-edit-model.js", "bytes": 30219, "sha256": "990b5a031e9ad6198a302fe2793c86ee3434899ff3209e36afb502bd307b23c9" },
+    { "path": "client/auto-edit-planner.js", "bytes": 39865, "sha256": "66f6c1b49193fe4ca845894a3f5b9c6fa3de4d8ee90e5f9f69506ae1d7c85ad8" },
+    { "path": "tests/auto-edit-model.test.js", "bytes": 52365, "sha256": "7f0c77dc72f45f8f29902462e77151148d937ad52069b10173dc6fac0a5dba55" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/red-verifier-regressions.tap", "bytes": 3278, "sha256": "ae292ce035d3a62a94345c3d0d44acc3d2ee92569cd673643cef613cc42d73cb" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/green-verifier-regressions.tap", "bytes": 1169, "sha256": "7eb7bb89878f0df429625f581f31731e11ea4389a94a9b0f2e333ce3c3de12da" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-focused-repair.tap", "bytes": 7040, "sha256": "a72f0109b1f017dda48e1e0fbd4ddb156daacbe615246c69aff7e7b8416b34ba" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-full-model-repair.tap", "bytes": 13929, "sha256": "dad40af1ea8f9a595b7bb33dc9fe04a2ddce885601ec951782334080de990dc3" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-related-repair.tap", "bytes": 34421, "sha256": "321eb30d9de8054460733d3fcc58bb99bf889e62de33bb0fea8f48ce2ba8d629" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-legacy-repair.tap", "bytes": 73730, "sha256": "73936770cfcac9ddfc1d2c8bce181dcde5b4f1efca969af0fe6c2fafd2143229" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-action-boundaries-repair.tap", "bytes": 1034, "sha256": "eb1ca3286d25ddb8de3c4a9e7220d168ec8e2b6080816b09a9f8c8d3c568b9a1" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-determinism-repair.tap", "bytes": 1973, "sha256": "bd8c7cdb6c0fabf751c99984cd8a6f058e7c5453450cc8b169729b63855ebecf" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-10-repeat-repair.json", "bytes": 729, "sha256": "971bcd0e1c30fc9dc66244d235d9f87f77e69a6bd2dd186737bd48dd4d1d7f78" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-manual-repair.stdout.json", "bytes": 937, "sha256": "d8d31e98ac61a0c9f776c8ef824a4942e482773a9190b2090988bc2521237f36" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-adversarial-repair.stdout.json", "bytes": 958, "sha256": "a6899ffff986d9ee8e6695ab610e0894da889eb1cc93c8a70768d5ef34d37fb4" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-browser-umd-repair.stdout.json", "bytes": 273, "sha256": "5dd57b5103c2d943d4ad221675821cc7c9a6060856a5592cddb4fc107f0eee26" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-browser-surface-repair.stdout.json", "bytes": 977, "sha256": "bb4c7d619a486d2dc67779a327c684b801fde29b2cc2a0c497d1f99a5a6f0f47" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/browser-surface.png", "bytes": 31703, "sha256": "021018b215103df12d88719badee96c9fb58ec0650c5e3a735c49607cba06d9d" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-source-audit-repair.stdout.json", "bytes": 521, "sha256": "8102f483b794b4d361d11c66dd49a237644a648a2196f690fd77a688f1057017" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/current-syntax-repair.json", "bytes": 975, "sha256": "6c82af9c486fc1005b23ac4d6ee42c34acbfeab55915de0ced9e30b4a43e9c3e" },
+    { "path": ".omo/evidence/openmontage-auto-edit/task-3/done-claim.md", "bytes": 8855, "sha256": "b4de91421b1f3b2ba2b8f528592574d3c1670a14c3821922c2e2cf1ad1165b2c" }
+  ]
+}

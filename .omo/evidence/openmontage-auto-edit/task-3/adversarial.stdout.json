@@ -1,0 +1,30 @@
+{
+  "scenario": "adversarial-plan-selection-boundary",
+  "planCodes": {
+    "malformedPlan": "AUTO_EDIT_INVALID_PLAN",
+    "unknownProperty": "AUTO_EDIT_UNKNOWN_PROPERTY",
+    "unknownAction": "AUTO_EDIT_UNKNOWN_ACTION",
+    "inventedId": "AUTO_EDIT_UNKNOWN_CANDIDATE",
+    "inventedRange": "AUTO_EDIT_INVENTED_RANGE",
+    "staleHash": "AUTO_EDIT_STALE_PLAN"
+  },
+  "selectionCodes": {
+    "injectedOperation": "AUTO_EDIT_UNKNOWN_PROPERTY",
+    "inventedId": "AUTO_EDIT_UNKNOWN_CANDIDATE",
+    "proseEnvelope": "AUTO_EDIT_INVALID_CODEX_RESPONSE"
+  },
+  "injectionInert": true,
+  "deterministicHashes": {
+    "proposalHash": "ae2-42030c90900d21b155f65aa3420c1101d10f4ca448309576700cc7444ff5c10e",
+    "simulationHash": "ae2-35e45064517353643265198ac027a9b896b40cf8ba35a3e7490eba2736786611",
+    "repeatedEqual": true
+  },
+  "misleadingSuccessPrevented": {
+    "status": "invalid",
+    "stage": "simulation",
+    "code": "AUTO_EDIT_TOO_SHORT_CUT",
+    "confirmationEnabled": false,
+    "simulationValid": false
+  },
+  "inputUnchanged": true
+}

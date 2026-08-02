@@ -1,0 +1,30 @@
+COMMAND node --test --test-name-pattern="intent|score|simulate|plan" tests/auto-edit-model.test.js
+EXIT 0
+✔ Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically (5.7309ms)
+✔ Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface (3.9632ms)
+✔ Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material (104.7086ms)
+✔ Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable (15.3264ms)
+✔ Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned (13.1243ms)
+✔ Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence (36.154ms)
+✔ Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed (33.0219ms)
+✔ Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation (43.5463ms)
+✔ Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them (30.8656ms)
+✔ Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation (13.9124ms)
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (20.8823ms)
+✔ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (45.7073ms)
+✔ Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it (20.0711ms)
+✔ Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap (9.3332ms)
+✔ Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed (6.9096ms)
+✔ Given a full-range opening removal, When simulated, Then the stable anchor is preserved (9.4633ms)
+✔ Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale (20.1244ms)
+✔ Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced (14.5787ms)
+✔ Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected (11.608ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 583.783
+

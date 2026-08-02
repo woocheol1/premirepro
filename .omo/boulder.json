@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "active_work_id": "tts-typecast-elevenlabs-catalog",
+  "active_work_id": "premiere-openmontage-auto-edit",
   "works": {
     "tts-typecast-elevenlabs-catalog": {
       "work_id": "tts-typecast-elevenlabs-catalog",
@@ -8,6 +8,16 @@
       "plan_name": "tts-typecast-elevenlabs-catalog",
       "session_ids": [
         "codex:root-tts-typecast-elevenlabs-20260711"
+      ],
+      "status": "paused",
+      "worktree_path": null
+    },
+    "premiere-openmontage-auto-edit": {
+      "work_id": "premiere-openmontage-auto-edit",
+      "active_plan": ".omo/plans/premiere-openmontage-auto-edit.md",
+      "plan_name": "premiere-openmontage-auto-edit",
+      "session_ids": [
+        "codex:root-premiere-openmontage-auto-edit-20260802"
       ],
       "status": "active",
       "worktree_path": null

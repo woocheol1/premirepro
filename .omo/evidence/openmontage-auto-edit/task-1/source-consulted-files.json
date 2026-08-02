@@ -1,0 +1,114 @@
+﻿{
+    "source_root":  "C:\\CursorDevelop2\\OpenMontage",
+    "manifest_glob":  "pipeline_defs/*.yaml",
+    "manifest_count":  13,
+    "expected_plan_globs":  [
+                                "pipeline_defs/production/*.yaml",
+                                "pipeline_defs/beta/*.yaml"
+                            ],
+    "observed_layout":  "pipeline_defs/*.yaml",
+    "consulted_files":  [
+                            {
+                                "path":  "AGENTS.md",
+                                "sha256":  "42834ce031c751b4da8e106a10aac4aad6fb4e77c54f6a635d652dff5fdb7be0",
+                                "bytes":  2351,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "AGENT_GUIDE.md",
+                                "sha256":  "4cedf09723443a4d24e2c45f75fb5278fa9e77c316a8e49c67e07b6cbf8b3747",
+                                "bytes":  47413,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "LICENSE",
+                                "sha256":  "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+                                "bytes":  34523,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "schemas/artifacts/edit_decisions.schema.json",
+                                "sha256":  "409893222369bcce2f1341aaebfbca6c339bf8021a4ab70a63771bcaeaaf5097",
+                                "bytes":  12388,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/animated-explainer.yaml",
+                                "sha256":  "b836a0c0b9a7f1300b591fbbd2f6db7e7cd66c1135ee04fb047f11c5b2245d89",
+                                "bytes":  9110,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/animation.yaml",
+                                "sha256":  "9e5e9de1dadbbd64d42a0c2d5e5f0a856f8f1459e491f76dcafb7a97cf3db7f2",
+                                "bytes":  11939,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/avatar-spokesperson.yaml",
+                                "sha256":  "a4bd652f911603c1c8a0fed14e6026566eecfa3591584e216663e91fb6334657",
+                                "bytes":  6084,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/character-animation.yaml",
+                                "sha256":  "f1a49b295807d641027c0d8ac88c381e8afedc2445acf21e6b1118e51e3023f3",
+                                "bytes":  10047,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/cinematic.yaml",
+                                "sha256":  "d64f3593ebb3af10e657e1e2883b9a074d81ca8efab663d0678a6ef0214ef1c1",
+                                "bytes":  8676,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/clip-factory.yaml",
+                                "sha256":  "90cd548b38b01f5d64d0d48d909fd662b4d364b1f70efa98099d55a129654d84",
+                                "bytes":  6352,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/documentary-montage.yaml",
+                                "sha256":  "7323f6994a2059989dab4dd357b925d4e1e890a99fe511002a8f640ffd9a5b1d",
+                                "bytes":  7461,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/framework-smoke.yaml",
+                                "sha256":  "597b46b3a160341d18d61ab4e9033e995875013dd80720746ca0c8801553313d",
+                                "bytes":  675,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/hybrid.yaml",
+                                "sha256":  "b0a6f63640ecc5f568ee57cdfcc7e4a283d109e1fea530fb1dce3bb9da96cd78",
+                                "bytes":  6700,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/localization-dub.yaml",
+                                "sha256":  "369cdc896d6009aebedd19732f71894933a74540f5728ebaad3ab4b929814bfe",
+                                "bytes":  6105,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/podcast-repurpose.yaml",
+                                "sha256":  "1ec667bc804ae9696c636f388b302af825b9dbb63e5936e8a1399fbd5a953928",
+                                "bytes":  6415,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/screen-demo.yaml",
+                                "sha256":  "6862febd4e4a957d9c8ca08ec25c93195b3213e9033005857c398672dc5911ac",
+                                "bytes":  8127,
+                                "read_only":  true
+                            },
+                            {
+                                "path":  "pipeline_defs/talking-head.yaml",
+                                "sha256":  "52b4ceb7a21c4d7caa29d765e8bfaf3c86e99508f0ba36ec2bf2b1071c1eddf6",
+                                "bytes":  6846,
+                                "read_only":  true
+                            }
+                        ]
+}

@@ -1,0 +1,15 @@
+﻿node - (stdin path-boundary script):
+const fs = require("node:fs");
+const c = JSON.parse(fs.readFileSync("client/auto-edit-provenance.json", "utf8"));
+const nonPortable = /^(?:[A-Za-z]:[\\/]|\\\\|\/|~[\\/]|%[^%]+%[\\/])|(?:\b(?:Users|Documents and Settings|home|AppData|CursorDevelop2)\b)/i;
+const fixtures = {
+  drive: "C:\\CursorDevelop2\\OpenMontage",
+  UNC: "\\\\build-host\\OpenMontage",
+  rooted: "/Users/build/OpenMontage",
+  profile: "%USERPROFILE%\\OpenMontage"
+};
+const baselinePaths = [c.source.path, c.license.source_path];
+const fixtureResults = Object.fromEntries(Object.entries(fixtures).map(([name, value]) => [name, nonPortable.test(value)]));
+const passed = baselinePaths.every((value) => !nonPortable.test(value)) && Object.values(fixtureResults).every(Boolean);
+console.log(JSON.stringify({ baseline_paths: baselinePaths, baseline_paths_portable: baselinePaths.every((value) => !nonPortable.test(value)), rejected_machine_path_fixtures: fixtureResults, passed }));
+process.exitCode = passed ? 0 : 1;

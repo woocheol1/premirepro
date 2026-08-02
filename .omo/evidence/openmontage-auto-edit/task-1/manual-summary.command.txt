@@ -1,0 +1,24 @@
+﻿node - (stdin script):
+const fs = require("node:fs");
+const c = JSON.parse(fs.readFileSync("client/auto-edit-provenance.json", "utf8"));
+const rows = c.pipelines;
+const reuseModeCounts = rows.reduce((counts, row) => {
+  counts[row.reuse_mode] = (counts[row.reuse_mode] || 0) + 1;
+  return counts;
+}, {});
+const excludedSpeechSubtitleCount = rows.filter((row) => row.reuse_mode === "exclude" && row.runtime.excluded_source_runtime.some((value) => /(speech|subtitle|caption|transcript|voice)/i.test(value))).length;
+const secretKey = /(api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret|credential|private[_-]?key|bearer)/i;
+const secretValue = /\b(sk-|gh[pousr]_\b|AKIA[0-9A-Z]{16}\b|Bearer\s+)/i;
+let secretLikeFieldCount = 0;
+function walk(value) {
+  if (Array.isArray(value)) return value.forEach(walk);
+  if (value && typeof value === "object") {
+    return Object.entries(value).forEach(([key, child]) => {
+      if (secretKey.test(key)) secretLikeFieldCount += 1;
+      walk(child);
+    });
+  }
+  if (typeof value === "string" && secretValue.test(value)) secretLikeFieldCount += 1;
+}
+walk(c);
+console.log(JSON.stringify({ count: rows.length, unique_names: [...new Set(rows.map((row) => row.name))], source_sha: c.source_sha, reuse_mode_counts: reuseModeCounts, excluded_speech_subtitle_count: excludedSpeechSubtitleCount, secret_like_field_count: secretLikeFieldCount }));

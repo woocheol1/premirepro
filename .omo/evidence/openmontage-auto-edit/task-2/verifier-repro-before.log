@@ -1,0 +1,13 @@
+﻿SCENARIO: verifier blockers against pre-fix live CommonJS module
+INVOCATION_COLLISION: <exact gate-review collision fixture> | node -
+COLLISION_OCCURRENCES occ-92321a35,occ-ea62c21f
+COLLISION_KEEPS [["cand-keep-51a0f61e",["occ-92321a35"]]]
+EXIT_CODE_COLLISION: 3
+INVOCATION_STALE: <foreign feature-set fixture> | node -
+STALE_FEATURES_ACCEPTED true true
+EXIT_CODE_STALE_MISLEADING_SUCCESS: 0
+INVOCATION_BOUNDARY: <malformed containers and zero-rational fixture> | node -
+MALFORMED_CONTAINER_ACCEPTED 0
+MALFORMED_CONTAINER_ACCEPTED 0
+BAD_RATIONAL_SNAP NaN
+EXIT_CODE_BOUNDARY_MISLEADING_SUCCESS: 0

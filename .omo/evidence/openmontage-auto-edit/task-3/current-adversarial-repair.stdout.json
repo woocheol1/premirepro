@@ -1,0 +1,26 @@
+{
+  "scenario": "adversarial-plan-selection-boundary",
+  "exitCode": 0,
+  "authorizationReceipts": {
+    "semantics": "exact-use",
+    "exactRetryDeterministic": true,
+    "exactReselectionConfirmable": true,
+    "tokenArrayFrozen": true,
+    "proposalArrayFrozen": true,
+    "malformedReselectionsTypedInvalid": true,
+    "codes": {
+      "fabricatedToken": "AUTO_EDIT_STALE_SELECTION",
+      "clonedToken": "AUTO_EDIT_STALE_SELECTION",
+      "widenedToken": "AUTO_EDIT_STALE_SELECTION",
+      "differentRequest": "AUTO_EDIT_STALE_SELECTION",
+      "differentSnapshot": "AUTO_EDIT_STALE_SELECTION",
+      "duplicateResponseIds": "AUTO_EDIT_AMBIGUOUS_TARGET",
+      "widenedProposal": "AUTO_EDIT_STALE_PLAN",
+      "alteredProposalMode": "AUTO_EDIT_STALE_PLAN",
+      "serializedFreeFormPlan": "AUTO_EDIT_STALE_SELECTION",
+      "rewrittenPresetPlan": "AUTO_EDIT_STALE_SELECTION"
+    }
+  },
+  "legacyAdversarialMatrixGreen": true,
+  "inputUnchanged": true
+}

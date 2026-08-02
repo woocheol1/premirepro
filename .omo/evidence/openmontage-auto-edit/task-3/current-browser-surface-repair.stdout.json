@@ -1,0 +1,22 @@
+{
+  "scenario": "real-chromium-umd-surface",
+  "exitCode": 0,
+  "browser": "installed Google Chrome via Playwright, headed",
+  "globals": { "model": true, "planner": true },
+  "presetOperations": [1, 2, 3],
+  "presetRemovedFrames": [24, 38, 67],
+  "freeForm": { "status": "ready", "confirmationEnabled": true },
+  "authorizationBoundary": {
+    "clonedSelectionCode": "AUTO_EDIT_STALE_SELECTION",
+    "serializedPlanCode": "AUTO_EDIT_STALE_SELECTION",
+    "malformedReselectionCode": "AUTO_EDIT_INVALID_SELECTION",
+    "malformedConfirmationEnabled": false
+  },
+  "es5IntegerBuiltinAbsent": true,
+  "unavailable": { "status": "unavailable", "code": "AUTO_EDIT_CODEX_UNAVAILABLE", "actionable": true },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshot": ".omo/evidence/openmontage-auto-edit/task-3/browser-surface.png",
+  "screenshotBytes": 31703,
+  "visualInspection": "Rendered headed Chrome surface is legible; all expected JSON state is visible without clipping."
+}

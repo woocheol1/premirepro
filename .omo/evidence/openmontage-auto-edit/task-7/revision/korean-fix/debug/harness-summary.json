@@ -1,0 +1,17 @@
+{
+  "scenario": "layout",
+  "invocation": [
+    "uv",
+    "run",
+    "tests/auto_edit_ui_harness.py",
+    "--scenario",
+    "layout",
+    "--evidence-dir",
+    ".omo/evidence/openmontage-auto-edit/task-7/revision/korean-fix/debug"
+  ],
+  "passed": false,
+  "failure": "Korean eojeol split across rendered lines: layout-empty-default-420x760.png ['#autoEditInstructionInput:B-roll은']",
+  "screenshots": 7,
+  "serverStopped": true,
+  "integrationSeam": "Preload mock supplies CEP host responses and window.__autoEditUiHarness.setState only; client/index.js is not modified by Todo 7."
+}

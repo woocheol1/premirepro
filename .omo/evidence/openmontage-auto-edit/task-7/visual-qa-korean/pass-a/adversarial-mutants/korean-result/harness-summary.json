@@ -1,0 +1,17 @@
+{
+  "scenario": "layout",
+  "invocation": [
+    "uv",
+    "run",
+    "tests/auto_edit_ui_harness.py",
+    "--scenario",
+    "layout",
+    "--evidence-dir",
+    ".omo/evidence/openmontage-auto-edit/task-7/visual-qa-korean/pass-a/adversarial-mutants/korean-result"
+  ],
+  "passed": false,
+  "failure": "Korean eojeol split across rendered lines: layout-empty-minimum-360x520.png ['#autoEditSequenceGateMessage:시퀀스로', '.P:선택하세요.', '.SPAN:편집안을', '.P:표시됩니다.', '#autoEditOriginalPreservedStatus:시퀀스를'] values=[{'id': 'autoEditInstructionInput', 'value': '', 'placeholder': '예: 불필요한 구간은 줄이고 핵심 장면이 자연스럽게 이어지도록 편집해 줘'}]",
+  "screenshots": 0,
+  "serverStopped": true,
+  "integrationSeam": "Preload mock supplies CEP host responses and window.__autoEditUiHarness.setState only; client/index.js is not modified by Todo 7."
+}

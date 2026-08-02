@@ -1,0 +1,22 @@
+{
+  "scenario": "browser-commonjs-parity",
+  "modelSurfaceEqual": true,
+  "plannerSurfaceEqual": true,
+  "presetsEqual": true,
+  "koreanNormalizationEqual": true,
+  "stableHashEqual": true,
+  "plannerKeys": [
+    "PRESETS",
+    "PlannerError",
+    "VERSION",
+    "buildPlan",
+    "createProposal",
+    "normalizeDirection",
+    "parsePlan",
+    "parseSelectionResponse",
+    "prepareSelection",
+    "reselect",
+    "scoreCandidates",
+    "simulatePlan"
+  ]
+}

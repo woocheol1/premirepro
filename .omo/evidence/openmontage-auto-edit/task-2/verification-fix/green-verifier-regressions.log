@@ -1,0 +1,15 @@
+SCENARIO: verifier blockers, focused regression tests after production fix
+INVOCATION: node --test --test-name-pattern="legacy 32-bit|another normalized snapshot|non-array track|zero or negative rational" tests/auto-edit-model.test.js
+✔ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (11.3804ms)
+✔ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (5.0671ms)
+✔ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (1.3421ms)
+✔ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (0.8514ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94.4094
+EXIT_CODE: 0

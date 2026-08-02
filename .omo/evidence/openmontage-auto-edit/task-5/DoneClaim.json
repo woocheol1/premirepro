@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "task": "Todo 5 - staged work-sequence structural edit transaction",
+  "recordedAt": "2026-08-02",
+  "result": "TASK5_ACCEPTANCE_GREEN",
+  "ownedChanges": [
+    {
+      "path": "host/index.jsx",
+      "scope": "dedicated transaction section beginning at AUTO_EDIT_TRANSACTION_MAX_OPERATIONS plus six public protocol exports",
+      "sha256": "7F05D34A6388580FB12E07A9F8ECCF109A1ED97D4E95C3B0C26146DCE5864C98"
+    },
+    {
+      "path": "tests/auto-edit-host-transaction.test.js",
+      "scope": "new Task 5 host transaction contract and deterministic Premiere VM fixture",
+      "sha256": "CCE660FB81CC72FA83874748C263189BD9043105E868671222D390FF87C4AB04"
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "The six-method dedicated protocol is exported and the generic Auto Edit allowlist remains non-structural.",
+      "scenario": "Load the real host source in a VM, call every public protocol name, then submit split/remove/move/place through applyAutoEditActions.",
+      "invocation": "node --test tests/auto-edit-host-transaction.test.js tests/silence-removal-dom-refresh.test.js",
+      "binaryObservable": "PASS: protocol export test; all generic structural action calls return ok=false; exact suite 37/37 passes.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+    },
+    {
+      "criterion": "Preflight verifies original identity/fingerprint, plan/run hashes, frame snapping, locked/offline/unsupported media, collision-free destinations, and targeted razor availability before clone or mutation.",
+      "scenario": "Run locked, offline, reverse, unavailable-QE, stale snapshot, sub-frame, invalid-track, collision, unknown-operation, and tampered-plan cases.",
+      "invocation": "node --test --test-name-pattern=\"begin preflight fails closed\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS: 10/10 subcases; each response is ok=false with its exact code, appliedCount=0, stagingIdentity=null, full observed original identity/fingerprint, two project sequences, and zero mutation calls.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-preflight-capability.log"
+    },
+    {
+      "criterion": "The unique TF Auto Edit Work staging sequence is cloned before mutation, kept separate and active on successful finalize, and the original name/content remain unchanged.",
+      "scenario": "Begin, apply two two-operation batches, inspect, then finalize a split/remove/move/place fixture.",
+      "invocation": "node --test --test-name-pattern=\"staged transaction applies split remove move and place\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS inside exact and relevant logs: clone/activate occurs before any mutation; staging identity differs; final staging is active; original geometry and name equal the before snapshot.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+    },
+    {
+      "criterion": "Split/remove run back-to-front, then move/place, with exact frame/source/timeline postconditions and no partial success.",
+      "scenario": "Apply the deliberately unsorted four-operation plan in bounded batches and compare the independent VM geometry and mutation event trace.",
+      "invocation": "node --test --test-name-pattern=\"staged transaction applies split remove move and place\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS: operation IDs are remove, split, move, place; exact split halves, removed source interval, simulated move destination, destination tracks, and source ranges match; every operation has a postcondition.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+    },
+    {
+      "criterion": "Every timeline mutation uses strong occurrence re-resolution and duplicate appearances of one ProjectItem are not selected by index.",
+      "scenario": "Remove only the second linked occurrence of a duplicated source and inspect resolution receipts plus the untouched first occurrence.",
+      "invocation": "node --test --test-name-pattern=\"duplicate source occurrences\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS inside exact log: only the strong TrackItem+ProjectItem+geometry occurrence is changed; the other duplicate remains; resolution count covers all mutations.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+    },
+    {
+      "criterion": "Linked audio/video ranges and protected caption structure remain exact without caption/transcript text access.",
+      "scenario": "Compare linked video/audio postconditions after every action and inject a one-frame caption timing drift during a move.",
+      "invocation": "node --test tests/auto-edit-host-transaction.test.js tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js tests/panel-regressions.test.js tests/silence-removal-dom-refresh.test.js",
+      "binaryObservable": "PASS 415/415: happy path has identical linked A/V geometry and captionTextReads=0; injected caption drift returns AUTO_EDIT_PROTECTED_CAPTION_CHANGED and rolls back.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-relevant.log"
+    },
+    {
+      "criterion": "Apply cancellation enters stopping, finishes the current atomic batch, deletes exact staging, and reopens the unchanged original.",
+      "scenario": "Send cancelRequested=true with batchSize=1 after begin.",
+      "invocation": "node --test --test-name-pattern=\"cancel requested for an atomic batch\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS inside exact log: one operation applied in the current batch, stopping appears in state transitions, result is rolledBack/cancelled, only two original fixture sequences remain, and original geometry is unchanged.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+    },
+    {
+      "criterion": "An injected second-operation failure returns the exact machine envelope, never reports success, and restores the original deterministically.",
+      "scenario": "Run a two-operation batch with the move mutation configured to throw, twice in independent fixtures.",
+      "invocation": "node --test --test-name-pattern=\"injected operation two failure\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS: both internal attempts return ok=false at operationIndex=1/op-move-d with appliedCount=1; rollback attempted/ok/stagingDeleted; original geometry/name and active identity are unchanged.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-injected-operation-two-repeat.log"
+    },
+    {
+      "criterion": "Cleanup failure names both exact identities and exposes retry-cleanup; retry deletes only the failed staging sequence.",
+      "scenario": "Force project.deleteSequence to fail once, inspect the cleanupFailed envelope, then retry with the same transaction hash while an unrelated sequence exists.",
+      "invocation": "node --test --test-name-pattern=\"cleanup failure exposes exact identities\" tests/auto-edit-host-transaction.test.js",
+      "binaryObservable": "PASS inside exact log: nextAction=retry-cleanup; original and staging IDs are present; retry receipt is ok/stagingDeleted/originalReopened; unrelated sequence remains.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+    },
+    {
+      "criterion": "The matching host surface has a durable manual receipt and the unavailable real-Premiere boundary is not misrepresented.",
+      "scenario": "Drive begin and explicit rollback through the real exported JSX handlers in a deterministic Premiere DOM VM, emit JSON, and validate its protocol/state/identity/cleanup invariants.",
+      "invocation": "AUTO_EDIT_TRANSACTION_FIXTURE_OUT=<manual-transaction-fixture.json>; node --test --test-name-pattern=\"explicit rollback removes exact staging\" tests/auto-edit-host-transaction.test.js; node receipt validator",
+      "binaryObservable": "PASS: 929-byte JSON; six protocol names; preflight/staging/ready/rollingBack/rolledBack; distinct work name; exact deletion/reopen/originalUnchanged. realPremiere.exercised=false with the exact unavailable boundary.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/manual-fixture-run.log",
+      "receipt": ".omo/evidence/openmontage-auto-edit/task-5/manual-transaction-fixture.json"
+    },
+    {
+      "criterion": "Host/test syntax, source isolation, BOM, allowlist, dirty-tree, no-commit, and installer distribution boundaries are preserved.",
+      "scenario": "Compile host with vm.Script, check JS syntax/diff/BOM, scan the dedicated section, hash owned files, inspect index and dist status.",
+      "invocation": "node --check tests/auto-edit-host-transaction.test.js; node vm.Script(host/index.jsx); node --check client/index.js; git diff --check; source scan; git status --short -- dist",
+      "binaryObservable": "PASS: syntax exits 0; no BOM; forbidden matches 0; safe allowlist remains marker/In-Out/work-area/select only; cached diff empty; dist status empty; no commit/staging.",
+      "artifact": ".omo/evidence/openmontage-auto-edit/task-5/static-validation.log",
+      "ownershipArtifact": ".omo/evidence/openmontage-auto-edit/task-5/source-ownership-audit.log"
+    }
+  ],
+  "tdd": {
+    "initialRed": ".omo/evidence/openmontage-auto-edit/task-5/red-host-transaction.log",
+    "failureEnvelopeRed": ".omo/evidence/openmontage-auto-edit/task-5/red-envelope-identity.log",
+    "qeCapabilityRed": ".omo/evidence/openmontage-auto-edit/task-5/red-preflight-capability.log",
+    "green": ".omo/evidence/openmontage-auto-edit/task-5/green-exact-plan.log"
+  },
+  "validation": {
+    "exactTaskCommand": "37/37 PASS, exit 0",
+    "broaderRelevantCommand": "415/415 PASS, exit 0",
+    "fullNodeCommand": "719 pass, 1 fail, 1 skip, exit 1 across 38 explicitly enumerated files",
+    "fullNodeException": "tests/subtitle-sequence-sync.test.js:54 expects a literal <div class=\"subtitle-command-dock\"> that is absent in both current and HEAD client/index.html; the unchanged test and unrelated client markup are outside Task 5 ownership.",
+    "fullNodeArtifact": ".omo/evidence/openmontage-auto-edit/task-5/full-node.log",
+    "fullNodeAttribution": ".omo/evidence/openmontage-auto-edit/task-5/full-node-unrelated-attribution.log",
+    "lsp": "Automatic JS/JSX LSP initialization was unavailable because the workspace has no TypeScript installation (npm ls typescript --depth=0 is empty); VM and Node syntax checks passed instead."
+  },
+  "boundaries": {
+    "realPremiere": "Unavailable to this agent; not claimed as exercised.",
+    "distChanged": false,
+    "commitCreated": false,
+    "stagingPerformed": false,
+    "unrelatedDirtyWorkReverted": false
+  }
+}

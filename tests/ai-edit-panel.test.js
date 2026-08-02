@@ -534,7 +534,7 @@ function createPremiereEffectHostSandbox(options = {}) {
   return { sandbox, effectCalls };
 }
 
-test("auto edit tab uses current sequence, Codex CLI, and review-first apply", () => {
+test("auto edit tab uses an active-snapshot bounded planner and safe compatibility apply", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
@@ -542,13 +542,18 @@ test("auto edit tab uses current sequence, Codex CLI, and review-first apply", (
   const frameAiIndex = html.indexOf('id="frameAiToolButton"');
   const autoEditIndex = html.indexOf('id="autoEditToolButton"');
   const silenceIndex = html.indexOf('id="silenceToolButton"');
-  const refreshSequencesMatch = js.match(/async function refreshAutoEditSequences\(options\) \{([\s\S]*?)\n  async function openSelectedAutoEditSequenceForScan/);
-  const openSelectedMatch = js.match(/async function openSelectedAutoEditSequenceForScan\(\) \{([\s\S]*?)\n  function autoEditTrackClipCount/);
+  const autoEditDetailEnd = html.indexOf('id="utilityDetail"', autoEditIndex);
+  const autoEditMarkup = html.slice(autoEditIndex, autoEditDetailEnd);
+  const modelLoaderIndex = html.indexOf('src="./auto-edit-model.js"');
+  const plannerLoaderIndex = html.indexOf('src="./auto-edit-planner.js"');
+  const controllerLoaderIndex = html.indexOf('src="./index.js"');
+  const refreshSequencesMatch = js.match(/async function refreshAutoEditSequences\(options\) \{([\s\S]*?)\n  function autoEditReusableSignals/);
+  const snapshotBridgeMatch = js.match(/async function readAutoEditHostSnapshot\(\) \{([\s\S]*?)\n  \}/);
   const scanMatch = js.match(/async function scanAutoEditSequence\(\) \{([\s\S]*?)\n  function buildAutoEditCodexPrompt/);
-  const promptMatch = js.match(/function buildAutoEditCodexPrompt\(([\s\S]*?)\n  function extractAutoEditJson/);
+  const promptMatch = js.match(/function buildAutoEditCodexPrompt\(([\s\S]*?)\n  function autoEditCodexRootPath/);
   const generateMatch = js.match(/async function generateAutoEditProposal\(\) \{([\s\S]*?)\n  async function applyAutoEditProposal/);
   const applyMatch = js.match(/async function applyAutoEditProposal\(\) \{([\s\S]*?)\n  function renderAutoEditProposal/);
-  const validateMatch = js.match(/function validateAutoEditProposal\(([\s\S]*?)\n  async function generateAutoEditProposal/);
+  const compatibilityMatch = js.match(/function mapAutoEditCompatibilityActions\(([\s\S]*?)\n  async function applyAutoEditProposal/);
   const hostApplyMatch = host.match(/function applyAutoEditActions\(payload\) \{([\s\S]*?)\n  function applyAction\(/);
 
   assert.ok(autoEditIndex > frameAiIndex, "Auto Edit tab should follow Frame AI");
@@ -557,9 +562,12 @@ test("auto edit tab uses current sequence, Codex CLI, and review-first apply", (
     "autoEditToolButton",
     "autoEditDetail",
     "autoEditSequenceGate",
-    "autoEditSequenceSelect",
     "refreshAutoEditSequencesButton",
     "autoEditModeInput",
+    "autoEditFastStrategyInput",
+    "autoEditEssentialStrategyInput",
+    "autoEditInstructionInput",
+    "cancelAutoEditAnalysisButton",
     "scanAutoEditSequenceButton",
     "generateAutoEditProposalButton",
     "applyAutoEditProposalButton",
@@ -570,9 +578,12 @@ test("auto edit tab uses current sequence, Codex CLI, and review-first apply", (
     assert.match(html, new RegExp('id="' + id + '"'), id + " is missing");
     assert.match(js, new RegExp('"' + id + '"'), id + " is not cached");
   }
+  assert.match(autoEditMarkup, /id="autoEditActiveSequenceName"/);
+  assert.match(autoEditMarkup, /id="autoEditSequenceGate"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(autoEditMarkup, /id="refreshAutoEditSequencesButton"[^>]*aria-label="활성 시퀀스 새로고침"/);
+  assert.doesNotMatch(autoEditMarkup, /id="autoEditSequenceSelect"|<select\b/);
   assert.doesNotMatch(html, /class="[^"]*auto-edit-status-block/);
   for (const removedStatusId of [
-    "autoEditStatus",
     "autoEditStateLabel",
     "autoEditSequenceName",
     "autoEditClipCount",
@@ -582,58 +593,64 @@ test("auto edit tab uses current sequence, Codex CLI, and review-first apply", (
     assert.doesNotMatch(html, new RegExp('id="' + removedStatusId + '"'), removedStatusId + " should be removed from the auto edit UI");
   }
   assert.match(html, /id="autoEditToolButton"[\s\S]*<strong>자동 편집<\/strong>/);
+  assert.ok(modelLoaderIndex >= 0 && plannerLoaderIndex > modelLoaderIndex && controllerLoaderIndex > plannerLoaderIndex);
   assert.match(js, /on\(els\.autoEditToolButton,\s*"click",\s*openAutoEditWorkflow\)/);
-  assert.match(js, /on\(els\.refreshAutoEditSequencesButton,\s*"click",\s*refreshAutoEditSequences\)/);
-  assert.match(js, /on\(els\.autoEditSequenceSelect,\s*"change",\s*handleAutoEditSequenceSelectionChange\)/);
+  assert.match(js, /function wireAutoEditEvents/);
+  assert.match(js, /on\(els\.cancelAutoEditAnalysisButton,\s*"click",\s*cancelAutoEditAnalysis\)/);
   assert.match(js, /toggleToolButton\(els\.autoEditToolButton,\s*active === "autoEdit"\)/);
   assert.match(js, /toggleToolDetail\(els\.autoEditDetail,\s*active === "autoEdit"\)/);
-  assert.match(js, /autoEditProjectSequences:\s*\[\]/);
-  assert.match(js, /autoEditSelectedSequenceKey:\s*""/);
-  assert.match(js, /autoEditValidatedSequenceKey:\s*""/);
+  assert.match(js, /autoEditRunId:\s*0/);
+  assert.match(js, /autoEditSnapshotHash:\s*""/);
+  assert.match(js, /autoEditCandidateHash:\s*""/);
+  assert.match(js, /autoEditRequestHash:\s*""/);
+  assert.match(js, /autoEditProposalHash:\s*""/);
+  assert.match(js, /autoEditSimulation:\s*null/);
   assert.match(js, /function renderAutoEditSequenceGate/);
   assert.ok(refreshSequencesMatch, "refreshAutoEditSequences is missing");
-  assert.match(refreshSequencesMatch[1], /hostJsonCall\("listProjectSequences"/);
-  assert.match(refreshSequencesMatch[1], /state\.autoEditProjectSequences = list/);
-  assert.ok(openSelectedMatch, "openSelectedAutoEditSequenceForScan is missing");
-  assert.match(openSelectedMatch[1], /hostJsonCall\("openProjectSequence"/);
-  assert.match(openSelectedMatch[1], /선택 시퀀스로 전환한 뒤 분석합니다/);
+  assert.match(refreshSequencesMatch[1], /readAutoEditHostSnapshot\(\)/);
+  assert.doesNotMatch(refreshSequencesMatch[1], /listProjectSequences|openProjectSequence|getContext|readSequenceCaptions/);
+  assert.ok(snapshotBridgeMatch, "readAutoEditHostSnapshot is missing");
+  assert.match(snapshotBridgeMatch[1], /hostJsonCall\("getAutoEditSnapshot",\s*\{\},\s*HOST_ACTION_TIMEOUT_MS\)/);
+  assert.match(snapshotBridgeMatch[1], /parseHostResult\(raw\)/);
+  assert.doesNotMatch(snapshotBridgeMatch[1], /getContext|readSequenceCaptions|applyAutoEditActions|applyActions/);
   assert.ok(scanMatch, "scanAutoEditSequence is missing");
-  assert.match(scanMatch[1], /await openSelectedAutoEditSequenceForScan\(\)/);
-  assert.match(scanMatch[1], /hostJsonCall\("getContext"/);
-  assert.match(scanMatch[1], /hostJsonCall\("readSequenceCaptions"/);
-  assert.match(scanMatch[1], /setAutoEditValidatedSequenceFromData\(state\.autoEditScan\)/);
-  assert.match(scanMatch[1], /contextSignature:\s*autoEditContextSignature\(context\)/);
-  assert.match(scanMatch[1], /captionSignature:\s*autoEditCaptionSignature\(captions\)/);
-  assert.match(scanMatch[1], /captionSourceType/);
+  assert.match(scanMatch[1], /readAutoEditHostSnapshot\(\)/);
+  assert.match(scanMatch[1], /autoEditAnalyzeSnapshot/);
+  assert.match(scanMatch[1], /autoEditRunIsCurrent/);
+  assert.doesNotMatch(scanMatch[1], /openProjectSequence|getContext|readSequenceCaptions|caption|transcript|subtitle/i);
   assert.ok(promptMatch, "buildAutoEditCodexPrompt is missing");
-  assert.match(promptMatch[1], /sequenceSummary/);
-  assert.match(promptMatch[1], /captionText/);
-  assert.match(promptMatch[1], /addSequenceMarker/);
-  assert.match(promptMatch[1], /setWorkArea/);
-  assert.doesNotMatch(promptMatch[1], /setClipDisabled|removeClip|moveClip/);
+  assert.match(promptMatch[1], /selectionRequest/);
+  assert.match(promptMatch[1], /candidate-selection/i);
+  assert.doesNotMatch(promptMatch[1], /caption|transcript|subtitle|sourceRanges|destination|timelineStartFrame/i);
   assert.ok(generateMatch, "generateAutoEditProposal is missing");
-  assert.match(generateMatch[1], /autoEditScanValidatedForSelection\(\)/);
-  assert.match(generateMatch[1], /state\.autoEditScan\.captions/);
+  assert.match(generateMatch[1], /prepareSelection/);
+  assert.match(generateMatch[1], /parseSelectionResponse/);
+  assert.match(generateMatch[1], /createProposal/);
   assert.match(generateMatch[1], /autoEditCodexWorkspacePath\(\)/);
-  assert.match(generateMatch[1], /autoEditCodexSchemaPath\(\)/);
+  assert.match(generateMatch[1], /autoEditCodexSchemaPath\(selectionRequest\)/);
   assert.match(generateMatch[1], /ignoreUserConfig:\s*true/);
-  assert.match(generateMatch[1], /findCodexRunner/);
-  assert.match(generateMatch[1], /runCodexCli/);
-  assert.match(generateMatch[1], /validateAutoEditProposal/);
+  assert.match(generateMatch[1], /detectCodexRunner/);
+  assert.match(generateMatch[1], /codexAdapter\.runCodexCli/);
+  assert.match(generateMatch[1], /cancelToken/);
+  assert.match(generateMatch[1], /onSoftTimeout/);
   assert.doesNotMatch(generateMatch[1], /hostJsonCall\("applyAutoEditActions"|hostJsonCall\("applyActions"/);
-  assert.ok(validateMatch, "validateAutoEditProposal is missing");
-  assert.match(validateMatch[1], /clipSnapshot/);
-  assert.match(js, /function autoEditSubtitleTargetMatchesCurrentSequence/);
-  assert.match(js, /function autoEditCaptionSignature/);
-  assert.match(js, /function autoEditValidateLiveContext/);
-  assert.match(js, /function autoEditValidateLiveCaptions/);
+  assert.ok(compatibilityMatch, "safe compatibility mapping is missing");
+  assert.match(compatibilityMatch[1], /addSequenceMarker/);
+  assert.match(compatibilityMatch[1], /setSequenceInOut/);
+  assert.match(compatibilityMatch[1], /setWorkArea/);
+  assert.match(compatibilityMatch[1], /selectClip/);
+  assert.doesNotMatch(compatibilityMatch[1], /removeClip|moveClip|setClipDisabled|beginAutoEditTransaction/);
   assert.ok(applyMatch, "applyAutoEditProposal is missing");
-  assert.match(applyMatch[1], /autoEditValidateLiveContext/);
-  assert.match(applyMatch[1], /autoEditValidateLiveCaptions/);
-  assert.match(applyMatch[1], /hostJsonCall\("getContext"/);
+  assert.match(applyMatch[1], /autoEditValidateLiveSnapshot/);
+  assert.match(applyMatch[1], /mapAutoEditCompatibilityActions/);
   assert.match(applyMatch[1], /hostJsonCall\("applyAutoEditActions"/);
-  assert.doesNotMatch(applyMatch[1], /hostJsonCall\("applyActions"/);
-  assert.match(applyMatch[1], /state\.autoEditProposal\s*=\s*null/);
+  assert.doesNotMatch(applyMatch[1], /hostJsonCall\("applyActions"|beginAutoEditTransaction|applyAutoEditBatch/);
+  assert.match(applyMatch[1], /structuralApplied:\s*false/);
+  assert.match(js, /자동 편집 \[" \+ stage \+ "\] 단계 실패/);
+  for (const stage of ["snapshot", "analysis", "planning", "validation", "preview", "apply"]) {
+    assert.match(js, new RegExp('"' + stage + '"'));
+  }
+  assert.doesNotMatch(js.slice(js.indexOf("function openAutoEditWorkflow"), js.indexOf("function setFrameAiThumbnailStatus")), /readSequenceCaptions|openProjectSequence|listProjectSequences|performSceneEditDetectionOnSelection/);
   assert.ok(hostApplyMatch, "applyAutoEditActions host function is missing");
   assert.match(hostApplyMatch[1], /sequenceKey/);
   assert.match(hostApplyMatch[1], /addSequenceMarker|setSequenceInOut|setWorkArea|selectClip/);
@@ -641,8 +658,6 @@ test("auto edit tab uses current sequence, Codex CLI, and review-first apply", (
   assert.doesNotMatch(hostApplyMatch[1], /setClipDisabled|removeClip|moveClip/);
   assert.match(host, /function validateAutoEditActionForSequence/);
   assert.match(host, /applyAutoEditActions:\s*function/);
-  assert.match(js, /--ignore-user-config/);
-  assert.match(js, /--output-schema/);
   assert.match(css, /\.auto-edit-workspace/);
   assert.match(css, /\.auto-edit-action-list/);
   assert.doesNotMatch(html, /ai-edit-model\.js/);
@@ -799,6 +814,46 @@ test("subtitle target discovery prioritizes selected nested timeline clips with 
   assert.equal(first.nestedSequence, true);
   assert.match(first.title, /Nested Clip/);
   assert.match(first.modeLabel, /선택/);
+});
+
+test("subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out", () => {
+  const firstClip = {
+    name: "Interview A",
+    mediaType: "Video",
+    start: { seconds: 4 },
+    end: { seconds: 11 },
+    projectItem: { name: "interview-a.mov", nodeId: "project-a", isSequence: () => false }
+  };
+  const secondClip = {
+    name: "Interview B",
+    mediaType: "Video",
+    start: { seconds: 24 },
+    end: { seconds: 31 },
+    projectItem: { name: "interview-b.mov", nodeId: "project-b", isSequence: () => false }
+  };
+  const { sandbox, exportCalls, inOutState } = createSubtitleHostSandbox({
+    selectedItems: [firstClip, secondClip]
+  });
+  const ranges = parsePremiereAgentResult(sandbox.PremiereAgent.listSubtitleRanges("{}"));
+  const selected = ranges.targets.find((target) => target.mode === "selected");
+
+  assert.equal(selected.timelineStart, 4);
+  assert.equal(selected.timelineEnd, 31);
+  assert.equal(selected.selectedItemCount, 2);
+  assert.deepEqual(Array.from(selected.selectedClipNames), ["Interview A", "Interview B"]);
+  assert.equal(selected.title, "현재 선택 클립 2개");
+
+  parsePremiereAgentResult(sandbox.PremiereAgent.exportSubtitleTimelineAudio(JSON.stringify({
+    target: selected,
+    outputPath: "C:\\Fixture\\subtitle-selected-range.wav",
+    presetPath: "C:\\Fixture\\audio.epr"
+  })));
+
+  assert.equal(exportCalls.length, 1);
+  assert.equal(exportCalls[0].inPoint, 4);
+  assert.equal(exportCalls[0].outPoint, 31);
+  assert.equal(inOutState.inPoint, 4);
+  assert.equal(inOutState.outPoint, 31);
 });
 
 test("subtitle full sequence stops at the last timeline audio clip instead of stale sequence end", () => {

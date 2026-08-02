@@ -1,0 +1,160 @@
+{
+  "passed": true,
+  "url": "http://127.0.0.1:57170/index.html",
+  "headed": true,
+  "failure": "",
+  "state": {
+    "appReady": true,
+    "devPreview": true,
+    "badge": "DEV PREVIEW · Premiere is not connected",
+    "autoEditPressed": "true",
+    "autoEditActive": true,
+    "scriptOrder": [
+      "dev-preview-cep-mock.js",
+      "CSInterface.js",
+      "silence-ui-model.js",
+      "media-search-model.js",
+      "subtitle-ng-model.js",
+      "subtitle-codex-model.js",
+      "subtitle-history-model.js",
+      "tts-text-model.js",
+      "tts-voice-catalog-model.js",
+      "tts-provider-api.js",
+      "tts-credential-settings.js",
+      "audio-tool-model.js",
+      "multicam-model.js",
+      "multicam-audio-model.js",
+      "project-media-model.js",
+      "pdf.min.js",
+      "pdf.worker.min.js",
+      "library-design-preview-model.js",
+      "codex-adapter.js",
+      "utility-subtitle-removal-model.js",
+      "auto-edit-model.js",
+      "auto-edit-planner.js",
+      "index.js"
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpFailures": [],
+  "responses": [
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/index.html"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/styles.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/dev-preview-cep-mock.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/effect-palette.html?embedded=1"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/silence-ui-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/media-search-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/subtitle-codex-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/subtitle-history-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/tts-text-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/subtitle-ng-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/tts-voice-catalog-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/tts-provider-api.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/tts-credential-settings.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/audio-tool-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/multicam-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/multicam-audio-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/project-media-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/lib/pdf.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/effect-palette.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/library-design-preview-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/lib/pdf.worker.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/codex-adapter.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/utility-subtitle-removal-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/auto-edit-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/auto-edit-planner.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/index.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:57170/effect-palette.js"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+ok 1 - Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically
+  ---
+  duration_ms: 4.3357
+  type: 'test'
+  ...
+# Subtest: Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface
+ok 2 - Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface
+  ---
+  duration_ms: 1.876
+  type: 'test'
+  ...
+# Subtest: Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+ok 3 - Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible
+  ---
+  duration_ms: 16.7518
+  type: 'test'
+  ...
+# Subtest: Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material
+ok 4 - Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material
+  ---
+  duration_ms: 54.2362
+  type: 'test'
+  ...
+# Subtest: Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+ok 5 - Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable
+  ---
+  duration_ms: 9.5132
+  type: 'test'
+  ...
+# Subtest: Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned
+ok 6 - Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned
+  ---
+  duration_ms: 6.8065
+  type: 'test'
+  ...
+# Subtest: Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+ok 7 - Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm
+  ---
+  duration_ms: 61.4498
+  type: 'test'
+  ...
+# Subtest: Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence
+ok 8 - Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence
+  ---
+  duration_ms: 15.3891
+  type: 'test'
+  ...
+# Subtest: Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed
+ok 9 - Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed
+  ---
+  duration_ms: 18.4693
+  type: 'test'
+  ...
+# Subtest: Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation
+ok 10 - Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation
+  ---
+  duration_ms: 27.7452
+  type: 'test'
+  ...
+# Subtest: Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+ok 11 - Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation
+  ---
+  duration_ms: 20.5174
+  type: 'test'
+  ...
+# Subtest: Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them
+ok 12 - Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them
+  ---
+  duration_ms: 15.9731
+  type: 'test'
+  ...
+# Subtest: Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation
+ok 13 - Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation
+  ---
+  duration_ms: 6.8213
+  type: 'test'
+  ...
+# Subtest: Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation
+ok 14 - Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation
+  ---
+  duration_ms: 12.5138
+  type: 'test'
+  ...
+# Subtest: Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed
+ok 15 - Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed
+  ---
+  duration_ms: 27.5754
+  type: 'test'
+  ...
+# Subtest: Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it
+ok 16 - Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it
+  ---
+  duration_ms: 12.5691
+  type: 'test'
+  ...
+# Subtest: Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap
+ok 17 - Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap
+  ---
+  duration_ms: 5.4258
+  type: 'test'
+  ...
+# Subtest: Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed
+ok 18 - Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed
+  ---
+  duration_ms: 4.6861
+  type: 'test'
+  ...
+# Subtest: Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+ok 19 - Given a full-range opening removal, When simulated, Then the stable anchor is preserved
+  ---
+  duration_ms: 4.7021
+  type: 'test'
+  ...
+# Subtest: Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale
+ok 20 - Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale
+  ---
+  duration_ms: 13.1257
+  type: 'test'
+  ...
+# Subtest: Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced
+ok 21 - Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced
+  ---
+  duration_ms: 6.7841
+  type: 'test'
+  ...
+# Subtest: Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected
+ok 22 - Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected
+  ---
+  duration_ms: 5.5675
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 445.6351

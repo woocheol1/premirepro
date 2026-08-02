@@ -1,0 +1,5 @@
+COMMAND: node .omo/evidence/openmontage-auto-edit/task-2/browser-umd-qa.js
+BROWSER_GLOBAL window.TFAutoEditModel
+COMMONJS_SURFACE ModelError,VERSION,analyze,deriveFeatures,generateCandidates,normalizeSnapshot,occurrenceKey,snapToFrame,stableHash
+SURFACE_EQUAL true
+EXIT_CODE: 0

@@ -1,0 +1,11 @@
+{
+  "ime": {
+    "value": "한글",
+    "during": "0 / 300",
+    "after": "2 / 300"
+  },
+  "initialFocus": "cancelAutoEditConfirmButton",
+  "backwardTrap": "applyAutoEditProposalButton",
+  "forwardTrap": "cancelAutoEditConfirmButton",
+  "returnedFocus": "openAutoEditConfirmButton"
+}

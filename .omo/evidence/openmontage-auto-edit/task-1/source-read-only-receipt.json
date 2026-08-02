@@ -1,0 +1,15 @@
+﻿{
+    "source_path":  "C:\\CursorDevelop2\\OpenMontage",
+    "source_head_before":  "8fd96c8357923ad8edac74da6fd690bae16ad7c9",
+    "source_head_after":  "8fd96c8357923ad8edac74da6fd690bae16ad7c9",
+    "source_tree_before":  "f829b27825ea951e8502cafe156446a3ad73a5bd",
+    "source_tree_after":  "f829b27825ea951e8502cafe156446a3ad73a5bd",
+    "source_status_unchanged":  true,
+    "source_status_hash_before":  "a707f79758d80ac09bb6984cc801a8d14e2c174857a9db34e042c122c4661474",
+    "source_status_hash_after":  "a707f79758d80ac09bb6984cc801a8d14e2c174857a9db34e042c122c4661474",
+    "source_status_command":  "git -C C:\\CursorDevelop2\\OpenMontage status --short",
+    "target_head_after":  "c59af74ce42f46dbabcccff83267e93f4dbbe6ca",
+    "target_tree_after":  "04b4954cbd86021528c7b4d6ec6643302247b14b",
+    "source_write_attempted":  false,
+    "note":  "Source checkout was consulted read-only; target task-owned files are the only product/test/docs files changed by this task."
+}

@@ -1,0 +1,39 @@
+COMMAND git status --short --branch
+EXIT 0
+warning: could not open directory '.pytest_cache/': Permission denied
+## main
+ M .omo/boulder.json
+ M .omo/drafts/premiere-openmontage-auto-edit.md
+ M .omo/plans/premiere-openmontage-auto-edit.md
+ M .omo/start-work/ledger.jsonl
+ M DESIGN.md
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M host/index.jsx
+ M tests/ai-edit-panel.test.js
+ M tests/panel-regressions.test.js
+ M tests/sequence_workflow_ui_harness.py
+?? .gstack/
+?? .omo/evidence/library-card-actions-20260802/
+?? .omo/evidence/library-card-location-fix-20260802/
+?? .omo/evidence/openmontage-auto-edit-task-7-final-pass-a-gate-review.md
+?? .omo/evidence/openmontage-auto-edit/task-1/
+?? .omo/evidence/openmontage-auto-edit/task-2/
+?? .omo/evidence/openmontage-auto-edit/task-3/
+?? .omo/evidence/openmontage-auto-edit/task-4/
+?? .omo/evidence/openmontage-auto-edit/task-7/
+?? .omo/evidence/premiere-openmontage-auto-edit-task-7-pixel-fidelity-gate-review.md
+?? .omo/ultraresearch/20260802-161245-ai-pdf-original-timeline/
+?? Microsoft/
+?? client/auto-edit-model.js
+?? client/auto-edit-planner.js
+?? client/auto-edit-provenance.json
+?? docs/AUTO_EDIT_OPENMONTAGE_INTEGRATION.md
+?? harnesses/premiere-agent-runtime-qa/runs/2026-08-02-subtitle-current-clip/
+?? tests/__pycache__/auto_edit_ui_harness.cpython-314.pyc
+?? tests/auto-edit-host-snapshot.test.js
+?? tests/auto-edit-model.test.js
+?? tests/auto-edit-provenance.test.js
+?? tests/auto-edit-ui-contract.test.js
+?? tests/auto_edit_ui_harness.py

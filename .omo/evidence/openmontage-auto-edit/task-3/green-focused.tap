@@ -1,0 +1,19 @@
+﻿✔ Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically (5.6641ms)
+✔ Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface (4.2576ms)
+✔ Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material (109.0723ms)
+✔ Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable (15.1539ms)
+✔ Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned (10.3572ms)
+✔ Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence (22.7914ms)
+✔ Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed (29.1734ms)
+✔ Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation (37.6061ms)
+✔ Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them (24.1786ms)
+✔ Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation (15.4404ms)
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (25.1031ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 439.6006

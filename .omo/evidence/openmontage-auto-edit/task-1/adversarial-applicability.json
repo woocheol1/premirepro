@@ -1,0 +1,31 @@
+﻿{
+    "scenario":  "flake-repeat",
+    "invocation":  "node --test tests/auto-edit-provenance.test.js tests/install-scripts.test.js (repeated 3 times)",
+    "runs":  [
+                 {
+                     "run":  1,
+                     "exit_code":  0
+                 },
+                 {
+                     "run":  2,
+                     "exit_code":  0
+                 },
+                 {
+                     "run":  3,
+                     "exit_code":  0
+                 }
+             ],
+    "all_pass":  true,
+    "cancel_resume":  {
+                          "applicable":  false,
+                          "reason":  "Todo 1 is a static provenance contract; no long-running analysis/apply operation is introduced."
+                      },
+    "repeated_interruption":  {
+                                  "applicable":  false,
+                                  "reason":  "No asynchronous host transaction or cancellation state is owned by this todo; later auto-edit controller/apply todos own that boundary."
+                              },
+    "flake":  {
+                  "applicable":  true,
+                  "reason":  "Repeated deterministic Node runs are the relevant flake probe."
+              }
+}

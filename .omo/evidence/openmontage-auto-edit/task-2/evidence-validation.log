@@ -1,0 +1,44 @@
+﻿SCENARIO: validate every claimed evidence artifact is non-empty and contains its binary observable
+INVOCATION: PowerShell evidence manifest validation
+ARTIFACT baseline-neighbor-export.log EXISTS=True LENGTH=1742 PASS=True
+ARTIFACT red-auto-edit-model.log EXISTS=True LENGTH=16673 PASS=True
+ARTIFACT red-host-contract-compat.log EXISTS=True LENGTH=1265 PASS=True
+ARTIFACT red-linked-visual-safety.log EXISTS=True LENGTH=2378 PASS=True
+ARTIFACT green-auto-edit-model.log EXISTS=True LENGTH=2039 PASS=True
+ARTIFACT syntax-check.log EXISTS=True LENGTH=133 PASS=True
+ARTIFACT manual-qa-command.txt EXISTS=True LENGTH=117 PASS=True
+ARTIFACT manual-qa.stdout.log EXISTS=True LENGTH=915 PASS=True
+ARTIFACT manual-qa.stderr.log EXISTS=True LENGTH=63 PASS=True
+ARTIFACT browser-umd-qa.log EXISTS=True LENGTH=283 PASS=True
+ARTIFACT host-boundary-compat-qa.log EXISTS=True LENGTH=266 PASS=True
+ARTIFACT source-audit.log EXISTS=True LENGTH=532 PASS=True
+ARTIFACT consulted-source-hashes.log EXISTS=True LENGTH=588 PASS=True
+ARTIFACT scoped-git-status.log EXISTS=True LENGTH=260 PASS=True
+ARTIFACT evidence-manifest.md EXISTS=True LENGTH=2904 PASS=True
+ARTIFACT done-claim.md EXISTS=True LENGTH=5101 PASS=True
+OBSERVABLE green-auto-edit-model.log CONTAINS=[pass 14] PASS=True
+OBSERVABLE green-auto-edit-model.log CONTAINS=[EXIT_CODE: 0] PASS=True
+OBSERVABLE red-auto-edit-model.log CONTAINS=[EXIT_CODE: 1] PASS=True
+OBSERVABLE red-host-contract-compat.log CONTAINS=[EXIT_CODE: 1] PASS=True
+OBSERVABLE red-linked-visual-safety.log CONTAINS=[EXIT_CODE: 1] PASS=True
+OBSERVABLE syntax-check.log CONTAINS=[EXIT_CODE: 0] PASS=True
+OBSERVABLE manual-qa-command.txt CONTAINS=[EXIT_CODE: 17] PASS=True
+OBSERVABLE manual-qa.stdout.log CONTAINS=[SEQUENCE_HASH ae1-] PASS=True
+OBSERVABLE manual-qa.stdout.log CONTAINS=[|keep|] PASS=True
+OBSERVABLE manual-qa.stdout.log CONTAINS=[|remove|] PASS=True
+OBSERVABLE manual-qa.stdout.log CONTAINS=[|split|] PASS=True
+OBSERVABLE manual-qa.stdout.log CONTAINS=[|move|] PASS=True
+OBSERVABLE manual-qa.stdout.log CONTAINS=[|place|] PASS=True
+OBSERVABLE manual-qa.stderr.log CONTAINS=[TFAutoEditModelError AUTO_EDIT_INVALID_CLIP] PASS=True
+OBSERVABLE browser-umd-qa.log CONTAINS=[SURFACE_EQUAL true] PASS=True
+OBSERVABLE host-boundary-compat-qa.log CONTAINS=[EXIT_CODE: 0] PASS=True
+OBSERVABLE source-audit.log CONTAINS=[SOURCE_PURE_LINES: 238] PASS=True
+OBSERVABLE source-audit.log CONTAINS=[REQUIRE_CALL_COUNT: 0] PASS=True
+OBSERVABLE source-audit.log CONTAINS=[TIMELINE_MUTATION_CALL_COUNT: 0] PASS=True
+ENCODING baseline-neighbor-export.log NULL_BYTES=0 PASS=True
+ENCODING red-auto-edit-model.log NULL_BYTES=0 PASS=True
+ENCODING red-host-contract-compat.log NULL_BYTES=0 PASS=True
+ENCODING red-linked-visual-safety.log NULL_BYTES=0 PASS=True
+ENCODING green-auto-edit-model.log NULL_BYTES=0 PASS=True
+ENCODING browser-umd-qa.log NULL_BYTES=0 PASS=True
+EXIT_CODE: 0

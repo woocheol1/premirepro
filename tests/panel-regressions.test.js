@@ -2213,7 +2213,7 @@ test("library audio cards use a waveform icon without striped thumbnail backgrou
   assert.doesNotMatch(audioThumbRule[0], /repeating-linear-gradient/);
 });
 
-test("library assets add to the timeline from the hover action or a double click without a bottom detail panel", () => {
+test("library asset hover actions add to the timeline or reveal the source file without a bottom detail panel", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -2221,20 +2221,35 @@ test("library assets add to the timeline from the hover action or a double click
 
   assert.doesNotMatch(html, /libraryPreviewResizer|library-preview-panel|libraryAssetInspector|libraryTimelineStatus/);
   assert.ok(cardFn, "library asset card renderer is missing");
+  assert.match(cardFn[0], /asset-card-action-row/);
   assert.match(cardFn[0], /asset-timeline-add-button/);
+  assert.match(cardFn[0], /asset-reveal-button/);
   assert.match(cardFn[0], /timelineButtonFullLabel\.textContent = "타임라인 추가"/);
   assert.match(cardFn[0], /timelineButtonShortLabel\.textContent = "추가"/);
-  assert.match(cardFn[0], /info\.appendChild\(timelineButton\)/);
+  assert.doesNotMatch(cardFn[0], /PDF 첫 페이지|렌더본 추가|asset\.ext === "pdf"/);
+  assert.match(cardFn[0], /revealButton\.textContent = "위치"/);
+  assert.match(cardFn[0], /actionRow\.appendChild\(timelineButton\)[\s\S]*?actionRow\.appendChild\(revealButton\)[\s\S]*?info\.appendChild\(actionRow\)/);
   assert.match(cardFn[0], /timelineButton\.addEventListener\("click"[\s\S]*?addLibraryAssetToTimeline\(asset\)/);
+  assert.match(cardFn[0], /revealButton\.addEventListener\("click"[\s\S]*?revealLibraryAsset\(asset\)/);
   assert.match(cardFn[0], /button\.addEventListener\("dblclick"[\s\S]*?addLibraryAssetToTimeline\(asset\)/);
   assert.match(js, /async function addLibraryAssetToTimeline\(asset\)/);
-  assert.match(css, /\.asset-timeline-add-button\s*\{[\s\S]*?opacity:\s*0;/);
-  assert.match(css, /\.asset-timeline-add-button\s*\{[\s\S]*?right:\s*4px;[\s\S]*?bottom:\s*calc\(100%\s*\+\s*4px\);/);
+  assert.match(js, /function revealLibraryAsset\(asset\)[\s\S]*?revealPathInExplorer\(asset\.path,\s*setLibraryStatus\)/);
+  assert.match(css, /\.asset-card-action-row\s*\{[\s\S]*?right:\s*4px;[\s\S]*?bottom:\s*calc\(100%\s*\+\s*4px\);[\s\S]*?opacity:\s*0;/);
+  assert.match(css, /\.asset-timeline-add-button,\s*\n\.library-catalog-view \.asset-reveal-button\s*\{/);
   assert.match(css, /\.library-catalog-view \.asset-info\s*\{[\s\S]*?padding:\s*4px 6px 5px;/);
   assert.doesNotMatch(css, /\.library-catalog-view \.asset-info\s*\{[\s\S]*?padding-right:\s*44px;/);
-  assert.doesNotMatch(css.match(/\.library-catalog-view \.asset-timeline-add-button\s*\{[\s\S]*?\n\}/)[0], /top:\s*50%|left:\s*50%|translate\(-50%/);
-  assert.match(css, /\.asset-card:hover \.asset-timeline-add-button[\s\S]*?opacity:\s*1;/);
+  assert.doesNotMatch(css.match(/\.library-catalog-view \.asset-card-action-row\s*\{[\s\S]*?\n\}/)[0], /top:\s*50%|left:\s*50%|translate\(-50%/);
+  assert.match(css, /\.asset-card:hover \.asset-card-action-row[\s\S]*?opacity:\s*1;/);
   assert.match(css, /@media screen and \(max-width:\s*620px\)[\s\S]*?\.timeline-add-label-full\s*\{[\s\S]*?display:\s*none;[\s\S]*?\.timeline-add-label-short\s*\{[\s\S]*?display:\s*inline;/);
+});
+
+test("library location action passes the exact source path as a separate Windows Explorer select argument", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const revealFn = js.match(/function revealPathInExplorer\(filePath,\s*statusFn\)[\s\S]*?\n  function requireAudioAnalyzer/);
+
+  assert.ok(revealFn, "library file location helper is missing");
+  assert.match(revealFn[0], /spawn\("explorer\.exe",\s*\["\/select,",\s*filePath\]/);
+  assert.doesNotMatch(revealFn[0], /"\/select,"\s*\+\s*filePath/);
 });
 
 test("library project imports preserve source bins while timeline adds use TFagent extension bins", () => {
@@ -2475,7 +2490,7 @@ test("library design asset previews use safe SVG inspection and metadata fallbac
   assert.doesNotMatch(js, /innerHTML\s*=\s*(?:inspection\.text|read\.text|svgText)/);
 });
 
-test("library PSD and PDF-compatible AI cards hydrate real cached thumbnails automatically", () => {
+test("library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const refreshFn = js.match(/async function refreshLibraryAssets\(\)[\s\S]*?\n  function scanLibraryFolder/);
@@ -2498,12 +2513,13 @@ test("library PSD and PDF-compatible AI cards hydrate real cached thumbnails aut
   assert.match(refreshFn[0], /state\.libraryDesignThumbs\s*=\s*\{\}/);
   assert.ok(renderFn, "library asset renderer is missing");
   assert.match(renderFn[0], /hydrateLibraryDesignPreviews\(pageAssets\)/);
-  assert.ok(ensureFn, "PSD and AI preview resolver is missing");
+  assert.ok(ensureFn, "PSD, AI, and PDF preview resolver is missing");
+  assert.match(js, /function isLibraryDesignPreviewAsset\(asset\)[\s\S]*?asset\.ext === "pdf"/);
   assert.match(ensureFn[0], /asset\.ext === "psd"[\s\S]*?findFfmpegBinary\(\)/);
   assert.match(js, /function createLibraryPdfCanvasFactory\(\)/);
   assert.match(ensureFn[0], /pdfjsLib\.getDocument\(\{[\s\S]*?canvasFactory:\s*createLibraryPdfCanvasFactory\(\)/);
-  assert.match(ensureFn[0], /function renderAi\(\)[\s\S]*?%PDF-[\s\S]*?pdfjsLib\.getDocument/);
-  assert.match(ensureFn[0], /asset\.ext === "ai"[\s\S]*?return renderAi\(\)/);
+  assert.match(ensureFn[0], /function renderPdfPage\(\)[\s\S]*?%PDF-[\s\S]*?pdfjsLib\.getDocument/);
+  assert.match(ensureFn[0], /asset\.ext === "ai" \|\| asset\.ext === "pdf"[\s\S]*?return renderPdfPage\(\)/);
   assert.ok(updateFn, "design preview card updater is missing");
   assert.match(updateFn[0], /querySelector\("\.asset-file-visual"\)[\s\S]*?removeChild/);
   assert.match(updateFn[0], /localFileUrl\(proxyPath\)/);
@@ -2511,11 +2527,13 @@ test("library PSD and PDF-compatible AI cards hydrate real cached thumbnails aut
   assert.match(queueFn[0], /catch\(function \(error\)[\s\S]*?setLibraryStatus\([\s\S]*?미리보기 생성 실패/);
 });
 
-test("library SVG timeline handoff creates a safe PNG proxy before Premiere insertion", () => {
+test("library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const addFn = js.match(/async function addLibraryAssetToTimeline\(asset\)[\s\S]*?\n  async function addSelectedLibraryAssetToTimeline/);
   const supportedFn = js.match(/function libraryTimelineSupported\(asset\)[\s\S]*?\n  function libraryTimelineUnsupportedReason/);
   const actionFn = js.match(/function setLibraryActionAvailability\(hasAsset\)[\s\S]*?\n  function setLibraryStatus/);
+  const resultFn = js.match(/function formatLibraryTimelineResult\(data\)[\s\S]*?\n  function formatLibraryOrganizeResult/);
 
   assert.ok(addFn, "library timeline action is missing");
   assert.ok(supportedFn, "library timeline support gate is missing");
@@ -2530,7 +2548,14 @@ test("library SVG timeline handoff creates a safe PNG proxy before Premiere inse
   assert.match(addFn[0], /libraryTimelineSupported\(target\)/);
   assert.match(addFn[0], /target\.ext === "svg"[\s\S]*?librarySvgTimelinePayload\(target,\s*payload\)/);
   assert.ok(addFn[0].indexOf("librarySvgTimelinePayload") < addFn[0].indexOf('hostJsonCall("addLibraryAssetToTimeline"'));
-  assert.match(js, /asset\.ext === "ai"/);
+  assert.match(js, /if \(asset\.ext === "ai"\)[\s\S]*?supported:\s*true,[\s\S]*?state:\s*"direct"[\s\S]*?Illustrator 원본/);
+  assert.match(js, /if \(asset\.ext === "pdf"\)[\s\S]*?supported:\s*false,[\s\S]*?label:\s*"타임라인 미지원"[\s\S]*?위치/);
+  assert.doesNotMatch(addFn[0], /target\.ext === "pdf"|libraryDesignTimelinePayload/);
+  assert.doesNotMatch(addFn[0], /target\.ext === "ai"[\s\S]*?libraryDesignTimelinePayload\(target,\s*payload\)/);
+  assert.match(host, /sourcePath:\s*String\(payload\.sourcePath \|\| ""\)/);
+  assert.match(host, /renderedProxy:\s*!!\(payload\.sourcePath[\s\S]*?normalizeMediaPath\(payload\.path\)\)/);
+  assert.ok(resultFn, "library timeline result formatter is missing");
+  assert.match(resultFn[0], /result\.renderedProxy[\s\S]*?result\.sourceExtension[\s\S]*?result\.sourcePath/);
   assert.match(js, /asset\.ext === "aep" \|\| asset\.ext === "aepx"/);
   assert.match(actionFn[0], /var availability = libraryTimelineAvailability\(asset\)/);
   assert.match(actionFn[0], /var timelineSupported = usableAsset && availability\.supported === true/);
@@ -3793,18 +3818,19 @@ test("subtitle generation stays gated while sequence sources are refreshing", ()
   assert.doesNotMatch(generateMatch[1], /await refreshSubtitleSources\(\{\s*allowDuringSubtitleBusy:\s*true\s*\}\)/);
 });
 
-test("subtitle generation asks for an In/Out range before it starts", () => {
+test("subtitle generation accepts the selected refreshed range instead of requiring In Out", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const inOutMatch = js.match(/function hasSubtitleInOutRange\(\) \{([\s\S]*?)\n  function updateSubtitleSourceSummary/);
+  const targetMatch = js.match(/function hasSubtitleGenerationTarget\(\) \{([\s\S]*?)\n  function updateSubtitleSourceSummary/);
   const generateMatch = js.match(/async function generateSubtitleFromSelection\(\) \{([\s\S]*?)\n  function formatSubtitleImportResult/);
 
-  assert.ok(inOutMatch, "In/Out range guard is missing");
+  assert.ok(targetMatch, "subtitle generation target guard is missing");
   assert.ok(generateMatch, "generateSubtitleFromSelection is missing");
-  assert.match(inOutMatch[1], /state\.subtitleTargets\[i\]\.mode === "inout"/);
-  assert.match(generateMatch[1], /if \(!hasSubtitleInOutRange\(\)\) \{[\s\S]*?setSubtitleStatus\("인\/아웃 구간을 지정한 뒤 자막 생성을 실행하세요\.", true\);[\s\S]*?return;/);
+  assert.match(targetMatch[1], /selectedSubtitleTarget\(\)/);
+  assert.doesNotMatch(js, /function hasSubtitleInOutRange\(\)/);
+  assert.match(generateMatch[1], /if \(!hasSubtitleGenerationTarget\(\)\) \{[\s\S]*?setSubtitleStatus\("자막 생성 구간을 선택한 뒤 자막 생성을 실행하세요\.", true\);[\s\S]*?return;/);
   assert.ok(
-    generateMatch[1].indexOf("!hasSubtitleInOutRange()") < generateMatch[1].indexOf("setSubtitleBusy(true)"),
-    "the In/Out guard must run before generation becomes busy"
+    generateMatch[1].indexOf("!hasSubtitleGenerationTarget()") < generateMatch[1].indexOf("setSubtitleBusy(true)"),
+    "the target guard must run before generation becomes busy"
   );
 });
 
@@ -3833,22 +3859,33 @@ test("subtitle command dock hides the redundant caption delivery action after SR
   assert.match(dockMatch[1], /subtitleDockActionButton\.hidden = hideAction/);
 });
 
-test("subtitle source keeps the full-sequence target and exposes its selection button", () => {
+test("subtitle source exposes current-clip and full-sequence range actions", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const addRangeMatch = host.match(/function addSubtitleRange\(ranges, sequence, mode, label, start, end, selected, metadata\) \{([\s\S]*?)\n  function listSubtitleRanges/);
-  const selectMatch = js.match(/function selectSubtitleFullRange\(\) \{([\s\S]*?)\n  function hasSubtitleInOutRange/);
+  const currentClipMatch = js.match(/async function selectSubtitleCurrentClipRange\(\) \{([\s\S]*?)\n  function selectSubtitleFullRange/);
+  const selectMatch = js.match(/function selectSubtitleFullRange\(\) \{([\s\S]*?)\n  function hasSubtitleGenerationTarget/);
 
   assert.ok(addRangeMatch, "subtitle range addition function is missing");
+  assert.ok(currentClipMatch, "current selected clip range action is missing");
   assert.ok(selectMatch, "full subtitle range selection function is missing");
+  assert.match(html, /id="selectSubtitleCurrentClipButton"[^>]*>현재 선택 클립<\/button>/);
   assert.match(html, /id="selectSubtitleFullRangeButton"[^>]*>전체 구간 선택<\/button>/);
+  assert.match(js, /on\(els\.selectSubtitleCurrentClipButton, "click", selectSubtitleCurrentClipRange\)/);
   assert.match(js, /on\(els\.selectSubtitleFullRangeButton, "click", selectSubtitleFullRange\)/);
   assert.match(addRangeMatch[1], /ranges\[i\]\.mode === mode/);
+  assert.match(currentClipMatch[1], /refreshSubtitleSources\(\{ force: true \}\)/);
+  assert.match(currentClipMatch[1], /subtitleTargetByMode\("selected"\)/);
+  assert.match(currentClipMatch[1], /selectSubtitleTarget\(target\)/);
   assert.match(selectMatch[1], /subtitleTargetByMode\("sequence"\)/);
-  assert.match(selectMatch[1], /radio\.checked = true/);
+  assert.match(selectMatch[1], /selectSubtitleTarget\(target\)/);
+  assert.match(host, /\(target\.mode !== "selected" && target\.mode !== "sequence"\) \|\| !exportSucceeded/);
   assert.match(css, /\.subtitle-source-full-range-button\s*\{/);
+  assert.match(css, /\.subtitle-source-heading\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+  assert.match(css, /@media \(max-width: 980px\)[\s\S]*?\.subtitle-source-actions\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.subtitle-source-actions \.subtitle-source-refresh-button\s*\{[\s\S]*?grid-column:\s*1 \/ -1/);
 });
 
 test("subtitle target refresh fails closed before generation or caption recognition", () => {
@@ -4827,7 +4864,7 @@ test("subtitle audio extraction exports the active Premiere timeline mix before 
   assert.ok(extractMatch, "extractSubtitleRangeAudio is missing");
   assert.doesNotMatch(resolveHostMatch[1], /One or more audio clips in the selected range do not expose local media paths/);
   assert.match(exportHostMatch[1], /sequence\.exportAsMediaDirect\(outputPath,\s*presetPath,\s*1\)/);
-  assert.match(exportHostMatch[1], /target\.mode !== "sequence" \|\| !exportSucceeded/);
+  assert.match(exportHostMatch[1], /\(target\.mode !== "selected" && target\.mode !== "sequence"\) \|\| !exportSucceeded/);
   assert.match(host, /exportSubtitleTimelineAudio:\s*function \(jsonString\)/);
   assert.match(js, /function findPremiereWavExportPreset\(\)/);
   assert.match(extractMatch[1], /exportSubtitleTimelineAudio\(target,\s*wavPath\)/);

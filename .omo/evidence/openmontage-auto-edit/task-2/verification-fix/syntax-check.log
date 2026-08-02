@@ -1,0 +1,8 @@
+SCENARIO: executable syntax check after verifier fixes
+INVOCATION: node --check client/auto-edit-model.js
+EXIT_CODE: 0
+INVOCATION: node --check tests/auto-edit-model.test.js
+EXIT_CODE: 0
+INVOCATION: node --check .omo/evidence/openmontage-auto-edit/task-2/verifier-regression-qa.js
+EXIT_CODE: 0
+LSP_NOTE: JavaScript LSP initialization is unavailable because this workspace has no TypeScript installation; executable Node syntax checks are authoritative here.

@@ -1,0 +1,60 @@
+{
+  "scenario": "Feed the item-reconciled, project-scoped multi-track public host fixture response into the live Todo 2 model boundary",
+  "invocation": "node -e <read manual-host-snapshot.json; assert host project/sequence fingerprints; normalizeSnapshot; assert exact tracks/occurrences and equal nonempty linkGroupId values>",
+  "exitCode": 0,
+  "hostBlob": "c52c8bf2ba171aa4fee62dbef770e4fd9a519609",
+  "modelBlob": "c254259e41e4fb3b28519b4d1093fe5bd92f9343",
+  "observable": {
+    "projectFingerprint": "ae1-c1037fc1",
+    "sequenceProjectFingerprint": "ae1-c1037fc1",
+    "sequenceKey": "id:active-sequence-1",
+    "videoTracks": 1,
+    "audioTracks": 1,
+    "occurrences": 2,
+    "videoOccurrenceKey": "occ-4eda0a6d5fc9946ea04b99b7e28c31d5df03157852506c976822b2408f766dc7",
+    "audioOccurrenceKey": "occ-073dcb12b7e7b8c62d9c7098ea331e3f7de7678ba1753255c0e38e328e5e963a",
+    "linkedVideoGroup": "ae1-45937da8",
+    "linkedAudioGroup": "ae1-45937da8",
+    "linkedGroupsEqual": true,
+    "normalizedHash": "ae2-384925c8354f8337390e338301e948fd10da28e037a679df8a8bf91ffa0d9f7d"
+  },
+  "verifierRepair": {
+    "independentCaptionMatrixExitCode": 0,
+    "independentCaptionMatrixScenarios": 17,
+    "independentCaptionMatrixPassed": 17,
+    "captionTextReads": 0,
+    "transcriptReads": 0,
+    "sceneMutationCalls": 0,
+    "secretFree": true,
+    "itemReconciliation": {
+      "numericVsGetItemAt": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "zeroCountVsReadableBoundary": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "numItemsVsLengthMismatch": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "matchingAccessorSignatures": "complete success",
+      "sparseDeclaredItem": "CAPTION_FINGERPRINT_INCOMPLETE"
+    },
+    "trackReconciliation": {
+      "countZeroVsProperty": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "countZeroVsMethod": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "nonzeroCountMismatch": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "methodPropertyConflict": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "sparseCollection": "CAPTION_FINGERPRINT_INCOMPLETE",
+      "throwingMethodCompleteProperty": "complete success"
+    }
+  },
+  "companionValidation": {
+    "modelAndHostSuites": "exit 0; 61/61",
+    "compatibilityDriver": "exit 0; schema 1; one video; one audio; equal ae1-45937da8 link groups; empty accepted; caption metadata not consumed"
+  },
+  "validationRepair": {
+    "staleDriverExitCode": 1,
+    "reason": "Copied evidence code referenced nonexistent normalized.project and linkGroupFingerprint fields.",
+    "correction": "Assert project scope on the host response and current normalized key/linkGroupId fields; the full corrected scenario exited 0."
+  },
+  "initialFailureCaught": {
+    "exitCode": 1,
+    "code": "AUTO_EDIT_FORBIDDEN_INPUT",
+    "reason": "Forbidden boundary field: captionItems",
+    "repair": "Renamed host-only counts/capabilities to protected-timeline terms; did not weaken the model guard."
+  }
+}

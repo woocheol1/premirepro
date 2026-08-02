@@ -59,6 +59,7 @@ $copyExcludedEntries = @(
   "bridge",
   "tests",
   "harnesses",
+  "start-dev-preview.ps1",
   "dist"
 )
 

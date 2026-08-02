@@ -1,0 +1,245 @@
+[
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-empty-minimum-360x520.png",
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 36332,
+    "sha256": "ac1c80a531b1cec6aeb9dadd8899e84b7f0d047558f08c6b70be20b613385e2c"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-analyzed-minimum-360x520.png",
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 36962,
+    "sha256": "2ef689bd182b192980fa0b46418319436f9c01c30becec5f9460f4849f3666c1"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-preview-minimum-360x520.png",
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 39025,
+    "sha256": "51dec0b90bfb1a5bf657beebecb588fcaa1aa0a9aef0b372f0c8908991fcc701"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-applying-minimum-360x520.png",
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 38919,
+    "sha256": "c85765c5e2e6f1e3271c421df7f2cf12bab5f8dd7e31fbf6c8c454ef05904f33"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-success-minimum-360x520.png",
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 38180,
+    "sha256": "cf2dc95164960845cab6e5785554de027f8e8be1905794293350f54c60cf6587"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-long-warning-minimum-360x520.png",
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 39025,
+    "sha256": "51dec0b90bfb1a5bf657beebecb588fcaa1aa0a9aef0b372f0c8908991fcc701"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-host-unavailable-minimum-360x520.png",
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 38556,
+    "sha256": "cb1230d8e05a337e8caeff794c1d57c926aa6bf5b6eb22b7d05e93d81f1a2573"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-empty-default-420x760.png",
+    "state": "empty",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56156,
+    "sha256": "79d3b35ec73ed765eeea366655c434e45521941673eb3ae1b42ca4efe4884c73"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-analyzed-default-420x760.png",
+    "state": "analyzed",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56809,
+    "sha256": "f735bd455f1863cec0b6f17f65cbcb2e069c13e843ba1c0ffdf28762122da449"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-preview-default-420x760.png",
+    "state": "preview",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 58424,
+    "sha256": "33db77e83b42839f3d07e0264ae1e104d52cc021fb9260f54f5c2b5c5f326b04"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-applying-default-420x760.png",
+    "state": "applying",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 57217,
+    "sha256": "ddb2a2d7780e024cfe95b792c155ac0370606ac935005e62a3948d58dacbc6c9"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-success-default-420x760.png",
+    "state": "success",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56952,
+    "sha256": "0aa23475f5625a9483075c6168a9b283aa2e4587241fdddc60d98f645902ab19"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-long-warning-default-420x760.png",
+    "state": "long-warning",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 58491,
+    "sha256": "2505699784aeefe16c73ef920882952e02f0b8d8dcea1be0bddded556045e2eb"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-host-unavailable-default-420x760.png",
+    "state": "host-unavailable",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 57113,
+    "sha256": "cd123b90004ffa00364f10bca6d0e2502ae4dd16859ac43d6b2f65979ae5755f"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-empty-concept-971x1628.png",
+    "state": "empty",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 102179,
+    "sha256": "97e933431945eb252938330dd0d8482dfacaed1d9c2269cc45255c493c107581"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-analyzed-concept-971x1628.png",
+    "state": "analyzed",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 103800,
+    "sha256": "c92f62a23f2eb98068746a799bc921cf5aca254b3330c7789815e18409c3ee3f"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-preview-concept-971x1628.png",
+    "state": "preview",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 115687,
+    "sha256": "cbea2e8295e1b0886d7d04b552d9f1ec1550a28b1ee6b70f4c9eee22f5789bfe"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-applying-concept-971x1628.png",
+    "state": "applying",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 114275,
+    "sha256": "f98715091bbbe3cff732f2ef144f9084fd84944629140f75612d83b821137e30"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-success-concept-971x1628.png",
+    "state": "success",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 113461,
+    "sha256": "40ad9b57ed1cc65fa7fc7458430a070a10d26e5d820c7c072006409ae3ad9639"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-long-warning-concept-971x1628.png",
+    "state": "long-warning",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 123689,
+    "sha256": "35f8bc8397a3123e162d35d0f0db7c68c6b701e17f97cc4ff579d0d75b99c3a0"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-host-unavailable-concept-971x1628.png",
+    "state": "host-unavailable",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 104585,
+    "sha256": "cdcb7d2a50051b815357736a3d06a9daf227cea1da31c9980c5fcd7a5c549c64"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\state-loading-default-420x760.png",
+    "state": "loading",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 55109,
+    "sha256": "b053aece46930dd9ee00a5c6549123e83155fa3dcf2e47de67033271f1a9dd1c"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\state-error-default-420x760.png",
+    "state": "error",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 58257,
+    "sha256": "29e0763b10f95fa7e4d1e0b5bf4118674ea6eea49152f7e88b14e888392b749b"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\state-recovery-default-420x760.png",
+    "state": "recovery",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56948,
+    "sha256": "4c1a334d53904045aa67affdd2d5477b684ddb5f0061f574be2e4717baf45fbf"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\state-stopping-default-420x760.png",
+    "state": "stopping",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56983,
+    "sha256": "7270ece4b801445d7619e1c3e360d810999cb601159fee0aa264f454febb350d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-preview-short-420x520.png",
+    "state": "preview",
+    "viewport": "short-420x520",
+    "width": 420,
+    "height": 520,
+    "bytes": 39998,
+    "sha256": "7c1741466306b2c2f4a53dd39737491588eacb4b239cf05bbfa4b016d11b88ba"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\layout-preview-short-wide-971x620.png",
+    "state": "preview",
+    "viewport": "short-wide-971x620",
+    "width": 971,
+    "height": 620,
+    "bytes": 62513,
+    "sha256": "8b91b0394e1745177ae1c993ff5ec3b03494caea845abb7fbbcd14d8da594b96"
+  }
+]

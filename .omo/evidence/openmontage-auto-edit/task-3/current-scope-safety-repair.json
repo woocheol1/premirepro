@@ -1,0 +1,24 @@
+{
+  "scenario": "todo-3-repair-scope-and-safety",
+  "head": "c59af74ce42f46dbabcccff83267e93f4dbbe6ca",
+  "headTree": "04b4954cbd86021528c7b4d6ec6643302247b14b",
+  "cachedDiffExit": 0,
+  "nothingStaged": true,
+  "guardHashes": {
+    "client/index.html": "746dc8e24069f5a544fa7cedafbf3b10342fc93500ffceccd22d6d55e6263a42",
+    "client/index.js": "2b62ee475e3574ca83542b502ef9d41bad32f696c31be206d3fb159828105676",
+    "client/auto-edit-model.js": "990b5a031e9ad6198a302fe2793c86ee3434899ff3209e36afb502bd307b23c9"
+  },
+  "release": {
+    "onlyFile": "dist/release/TF-agent-0.1.9-setup.exe",
+    "bytes": 2561722,
+    "sha256": "20212d2f5baed9b183792642d767f882c00b38f557dce0b31a3bb918ea893729"
+  },
+  "debugMarkersFound": false,
+  "temporaryDebugJournalPresent": false,
+  "ownership": [
+    "client/auto-edit-planner.js",
+    "tests/auto-edit-model.test.js",
+    ".omo/evidence/openmontage-auto-edit/task-3/"
+  ]
+}

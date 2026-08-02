@@ -929,16 +929,16 @@
   function subtitleSelectedRangeLabel(selected) {
     var name = selected && selected.selectedClipName ? selected.selectedClipName : "";
     var count = Number(selected && selected.selectedItemCount ? selected.selectedItemCount : 0);
+    if (count > 1) {
+      return "현재 선택 클립 " + count + "개";
+    }
     if (selected && selected.nestedSequence && name) {
-      return "선택 중첩 클립: " + name;
+      return "현재 선택 중첩 클립: " + name;
     }
     if (name) {
-      return "선택 클립: " + name;
+      return "현재 선택 클립: " + name;
     }
-    if (count > 1) {
-      return "선택 클립 " + count + "개";
-    }
-    return "선택 구간";
+    return "현재 선택 클립";
   }
 
   function applySubtitleRangeMetadata(range, metadata) {
@@ -1461,7 +1461,7 @@
       result = sequence.exportAsMediaDirect(outputPath, presetPath, 1);
       exportSucceeded = true;
     } finally {
-      if (target.mode !== "sequence" || !exportSucceeded) {
+      if ((target.mode !== "selected" && target.mode !== "sequence") || !exportSucceeded) {
         restoreSequenceInOut(sequence, previousIn, previousOut);
       }
     }
@@ -5693,6 +5693,10 @@
       binName: imported && imported.binName ? imported.binName : (target && target.name ? target.name : ""),
       assetId: String(payload.assetId || ""),
       sourceUrl: String(payload.sourceUrl || ""),
+      sourcePath: String(payload.sourcePath || ""),
+      sourceExtension: String(payload.sourceExtension || ""),
+      proxyPath: payload.sourcePath ? String(payload.path || "") : "",
+      renderedProxy: !!(payload.sourcePath && normalizeMediaPath(payload.sourcePath) !== normalizeMediaPath(payload.path)),
       reused: imported ? imported.reused : false,
       imported: imported ? imported.imported : true,
       sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
@@ -10514,6 +10518,3380 @@
     return stats;
   }
 
+  var AUTO_EDIT_SNAPSHOT_MAX_TRACKS = 128;
+  var AUTO_EDIT_SNAPSHOT_MAX_CLIPS_PER_TRACK = 2048;
+  var AUTO_EDIT_SNAPSHOT_MAX_CLIPS = 8192;
+  var AUTO_EDIT_SNAPSHOT_MAX_CAPTION_TRACKS = 128;
+  var AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS_PER_TRACK = 4096;
+  var AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS = 8192;
+
+  function autoEditSnapshotError(stage, code, reason) {
+    var error = new Error(String(reason || "Automatic-edit snapshot failed."));
+    error.snapshotStage = String(stage || "snapshot");
+    error.snapshotCode = String(code || "SNAPSHOT_FAILED");
+    error.snapshotReason = String(reason || "Automatic-edit snapshot failed.");
+    return error;
+  }
+
+  function autoEditSnapshotFailure(error) {
+    var reason = error && error.snapshotReason
+      ? String(error.snapshotReason)
+      : String(error && error.message ? error.message : error || "Automatic-edit snapshot failed.");
+    return stringify({
+      ok: false,
+      stage: error && error.snapshotStage ? String(error.snapshotStage) : "snapshot.request",
+      code: error && error.snapshotCode ? String(error.snapshotCode) : "SNAPSHOT_FAILED",
+      reason: reason,
+      error: reason
+    });
+  }
+
+  function autoEditSnapshotHash(value) {
+    var text = String(value || "");
+    var hash = 2166136261;
+    var hex;
+    var i;
+    for (i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+      hash = hash >>> 0;
+    }
+    hex = (hash >>> 0).toString(16);
+    while (hex.length < 8) {
+      hex = "0" + hex;
+    }
+    return "ae1-" + hex;
+  }
+
+  function autoEditSnapshotIdentityPart(value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/\\/g, "\\\\")
+      .replace(/\|/g, "\\|");
+  }
+
+  function autoEditSnapshotEligibility() {
+    return { eligible: true, reasons: [] };
+  }
+
+  function autoEditSnapshotAddReason(eligibility, code, reason) {
+    var i;
+    if (!eligibility) {
+      return;
+    }
+    for (i = 0; i < eligibility.reasons.length; i += 1) {
+      if (eligibility.reasons[i].code === code) {
+        eligibility.eligible = false;
+        return;
+      }
+    }
+    eligibility.eligible = false;
+    eligibility.reasons.push({ code: String(code), reason: String(reason) });
+  }
+
+  function autoEditSnapshotMergeEligibility(target, source) {
+    var i;
+    if (!source || !source.reasons) {
+      return;
+    }
+    for (i = 0; i < source.reasons.length; i += 1) {
+      autoEditSnapshotAddReason(target, source.reasons[i].code, source.reasons[i].reason);
+    }
+  }
+
+  function autoEditSnapshotCount(collection, stage, maximum, label) {
+    var count;
+    try {
+      if (collection && collection.numTracks !== undefined) {
+        count = Number(collection.numTracks);
+      } else if (collection && collection.numItems !== undefined) {
+        count = Number(collection.numItems);
+      } else if (collection && collection.length !== undefined) {
+        count = Number(collection.length);
+      } else {
+        throw autoEditSnapshotError(stage, "COLLECTION_UNREADABLE", label + " count is unavailable.");
+      }
+    } catch (countError) {
+      if (countError && countError.snapshotCode) {
+        throw countError;
+      }
+      throw autoEditSnapshotError(stage, "COLLECTION_UNREADABLE", label + " count could not be read.");
+    }
+    if (!isFinite(count) || count < 0 || Math.floor(count) !== count) {
+      throw autoEditSnapshotError(stage, "INVALID_COLLECTION_COUNT", label + " count is not a finite non-negative integer.");
+    }
+    if (count > maximum) {
+      throw autoEditSnapshotError(stage, "SNAPSHOT_OVERFLOW", label + " count " + count + " exceeds the complete-snapshot limit of " + maximum + ".");
+    }
+    return count;
+  }
+
+  function autoEditSnapshotBooleanState(target, methodNames, propertyNames) {
+    var value;
+    var i;
+    for (i = 0; i < methodNames.length; i += 1) {
+      try {
+        if (target && typeof target[methodNames[i]] === "function") {
+          value = target[methodNames[i]]();
+          if (value !== undefined && value !== null && value !== "") {
+            return { known: true, value: booleanValue(value, false), source: methodNames[i] + "()" };
+          }
+        }
+      } catch (ignoredMethod) {}
+    }
+    for (i = 0; i < propertyNames.length; i += 1) {
+      try {
+        if (target && target[propertyNames[i]] !== undefined && target[propertyNames[i]] !== null && typeof target[propertyNames[i]] !== "function") {
+          return { known: true, value: booleanValue(target[propertyNames[i]], false), source: propertyNames[i] };
+        }
+      } catch (ignoredProperty) {}
+    }
+    return { known: false, value: false, source: "" };
+  }
+
+  function autoEditSnapshotFrame(seconds, frameDuration) {
+    return Math.round(Number(seconds) / frameDuration);
+  }
+
+  function autoEditSnapshotFiniteTime(value, stage, code, label) {
+    var seconds = timeSeconds(value, NaN);
+    if (!isFinite(seconds)) {
+      throw autoEditSnapshotError(stage, code, label + " is not finite.");
+    }
+    return seconds;
+  }
+
+  function autoEditSnapshotNodeId(item) {
+    return safeValue(function () {
+      if (!item) {
+        return "";
+      }
+      if (item.nodeId !== undefined && item.nodeId !== null) {
+        return String(item.nodeId || "");
+      }
+      if (item.nodeID !== undefined && item.nodeID !== null) {
+        return String(item.nodeID || "");
+      }
+      return "";
+    }, "");
+  }
+
+  function autoEditSnapshotMediaStatus(item, mediaPath) {
+    var offline = autoEditSnapshotBooleanState(item, ["isOffline"], ["offline", "isOffline"]);
+    var file;
+    var exists;
+    if (offline.known) {
+      return {
+        known: true,
+        offline: offline.value,
+        status: offline.value ? "offline" : "online",
+        source: offline.source
+      };
+    }
+    if (mediaPath) {
+      file = safeValue(function () { return new File(mediaPath); }, null);
+      if (file) {
+        exists = safeValue(function () { return !!file.exists; }, null);
+        if (exists === true || exists === false) {
+          return {
+            known: true,
+            offline: !exists,
+            status: exists ? "online" : "offline",
+            source: "File.exists"
+          };
+        }
+      }
+    }
+    return { known: false, offline: null, status: "unknown", source: "" };
+  }
+
+  function autoEditSnapshotTimeRemapState(clip) {
+    var flag = autoEditSnapshotBooleanState(
+      clip,
+      ["isTimeRemapped", "hasTimeRemapping"],
+      ["timeRemapped", "isTimeRemapped", "hasTimeRemapping"]
+    );
+    var components;
+    var count;
+    var component;
+    var text;
+    var i;
+    if (flag.known && flag.value) {
+      return { known: true, detected: true, source: flag.source };
+    }
+    try {
+      components = clip && clip.components ? clip.components : null;
+    } catch (ignoredComponents) {
+      components = null;
+    }
+    if (!components) {
+      return flag.known
+        ? { known: true, detected: false, source: flag.source }
+        : { known: false, detected: false, source: "" };
+    }
+    count = autoEditSnapshotCount(components, "snapshot.videoTracks.clip", 256, "clip component");
+    for (i = 0; i < count; i += 1) {
+      component = itemAt(components, i);
+      text = lowerText(componentDisplayText(component)).replace(/[-_]+/g, " ");
+      if (text.indexOf("time remap") >= 0 || text.indexOf("timeremap") >= 0) {
+        return { known: true, detected: true, source: "component" };
+      }
+    }
+    return { known: true, detected: false, source: "components" };
+  }
+
+  function autoEditSnapshotSpeed(clip, sourceDuration, timelineDuration) {
+    var raw = safeValue(function () {
+      return clip && clip.getSpeed ? Number(clip.getSpeed()) : NaN;
+    }, NaN);
+    var ratio;
+    if (isFinite(raw) && raw !== 0) {
+      ratio = Math.abs(raw) > 10 ? Math.abs(raw) / 100 : Math.abs(raw);
+      return { ratio: ratio, raw: raw, source: "getSpeed" };
+    }
+    ratio = timelineDuration > 0 ? sourceDuration / timelineDuration : NaN;
+    return {
+      ratio: isFinite(ratio) && ratio > 0 ? ratio : 1,
+      raw: null,
+      source: isFinite(ratio) && ratio > 0 ? "sourceTimelineRatio" : "default"
+    };
+  }
+
+  function autoEditSnapshotExplicitLinkId(clip) {
+    var value = safeValue(function () {
+      if (clip && clip.getLinkGroupId) {
+        return clip.getLinkGroupId();
+      }
+      if (clip && clip.getLinkGroupID) {
+        return clip.getLinkGroupID();
+      }
+      if (clip && clip.linkGroupId !== undefined) {
+        return clip.linkGroupId;
+      }
+      if (clip && clip.linkGroupID !== undefined) {
+        return clip.linkGroupID;
+      }
+      return "";
+    }, "");
+    return value === undefined || value === null ? "" : String(value);
+  }
+
+  function autoEditSnapshotClip(sequenceInfo, trackSnapshot, clip, clipIndex, state) {
+    var stage = "snapshot." + trackSnapshot.mediaType + "Tracks.clip";
+    var timelineStart = autoEditSnapshotFiniteTime(safeValue(function () { return clip.start; }, null), stage, "INVALID_CLIP_TIME", "Clip timeline start");
+    var timelineEnd = autoEditSnapshotFiniteTime(safeValue(function () { return clip.end; }, null), stage, "INVALID_CLIP_TIME", "Clip timeline end");
+    var sourceIn = autoEditSnapshotFiniteTime(safeValue(function () { return clip.inPoint; }, null), stage, "INVALID_SOURCE_RANGE", "Clip source In");
+    var sourceOut = autoEditSnapshotFiniteTime(safeValue(function () { return clip.outPoint; }, null), stage, "INVALID_SOURCE_RANGE", "Clip source Out");
+    var timelineInFrame;
+    var timelineOutFrame;
+    var sourceInFrame;
+    var sourceOutFrame;
+    var projectItem = safeValue(function () { return clip.projectItem || null; }, null);
+    var clipNodeId = autoEditSnapshotNodeId(clip);
+    var projectItemNodeId = autoEditSnapshotNodeId(projectItem);
+    var occurrenceDiscriminator = clipNodeId ? "node:" + clipNodeId : "index:" + clipIndex;
+    var mediaPath = projectItem ? projectItemMediaPath(projectItem) : "";
+    var mediaStatus = autoEditSnapshotMediaStatus(projectItem, mediaPath);
+    var nested = !!(projectItem && projectItemIsSequence(projectItem));
+    var multicam = !!(projectItem && projectItemBooleanFlag(projectItem, "isMulticamClip"));
+    var merged = !!(projectItem && projectItemBooleanFlag(projectItem, "isMergedClip"));
+    var reverse = autoEditSnapshotBooleanState(clip, ["isSpeedReversed"], ["reverse", "reversed", "isSpeedReversed"]);
+    var timeRemap = autoEditSnapshotTimeRemapState(clip);
+    var speed;
+    var occurrenceKey;
+    var explicitLinkId;
+    var derivedLinkKey;
+    var eligibility = autoEditSnapshotEligibility();
+    var snapshot;
+    if (timelineStart < 0 || timelineEnd <= timelineStart) {
+      throw autoEditSnapshotError(stage, "INVALID_CLIP_TIME", "Clip timeline range must be non-negative and increasing.");
+    }
+    if (sourceIn < 0 || sourceOut <= sourceIn) {
+      throw autoEditSnapshotError(stage, "INVALID_SOURCE_RANGE", "Clip source range must be non-negative and increasing.");
+    }
+    timelineInFrame = autoEditSnapshotFrame(timelineStart, sequenceInfo.frameDuration);
+    timelineOutFrame = autoEditSnapshotFrame(timelineEnd, sequenceInfo.frameDuration);
+    sourceInFrame = autoEditSnapshotFrame(sourceIn, sequenceInfo.frameDuration);
+    sourceOutFrame = autoEditSnapshotFrame(sourceOut, sequenceInfo.frameDuration);
+    if (timelineOutFrame <= timelineInFrame || sourceOutFrame <= sourceInFrame) {
+      throw autoEditSnapshotError(stage, "SUB_FRAME_CLIP_RANGE", "Clip range collapsed after frame snapping.");
+    }
+    if (timelineOutFrame > sequenceInfo.endFrame) {
+      throw autoEditSnapshotError(stage, "CLIP_OUTSIDE_SEQUENCE", "Clip timeline range exceeds the active sequence end.");
+    }
+    timelineStart = timelineInFrame * sequenceInfo.frameDuration;
+    timelineEnd = timelineOutFrame * sequenceInfo.frameDuration;
+    sourceIn = sourceInFrame * sequenceInfo.frameDuration;
+    sourceOut = sourceOutFrame * sequenceInfo.frameDuration;
+    speed = autoEditSnapshotSpeed(clip, sourceOut - sourceIn, timelineEnd - timelineStart);
+    occurrenceKey = [
+      sequenceInfo.key,
+      trackSnapshot.mediaType,
+      String(trackSnapshot.index),
+      projectItemNodeId,
+      String(timelineInFrame),
+      String(timelineOutFrame),
+      String(sourceInFrame),
+      String(sourceOutFrame),
+      occurrenceDiscriminator
+    ];
+    for (var occurrencePartIndex = 0; occurrencePartIndex < occurrenceKey.length; occurrencePartIndex += 1) {
+      occurrenceKey[occurrencePartIndex] = autoEditSnapshotIdentityPart(occurrenceKey[occurrencePartIndex]);
+    }
+    occurrenceKey = occurrenceKey.join("|");
+    if (trackSnapshot.locked) {
+      autoEditSnapshotAddReason(eligibility, "locked_track", "The containing track is locked.");
+    } else if (!trackSnapshot.lockStateKnown) {
+      autoEditSnapshotAddReason(eligibility, "lock_state_unknown", "The containing track lock state could not be read.");
+    }
+    if (!clipNodeId) {
+      autoEditSnapshotAddReason(eligibility, "missing_clip_node_id", "TrackItem node identity is unavailable.");
+    }
+    if (!projectItemNodeId) {
+      autoEditSnapshotAddReason(eligibility, "missing_project_item_node_id", "ProjectItem node identity is unavailable.");
+    }
+    if (mediaStatus.offline === true) {
+      autoEditSnapshotAddReason(eligibility, "offline_media", "The clip media is offline.");
+    } else if (!mediaStatus.known && !nested) {
+      autoEditSnapshotAddReason(eligibility, "media_status_unknown", "The clip media online state could not be verified.");
+    }
+    if (!reverse.known) {
+      autoEditSnapshotAddReason(eligibility, "reverse_state_unknown", "Reverse-speed state could not be read.");
+    } else if (reverse.value || (speed.raw !== null && speed.raw < 0)) {
+      autoEditSnapshotAddReason(eligibility, "reverse_speed_unsupported", "Reverse-speed clips are not structurally supported.");
+    }
+    if (!timeRemap.known) {
+      autoEditSnapshotAddReason(eligibility, "time_remap_state_unknown", "Time-remapping state could not be read.");
+    } else if (timeRemap.detected) {
+      autoEditSnapshotAddReason(eligibility, "time_remap_unsupported", "Time-remapped clips are not structurally supported.");
+    }
+    if (nested) {
+      autoEditSnapshotAddReason(eligibility, "nested_sequence_unsupported", "Nested sequence clips require an explicit disposable-work-sequence policy.");
+    }
+    if (multicam) {
+      autoEditSnapshotAddReason(eligibility, "multicam_unsupported", "Multicam clips require an explicit angle policy.");
+    }
+    if (merged) {
+      autoEditSnapshotAddReason(eligibility, "merged_clip_unsupported", "Merged clips require an explicit linked-media policy.");
+    }
+    explicitLinkId = autoEditSnapshotExplicitLinkId(clip);
+    derivedLinkKey = projectItemNodeId
+      ? [projectItemNodeId, timelineInFrame, timelineOutFrame, sourceInFrame, sourceOutFrame, String(speed.ratio)].join("|")
+      : "";
+    snapshot = {
+      clipIndex: clipIndex,
+      name: safeValue(function () { return String(clip.name || ""); }, ""),
+      mediaType: trackSnapshot.mediaType,
+      clipNodeId: clipNodeId,
+      nodeFingerprint: clipNodeId ? autoEditSnapshotHash(sequenceInfo.key + "|node|" + clipNodeId) : "",
+      projectItemNodeId: projectItemNodeId,
+      projectItemFingerprint: projectItemNodeId ? autoEditSnapshotHash([
+        projectItemNodeId,
+        mediaPath,
+        safeValue(function () { return String(projectItem.name || ""); }, ""),
+        safeValue(function () { return String(projectItem.type); }, "")
+      ].join("|")) : "",
+      occurrenceDiscriminator: occurrenceDiscriminator,
+      occurrenceKey: occurrenceKey,
+      occurrenceFingerprint: autoEditSnapshotHash(occurrenceKey),
+      identity: {
+        strong: !!(clipNodeId && projectItemNodeId),
+        clipNodeId: clipNodeId,
+        projectItemNodeId: projectItemNodeId,
+        occurrenceDiscriminator: occurrenceDiscriminator,
+        occurrenceFingerprint: autoEditSnapshotHash(occurrenceKey)
+      },
+      timelineIn: timelineStart,
+      timelineOut: timelineEnd,
+      timelineStart: timelineStart,
+      timelineEnd: timelineEnd,
+      timelineInFrame: timelineInFrame,
+      timelineOutFrame: timelineOutFrame,
+      sourceIn: sourceIn,
+      sourceOut: sourceOut,
+      sourceInFrame: sourceInFrame,
+      sourceOutFrame: sourceOutFrame,
+      duration: timelineEnd - timelineStart,
+      timeline: { start: timelineStart, end: timelineEnd, startFrame: timelineInFrame, endFrame: timelineOutFrame },
+      source: { start: sourceIn, end: sourceOut, startFrame: sourceInFrame, endFrame: sourceOutFrame },
+      speed: speed.ratio,
+      speedSource: speed.source,
+      mediaPath: mediaPath,
+      mediaKind: projectItem ? projectItemMediaKind(projectItem) : "unknown",
+      offline: mediaStatus.offline,
+      media: {
+        path: mediaPath,
+        kind: projectItem ? projectItemMediaKind(projectItem) : "unknown",
+        status: mediaStatus.status,
+        offline: mediaStatus.offline,
+        statusKnown: mediaStatus.known
+      },
+      nested: nested,
+      multicam: multicam,
+      merged: merged,
+      reverse: !!reverse.value,
+      timeRemapped: !!timeRemap.detected,
+      unsupported: {
+        reverse: !!reverse.value,
+        timeRemap: !!timeRemap.detected,
+        nested: nested,
+        multicam: multicam,
+        merged: merged
+      },
+      linkGroupId: "",
+      linkGroupFingerprint: "",
+      linkedOccurrenceFingerprints: [],
+      link: { linked: false, state: "unlinked", basis: "", groupId: "", occurrenceFingerprints: [] },
+      structuralEligibility: eligibility
+    };
+    state.clipEntries.push({
+      snapshot: snapshot,
+      track: trackSnapshot,
+      explicitLinkId: explicitLinkId,
+      derivedLinkKey: derivedLinkKey
+    });
+    return snapshot;
+  }
+
+  function autoEditSnapshotGap(sequenceInfo, trackSnapshot, startFrame, endFrame) {
+    var gap = {
+      mediaType: trackSnapshot.mediaType,
+      trackIndex: trackSnapshot.index,
+      startFrame: startFrame,
+      endFrame: endFrame,
+      start: startFrame * sequenceInfo.frameDuration,
+      end: endFrame * sequenceInfo.frameDuration,
+      durationFrames: endFrame - startFrame
+    };
+    gap.fingerprint = autoEditSnapshotHash([
+      sequenceInfo.key,
+      "gap",
+      gap.mediaType,
+      gap.trackIndex,
+      startFrame,
+      endFrame
+    ].join("|"));
+    return gap;
+  }
+
+  function autoEditSnapshotTrackGaps(sequenceInfo, trackSnapshot, state) {
+    var ranges = [];
+    var cursor = 0;
+    var gap;
+    var i;
+    for (i = 0; i < trackSnapshot.clips.length; i += 1) {
+      ranges.push({
+        startFrame: trackSnapshot.clips[i].timelineInFrame,
+        endFrame: trackSnapshot.clips[i].timelineOutFrame
+      });
+    }
+    ranges.sort(function (left, right) {
+      return left.startFrame === right.startFrame
+        ? left.endFrame - right.endFrame
+        : left.startFrame - right.startFrame;
+    });
+    for (i = 0; i < ranges.length; i += 1) {
+      if (ranges[i].startFrame > cursor) {
+        gap = autoEditSnapshotGap(sequenceInfo, trackSnapshot, cursor, ranges[i].startFrame);
+        trackSnapshot.gaps.push(gap);
+        state.gaps.push(gap);
+      }
+      if (ranges[i].endFrame > cursor) {
+        cursor = ranges[i].endFrame;
+      }
+    }
+    if (cursor < sequenceInfo.endFrame) {
+      gap = autoEditSnapshotGap(sequenceInfo, trackSnapshot, cursor, sequenceInfo.endFrame);
+      trackSnapshot.gaps.push(gap);
+      state.gaps.push(gap);
+    }
+  }
+
+  function autoEditSnapshotTrackList(sequence, sequenceInfo, mediaType, state) {
+    var property = mediaType === "video" ? "videoTracks" : "audioTracks";
+    var stage = "snapshot." + property;
+    var tracks;
+    var count;
+    var track;
+    var clips;
+    var clipCount;
+    var lockState;
+    var muteState;
+    var trackSnapshot;
+    var clip;
+    var result = [];
+    var i;
+    var j;
+    try {
+      tracks = sequence[property];
+    } catch (tracksError) {
+      throw autoEditSnapshotError(stage, "TRACK_COLLECTION_UNREADABLE", property + " could not be read.");
+    }
+    if (!tracks) {
+      throw autoEditSnapshotError(stage, "TRACK_COLLECTION_UNREADABLE", property + " is unavailable.");
+    }
+    count = autoEditSnapshotCount(tracks, stage, AUTO_EDIT_SNAPSHOT_MAX_TRACKS, mediaType + " track");
+    for (i = 0; i < count; i += 1) {
+      track = itemAt(tracks, i);
+      if (!track) {
+        throw autoEditSnapshotError(stage, "TRACK_UNREADABLE", mediaType + " track " + i + " could not be read.");
+      }
+      try {
+        clips = track.clips;
+      } catch (clipsError) {
+        throw autoEditSnapshotError(stage, "CLIP_COLLECTION_UNREADABLE", mediaType + " track " + i + " clips could not be read.");
+      }
+      if (!clips) {
+        throw autoEditSnapshotError(stage, "CLIP_COLLECTION_UNREADABLE", mediaType + " track " + i + " clip collection is unavailable.");
+      }
+      clipCount = autoEditSnapshotCount(clips, stage, AUTO_EDIT_SNAPSHOT_MAX_CLIPS_PER_TRACK, mediaType + " track " + i + " clip");
+      if (state.totalClips + clipCount > AUTO_EDIT_SNAPSHOT_MAX_CLIPS) {
+        throw autoEditSnapshotError(stage, "SNAPSHOT_OVERFLOW", "Total clip count exceeds the complete-snapshot limit of " + AUTO_EDIT_SNAPSHOT_MAX_CLIPS + ".");
+      }
+      lockState = autoEditSnapshotBooleanState(track, ["isLocked"], ["locked", "isLocked"]);
+      muteState = autoEditSnapshotBooleanState(track, ["isMuted", "isMute"], ["muted", "mute", "isMuted"]);
+      trackSnapshot = {
+        mediaType: mediaType,
+        index: i,
+        name: safeValue(function () { return String(track.name || ""); }, ""),
+        fingerprint: autoEditSnapshotHash([sequenceInfo.key, mediaType, i, safeValue(function () { return String(track.name || ""); }, "")].join("|")),
+        locked: lockState.value,
+        lockStateKnown: lockState.known,
+        muted: muteState.value,
+        muteStateKnown: muteState.known,
+        clipCount: clipCount,
+        clips: [],
+        gaps: [],
+        structuralEligibility: autoEditSnapshotEligibility()
+      };
+      if (trackSnapshot.locked) {
+        autoEditSnapshotAddReason(trackSnapshot.structuralEligibility, "locked_track", "The track is locked.");
+      } else if (!trackSnapshot.lockStateKnown) {
+        autoEditSnapshotAddReason(trackSnapshot.structuralEligibility, "lock_state_unknown", "The track lock state could not be read.");
+      }
+      for (j = 0; j < clipCount; j += 1) {
+        clip = itemAt(clips, j);
+        if (!clip) {
+          throw autoEditSnapshotError(stage, "CLIP_UNREADABLE", mediaType + " track " + i + " clip " + j + " could not be read.");
+        }
+        trackSnapshot.clips.push(autoEditSnapshotClip(sequenceInfo, trackSnapshot, clip, j, state));
+        autoEditSnapshotMergeEligibility(trackSnapshot.structuralEligibility, trackSnapshot.clips[j].structuralEligibility);
+      }
+      state.totalClips += clipCount;
+      autoEditSnapshotTrackGaps(sequenceInfo, trackSnapshot, state);
+      result.push(trackSnapshot);
+    }
+    return result;
+  }
+
+  function autoEditSnapshotResolveLinks(state) {
+    var groups = {};
+    var groupList = [];
+    var entry;
+    var key;
+    var group;
+    var fingerprints;
+    var hasVideo;
+    var hasAudio;
+    var i;
+    var j;
+    for (i = 0; i < state.clipEntries.length; i += 1) {
+      entry = state.clipEntries[i];
+      key = entry.explicitLinkId
+        ? "host|" + autoEditSnapshotIdentityPart(entry.explicitLinkId)
+        : (entry.derivedLinkKey ? "derived|" + entry.derivedLinkKey : "");
+      if (!key) {
+        continue;
+      }
+      if (!groups["g|" + key]) {
+        groups["g|" + key] = { key: key, explicit: !!entry.explicitLinkId, entries: [] };
+        groupList.push(groups["g|" + key]);
+      }
+      groups["g|" + key].entries.push(entry);
+    }
+    for (i = 0; i < groupList.length; i += 1) {
+      group = groupList[i];
+      hasVideo = false;
+      hasAudio = false;
+      for (j = 0; j < group.entries.length; j += 1) {
+        hasVideo = hasVideo || group.entries[j].snapshot.mediaType === "video";
+        hasAudio = hasAudio || group.entries[j].snapshot.mediaType === "audio";
+      }
+      if (group.entries.length < 2 || (!group.explicit && !(hasVideo && hasAudio))) {
+        continue;
+      }
+      fingerprints = [];
+      for (j = 0; j < group.entries.length; j += 1) {
+        fingerprints.push(group.entries[j].snapshot.occurrenceFingerprint);
+      }
+      fingerprints.sort();
+      key = autoEditSnapshotHash("link|" + group.key + "|" + fingerprints.join("|"));
+      for (j = 0; j < group.entries.length; j += 1) {
+        entry = group.entries[j];
+        entry.snapshot.linkGroupId = key;
+        entry.snapshot.linkGroupFingerprint = key;
+        entry.snapshot.linkedOccurrenceFingerprints = [];
+        for (var linkedIndex = 0; linkedIndex < fingerprints.length; linkedIndex += 1) {
+          if (fingerprints[linkedIndex] !== entry.snapshot.occurrenceFingerprint) {
+            entry.snapshot.linkedOccurrenceFingerprints.push(fingerprints[linkedIndex]);
+          }
+        }
+        entry.snapshot.link = {
+          linked: true,
+          state: group.explicit ? "linked" : "matched",
+          basis: group.explicit ? "host-link-group" : "shared-project-item-and-ranges",
+          groupId: key,
+          occurrenceFingerprints: entry.snapshot.linkedOccurrenceFingerprints
+        };
+      }
+    }
+  }
+
+  function autoEditSnapshotMarkDuplicateIdentities(state) {
+    var occurrences = {};
+    var lists = [];
+    var entry;
+    var key;
+    var i;
+    var j;
+    for (i = 0; i < state.clipEntries.length; i += 1) {
+      entry = state.clipEntries[i];
+      key = "occurrence|" + entry.snapshot.occurrenceKey;
+      if (!occurrences[key]) {
+        occurrences[key] = [];
+        lists.push(occurrences[key]);
+      }
+      occurrences[key].push(entry);
+    }
+    for (i = 0; i < lists.length; i += 1) {
+      if (lists[i].length < 2) {
+        continue;
+      }
+      for (j = 0; j < lists[i].length; j += 1) {
+        autoEditSnapshotAddReason(
+          lists[i][j].snapshot.structuralEligibility,
+          "duplicate_occurrence_identity",
+          "More than one clip produced the same strong occurrence identity."
+        );
+        autoEditSnapshotAddReason(
+          lists[i][j].track.structuralEligibility,
+          "duplicate_occurrence_identity",
+          "The track contains duplicate clip occurrence identity."
+        );
+      }
+    }
+  }
+
+  function autoEditSnapshotCaptionCollectionCount(collection, sources, stage, maximum, label) {
+    var count = 0;
+    var countKnown = false;
+    var value;
+    var readable;
+    var propertyName;
+    var numericIndex;
+    var i;
+    for (i = 0; i < sources.length; i += 1) {
+      value = undefined;
+      readable = false;
+      try {
+        if (collection) {
+          value = collection[sources[i]];
+          readable = value !== undefined && value !== null && value !== "" && typeof value !== "function";
+        }
+      } catch (ignoredCaptionItemCountSource) {}
+      if (!readable) {
+        continue;
+      }
+      value = Number(value);
+      if (!isFinite(value) || value < 0 || Math.floor(value) !== value) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          sources[i] + " returned an invalid " + label + " count."
+        );
+      }
+      if (value > maximum) {
+        throw autoEditSnapshotError(
+          stage,
+          "SNAPSHOT_OVERFLOW",
+          sources[i] + " " + label + " count exceeds the complete-snapshot limit of " + maximum + "."
+        );
+      }
+      if (countKnown && value !== count) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          label + " count sources disagree."
+        );
+      }
+      count = value;
+      countKnown = true;
+    }
+    if (!countKnown) {
+      throw autoEditSnapshotError(stage, "CAPTION_FINGERPRINT_INCOMPLETE", label + " count is unavailable.");
+    }
+    try {
+      for (propertyName in collection) {
+        if (!/^(0|[1-9][0-9]*)$/.test(String(propertyName))) {
+          continue;
+        }
+        numericIndex = Number(propertyName);
+        if (numericIndex >= count) {
+          throw autoEditSnapshotError(
+            stage,
+            "CAPTION_FINGERPRINT_INCOMPLETE",
+            label + " exposes numeric index " + numericIndex + " beyond declared count " + count + "."
+          );
+        }
+      }
+    } catch (numericShapeError) {
+      if (numericShapeError && numericShapeError.snapshotCode) {
+        throw numericShapeError;
+      }
+    }
+    return count;
+  }
+
+  function autoEditSnapshotCaptionCollectionReads(collection, index) {
+    var methods = ["getItemAt", "getEffectAt", "item"];
+    var reads = [];
+    var accessor;
+    var value;
+    var i;
+    try {
+      value = collection ? collection[index] : undefined;
+      if (value !== undefined) {
+        reads.push({ source: "numeric", item: value });
+      }
+    } catch (ignoredCaptionNumericItem) {}
+    for (i = 0; i < methods.length; i += 1) {
+      try {
+        accessor = collection ? collection[methods[i]] : null;
+        if (typeof accessor === "function") {
+          value = accessor.call(collection, index);
+          reads.push({ source: methods[i], item: value });
+        }
+      } catch (ignoredCaptionItemAccessor) {}
+    }
+    return reads;
+  }
+
+  function autoEditSnapshotCaptionItemSignature(item, index, sequenceInfo, stage) {
+    var start;
+    var end;
+    if (!item) {
+      throw autoEditSnapshotError(stage, "CAPTION_FINGERPRINT_INCOMPLETE", "Caption item " + index + " could not be read without caption text.");
+    }
+    start = captionItemTime(item, ["start", "startTime", "inPoint"], ["getStartTime", "getStart", "getInPoint"], NaN);
+    end = captionItemTime(item, ["end", "endTime", "outPoint"], ["getEndTime", "getEnd", "getOutPoint"], NaN);
+    if (!isFinite(start) || !isFinite(end) || end < start) {
+      throw autoEditSnapshotError(stage, "CAPTION_FINGERPRINT_INCOMPLETE", "Caption item " + index + " timing could not be fingerprinted without caption text.");
+    }
+    return [
+      autoEditSnapshotNodeId(item),
+      autoEditSnapshotFrame(start, sequenceInfo.frameDuration),
+      autoEditSnapshotFrame(end, sequenceInfo.frameDuration)
+    ].join("|");
+  }
+
+  function autoEditSnapshotCaptionCollectionDescriptor(collection, sequenceInfo, stage) {
+    var count = autoEditSnapshotCaptionCollectionCount(
+      collection,
+      ["numItems", "length", "numTracks"],
+      stage,
+      AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS_PER_TRACK,
+      "Caption item"
+    );
+    var items = [];
+    var parts = [count];
+    var reads;
+    var item;
+    var signature;
+    var candidateSignature;
+    var i;
+    var j;
+    for (i = 0; i < count; i += 1) {
+      reads = autoEditSnapshotCaptionCollectionReads(collection, i);
+      if (!reads.length) {
+        throw autoEditSnapshotError(stage, "CAPTION_FINGERPRINT_INCOMPLETE", "Caption item " + i + " could not be read without caption text.");
+      }
+      item = null;
+      signature = "";
+      for (j = 0; j < reads.length; j += 1) {
+        if (reads[j].item === undefined || reads[j].item === null) {
+          throw autoEditSnapshotError(
+            stage,
+            "CAPTION_FINGERPRINT_INCOMPLETE",
+            reads[j].source + " did not expose declared caption item " + i + "."
+          );
+        }
+        candidateSignature = autoEditSnapshotCaptionItemSignature(reads[j].item, i, sequenceInfo, stage);
+        if (signature && candidateSignature !== signature) {
+          throw autoEditSnapshotError(
+            stage,
+            "CAPTION_FINGERPRINT_INCOMPLETE",
+            "Caption item accessors disagree at item " + i + "."
+          );
+        }
+        if (!item) {
+          item = reads[j].item;
+          signature = candidateSignature;
+        }
+      }
+      items.push(item);
+      parts.push(signature);
+    }
+    reads = autoEditSnapshotCaptionCollectionReads(collection, count);
+    for (j = 0; j < reads.length; j += 1) {
+      if (reads[j].item !== undefined && reads[j].item !== null) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          reads[j].source + " exposed a caption item beyond the declared count."
+        );
+      }
+    }
+    return {
+      collection: collection,
+      count: count,
+      items: items,
+      signature: parts.join("|")
+    };
+  }
+
+  function autoEditSnapshotCaptionCollection(track, sequenceInfo) {
+    var stage = "snapshot.captions";
+    var candidates = [
+      function () { return track && track.getTrackItems ? track.getTrackItems(1, false) : null; },
+      function () { return track && track.getTrackItems ? track.getTrackItems(0, false) : null; },
+      function () { return track && track.getTrackItems ? track.getTrackItems() : null; },
+      function () { return track && track.clips !== undefined ? track.clips : null; },
+      function () { return track && track.items !== undefined ? track.items : null; },
+      function () { return track && track.captions !== undefined ? track.captions : null; }
+    ];
+    var value;
+    var descriptor;
+    var selected = null;
+    var selectedSignature = "";
+    var read;
+    for (var i = 0; i < candidates.length; i += 1) {
+      value = null;
+      read = false;
+      try {
+        value = candidates[i]();
+        read = true;
+      } catch (ignoredCaptionCollectionSource) {}
+      if (!read || value === undefined || value === null) {
+        continue;
+      }
+      descriptor = autoEditSnapshotCaptionCollectionDescriptor(value, sequenceInfo, stage);
+      if (!selected) {
+        selected = descriptor;
+        selectedSignature = descriptor.signature;
+      } else if (descriptor.signature !== selectedSignature) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          "Caption accessors returned conflicting structural item collections."
+        );
+      }
+    }
+    return selected;
+  }
+
+  function autoEditSnapshotCaptionTrackCount(value, source) {
+    var count = Number(value);
+    if (!isFinite(count) || count < 0 || Math.floor(count) !== count) {
+      throw autoEditSnapshotError(
+        "snapshot.captions",
+        "CAPTION_FINGERPRINT_INCOMPLETE",
+        source + " returned an invalid caption track count."
+      );
+    }
+    if (count > AUTO_EDIT_SNAPSHOT_MAX_CAPTION_TRACKS) {
+      throw autoEditSnapshotError(
+        "snapshot.captions",
+        "SNAPSHOT_OVERFLOW",
+        source + " caption track count exceeds the complete-snapshot limit of " + AUTO_EDIT_SNAPSHOT_MAX_CAPTION_TRACKS + "."
+      );
+    }
+    return count;
+  }
+
+  function autoEditSnapshotCaptionTrackInventory(sequence, state) {
+    var stage = "snapshot.captions";
+    var propertySources = [
+      { name: "captionTracks", collection: safeValue(function () { return sequence.captionTracks !== undefined ? sequence.captionTracks : null; }, null) },
+      { name: "textTracks", collection: safeValue(function () { return sequence.textTracks !== undefined ? sequence.textTracks : null; }, null) },
+      { name: "captions", collection: safeValue(function () { return sequence.captions !== undefined ? sequence.captions : null; }, null) }
+    ];
+    var collections = [];
+    var count = 0;
+    var countKnown = false;
+    var countSource = "";
+    var methodCount;
+    var methodCountRead = false;
+    var propertyCount;
+    var i;
+    try {
+      if (sequence && typeof sequence.getCaptionTrackCount === "function") {
+        methodCount = sequence.getCaptionTrackCount();
+        if (methodCount !== undefined && methodCount !== null && methodCount !== "") {
+          methodCountRead = true;
+        }
+      }
+    } catch (ignoredCaptionTrackCount) {}
+    if (methodCountRead) {
+      count = autoEditSnapshotCaptionTrackCount(methodCount, "getCaptionTrackCount()");
+      countKnown = true;
+      countSource = "getCaptionTrackCount()";
+    }
+    for (i = 0; i < propertySources.length; i += 1) {
+      if (propertySources[i].collection === undefined || propertySources[i].collection === null) {
+        continue;
+      }
+      try {
+        propertyCount = autoEditSnapshotCaptionCollectionCount(
+          propertySources[i].collection,
+          ["numTracks", "numItems", "length"],
+          stage,
+          AUTO_EDIT_SNAPSHOT_MAX_CAPTION_TRACKS,
+          propertySources[i].name + " caption track"
+        );
+      } catch (collectionError) {
+        if (collectionError && collectionError.snapshotCode) {
+          throw collectionError;
+        }
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          propertySources[i].name + " caption track count could not be read completely."
+        );
+      }
+      if (countKnown && propertyCount !== count) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          countSource + " and " + propertySources[i].name + " disagree on caption track count."
+        );
+      }
+      if (!countKnown) {
+        count = propertyCount;
+        countKnown = true;
+        countSource = propertySources[i].name;
+      }
+      collections.push(propertySources[i]);
+    }
+    if (!countKnown) {
+      state.protectedTimelineFingerprinting = false;
+      state.protectedTimelineFingerprintReason = "captionFingerprintIncomplete";
+      return { available: false, count: 0, collections: [], hasMethodAccessor: false };
+    }
+    return {
+      available: true,
+      count: count,
+      collections: collections,
+      hasMethodAccessor: safeValue(function () { return !!(sequence && typeof sequence.getCaptionTrack === "function"); }, false)
+    };
+  }
+
+  function autoEditSnapshotCaptionTrackDescriptor(track, index, sequenceInfo, source) {
+    var stage = "snapshot.captions";
+    var itemDescriptor;
+    if (!track) {
+      throw autoEditSnapshotError(
+        stage,
+        "CAPTION_FINGERPRINT_INCOMPLETE",
+        source + " did not expose caption track " + index + "."
+      );
+    }
+    itemDescriptor = autoEditSnapshotCaptionCollection(track, sequenceInfo);
+    if (!itemDescriptor) {
+      throw autoEditSnapshotError(
+        stage,
+        "CAPTION_FINGERPRINT_INCOMPLETE",
+        source + " caption track " + index + " item collection could not be read without caption text."
+      );
+    }
+    return {
+      track: track,
+      items: itemDescriptor.items,
+      itemCount: itemDescriptor.count,
+      signature: [autoEditSnapshotNodeId(track), itemDescriptor.signature].join("|")
+    };
+  }
+
+  function autoEditSnapshotCaptionTrackDescriptorAt(sequence, inventory, index, sequenceInfo) {
+    var stage = "snapshot.captions";
+    var descriptors = [];
+    var methodTrack;
+    var methodRead = false;
+    var propertyTrack;
+    var propertyReads;
+    var descriptor;
+    var i;
+    var j;
+    if (inventory.hasMethodAccessor) {
+      try {
+        methodTrack = sequence.getCaptionTrack(index);
+        methodRead = true;
+      } catch (ignoredCaptionTrackAccessor) {}
+      if (methodRead) {
+        descriptors.push(autoEditSnapshotCaptionTrackDescriptor(methodTrack, index, sequenceInfo, "getCaptionTrack()"));
+      }
+    }
+    for (i = 0; i < inventory.collections.length; i += 1) {
+      propertyReads = autoEditSnapshotCaptionCollectionReads(inventory.collections[i].collection, index);
+      if (!propertyReads.length) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          inventory.collections[i].name + " did not expose caption track " + index + "."
+        );
+      }
+      for (j = 0; j < propertyReads.length; j += 1) {
+        propertyTrack = propertyReads[j].item;
+        descriptors.push(autoEditSnapshotCaptionTrackDescriptor(
+          propertyTrack,
+          index,
+          sequenceInfo,
+          inventory.collections[i].name + "." + propertyReads[j].source
+        ));
+      }
+    }
+    if (!descriptors.length) {
+      throw autoEditSnapshotError(
+        stage,
+        "CAPTION_FINGERPRINT_INCOMPLETE",
+        "Caption track " + index + " has no readable accessor."
+      );
+    }
+    descriptor = descriptors[0];
+    for (i = 1; i < descriptors.length; i += 1) {
+      if (descriptors[i].signature !== descriptor.signature) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          "Caption track accessors disagree on text-free structure at index " + index + "."
+        );
+      }
+    }
+    return descriptor;
+  }
+
+  function autoEditSnapshotAssertCaptionTrackBoundary(sequence, inventory) {
+    var stage = "snapshot.captions";
+    var beyondTrack;
+    var boundaryReads;
+    var methodRead = false;
+    var i;
+    var j;
+    if (inventory.hasMethodAccessor) {
+      try {
+        beyondTrack = sequence.getCaptionTrack(inventory.count);
+        methodRead = true;
+      } catch (ignoredCaptionTrackBoundary) {}
+      if (methodRead && beyondTrack) {
+        throw autoEditSnapshotError(
+          stage,
+          "CAPTION_FINGERPRINT_INCOMPLETE",
+          "getCaptionTrack() exposes a track beyond the declared caption track count."
+        );
+      }
+    }
+    for (i = 0; i < inventory.collections.length; i += 1) {
+      boundaryReads = autoEditSnapshotCaptionCollectionReads(inventory.collections[i].collection, inventory.count);
+      for (j = 0; j < boundaryReads.length; j += 1) {
+        beyondTrack = boundaryReads[j].item;
+        if (beyondTrack !== undefined && beyondTrack !== null) {
+          throw autoEditSnapshotError(
+            stage,
+            "CAPTION_FINGERPRINT_INCOMPLETE",
+            inventory.collections[i].name + "." + boundaryReads[j].source + " exposes a track beyond its declared caption track count."
+          );
+        }
+      }
+    }
+  }
+
+  function autoEditSnapshotProjectIdentity(project) {
+    var documentId = trimText(safeValue(function () {
+      return project && project.documentID !== undefined ? String(project.documentID || "") : "";
+    }, ""));
+    var root = safeValue(function () { return project && project.rootItem ? project.rootItem : null; }, null);
+    var rootItemNodeId = autoEditSnapshotNodeId(root);
+    var id = documentId || rootItemNodeId;
+    return {
+      id: id,
+      documentId: documentId,
+      rootItemNodeId: rootItemNodeId,
+      fingerprint: id ? autoEditSnapshotHash("project|" + documentId + "|" + rootItemNodeId) : "",
+      strong: !!id
+    };
+  }
+
+  function autoEditSnapshotCaptionTracks(sequence, sequenceInfo, state) {
+    var stage = "snapshot.captions";
+    var inventory = autoEditSnapshotCaptionTrackInventory(sequence, state);
+    var count;
+    var descriptor;
+    var track;
+    var items;
+    var itemCount;
+    var item;
+    var itemNodeId;
+    var itemStart;
+    var itemEnd;
+    var itemFingerprints;
+    var trackSnapshot;
+    var result = [];
+    var i;
+    var j;
+    if (!inventory.available) {
+      return result;
+    }
+    count = inventory.count;
+    autoEditSnapshotAssertCaptionTrackBoundary(sequence, inventory);
+    for (i = 0; i < count; i += 1) {
+      descriptor = autoEditSnapshotCaptionTrackDescriptorAt(sequence, inventory, i, sequenceInfo);
+      track = descriptor.track;
+      items = descriptor.items;
+      itemCount = descriptor.itemCount;
+      if (state.totalCaptionItems + itemCount > AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS) {
+        throw autoEditSnapshotError(stage, "SNAPSHOT_OVERFLOW", "Total caption item count exceeds the complete-snapshot limit of " + AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS + ".");
+      }
+      itemFingerprints = [];
+      for (j = 0; j < itemCount; j += 1) {
+        item = itemAt(items, j);
+        if (!item) {
+          throw autoEditSnapshotError(stage, "CAPTION_ITEM_UNREADABLE", "Caption track " + i + " item " + j + " could not be read.");
+        }
+        itemNodeId = autoEditSnapshotNodeId(item);
+        itemStart = captionItemTime(item, ["start", "startTime", "inPoint"], ["getStartTime", "getStart", "getInPoint"], NaN);
+        itemEnd = captionItemTime(item, ["end", "endTime", "outPoint"], ["getEndTime", "getEnd", "getOutPoint"], NaN);
+        itemFingerprints.push(autoEditSnapshotHash([
+          sequenceInfo.key,
+          "caption",
+          i,
+          j,
+          itemNodeId,
+          isFinite(itemStart) ? autoEditSnapshotFrame(itemStart, sequenceInfo.frameDuration) : "?",
+          isFinite(itemEnd) ? autoEditSnapshotFrame(itemEnd, sequenceInfo.frameDuration) : "?"
+        ].join("|")));
+      }
+      state.totalCaptionItems += itemCount;
+      trackSnapshot = {
+        index: i,
+        trackNodeId: autoEditSnapshotNodeId(track),
+        itemCount: itemCount,
+        itemFingerprints: itemFingerprints,
+        fingerprint: "",
+        immutable: true,
+        textIncluded: false
+      };
+      trackSnapshot.fingerprint = autoEditSnapshotHash(
+        sequenceInfo.key + "|caption-track|" + i + "|" + trackSnapshot.trackNodeId + "|" + itemFingerprints.join("|")
+      );
+      result.push(trackSnapshot);
+    }
+    return result;
+  }
+
+  function buildAutoEditSnapshot(payload) {
+    var project = activeProject();
+    var sequence = activeSequence(project);
+    var projectInfo;
+    var identity;
+    var projectItem;
+    var sequenceProjectItemNodeId;
+    var frameDuration;
+    var rawEnd;
+    var rawZeroPoint;
+    var sequenceInfo;
+    var state = { clipEntries: [], gaps: [], totalClips: 0, totalCaptionItems: 0, protectedTimelineFingerprinting: true, protectedTimelineFingerprintReason: "" };
+    var tracks;
+    var captionTracks;
+    var captionFingerprints = [];
+    var overallEligibility = autoEditSnapshotEligibility();
+    var snapshotParts = [];
+    var blockedClipCount = 0;
+    var blockedTrackCount = 0;
+    var eligibleClipCount = 0;
+    var result;
+    var mediaTypes;
+    var trackList;
+    var track;
+    var clip;
+    var i;
+    var j;
+    var k;
+    if (payload && (payload.sequenceIndex !== undefined || payload.sequenceID !== undefined || payload.sequenceName !== undefined || payload.openSequence !== undefined)) {
+      throw autoEditSnapshotError("snapshot.request", "ACTIVE_SEQUENCE_ONLY", "Automatic-edit snapshot accepts only the currently active sequence.");
+    }
+    if (!project) {
+      throw autoEditSnapshotError("snapshot.sequence", "NO_ACTIVE_PROJECT", "No Premiere Pro project is open.");
+    }
+    if (!sequence) {
+      throw autoEditSnapshotError("snapshot.sequence", "NO_ACTIVE_SEQUENCE", "No active Premiere Pro sequence is available.");
+    }
+    projectInfo = autoEditSnapshotProjectIdentity(project);
+    identity = sequenceIdentity(sequence);
+    projectItem = safeValue(function () { return sequence.projectItem || null; }, null);
+    sequenceProjectItemNodeId = autoEditSnapshotNodeId(projectItem);
+    frameDuration = sequenceFrameDurationSeconds(sequence);
+    if (!isFinite(frameDuration) || frameDuration <= 0 || frameDuration >= 1) {
+      throw autoEditSnapshotError("snapshot.sequence", "INVALID_SEQUENCE_TIMEBASE", "Active sequence frame duration is invalid.");
+    }
+    rawEnd = autoEditSnapshotFiniteTime(safeValue(function () { return sequence.end; }, null), "snapshot.sequence", "INVALID_SEQUENCE_END", "Active sequence end");
+    rawZeroPoint = autoEditSnapshotFiniteTime(safeValue(function () { return sequence.zeroPoint; }, 0), "snapshot.sequence", "INVALID_SEQUENCE_ZERO_POINT", "Active sequence zero point");
+    if (rawEnd < 0) {
+      throw autoEditSnapshotError("snapshot.sequence", "INVALID_SEQUENCE_END", "Active sequence end must be non-negative.");
+    }
+    sequenceInfo = {
+      key: identity.sequenceKey,
+      sequenceKey: identity.sequenceKey,
+      id: identity.sequenceID,
+      name: identity.sequenceName,
+      projectItemNodeId: sequenceProjectItemNodeId,
+      projectFingerprint: projectInfo.fingerprint,
+      timebaseTicks: String(identity.sequenceTimebase || ""),
+      frameRate: 1 / frameDuration,
+      fps: 1 / frameDuration,
+      frameDuration: frameDuration,
+      duration: autoEditSnapshotFrame(rawEnd, frameDuration) * frameDuration,
+      end: autoEditSnapshotFrame(rawEnd, frameDuration) * frameDuration,
+      endFrame: autoEditSnapshotFrame(rawEnd, frameDuration),
+      zeroPoint: autoEditSnapshotFrame(rawZeroPoint, frameDuration) * frameDuration,
+      zeroPointFrame: autoEditSnapshotFrame(rawZeroPoint, frameDuration),
+      fingerprint: ""
+    };
+    sequenceInfo.fingerprint = autoEditSnapshotHash([
+      sequenceInfo.key,
+      sequenceInfo.projectFingerprint,
+      sequenceInfo.projectItemNodeId,
+      sequenceInfo.timebaseTicks,
+      sequenceInfo.endFrame,
+      sequenceInfo.zeroPointFrame
+    ].join("|"));
+    if (!sequenceInfo.id) {
+      autoEditSnapshotAddReason(overallEligibility, "missing_sequence_id", "The active sequence ID is unavailable.");
+    }
+    if (!projectInfo.strong) {
+      autoEditSnapshotAddReason(overallEligibility, "missing_project_identity", "The containing Premiere project document/root identity is unavailable.");
+    }
+    if (!sequenceInfo.projectItemNodeId) {
+      autoEditSnapshotAddReason(overallEligibility, "missing_sequence_project_item_id", "The active sequence ProjectItem identity is unavailable.");
+    }
+    if (!sequenceInfo.timebaseTicks) {
+      autoEditSnapshotAddReason(overallEligibility, "missing_sequence_timebase", "The active sequence timebase is unavailable.");
+    }
+    tracks = {
+      video: autoEditSnapshotTrackList(sequence, sequenceInfo, "video", state),
+      audio: autoEditSnapshotTrackList(sequence, sequenceInfo, "audio", state)
+    };
+    autoEditSnapshotResolveLinks(state);
+    autoEditSnapshotMarkDuplicateIdentities(state);
+    captionTracks = autoEditSnapshotCaptionTracks(sequence, sequenceInfo, state);
+    if (!state.protectedTimelineFingerprinting) {
+      autoEditSnapshotAddReason(
+        overallEligibility,
+        "caption_fingerprint_incomplete",
+        "Protected timeline track metadata could not be fingerprinted without reading text."
+      );
+    }
+    for (i = 0; i < captionTracks.length; i += 1) {
+      captionFingerprints.push(captionTracks[i].fingerprint);
+    }
+    mediaTypes = ["video", "audio"];
+    for (i = 0; i < mediaTypes.length; i += 1) {
+      trackList = tracks[mediaTypes[i]];
+      for (j = 0; j < trackList.length; j += 1) {
+        track = trackList[j];
+        if (!track.structuralEligibility.eligible) {
+          blockedTrackCount += 1;
+        }
+        autoEditSnapshotMergeEligibility(overallEligibility, track.structuralEligibility);
+        snapshotParts.push(track.fingerprint + "|locked:" + track.locked + "|muted:" + track.muted);
+        for (k = 0; k < track.clips.length; k += 1) {
+          clip = track.clips[k];
+          if (clip.structuralEligibility.eligible) {
+            eligibleClipCount += 1;
+          } else {
+            blockedClipCount += 1;
+          }
+          autoEditSnapshotMergeEligibility(overallEligibility, clip.structuralEligibility);
+          snapshotParts.push(clip.occurrenceFingerprint + "|eligible:" + clip.structuralEligibility.eligible + "|link:" + clip.linkGroupFingerprint);
+        }
+      }
+    }
+    result = {
+      type: "autoEditSnapshot",
+      schemaVersion: 1,
+      activeSequenceOnly: true,
+      project: projectInfo,
+      sequence: sequenceInfo,
+      tracks: tracks,
+      captionTracks: captionTracks,
+      captionFingerprint: state.protectedTimelineFingerprinting
+        ? autoEditSnapshotHash(sequenceInfo.key + "|caption-tracks|" + captionFingerprints.join("|"))
+        : "",
+      gaps: state.gaps,
+      counts: {
+        videoTracks: tracks.video.length,
+        audioTracks: tracks.audio.length,
+        clips: state.totalClips,
+        eligibleClips: eligibleClipCount,
+        blockedClips: blockedClipCount,
+        blockedTracks: blockedTrackCount,
+        protectedTimelineTracks: state.protectedTimelineFingerprinting ? captionTracks.length : null,
+        protectedTimelineItems: state.protectedTimelineFingerprinting ? state.totalCaptionItems : null
+      },
+      structuralEligibility: overallEligibility,
+      capabilities: {
+        completeSnapshot: state.protectedTimelineFingerprinting,
+        activeSequenceOnly: true,
+        frameSnappedRanges: true,
+        sourceRanges: true,
+        occurrenceFingerprints: true,
+        linkedMedia: true,
+        gaps: true,
+        trackLockState: true,
+        trackMuteState: true,
+        mediaPathAndOfflineState: true,
+        reverseSpeedDetection: true,
+        timeRemapDetection: true,
+        nestedSequenceDetection: true,
+        multicamDetection: true,
+        structuralEligibility: true,
+        protectedTimelineFingerprints: state.protectedTimelineFingerprinting,
+        protectedTimelineFingerprintStatus: {
+          complete: state.protectedTimelineFingerprinting,
+          reason: state.protectedTimelineFingerprinting ? "" : state.protectedTimelineFingerprintReason
+        },
+        protectedTimelineTextRead: false,
+        speechAnalysisRead: false,
+        mutatingSceneDetection: false,
+        sceneBoundaries: {
+          available: false,
+          source: "external-non-mutating-media-analysis-only",
+          mutatingApiUsed: false
+        },
+        limits: {
+          tracksPerMediaType: AUTO_EDIT_SNAPSHOT_MAX_TRACKS,
+          clipsPerTrack: AUTO_EDIT_SNAPSHOT_MAX_CLIPS_PER_TRACK,
+          totalClips: AUTO_EDIT_SNAPSHOT_MAX_CLIPS,
+          protectedTimelineTracks: AUTO_EDIT_SNAPSHOT_MAX_CAPTION_TRACKS,
+          protectedItemsPerTrack: AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS_PER_TRACK,
+          totalProtectedItems: AUTO_EDIT_SNAPSHOT_MAX_CAPTION_ITEMS
+        }
+      },
+      truncated: !state.protectedTimelineFingerprinting,
+      snapshotFingerprint: ""
+    };
+    snapshotParts.push(result.captionFingerprint);
+    for (i = 0; i < state.gaps.length; i += 1) {
+      snapshotParts.push(state.gaps[i].fingerprint);
+    }
+    result.snapshotFingerprint = autoEditSnapshotHash(sequenceInfo.fingerprint + "|" + snapshotParts.join("|"));
+    return result;
+  }
+
+  var AUTO_EDIT_TRANSACTION_MAX_OPERATIONS = 12;
+  var AUTO_EDIT_TRANSACTION_MAX_BATCH = 4;
+  var autoEditTransactions = {};
+  var autoEditTransactionCounter = 0;
+
+  function autoEditTransactionError(stage, code, reason, operation, operationIndex, transaction) {
+    var error = new Error(String(reason || "Automatic-edit transaction failed."));
+    error.autoEditStage = String(stage || "transaction.request");
+    error.autoEditCode = String(code || "AUTO_EDIT_TRANSACTION_FAILED");
+    error.autoEditReason = String(reason || "Automatic-edit transaction failed.");
+    error.autoEditOperationId = operation && operation.id ? String(operation.id) : "";
+    error.autoEditOperationIndex = operationIndex === undefined || operationIndex === null
+      ? -1
+      : Number(operationIndex);
+    error.autoEditTransaction = transaction || null;
+    return error;
+  }
+
+  function autoEditRequire(condition, stage, code, reason, operation, operationIndex, transaction) {
+    if (!condition) {
+      throw autoEditTransactionError(stage, code, reason, operation, operationIndex, transaction);
+    }
+  }
+
+  function autoEditCanonical(value) {
+    var keys = [];
+    var parts = [];
+    var key;
+    var i;
+    if (value === null) {
+      return "null";
+    }
+    if (typeof value === "number") {
+      autoEditRequire(isFinite(value), "transaction.preflight.planHash", "AUTO_EDIT_PLAN_HASH_MISMATCH", "Plan hash input contains a non-finite number.");
+      return String(value);
+    }
+    if (typeof value === "string") {
+      return "\"" + escapeString(value) + "\"";
+    }
+    if (typeof value === "boolean") {
+      return value ? "true" : "false";
+    }
+    if (isArray(value)) {
+      for (i = 0; i < value.length; i += 1) {
+        parts.push(autoEditCanonical(value[i]));
+      }
+      return "[" + parts.join(",") + "]";
+    }
+    autoEditRequire(value && typeof value === "object", "transaction.preflight.planHash", "AUTO_EDIT_PLAN_HASH_MISMATCH", "Plan hash input must contain JSON values only.");
+    for (key in value) {
+      if (value.hasOwnProperty(key)) {
+        autoEditRequire(typeof value[key] !== "undefined" && typeof value[key] !== "function", "transaction.preflight.planHash", "AUTO_EDIT_PLAN_HASH_MISMATCH", "Plan hash input must contain JSON values only.");
+        keys.push(String(key));
+      }
+    }
+    keys.sort();
+    for (i = 0; i < keys.length; i += 1) {
+      parts.push("\"" + escapeString(keys[i]) + "\":" + autoEditCanonical(value[keys[i]]));
+    }
+    return "{" + parts.join(",") + "}";
+  }
+
+  var AUTO_EDIT_SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function autoEditRotateRight(value, count) {
+    return (value >>> count) | (value << (32 - count));
+  }
+
+  function autoEditStableHash(value) {
+    var source = unescape(encodeURIComponent(autoEditCanonical(value)));
+    var bytes = [];
+    var words = [];
+    var hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var bitLength = source.length * 8;
+    var high;
+    var low;
+    var a;
+    var b;
+    var c;
+    var d;
+    var e;
+    var f;
+    var g;
+    var h;
+    var s0;
+    var s1;
+    var choice;
+    var majority;
+    var temp1;
+    var temp2;
+    var result = "";
+    var i;
+    var j;
+    for (i = 0; i < source.length; i += 1) {
+      bytes.push(source.charCodeAt(i));
+    }
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) {
+      bytes.push(0);
+    }
+    high = Math.floor(bitLength / 0x100000000);
+    low = bitLength >>> 0;
+    bytes.push((high >>> 24) & 255, (high >>> 16) & 255, (high >>> 8) & 255, high & 255);
+    bytes.push((low >>> 24) & 255, (low >>> 16) & 255, (low >>> 8) & 255, low & 255);
+    for (i = 0; i < bytes.length; i += 64) {
+      for (j = 0; j < 16; j += 1) {
+        words[j] = ((bytes[i + (j * 4)] << 24) |
+          (bytes[i + (j * 4) + 1] << 16) |
+          (bytes[i + (j * 4) + 2] << 8) |
+          bytes[i + (j * 4) + 3]) >>> 0;
+      }
+      for (j = 16; j < 64; j += 1) {
+        s0 = autoEditRotateRight(words[j - 15], 7) ^ autoEditRotateRight(words[j - 15], 18) ^ (words[j - 15] >>> 3);
+        s1 = autoEditRotateRight(words[j - 2], 17) ^ autoEditRotateRight(words[j - 2], 19) ^ (words[j - 2] >>> 10);
+        words[j] = (words[j - 16] + s0 + words[j - 7] + s1) >>> 0;
+      }
+      a = hash[0]; b = hash[1]; c = hash[2]; d = hash[3];
+      e = hash[4]; f = hash[5]; g = hash[6]; h = hash[7];
+      for (j = 0; j < 64; j += 1) {
+        s1 = autoEditRotateRight(e, 6) ^ autoEditRotateRight(e, 11) ^ autoEditRotateRight(e, 25);
+        choice = (e & f) ^ (~e & g);
+        temp1 = (h + s1 + choice + AUTO_EDIT_SHA256_K[j] + words[j]) >>> 0;
+        s0 = autoEditRotateRight(a, 2) ^ autoEditRotateRight(a, 13) ^ autoEditRotateRight(a, 22);
+        majority = (a & b) ^ (a & c) ^ (b & c);
+        temp2 = (s0 + majority) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      hash[0] = (hash[0] + a) >>> 0; hash[1] = (hash[1] + b) >>> 0;
+      hash[2] = (hash[2] + c) >>> 0; hash[3] = (hash[3] + d) >>> 0;
+      hash[4] = (hash[4] + e) >>> 0; hash[5] = (hash[5] + f) >>> 0;
+      hash[6] = (hash[6] + g) >>> 0; hash[7] = (hash[7] + h) >>> 0;
+    }
+    for (i = 0; i < hash.length; i += 1) {
+      result += ("00000000" + hash[i].toString(16)).slice(-8);
+    }
+    return "ae2-" + result;
+  }
+
+  function autoEditPlanHash(plan) {
+    var hashInput = {};
+    var key;
+    for (key in (plan || {})) {
+      if (plan.hasOwnProperty(key) && key !== "planHash") {
+        hashInput[key] = plan[key];
+      }
+    }
+    return autoEditStableHash(hashInput);
+  }
+
+  function autoEditIdentityRecord(sequence) {
+    var identity = sequenceIdentity(sequence);
+    var projectItem = safeValue(function () { return sequence && sequence.projectItem; }, null);
+    return {
+      sequenceKey: identity.sequenceKey,
+      sequenceID: identity.sequenceID,
+      sequenceName: identity.sequenceName,
+      sequenceTimebase: identity.sequenceTimebase,
+      projectItemNodeId: autoEditSnapshotNodeId(projectItem)
+    };
+  }
+
+  function autoEditIdentityMatches(sequence, identity) {
+    var actual;
+    if (!sequence || !identity) {
+      return false;
+    }
+    actual = autoEditIdentityRecord(sequence);
+    return actual.sequenceKey === identity.sequenceKey &&
+      actual.sequenceID === identity.sequenceID &&
+      actual.projectItemNodeId === identity.projectItemNodeId;
+  }
+
+  function autoEditSequenceByIdentity(project, identity) {
+    var sequences = safeValue(function () { return project && project.sequences; }, null);
+    var count = collectionCount(sequences);
+    var match = null;
+    var candidate;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      candidate = itemAt(sequences, i);
+      if (autoEditIdentityMatches(candidate, identity)) {
+        autoEditRequire(!match, "transaction.identity", "AUTO_EDIT_SEQUENCE_IDENTITY_AMBIGUOUS", "More than one sequence matches the exact transaction identity.");
+        match = candidate;
+      }
+    }
+    return match;
+  }
+
+  function autoEditOpenSequence(sequence) {
+    var project = activeProject();
+    var identity = autoEditIdentityRecord(sequence);
+    autoEditRequire(project && project.openSequence && identity.sequenceID, "transaction.sequence", "AUTO_EDIT_SEQUENCE_OPEN_UNSUPPORTED", "Premiere Pro cannot open the exact automatic-edit sequence identity.");
+    project.openSequence(identity.sequenceID);
+    autoEditRequire(autoEditIdentityMatches(activeSequence(project), identity), "transaction.sequence", "AUTO_EDIT_SEQUENCE_OPEN_FAILED", "Premiere Pro did not activate the requested automatic-edit sequence.");
+    return identity;
+  }
+
+  function autoEditSnapshotForSequence(sequence, restoreSequence) {
+    var project = activeProject();
+    var current = activeSequence(project);
+    var restore = restoreSequence || current;
+    var snapshot;
+    if (!autoEditIdentityMatches(current, autoEditIdentityRecord(sequence))) {
+      autoEditOpenSequence(sequence);
+    }
+    try {
+      snapshot = buildAutoEditSnapshot({});
+    } finally {
+      if (restore && !autoEditIdentityMatches(activeSequence(project), autoEditIdentityRecord(restore))) {
+        autoEditOpenSequence(restore);
+      }
+    }
+    return snapshot;
+  }
+
+  function autoEditCaptionStructureFingerprint(sequence) {
+    var frameDuration = sequenceFrameDurationSeconds(sequence);
+    var sequenceInfo = { frameDuration: frameDuration };
+    var state = { protectedTimelineFingerprinting: true, protectedTimelineFingerprintReason: "" };
+    var inventory = autoEditSnapshotCaptionTrackInventory(sequence, state);
+    var parts = [inventory.count];
+    var descriptor;
+    var item;
+    var start;
+    var end;
+    var i;
+    var j;
+    autoEditRequire(inventory.available && state.protectedTimelineFingerprinting, "transaction.preflight.captions", "AUTO_EDIT_CAPTION_FINGERPRINT_INCOMPLETE", "Protected caption structure cannot be fingerprinted without reading text.");
+    autoEditSnapshotAssertCaptionTrackBoundary(sequence, inventory);
+    for (i = 0; i < inventory.count; i += 1) {
+      descriptor = autoEditSnapshotCaptionTrackDescriptorAt(sequence, inventory, i, sequenceInfo);
+      parts.push("track:" + i + ":" + autoEditSnapshotNodeId(descriptor.track) + ":" + descriptor.itemCount);
+      for (j = 0; j < descriptor.itemCount; j += 1) {
+        item = descriptor.items[j];
+        start = captionItemTime(item, ["start", "startTime", "inPoint"], ["getStartTime", "getStart", "getInPoint"], NaN);
+        end = captionItemTime(item, ["end", "endTime", "outPoint"], ["getEndTime", "getEnd", "getOutPoint"], NaN);
+        autoEditRequire(isFinite(start) && isFinite(end) && end >= start, "transaction.preflight.captions", "AUTO_EDIT_CAPTION_FINGERPRINT_INCOMPLETE", "Protected caption timing cannot be fingerprinted without reading text.");
+        parts.push(autoEditSnapshotNodeId(item) + ":" + autoEditSnapshotFrame(start, frameDuration) + ":" + autoEditSnapshotFrame(end, frameDuration));
+      }
+    }
+    return autoEditSnapshotHash(parts.join("|"));
+  }
+
+  function autoEditStateTransition(transaction, state) {
+    transaction.state = state;
+    transaction.stateTransitions.push({ state: state, appliedCount: transaction.appliedCount });
+  }
+
+  function autoEditStateTransitions(transaction) {
+    var result = [];
+    var i;
+    for (i = 0; i < transaction.stateTransitions.length; i += 1) {
+      result.push({
+        state: transaction.stateTransitions[i].state,
+        appliedCount: transaction.stateTransitions[i].appliedCount
+      });
+    }
+    return result;
+  }
+
+  function autoEditSnapshotClips(snapshot) {
+    var result = [];
+    var mediaTypes = ["video", "audio"];
+    var tracks;
+    var sourceClip;
+    var clip;
+    var property;
+    var i;
+    var j;
+    var k;
+    for (i = 0; i < mediaTypes.length; i += 1) {
+      tracks = snapshot.tracks[mediaTypes[i]];
+      for (j = 0; j < tracks.length; j += 1) {
+        for (k = 0; k < tracks[j].clips.length; k += 1) {
+          sourceClip = tracks[j].clips[k];
+          clip = {};
+          for (property in sourceClip) {
+            if (sourceClip.hasOwnProperty(property)) {
+              clip[property] = sourceClip[property];
+            }
+          }
+          clip.trackIndex = tracks[j].index;
+          result.push(clip);
+        }
+      }
+    }
+    return result;
+  }
+
+  function autoEditTrackSnapshot(snapshot, mediaType, trackIndex) {
+    var tracks = snapshot && snapshot.tracks ? snapshot.tracks[mediaType] : null;
+    var i;
+    for (i = 0; tracks && i < tracks.length; i += 1) {
+      if (tracks[i].index === trackIndex) {
+        return tracks[i];
+      }
+    }
+    return null;
+  }
+
+  function autoEditTargetFrame(target, containerName, frameName, flatName) {
+    if (target && target[containerName] && target[containerName][frameName] !== undefined) {
+      return Number(target[containerName][frameName]);
+    }
+    return Number(target && target[flatName]);
+  }
+
+  function autoEditTargetKey(target) {
+    return String(target && (target.key || target.occurrenceKey) || "");
+  }
+
+  function autoEditTargetState(target) {
+    return {
+      key: autoEditTargetKey(target),
+      mediaType: String(target && target.mediaType || "").toLowerCase(),
+      trackIndex: Number(target && target.trackIndex),
+      clipNodeId: String(target && target.clipNodeId || ""),
+      projectItemNodeId: String(target && target.projectItemNodeId || ""),
+      occurrenceDiscriminator: String(target && target.occurrenceDiscriminator || ""),
+      timelineStartFrame: autoEditTargetFrame(target, "timeline", "startFrame", "timelineStartFrame"),
+      timelineEndFrame: autoEditTargetFrame(target, "timeline", "endFrame", "timelineEndFrame"),
+      sourceStartFrame: autoEditTargetFrame(target, "source", "startFrame", "sourceStartFrame"),
+      sourceEndFrame: autoEditTargetFrame(target, "source", "endFrame", "sourceEndFrame"),
+      linkGroupId: String(target && target.linkGroupId || ""),
+      originalOccurrenceFingerprint: "",
+      currentTrackIndex: Number(target && target.trackIndex),
+      currentClipNodeId: "",
+      currentTimelineStartFrame: autoEditTargetFrame(target, "timeline", "startFrame", "timelineStartFrame"),
+      currentTimelineEndFrame: autoEditTargetFrame(target, "timeline", "endFrame", "timelineEndFrame"),
+      currentSourceStartFrame: autoEditTargetFrame(target, "source", "startFrame", "sourceStartFrame"),
+      currentSourceEndFrame: autoEditTargetFrame(target, "source", "endFrame", "sourceEndFrame"),
+      completed: false
+    };
+  }
+
+  function autoEditTargetMatchesSnapshot(target, clip, requireClipNodeId) {
+    return !!(clip &&
+      clip.mediaType === target.mediaType &&
+      Number(clip.trackIndex) === target.trackIndex &&
+      String(clip.projectItemNodeId || "") === target.projectItemNodeId &&
+      (!requireClipNodeId || String(clip.clipNodeId || "") === target.clipNodeId) &&
+      Number(clip.timelineInFrame) === target.timelineStartFrame &&
+      Number(clip.timelineOutFrame) === target.timelineEndFrame &&
+      Number(clip.sourceInFrame) === target.sourceStartFrame &&
+      Number(clip.sourceOutFrame) === target.sourceEndFrame);
+  }
+
+  function autoEditDomTrack(sequence, mediaType, trackIndex) {
+    var tracks = safeValue(function () {
+      return sequence && sequence[mediaType + "Tracks"];
+    }, null);
+    return itemAt(tracks, trackIndex);
+  }
+
+  function autoEditDomClip(sequence, target, useCurrent) {
+    var trackIndex = useCurrent ? target.currentTrackIndex : target.trackIndex;
+    var nodeId = useCurrent ? target.currentClipNodeId : target.clipNodeId;
+    var track = autoEditDomTrack(sequence, target.mediaType, trackIndex);
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var matches = [];
+    var clip;
+    var projectItem;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      projectItem = safeValue(function () { return clip && clip.projectItem; }, null);
+      if (clip &&
+          autoEditSnapshotNodeId(projectItem) === target.projectItemNodeId &&
+          (!nodeId || autoEditSnapshotNodeId(clip) === nodeId)) {
+        matches.push(clip);
+      }
+    }
+    autoEditRequire(matches.length === 1, "transaction.preflight.identity", "AUTO_EDIT_OCCURRENCE_NOT_UNIQUE", "Strong occurrence identity did not resolve exactly once: " + target.key);
+    return matches[0];
+  }
+
+  function autoEditFrameTimeMatches(seconds, frame, frameDuration) {
+    return isFinite(Number(seconds)) && isFinite(Number(frame)) &&
+      Math.floor(Number(frame)) === Number(frame) &&
+      Math.abs(Number(seconds) - (Number(frame) * frameDuration)) <= 0.0000001;
+  }
+
+  function autoEditOperationOrder(left, right) {
+    var phase = { split: 0, remove: 0, move: 1, place: 1 };
+    var actionOrder = { split: 0, remove: 1, move: 0, place: 1 };
+    var delta = phase[left.action] - phase[right.action];
+    if (delta) {
+      return delta;
+    }
+    if (phase[left.action] === 0) {
+      delta = Number(right.sortFrame) - Number(left.sortFrame);
+      if (delta) {
+        return delta;
+      }
+    } else {
+      delta = actionOrder[left.action] - actionOrder[right.action];
+      if (delta) {
+        return delta;
+      }
+      delta = Number(left.sortFrame) - Number(right.sortFrame);
+      if (delta) {
+        return delta;
+      }
+    }
+    return String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0;
+  }
+
+  function autoEditTargetMap(payload, snapshot, sequence) {
+    var source = payload && payload.occurrences;
+    var clips = autoEditSnapshotClips(snapshot);
+    var result = {};
+    var fingerprintTargets = {};
+    var target;
+    var state;
+    var matches;
+    var actual;
+    var track;
+    var i;
+    var j;
+    autoEditRequire(isArray(source), "transaction.preflight.targets", "AUTO_EDIT_TARGETS_REQUIRED", "A complete strong occurrence list is required.");
+    for (i = 0; i < source.length; i += 1) {
+      target = source[i];
+      state = autoEditTargetState(target);
+      autoEditRequire(state.key && (state.mediaType === "video" || state.mediaType === "audio") &&
+        isFinite(state.trackIndex) && Math.floor(state.trackIndex) === state.trackIndex && state.trackIndex >= 0 &&
+        state.clipNodeId && state.projectItemNodeId && state.occurrenceDiscriminator &&
+        isFinite(state.timelineStartFrame) && isFinite(state.timelineEndFrame) &&
+        isFinite(state.sourceStartFrame) && isFinite(state.sourceEndFrame) &&
+        state.timelineEndFrame > state.timelineStartFrame && state.sourceEndFrame > state.sourceStartFrame,
+      "transaction.preflight.targets", "AUTO_EDIT_OCCURRENCE_IDENTITY_INVALID", "Occurrence identity is incomplete or malformed.");
+      autoEditRequire(!result[state.key], "transaction.preflight.targets", "AUTO_EDIT_OCCURRENCE_NOT_UNIQUE", "Occurrence key is duplicated: " + state.key);
+      matches = [];
+      for (j = 0; j < clips.length; j += 1) {
+        if (autoEditTargetMatchesSnapshot(state, clips[j], true)) {
+          matches.push(clips[j]);
+        }
+      }
+      autoEditRequire(matches.length === 1, "transaction.preflight.identity", "AUTO_EDIT_OCCURRENCE_NOT_UNIQUE", "Strong occurrence identity did not resolve exactly once: " + state.key);
+      actual = matches[0];
+      track = autoEditTrackSnapshot(snapshot, state.mediaType, state.trackIndex);
+      autoEditRequire(actual.identity && actual.identity.strong, "transaction.preflight.identity", "AUTO_EDIT_OCCURRENCE_IDENTITY_WEAK", "Target occurrence does not have strong TrackItem and ProjectItem identity.");
+      state.originalOccurrenceFingerprint = actual.occurrenceFingerprint;
+      state.linkGroupId = String(actual.linkGroupId || state.linkGroupId || "");
+      state.actual = actual;
+      state.domClip = autoEditDomClip(sequence, state, false);
+      state.track = track;
+      result[state.key] = state;
+      fingerprintTargets[actual.occurrenceFingerprint] = state;
+    }
+    return { byKey: result, byFingerprint: fingerprintTargets };
+  }
+
+  function autoEditOperationTargets(operation, targetMap, operationIndex) {
+    var keys = operation && operation.targetOccurrenceKeys;
+    var targets = [];
+    var seen = {};
+    var key;
+    var i;
+    autoEditRequire(isArray(keys) && keys.length, "transaction.preflight.operation", "AUTO_EDIT_TARGETS_REQUIRED", "Operation must target at least one strong occurrence.", operation, operationIndex);
+    for (i = 0; i < keys.length; i += 1) {
+      key = String(keys[i] || "");
+      autoEditRequire(key && targetMap.byKey[key] && !seen[key], "transaction.preflight.operation", "AUTO_EDIT_OCCURRENCE_NOT_UNIQUE", "Operation target is missing, unknown, or duplicated: " + key, operation, operationIndex);
+      seen[key] = true;
+      targets.push(targetMap.byKey[key]);
+    }
+    return targets;
+  }
+
+  function autoEditValidateSourceRanges(operation, targets, operationIndex) {
+    var ranges = operation && operation.sourceRanges;
+    var rangeMap = {};
+    var range;
+    var target;
+    var i;
+    autoEditRequire(isArray(ranges) && ranges.length === targets.length, "transaction.preflight.sourceRange", "AUTO_EDIT_SOURCE_RANGE_MISMATCH", "Operation source ranges must exactly cover every target occurrence.", operation, operationIndex);
+    for (i = 0; i < ranges.length; i += 1) {
+      range = ranges[i] || {};
+      autoEditRequire(!rangeMap[String(range.occurrenceKey || "")], "transaction.preflight.sourceRange", "AUTO_EDIT_SOURCE_RANGE_MISMATCH", "Operation source range identity is duplicated.", operation, operationIndex);
+      rangeMap[String(range.occurrenceKey || "")] = range;
+    }
+    for (i = 0; i < targets.length; i += 1) {
+      target = targets[i];
+      range = rangeMap[target.key];
+      autoEditRequire(range && Number(range.startFrame) === target.sourceStartFrame && Number(range.endFrame) === target.sourceEndFrame,
+        "transaction.preflight.sourceRange", "AUTO_EDIT_SOURCE_RANGE_MISMATCH", "Operation source range changed from the analyzed occurrence.", operation, operationIndex);
+    }
+  }
+
+  function autoEditValidateLinkedTargets(operation, targets, targetMap, operationIndex) {
+    var selected = {};
+    var linked;
+    var linkedTarget;
+    var i;
+    var j;
+    for (i = 0; i < targets.length; i += 1) {
+      selected[targets[i].key] = true;
+    }
+    for (i = 0; i < targets.length; i += 1) {
+      linked = targets[i].actual.linkedOccurrenceFingerprints || [];
+      for (j = 0; j < linked.length; j += 1) {
+        linkedTarget = targetMap.byFingerprint[linked[j]];
+        autoEditRequire(linkedTarget && selected[linkedTarget.key], "transaction.preflight.links", "AUTO_EDIT_LINK_POLICY", "Operation would separate linked audio/video occurrences.", operation, operationIndex);
+      }
+    }
+  }
+
+  function autoEditValidateTargetEligibility(operation, targets, operationIndex) {
+    var target;
+    var i;
+    for (i = 0; i < targets.length; i += 1) {
+      target = targets[i];
+      autoEditRequire(target.track && target.track.lockStateKnown && !target.track.locked,
+        "transaction.preflight.track", "AUTO_EDIT_TRACK_LOCKED", "Target track is locked or its lock state is unavailable.", operation, operationIndex);
+      autoEditRequire(target.actual.offline === false && target.actual.media && target.actual.media.statusKnown,
+        "transaction.preflight.media", "AUTO_EDIT_MEDIA_OFFLINE", "Target media is offline or its online state cannot be verified.", operation, operationIndex);
+      autoEditRequire(target.actual.structuralEligibility && target.actual.structuralEligibility.eligible &&
+        !target.actual.reverse && !target.actual.timeRemapped && !target.actual.nested && !target.actual.multicam && !target.actual.merged,
+      "transaction.preflight.support", "AUTO_EDIT_TARGET_UNSUPPORTED", "Target occurrence is not supported for structural mutation.", operation, operationIndex);
+    }
+  }
+
+  function autoEditValidateRemoveCollision(snapshot, operation, targets, operationIndex) {
+    var clips = autoEditSnapshotClips(snapshot);
+    var selected = {};
+    var startFrame = Number(operation.range.startFrame);
+    var endFrame = Number(operation.range.endFrame);
+    var clip;
+    var i;
+    for (i = 0; i < targets.length; i += 1) {
+      selected[targets[i].originalOccurrenceFingerprint] = true;
+    }
+    for (i = 0; i < clips.length; i += 1) {
+      clip = clips[i];
+      if (startFrame < clip.timelineOutFrame && endFrame > clip.timelineInFrame && !selected[clip.occurrenceFingerprint]) {
+        throw autoEditTransactionError("transaction.preflight.collision", "AUTO_EDIT_DESTINATION_COLLISION", "Removal intersects an occurrence outside its exact linked target set.", operation, operationIndex);
+      }
+    }
+  }
+
+  function autoEditValidateDestinationCollision(snapshot, operation, targets, destinationTracks, operationIndex) {
+    var clips = autoEditSnapshotClips(snapshot);
+    var selected = {};
+    var target;
+    var destinationTrack;
+    var startFrame;
+    var endFrame;
+    var clip;
+    var i;
+    var j;
+    for (i = 0; i < targets.length; i += 1) {
+      selected[targets[i].originalOccurrenceFingerprint] = true;
+    }
+    for (i = 0; i < targets.length; i += 1) {
+      target = targets[i];
+      destinationTrack = destinationTracks[target.key];
+      startFrame = target.timelineStartFrame;
+      if (operation.action === "move") {
+        startFrame += Number(operation.destination.deltaFrames);
+      }
+      endFrame = startFrame + (target.timelineEndFrame - target.timelineStartFrame);
+      autoEditRequire(startFrame >= 0 && endFrame <= snapshot.sequence.endFrame,
+        "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Destination range lies outside the active sequence.", operation, operationIndex);
+      for (j = 0; j < clips.length; j += 1) {
+        clip = clips[j];
+        if (clip.mediaType === target.mediaType && Number(clip.trackIndex) === destinationTrack &&
+            !selected[clip.occurrenceFingerprint] && startFrame < clip.timelineOutFrame && endFrame > clip.timelineInFrame) {
+          throw autoEditTransactionError("transaction.preflight.collision", "AUTO_EDIT_DESTINATION_COLLISION", "Destination track/time range is not collision-free.", operation, operationIndex);
+        }
+      }
+    }
+  }
+
+  function autoEditPreflightQeTrack(target) {
+    var qeSequence;
+    safeValue(function () {
+      if (app && app.enableQE) {
+        app.enableQE();
+      }
+      return true;
+    }, false);
+    qeSequence = safeValue(function () {
+      return typeof qe !== "undefined" && qe && qe.project && qe.project.getActiveSequence
+        ? qe.project.getActiveSequence()
+        : null;
+    }, null);
+    if (!qeSequence) {
+      return null;
+    }
+    return target.mediaType === "video"
+      ? safeValue(function () { return qeSequence.getVideoTrackAt(target.trackIndex); }, null)
+      : safeValue(function () { return qeSequence.getAudioTrackAt(target.trackIndex); }, null);
+  }
+
+  function autoEditValidateOperation(sequence, snapshot, operation, targetMap, operationIndex) {
+    var frameDuration = snapshot.sequence.frameDuration;
+    var action = String(operation && operation.action || "");
+    var targets;
+    var sourceRanges;
+    var destinationTracks = {};
+    var destination;
+    var mapping;
+    var track;
+    var clip;
+    var qeTrack;
+    var minimumStart = Infinity;
+    var seenMappings = {};
+    var i;
+    var j;
+    autoEditRequire(operation && typeof operation === "object" && operation.id && isFinite(Number(operation.sortFrame)),
+      "transaction.preflight.operation", "AUTO_EDIT_OPERATION_INVALID", "Operation ID and deterministic sort frame are required.", operation, operationIndex);
+    autoEditRequire(action === "split" || action === "remove" || action === "move" || action === "place",
+      "transaction.preflight.operation", "AUTO_EDIT_UNKNOWN_OPERATION", "Unsupported automatic-edit structural operation: " + action, operation, operationIndex);
+    targets = autoEditOperationTargets(operation, targetMap, operationIndex);
+    autoEditValidateSourceRanges(operation, targets, operationIndex);
+    autoEditValidateLinkedTargets(operation, targets, targetMap, operationIndex);
+    autoEditValidateTargetEligibility(operation, targets, operationIndex);
+    for (i = 0; i < targets.length; i += 1) {
+      minimumStart = Math.min(minimumStart, targets[i].timelineStartFrame);
+    }
+    if (action === "split") {
+      autoEditRequire(operation.range && autoEditFrameTimeMatches(operation.range.at, operation.range.atFrame, frameDuration),
+        "transaction.preflight.range", "AUTO_EDIT_RANGE_NOT_SNAPPED", "Split point must exactly match an integer sequence frame.", operation, operationIndex);
+      for (i = 0; i < targets.length; i += 1) {
+        autoEditRequire(Number(operation.range.atFrame) > targets[i].timelineStartFrame && Number(operation.range.atFrame) < targets[i].timelineEndFrame,
+          "transaction.preflight.range", "AUTO_EDIT_RANGE_OUTSIDE_TARGET", "Split point lies outside its exact target occurrence.", operation, operationIndex);
+        qeTrack = autoEditPreflightQeTrack(targets[i]);
+        autoEditRequire(qeTrack && qeTrack.razor,
+          "transaction.preflight.capability", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Target occurrence does not support exact targeted razor mutation.", operation, operationIndex);
+      }
+    } else if (action === "remove") {
+      autoEditRequire(operation.range &&
+        autoEditFrameTimeMatches(operation.range.start, operation.range.startFrame, frameDuration) &&
+        autoEditFrameTimeMatches(operation.range.end, operation.range.endFrame, frameDuration) &&
+        Number(operation.range.endFrame) > Number(operation.range.startFrame),
+      "transaction.preflight.range", "AUTO_EDIT_RANGE_NOT_SNAPPED", "Removal range must exactly match increasing integer sequence frames.", operation, operationIndex);
+      for (i = 0; i < targets.length; i += 1) {
+        autoEditRequire(Number(operation.range.startFrame) >= targets[i].timelineStartFrame && Number(operation.range.endFrame) <= targets[i].timelineEndFrame,
+          "transaction.preflight.range", "AUTO_EDIT_RANGE_OUTSIDE_TARGET", "Removal range lies outside its exact target occurrence.", operation, operationIndex);
+        clip = targets[i].domClip;
+        autoEditRequire(clip && clip.remove, "transaction.preflight.capability", "AUTO_EDIT_REMOVE_UNSUPPORTED", "Target occurrence does not support exact removal.", operation, operationIndex);
+        qeTrack = autoEditPreflightQeTrack(targets[i]);
+        autoEditRequire(qeTrack && qeTrack.razor,
+          "transaction.preflight.capability", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Target occurrence does not support exact targeted razor mutation.", operation, operationIndex);
+      }
+      autoEditValidateRemoveCollision(snapshot, operation, targets, operationIndex);
+    } else if (action === "move") {
+      destination = operation.destination;
+      autoEditRequire(destination &&
+        autoEditFrameTimeMatches(destination.timelineStart, destination.timelineStartFrame, frameDuration) &&
+        isFinite(Number(destination.deltaFrames)) && Math.floor(Number(destination.deltaFrames)) === Number(destination.deltaFrames) &&
+        minimumStart + Number(destination.deltaFrames) === Number(destination.timelineStartFrame),
+      "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Move destination is not exact frame-snapped geometry.", operation, operationIndex);
+      for (i = 0; i < targets.length; i += 1) {
+        autoEditRequire(targets[i].domClip && targets[i].domClip.move,
+          "transaction.preflight.capability", "AUTO_EDIT_MOVE_UNSUPPORTED", "Target occurrence does not support temporal move.", operation, operationIndex);
+        destinationTracks[targets[i].key] = targets[i].trackIndex;
+      }
+      autoEditValidateDestinationCollision(snapshot, operation, targets, destinationTracks, operationIndex);
+    } else {
+      destination = operation.destination;
+      autoEditRequire(destination && isArray(destination.tracks) && destination.tracks.length,
+        "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Place operation requires destination track mappings.", operation, operationIndex);
+      for (i = 0; i < destination.tracks.length; i += 1) {
+        mapping = destination.tracks[i] || {};
+        autoEditRequire((mapping.mediaType === "video" || mapping.mediaType === "audio") &&
+          isFinite(Number(mapping.fromTrackIndex)) && isFinite(Number(mapping.toTrackIndex)) &&
+          Math.floor(Number(mapping.fromTrackIndex)) === Number(mapping.fromTrackIndex) &&
+          Math.floor(Number(mapping.toTrackIndex)) === Number(mapping.toTrackIndex) &&
+          Number(mapping.fromTrackIndex) !== Number(mapping.toTrackIndex),
+        "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Place track mapping is invalid.", operation, operationIndex);
+        autoEditRequire(!seenMappings[mapping.mediaType + ":" + mapping.fromTrackIndex],
+          "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Place track mapping is ambiguous.", operation, operationIndex);
+        seenMappings[mapping.mediaType + ":" + mapping.fromTrackIndex] = true;
+      }
+      for (i = 0; i < targets.length; i += 1) {
+        destinationTracks[targets[i].key] = targets[i].trackIndex;
+        for (j = 0; j < destination.tracks.length; j += 1) {
+          mapping = destination.tracks[j];
+          if (mapping.mediaType === targets[i].mediaType && Number(mapping.fromTrackIndex) === targets[i].trackIndex) {
+            destinationTracks[targets[i].key] = Number(mapping.toTrackIndex);
+          }
+        }
+        autoEditRequire(destinationTracks[targets[i].key] !== targets[i].trackIndex,
+          "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Every place target must have one exact destination track mapping.", operation, operationIndex);
+        track = autoEditTrackSnapshot(snapshot, targets[i].mediaType, destinationTracks[targets[i].key]);
+        autoEditRequire(track && track.lockStateKnown && !track.locked && track.structuralEligibility && track.structuralEligibility.eligible,
+          "transaction.preflight.destination", "AUTO_EDIT_DESTINATION_UNAVAILABLE", "Place destination track is unavailable or locked.", operation, operationIndex);
+        autoEditRequire(autoEditDomTrack(sequence, targets[i].mediaType, destinationTracks[targets[i].key]) &&
+          autoEditDomTrack(sequence, targets[i].mediaType, destinationTracks[targets[i].key]).overwriteClip,
+        "transaction.preflight.capability", "AUTO_EDIT_PLACE_UNSUPPORTED", "Destination track does not support exact placement of an existing occurrence.", operation, operationIndex);
+        clip = targets[i].domClip;
+        autoEditRequire(clip && clip.remove && clip.projectItem && clip.projectItem.getInPoint && clip.projectItem.getOutPoint &&
+          clip.projectItem.setInPoint && clip.projectItem.setOutPoint,
+        "transaction.preflight.capability", "AUTO_EDIT_PLACE_UNSUPPORTED", "Existing occurrence source marks cannot be restored after placement.", operation, operationIndex);
+      }
+      autoEditValidateDestinationCollision(snapshot, operation, targets, destinationTracks, operationIndex);
+    }
+    sourceRanges = operation.sourceRanges;
+    return { operation: operation, targets: targets, destinationTracks: destinationTracks, sourceRanges: sourceRanges };
+  }
+
+  function autoEditPreflight(payload, sequence, snapshot) {
+    var plan = payload && payload.plan;
+    var suppliedPlanHash = String(payload && payload.planHash || "");
+    var computedPlanHash;
+    var targetMap;
+    var operations;
+    var validated = [];
+    var ordered;
+    var seenOperationIds = {};
+    var usedTargets = {};
+    var details;
+    var key;
+    var i;
+    var j;
+    autoEditRequire(String(payload && payload.type || "") === "autoEditTransactionRequest" && Number(payload && payload.version) === 1,
+      "transaction.preflight.request", "AUTO_EDIT_REQUEST_INVALID", "A version 1 autoEditTransactionRequest is required.");
+    autoEditRequire(/^ae2-[0-9a-f]{64}$/.test(String(payload && payload.runHash || "")),
+      "transaction.preflight.runHash", "AUTO_EDIT_RUN_HASH_INVALID", "A deterministic automatic-edit run hash is required.");
+    autoEditRequire(plan && Number(plan.version) === 1 && String(plan.type || "") === "autoEditPlan" && isArray(plan.operations),
+      "transaction.preflight.plan", "AUTO_EDIT_PLAN_INVALID", "A version 1 automatic-edit plan is required.");
+    computedPlanHash = autoEditPlanHash(plan);
+    autoEditRequire(suppliedPlanHash && suppliedPlanHash === String(plan.planHash || "") && suppliedPlanHash === computedPlanHash,
+      "transaction.preflight.planHash", "AUTO_EDIT_PLAN_HASH_MISMATCH", "Automatic-edit plan hash does not match the exact supplied plan.");
+    autoEditRequire(String(payload.sequenceKey || "") === snapshot.sequence.key,
+      "transaction.preflight.sequence", "AUTO_EDIT_STALE_SEQUENCE", "Active original sequence identity changed. Refresh analysis.");
+    autoEditRequire(String(payload.snapshotFingerprint || "") === snapshot.snapshotFingerprint,
+      "transaction.preflight.snapshot", "AUTO_EDIT_STALE_SNAPSHOT", "Active original sequence fingerprint changed. Refresh analysis.");
+    operations = plan.operations;
+    autoEditRequire(operations.length > 0, "transaction.preflight.plan", "AUTO_EDIT_PLAN_EMPTY", "Automatic-edit plan has no structural operations.");
+    autoEditRequire(operations.length <= AUTO_EDIT_TRANSACTION_MAX_OPERATIONS,
+      "transaction.preflight.plan", "AUTO_EDIT_TOO_MANY_OPERATIONS", "Automatic-edit plan exceeds the maximum structural operation count.");
+    targetMap = autoEditTargetMap(payload, snapshot, sequence);
+    for (i = 0; i < operations.length; i += 1) {
+      autoEditRequire(!seenOperationIds[String(operations[i] && operations[i].id || "")],
+        "transaction.preflight.operation", "AUTO_EDIT_OPERATION_INVALID", "Operation ID is missing or duplicated.", operations[i], i);
+      seenOperationIds[String(operations[i].id)] = true;
+      details = autoEditValidateOperation(sequence, snapshot, operations[i], targetMap, i);
+      for (j = 0; j < details.targets.length; j += 1) {
+        key = details.targets[j].key;
+        autoEditRequire(!usedTargets[key], "transaction.preflight.operation", "AUTO_EDIT_TARGET_REUSED", "One occurrence cannot be targeted by multiple structural operations in one host transaction.", operations[i], i);
+        usedTargets[key] = true;
+      }
+      validated.push(details);
+    }
+    ordered = validated.slice(0);
+    ordered.sort(function (left, right) {
+      return autoEditOperationOrder(left.operation, right.operation);
+    });
+    return {
+      plan: plan,
+      planHash: computedPlanHash,
+      targetMap: targetMap,
+      operations: ordered
+    };
+  }
+
+  function autoEditUniqueWorkName(project, transactionId) {
+    var sequences = safeValue(function () { return project && project.sequences; }, null);
+    var base = "TF Auto Edit Work " + transactionId;
+    var name = base;
+    var count = collectionCount(sequences);
+    var candidate;
+    var suffix = 1;
+    var collision = true;
+    var i;
+    while (collision) {
+      collision = false;
+      for (i = 0; i < count; i += 1) {
+        candidate = itemAt(sequences, i);
+        if (candidate && safeValue(function () { return String(candidate.name || ""); }, "") === name) {
+          collision = true;
+          suffix += 1;
+          name = base + "-" + suffix;
+          break;
+        }
+      }
+    }
+    return name;
+  }
+
+  function autoEditCloneSequence(transaction) {
+    var project = activeProject();
+    var original = transaction.originalSequence;
+    var sequences = safeValue(function () { return project && project.sequences; }, null);
+    var before = {};
+    var newSequences = [];
+    var cloneResult;
+    var candidate;
+    var identity;
+    var count;
+    var name;
+    var cloneResultKnown = false;
+    var i;
+    autoEditRequire(project && original && original.clone, "transaction.clone", "AUTO_EDIT_CLONE_UNSUPPORTED", "Premiere Pro cannot clone the active original sequence.", null, -1, transaction);
+    count = collectionCount(sequences);
+    for (i = 0; i < count; i += 1) {
+      candidate = itemAt(sequences, i);
+      identity = candidate ? autoEditIdentityRecord(candidate) : null;
+      if (identity && identity.sequenceKey) {
+        before[identity.sequenceKey] = true;
+      }
+    }
+    cloneResult = original.clone();
+    sequences = safeValue(function () { return project.sequences; }, null);
+    count = collectionCount(sequences);
+    for (i = 0; i < count; i += 1) {
+      candidate = itemAt(sequences, i);
+      identity = candidate ? autoEditIdentityRecord(candidate) : null;
+      if (identity && identity.sequenceKey && !before[identity.sequenceKey]) {
+        newSequences.push(candidate);
+      }
+    }
+    for (i = 0; i < newSequences.length; i += 1) {
+      if (newSequences[i] === cloneResult) {
+        cloneResultKnown = true;
+        break;
+      }
+    }
+    if (cloneResult && typeof cloneResult === "object" &&
+        !autoEditIdentityMatches(cloneResult, transaction.originalIdentity) && !cloneResultKnown) {
+      newSequences.push(cloneResult);
+    }
+    autoEditRequire(newSequences.length === 1, "transaction.clone", "AUTO_EDIT_CLONE_IDENTITY_AMBIGUOUS", "Premiere Pro did not expose exactly one new staging sequence identity.", null, -1, transaction);
+    candidate = newSequences[0];
+    name = autoEditUniqueWorkName(project, transaction.transactionId);
+    candidate.name = name;
+    autoEditRequire(String(candidate.name || "") === name, "transaction.clone", "AUTO_EDIT_CLONE_RENAME_FAILED", "Premiere Pro could not assign the unique automatic-edit work sequence name.", null, -1, transaction);
+    autoEditOpenSequence(candidate);
+    transaction.stagingSequence = candidate;
+    transaction.stagingIdentity = autoEditIdentityRecord(candidate);
+    autoEditRequire(transaction.stagingIdentity.sequenceKey !== transaction.originalIdentity.sequenceKey,
+      "transaction.clone", "AUTO_EDIT_CLONE_IDENTITY_AMBIGUOUS", "Staging sequence identity must be distinct from the original.", null, -1, transaction);
+    return candidate;
+  }
+
+  function autoEditMapTargetsToStaging(transaction, stagingSnapshot) {
+    var clips = autoEditSnapshotClips(stagingSnapshot);
+    var target;
+    var matches;
+    var key;
+    var i;
+    for (key in transaction.targetMap.byKey) {
+      if (!transaction.targetMap.byKey.hasOwnProperty(key)) {
+        continue;
+      }
+      target = transaction.targetMap.byKey[key];
+      matches = [];
+      for (i = 0; i < clips.length; i += 1) {
+        if (autoEditTargetMatchesSnapshot(target, clips[i], false)) {
+          matches.push(clips[i]);
+        }
+      }
+      autoEditRequire(matches.length === 1 && matches[0].identity && matches[0].identity.strong,
+        "transaction.clone.identity", "AUTO_EDIT_CLONE_OCCURRENCE_MISMATCH", "Strong occurrence identity did not map exactly once into the staging clone: " + key, null, -1, transaction);
+      target.currentTrackIndex = matches[0].trackIndex;
+      target.currentClipNodeId = matches[0].clipNodeId;
+      target.currentTimelineStartFrame = matches[0].timelineInFrame;
+      target.currentTimelineEndFrame = matches[0].timelineOutFrame;
+      target.currentSourceStartFrame = matches[0].sourceInFrame;
+      target.currentSourceEndFrame = matches[0].sourceOutFrame;
+    }
+  }
+
+  function beginAutoEditTransaction(payload) {
+    var project = activeProject();
+    var original = activeSequence(project);
+    var originalSnapshot;
+    var preflight;
+    var transactionId;
+    var transaction;
+    var staging;
+    var stagingSnapshot;
+    var originalAfterClone;
+    var orderedOperationIds = [];
+    var i;
+    autoEditRequire(project && original, "transaction.preflight.sequence", "AUTO_EDIT_NO_ACTIVE_SEQUENCE", "An active original sequence is required.");
+    originalSnapshot = buildAutoEditSnapshot({});
+    preflight = autoEditPreflight(payload || {}, original, originalSnapshot);
+    autoEditTransactionCounter += 1;
+    transactionId = "auto-edit-" + new Date().getTime() + "-" + autoEditTransactionCounter;
+    transaction = {
+      transactionId: transactionId,
+      transactionHash: "",
+      runHash: String(payload.runHash),
+      planHash: preflight.planHash,
+      originalSequence: original,
+      originalIdentity: autoEditIdentityRecord(original),
+      originalSequenceName: String(original.name || ""),
+      originalFingerprint: originalSnapshot.snapshotFingerprint,
+      originalSnapshot: originalSnapshot,
+      originalCaptionFingerprint: autoEditCaptionStructureFingerprint(original),
+      stagingSequence: null,
+      stagingIdentity: null,
+      stagingFingerprint: "",
+      targetMap: preflight.targetMap,
+      operations: preflight.operations,
+      appliedCount: 0,
+      appliedOperationIds: [],
+      postconditions: [],
+      resolutionTrace: [],
+      state: "",
+      stateTransitions: []
+    };
+    autoEditTransactions[transactionId] = transaction;
+    autoEditStateTransition(transaction, "preflight");
+    try {
+      staging = autoEditCloneSequence(transaction);
+      autoEditStateTransition(transaction, "staging");
+      stagingSnapshot = buildAutoEditSnapshot({});
+      autoEditRequire(autoEditCaptionStructureFingerprint(staging) === transaction.originalCaptionFingerprint,
+        "transaction.clone.captions", "AUTO_EDIT_PROTECTED_CAPTION_CHANGED", "Cloned work sequence did not preserve protected caption structure.", null, -1, transaction);
+      autoEditMapTargetsToStaging(transaction, stagingSnapshot);
+      originalAfterClone = autoEditSnapshotForSequence(original, staging);
+      autoEditRequire(originalAfterClone.snapshotFingerprint === transaction.originalFingerprint && String(original.name || "") === transaction.originalSequenceName,
+        "transaction.clone.original", "AUTO_EDIT_ORIGINAL_CHANGED", "Original sequence changed while creating the staging clone.", null, -1, transaction);
+      transaction.stagingFingerprint = stagingSnapshot.snapshotFingerprint;
+      transaction.transactionHash = autoEditStableHash({
+        transactionId: transactionId,
+        runHash: transaction.runHash,
+        planHash: transaction.planHash,
+        originalIdentity: transaction.originalIdentity,
+        stagingIdentity: transaction.stagingIdentity,
+        originalFingerprint: transaction.originalFingerprint,
+        stagingFingerprint: transaction.stagingFingerprint
+      });
+      autoEditStateTransition(transaction, "ready");
+    } catch (error) {
+      if (!error.autoEditTransaction) {
+        error.autoEditTransaction = transaction;
+      }
+      throw error;
+    }
+    for (i = 0; i < transaction.operations.length; i += 1) {
+      orderedOperationIds.push(String(transaction.operations[i].operation.id));
+    }
+    return {
+      type: "autoEditTransaction",
+      schemaVersion: 1,
+      state: transaction.state,
+      transactionId: transaction.transactionId,
+      transactionHash: transaction.transactionHash,
+      runHash: transaction.runHash,
+      planHash: transaction.planHash,
+      originalIdentity: transaction.originalIdentity,
+      stagingIdentity: transaction.stagingIdentity,
+      originalFingerprint: transaction.originalFingerprint,
+      stagingFingerprint: transaction.stagingFingerprint,
+      orderedOperationIds: orderedOperationIds,
+      totalOperations: transaction.operations.length,
+      appliedCount: 0,
+      maximumBatchSize: AUTO_EDIT_TRANSACTION_MAX_BATCH,
+      processingOrder: "split-remove-back-to-front-then-move-place",
+      rollbackMode: "delete-exact-staging-sequence",
+      nextAction: "apply-batch",
+      stateTransitions: autoEditStateTransitions(transaction)
+    };
+  }
+
+  function autoEditTransactionForPayload(payload) {
+    var transactionId = String(payload && payload.transactionId || "");
+    var transaction = transactionId ? autoEditTransactions[transactionId] : null;
+    autoEditRequire(transaction, "transaction.request", "AUTO_EDIT_TRANSACTION_NOT_FOUND", "Automatic-edit transaction was not found: " + transactionId);
+    autoEditRequire(String(payload && payload.transactionHash || "") === transaction.transactionHash,
+      "transaction.request", "AUTO_EDIT_TRANSACTION_HASH_MISMATCH", "Automatic-edit transaction hash does not match the active transaction.", null, -1, transaction);
+    return transaction;
+  }
+
+  function autoEditOriginalStatus(transaction, restoreSequence) {
+    var project = activeProject();
+    var original = autoEditSequenceByIdentity(project, transaction.originalIdentity);
+    var snapshot;
+    var captionFingerprint = "";
+    autoEditRequire(original, "transaction.verify.original", "AUTO_EDIT_ORIGINAL_MISSING", "Exact original sequence identity disappeared during automatic editing.", null, -1, transaction);
+    snapshot = autoEditSnapshotForSequence(original, restoreSequence);
+    captionFingerprint = autoEditCaptionStructureFingerprint(original);
+    return {
+      sequence: original,
+      snapshot: snapshot,
+      fingerprint: snapshot.snapshotFingerprint,
+      name: String(original.name || ""),
+      unchanged: snapshot.snapshotFingerprint === transaction.originalFingerprint,
+      nameUnchanged: String(original.name || "") === transaction.originalSequenceName,
+      captionFingerprint: captionFingerprint,
+      captionUnchanged: captionFingerprint === transaction.originalCaptionFingerprint
+    };
+  }
+
+  function autoEditStagingSequence(transaction) {
+    var staging = autoEditSequenceByIdentity(activeProject(), transaction.stagingIdentity);
+    autoEditRequire(staging, "transaction.staging", "AUTO_EDIT_STAGING_MISSING", "Exact automatic-edit staging sequence identity disappeared.", null, -1, transaction);
+    return staging;
+  }
+
+  function autoEditAssertActiveStaging(transaction) {
+    var staging = autoEditStagingSequence(transaction);
+    autoEditRequire(autoEditIdentityMatches(activeSequence(activeProject()), transaction.stagingIdentity),
+      "transaction.staging", "AUTO_EDIT_STAGING_NOT_ACTIVE", "The exact automatic-edit staging sequence is no longer active.", null, -1, transaction);
+    return staging;
+  }
+
+  function autoEditClipGeometry(clip, frameDuration) {
+    return {
+      clipNodeId: autoEditSnapshotNodeId(clip),
+      projectItemNodeId: autoEditSnapshotNodeId(safeValue(function () { return clip && clip.projectItem; }, null)),
+      timelineStartFrame: autoEditSnapshotFrame(timeSeconds(safeValue(function () { return clip.start; }, null), NaN), frameDuration),
+      timelineEndFrame: autoEditSnapshotFrame(timeSeconds(safeValue(function () { return clip.end; }, null), NaN), frameDuration),
+      sourceStartFrame: autoEditSnapshotFrame(timeSeconds(safeValue(function () { return clip.inPoint; }, null), NaN), frameDuration),
+      sourceEndFrame: autoEditSnapshotFrame(timeSeconds(safeValue(function () { return clip.outPoint; }, null), NaN), frameDuration)
+    };
+  }
+
+  function autoEditRecordResolution(transaction, operation, operationIndex, target, purpose, geometry) {
+    transaction.resolutionTrace.push({
+      operationId: String(operation.id || ""),
+      operationIndex: operationIndex,
+      targetKey: target.key,
+      purpose: purpose,
+      mediaType: target.mediaType,
+      trackIndex: target.currentTrackIndex,
+      clipNodeId: geometry.clipNodeId,
+      projectItemNodeId: geometry.projectItemNodeId,
+      timelineStartFrame: geometry.timelineStartFrame,
+      timelineEndFrame: geometry.timelineEndFrame,
+      sourceStartFrame: geometry.sourceStartFrame,
+      sourceEndFrame: geometry.sourceEndFrame
+    });
+  }
+
+  function autoEditResolveExactOccurrence(transaction, operation, operationIndex, target, purpose) {
+    var staging = autoEditAssertActiveStaging(transaction);
+    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
+    var track = autoEditDomTrack(staging, target.mediaType, target.currentTrackIndex);
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var matches = [];
+    var clip;
+    var geometry;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      geometry = autoEditClipGeometry(clip, frameDuration);
+      if (geometry.clipNodeId && geometry.projectItemNodeId === target.projectItemNodeId &&
+          geometry.clipNodeId === target.currentClipNodeId &&
+          geometry.timelineStartFrame === target.currentTimelineStartFrame &&
+          geometry.timelineEndFrame === target.currentTimelineEndFrame &&
+          geometry.sourceStartFrame === target.currentSourceStartFrame &&
+          geometry.sourceEndFrame === target.currentSourceEndFrame) {
+        matches.push({ clip: clip, geometry: geometry });
+      }
+    }
+    autoEditRequire(matches.length === 1, "transaction.apply.resolve", "AUTO_EDIT_OCCURRENCE_STALE", "Strong staging occurrence identity did not resolve exactly once immediately before mutation.", operation, operationIndex, transaction);
+    autoEditRecordResolution(transaction, operation, operationIndex, target, purpose, matches[0].geometry);
+    return matches[0];
+  }
+
+  function autoEditResolveCoveringOccurrence(transaction, operation, operationIndex, target, frame, purpose) {
+    var staging = autoEditAssertActiveStaging(transaction);
+    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
+    var track = autoEditDomTrack(staging, target.mediaType, target.currentTrackIndex);
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var matches = [];
+    var clip;
+    var geometry;
+    var sourceScale;
+    var expectedSourceFrame;
+    var actualSourceFrame;
+    var i;
+    sourceScale = (target.currentSourceEndFrame - target.currentSourceStartFrame) /
+      (target.currentTimelineEndFrame - target.currentTimelineStartFrame);
+    expectedSourceFrame = target.currentSourceStartFrame + ((frame - target.currentTimelineStartFrame) * sourceScale);
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      geometry = autoEditClipGeometry(clip, frameDuration);
+      if (geometry.clipNodeId && geometry.projectItemNodeId === target.projectItemNodeId &&
+          frame > geometry.timelineStartFrame && frame < geometry.timelineEndFrame) {
+        actualSourceFrame = geometry.sourceStartFrame + ((frame - geometry.timelineStartFrame) *
+          ((geometry.sourceEndFrame - geometry.sourceStartFrame) / (geometry.timelineEndFrame - geometry.timelineStartFrame)));
+        if (Math.abs(actualSourceFrame - expectedSourceFrame) <= 0.01) {
+          matches.push({ clip: clip, geometry: geometry });
+        }
+      }
+    }
+    autoEditRequire(matches.length === 1, "transaction.apply.resolve", "AUTO_EDIT_OCCURRENCE_STALE", "Strong staging occurrence identity did not resolve exactly once at the requested frame immediately before mutation.", operation, operationIndex, transaction);
+    autoEditRecordResolution(transaction, operation, operationIndex, target, purpose, matches[0].geometry);
+    return matches[0];
+  }
+
+  function autoEditBoundaryExists(transaction, target, frame) {
+    var staging = autoEditAssertActiveStaging(transaction);
+    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
+    var track = autoEditDomTrack(staging, target.mediaType, target.currentTrackIndex);
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var hasEnd = false;
+    var hasStart = false;
+    var geometry;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      geometry = autoEditClipGeometry(itemAt(clips, i), frameDuration);
+      if (geometry.projectItemNodeId !== target.projectItemNodeId) {
+        continue;
+      }
+      if (geometry.timelineEndFrame === frame) {
+        hasEnd = true;
+      }
+      if (geometry.timelineStartFrame === frame) {
+        hasStart = true;
+      }
+    }
+    return hasEnd && hasStart;
+  }
+
+  function autoEditRazorTarget(transaction, operation, operationIndex, target, frame, purpose) {
+    var resolved;
+    var qeSequence;
+    var qeTrack;
+    var timecode;
+    if (frame === target.currentTimelineStartFrame || frame === target.currentTimelineEndFrame || autoEditBoundaryExists(transaction, target, frame)) {
+      return false;
+    }
+    resolved = autoEditResolveCoveringOccurrence(transaction, operation, operationIndex, target, frame, purpose);
+    autoEditRequire(resolved && resolved.clip, "transaction.apply.resolve", "AUTO_EDIT_OCCURRENCE_STALE", "Target occurrence could not be resolved before razor mutation.", operation, operationIndex, transaction);
+    safeValue(function () {
+      if (app && app.enableQE) {
+        app.enableQE();
+      }
+      return true;
+    }, false);
+    qeSequence = safeValue(function () {
+      return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
+    }, null);
+    autoEditRequire(qeSequence, "transaction.apply.razor", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Premiere QE targeted razor sequence is unavailable.", operation, operationIndex, transaction);
+    qeTrack = target.mediaType === "video"
+      ? safeValue(function () { return qeSequence.getVideoTrackAt(target.currentTrackIndex); }, null)
+      : safeValue(function () { return qeSequence.getAudioTrackAt(target.currentTrackIndex); }, null);
+    autoEditRequire(qeTrack && qeTrack.razor, "transaction.apply.razor", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Premiere QE targeted razor track is unavailable.", operation, operationIndex, transaction);
+    timecode = qeRazorTimecode(transaction.stagingSequence, frame * transaction.originalSnapshot.sequence.frameDuration);
+    autoEditRequire(razorTrack(qeTrack, timecode), "transaction.apply.razor", "AUTO_EDIT_RAZOR_FAILED", "Targeted razor did not create one exact staging boundary.", operation, operationIndex, transaction);
+    autoEditRequire(autoEditBoundaryExists(transaction, target, frame), "transaction.apply.razor", "AUTO_EDIT_RAZOR_DOM_STALE", "Targeted razor boundary is not visible in the public staging DOM.", operation, operationIndex, transaction);
+    return true;
+  }
+
+  function autoEditSourceFrameAt(target, timelineFrame) {
+    var scale = (target.currentSourceEndFrame - target.currentSourceStartFrame) /
+      (target.currentTimelineEndFrame - target.currentTimelineStartFrame);
+    return Math.round(target.currentSourceStartFrame + ((timelineFrame - target.currentTimelineStartFrame) * scale));
+  }
+
+  function autoEditResolveRangeOccurrence(transaction, operation, operationIndex, target, startFrame, endFrame, purpose) {
+    var staging = autoEditAssertActiveStaging(transaction);
+    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
+    var track = autoEditDomTrack(staging, target.mediaType, target.currentTrackIndex);
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var sourceStartFrame = autoEditSourceFrameAt(target, startFrame);
+    var sourceEndFrame = autoEditSourceFrameAt(target, endFrame);
+    var matches = [];
+    var clip;
+    var geometry;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      geometry = autoEditClipGeometry(clip, frameDuration);
+      if (geometry.clipNodeId && geometry.projectItemNodeId === target.projectItemNodeId &&
+          geometry.timelineStartFrame === startFrame && geometry.timelineEndFrame === endFrame &&
+          geometry.sourceStartFrame === sourceStartFrame && geometry.sourceEndFrame === sourceEndFrame) {
+        matches.push({ clip: clip, geometry: geometry });
+      }
+    }
+    autoEditRequire(matches.length === 1, "transaction.apply.resolve", "AUTO_EDIT_OCCURRENCE_STALE", "Exact split range occurrence did not resolve once immediately before removal.", operation, operationIndex, transaction);
+    autoEditRecordResolution(transaction, operation, operationIndex, target, purpose, matches[0].geometry);
+    return matches[0];
+  }
+
+  function autoEditApplySplit(transaction, details, operationIndex) {
+    var operation = details.operation;
+    var frame = Number(operation.range.atFrame);
+    var i;
+    for (i = 0; i < details.targets.length; i += 1) {
+      autoEditRazorTarget(transaction, operation, operationIndex, details.targets[i], frame, "split");
+      details.targets[i].completed = true;
+    }
+  }
+
+  function autoEditApplyRemove(transaction, details, operationIndex) {
+    var operation = details.operation;
+    var startFrame = Number(operation.range.startFrame);
+    var endFrame = Number(operation.range.endFrame);
+    var target;
+    var resolved;
+    var i;
+    for (i = 0; i < details.targets.length; i += 1) {
+      target = details.targets[i];
+      autoEditRazorTarget(transaction, operation, operationIndex, target, endFrame, "remove-end");
+      autoEditRazorTarget(transaction, operation, operationIndex, target, startFrame, "remove-start");
+      resolved = autoEditResolveRangeOccurrence(transaction, operation, operationIndex, target, startFrame, endFrame, "remove-range");
+      autoEditRequire(resolved.clip && resolved.clip.remove, "transaction.apply.remove", "AUTO_EDIT_REMOVE_UNSUPPORTED", "Resolved range occurrence cannot be removed.", operation, operationIndex, transaction);
+      resolved.clip.remove(1, 1);
+      target.completed = true;
+    }
+  }
+
+  function autoEditApplyMove(transaction, details, operationIndex) {
+    var operation = details.operation;
+    var deltaFrames = Number(operation.destination.deltaFrames);
+    var delta = deltaFrames * transaction.originalSnapshot.sequence.frameDuration;
+    var target;
+    var resolved;
+    var i;
+    for (i = 0; i < details.targets.length; i += 1) {
+      target = details.targets[i];
+      resolved = autoEditResolveExactOccurrence(transaction, operation, operationIndex, target, "move");
+      autoEditRequire(resolved.clip && resolved.clip.move, "transaction.apply.move", "AUTO_EDIT_MOVE_UNSUPPORTED", "Resolved occurrence cannot be moved.", operation, operationIndex, transaction);
+      resolved.clip.move(makeTime(delta));
+      target.currentTimelineStartFrame += deltaFrames;
+      target.currentTimelineEndFrame += deltaFrames;
+      target.completed = true;
+    }
+  }
+
+  function autoEditFindPlacedOccurrence(transaction, operation, operationIndex, target, destinationTrackIndex) {
+    var staging = autoEditAssertActiveStaging(transaction);
+    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
+    var track = autoEditDomTrack(staging, target.mediaType, destinationTrackIndex);
+    var clips = safeValue(function () { return track && track.clips; }, null);
+    var count = collectionCount(clips);
+    var matches = [];
+    var clip;
+    var geometry;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      geometry = autoEditClipGeometry(clip, frameDuration);
+      if (geometry.clipNodeId && geometry.projectItemNodeId === target.projectItemNodeId &&
+          geometry.timelineStartFrame === target.currentTimelineStartFrame &&
+          geometry.timelineEndFrame === target.currentTimelineEndFrame &&
+          geometry.sourceStartFrame === target.currentSourceStartFrame &&
+          geometry.sourceEndFrame === target.currentSourceEndFrame) {
+        matches.push({ clip: clip, geometry: geometry });
+      }
+    }
+    autoEditRequire(matches.length === 1, "transaction.apply.place", "AUTO_EDIT_PLACE_POSTCONDITION_FAILED", "Placed occurrence did not resolve exactly once with exact source/timeline geometry.", operation, operationIndex, transaction);
+    return matches[0];
+  }
+
+  function autoEditApplyPlace(transaction, details, operationIndex) {
+    var operation = details.operation;
+    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
+    var target;
+    var sourceResolved;
+    var sourceClip;
+    var projectItem;
+    var destinationTrackIndex;
+    var destinationTrack;
+    var originalIn;
+    var originalOut;
+    var placementError;
+    var placed;
+    var removeResolved;
+    var i;
+    for (i = 0; i < details.targets.length; i += 1) {
+      target = details.targets[i];
+      destinationTrackIndex = details.destinationTracks[target.key];
+      sourceResolved = autoEditResolveExactOccurrence(transaction, operation, operationIndex, target, "place-source");
+      sourceClip = sourceResolved.clip;
+      projectItem = sourceClip.projectItem;
+      destinationTrack = autoEditDomTrack(transaction.stagingSequence, target.mediaType, destinationTrackIndex);
+      originalIn = timeSeconds(projectItem.getInPoint(), NaN);
+      originalOut = timeSeconds(projectItem.getOutPoint(), NaN);
+      autoEditRequire(isFinite(originalIn) && isFinite(originalOut) && originalOut >= originalIn,
+        "transaction.apply.place", "AUTO_EDIT_PLACE_UNSUPPORTED", "Existing ProjectItem source marks cannot be read for exact restoration.", operation, operationIndex, transaction);
+      placementError = null;
+      try {
+        projectItem.setInPoint(target.currentSourceStartFrame * frameDuration, 4);
+        projectItem.setOutPoint(target.currentSourceEndFrame * frameDuration, 4);
+        destinationTrack.overwriteClip(projectItem, target.currentTimelineStartFrame * frameDuration);
+      } catch (error) {
+        placementError = error;
+      }
+      try {
+        projectItem.setInPoint(originalIn, 4);
+        projectItem.setOutPoint(originalOut, 4);
+      } catch (restoreError) {
+        if (!placementError) {
+          placementError = restoreError;
+        }
+      }
+      if (placementError) {
+        throw placementError;
+      }
+      autoEditRequire(Math.abs(timeSeconds(projectItem.getInPoint(), NaN) - originalIn) <= 0.0000001 &&
+        Math.abs(timeSeconds(projectItem.getOutPoint(), NaN) - originalOut) <= 0.0000001,
+      "transaction.apply.place", "AUTO_EDIT_PLACE_SOURCE_RESTORE_FAILED", "Existing ProjectItem source marks were not restored after placement.", operation, operationIndex, transaction);
+      placed = autoEditFindPlacedOccurrence(transaction, operation, operationIndex, target, destinationTrackIndex);
+      removeResolved = autoEditResolveExactOccurrence(transaction, operation, operationIndex, target, "place-remove-source");
+      target.removedStagingClipNodeId = removeResolved.geometry.clipNodeId;
+      removeResolved.clip.remove(0, 1);
+      target.currentTrackIndex = destinationTrackIndex;
+      target.currentClipNodeId = placed.geometry.clipNodeId;
+      target.completed = true;
+    }
+    autoEditRelinkPlacedTargets(transaction, details, operationIndex);
+  }
+
+  function autoEditRelinkPlacedTargets(transaction, details, operationIndex) {
+    var operation = details.operation;
+    var selected = [];
+    var resolved;
+    var i;
+    if (!transaction.stagingSequence.linkSelection) {
+      throw autoEditTransactionError("transaction.apply.place", "AUTO_EDIT_LINK_UNSUPPORTED", "Staging sequence cannot preserve linked audio/video placement.", operation, operationIndex, transaction);
+    }
+    for (i = 0; i < details.targets.length; i += 1) {
+      resolved = autoEditResolveExactOccurrence(transaction, operation, operationIndex, details.targets[i], "place-relink");
+      autoEditRequire(resolved.clip.setSelected, "transaction.apply.place", "AUTO_EDIT_LINK_UNSUPPORTED", "Placed occurrence cannot be selected for relinking.", operation, operationIndex, transaction);
+      resolved.clip.setSelected(1, 0);
+      selected.push(resolved.clip);
+    }
+    try {
+      transaction.stagingSequence.linkSelection();
+    } finally {
+      for (i = 0; i < selected.length; i += 1) {
+        selected[i].setSelected(0, 0);
+      }
+    }
+  }
+
+  function autoEditRefreshLiveTargets(transaction, snapshot) {
+    var clips = autoEditSnapshotClips(snapshot);
+    var target;
+    var matches;
+    var key;
+    var i;
+    for (key in transaction.targetMap.byKey) {
+      if (!transaction.targetMap.byKey.hasOwnProperty(key)) {
+        continue;
+      }
+      target = transaction.targetMap.byKey[key];
+      if (target.completed) {
+        continue;
+      }
+      matches = [];
+      for (i = 0; i < clips.length; i += 1) {
+        if (String(clips[i].clipNodeId || "") === target.currentClipNodeId &&
+            String(clips[i].projectItemNodeId || "") === target.projectItemNodeId &&
+            clips[i].mediaType === target.mediaType) {
+          matches.push(clips[i]);
+        }
+      }
+      autoEditRequire(matches.length === 1, "transaction.apply.refresh", "AUTO_EDIT_OCCURRENCE_STALE", "Unapplied strong occurrence could not be refreshed after the atomic operation.", null, -1, transaction);
+      target.currentTrackIndex = matches[0].trackIndex;
+      target.currentTimelineStartFrame = matches[0].timelineInFrame;
+      target.currentTimelineEndFrame = matches[0].timelineOutFrame;
+      target.currentSourceStartFrame = matches[0].sourceInFrame;
+      target.currentSourceEndFrame = matches[0].sourceOutFrame;
+    }
+  }
+
+  function autoEditLinkedPostcondition(transaction, details, snapshot, operationIndex) {
+    var operation = details.operation;
+    var clips = autoEditSnapshotClips(snapshot);
+    var groups = {};
+    var group;
+    var target;
+    var signatures;
+    var clip;
+    var key;
+    var mediaType;
+    var i;
+    var j;
+    for (i = 0; i < details.targets.length; i += 1) {
+      target = details.targets[i];
+      key = target.linkGroupId || target.key;
+      if (!groups[key]) {
+        groups[key] = { video: [], audio: [], media: {} };
+      }
+      groups[key].media[target.mediaType] = true;
+      for (j = 0; j < clips.length; j += 1) {
+        clip = clips[j];
+        if (clip.mediaType === target.mediaType && clip.projectItemNodeId === target.projectItemNodeId &&
+            clip.sourceOutFrame > target.sourceStartFrame && clip.sourceInFrame < target.sourceEndFrame) {
+          groups[key][target.mediaType].push([
+            clip.timelineInFrame,
+            clip.timelineOutFrame,
+            clip.sourceInFrame,
+            clip.sourceOutFrame
+          ]);
+        }
+      }
+    }
+    for (key in groups) {
+      if (!groups.hasOwnProperty(key)) {
+        continue;
+      }
+      group = groups[key];
+      if (group.media.video && group.media.audio) {
+        group.video.sort();
+        group.audio.sort();
+        autoEditRequire(stringify(group.video) === stringify(group.audio),
+          "transaction.apply.postcondition", "AUTO_EDIT_LINK_POSTCONDITION_FAILED", "Linked audio/video source and timeline ranges diverged after the operation.", operation, operationIndex, transaction);
+      }
+    }
+    signatures = [];
+    for (i = 0; i < details.targets.length; i += 1) {
+      target = details.targets[i];
+      mediaType = target.mediaType;
+      signatures.push({ targetKey: target.key, mediaType: mediaType, linked: !!target.linkGroupId });
+    }
+    return signatures;
+  }
+
+  function autoEditExactOperationPostcondition(transaction, details, snapshot, operationIndex) {
+    var operation = details.operation;
+    var clips = autoEditSnapshotClips(snapshot);
+    var target;
+    var clip;
+    var startFrame;
+    var endFrame;
+    var sourceStartFrame;
+    var sourceEndFrame;
+    var exact = [];
+    var hasLeft;
+    var hasRight;
+    var crossing;
+    var matches;
+    var oldNodePresent;
+    var i;
+    var j;
+    for (i = 0; i < details.targets.length; i += 1) {
+      target = details.targets[i];
+      if (operation.action === "split") {
+        startFrame = Number(operation.range.atFrame);
+        sourceStartFrame = autoEditSourceFrameAt(target, startFrame);
+        hasLeft = false;
+        hasRight = false;
+        crossing = false;
+        for (j = 0; j < clips.length; j += 1) {
+          clip = clips[j];
+          if (clip.mediaType !== target.mediaType || clip.trackIndex !== target.currentTrackIndex ||
+              clip.projectItemNodeId !== target.projectItemNodeId) {
+            continue;
+          }
+          if (clip.timelineOutFrame === startFrame && clip.sourceOutFrame === sourceStartFrame) {
+            hasLeft = true;
+          }
+          if (clip.timelineInFrame === startFrame && clip.sourceInFrame === sourceStartFrame) {
+            hasRight = true;
+          }
+          if (clip.timelineInFrame < startFrame && clip.timelineOutFrame > startFrame) {
+            crossing = true;
+          }
+        }
+        autoEditRequire(hasLeft && hasRight && !crossing,
+          "transaction.apply.postcondition", "AUTO_EDIT_SPLIT_POSTCONDITION_FAILED", "Split did not produce exact source/timeline boundaries.", operation, operationIndex, transaction);
+        exact.push({ targetKey: target.key, boundaryFrame: startFrame, sourceBoundaryFrame: sourceStartFrame });
+      } else if (operation.action === "remove") {
+        startFrame = Number(operation.range.startFrame);
+        endFrame = Number(operation.range.endFrame);
+        sourceStartFrame = autoEditSourceFrameAt(target, startFrame);
+        sourceEndFrame = autoEditSourceFrameAt(target, endFrame);
+        matches = 0;
+        for (j = 0; j < clips.length; j += 1) {
+          clip = clips[j];
+          if (clip.mediaType === target.mediaType && clip.trackIndex === target.currentTrackIndex &&
+              clip.projectItemNodeId === target.projectItemNodeId &&
+              clip.timelineOutFrame > target.currentTimelineStartFrame &&
+              clip.timelineInFrame < target.currentTimelineEndFrame - (endFrame - startFrame) &&
+              clip.sourceInFrame < sourceEndFrame && clip.sourceOutFrame > sourceStartFrame) {
+            matches += 1;
+          }
+        }
+        autoEditRequire(matches === 0,
+          "transaction.apply.postcondition", "AUTO_EDIT_REMOVE_POSTCONDITION_FAILED", "Removed source range still exists in the staging sequence.", operation, operationIndex, transaction);
+        exact.push({ targetKey: target.key, removedSourceStartFrame: sourceStartFrame, removedSourceEndFrame: sourceEndFrame });
+      } else {
+        matches = 0;
+        oldNodePresent = false;
+        for (j = 0; j < clips.length; j += 1) {
+          clip = clips[j];
+          if (target.removedStagingClipNodeId && clip.clipNodeId === target.removedStagingClipNodeId) {
+            oldNodePresent = true;
+          }
+          if (clip.mediaType === target.mediaType && clip.trackIndex === target.currentTrackIndex &&
+              clip.clipNodeId === target.currentClipNodeId && clip.projectItemNodeId === target.projectItemNodeId &&
+              clip.timelineInFrame === target.currentTimelineStartFrame && clip.timelineOutFrame === target.currentTimelineEndFrame &&
+              clip.sourceInFrame === target.currentSourceStartFrame && clip.sourceOutFrame === target.currentSourceEndFrame) {
+            matches += 1;
+          }
+        }
+        autoEditRequire(matches === 1 && !oldNodePresent,
+          "transaction.apply.postcondition",
+          operation.action === "move" ? "AUTO_EDIT_MOVE_POSTCONDITION_FAILED" : "AUTO_EDIT_PLACE_POSTCONDITION_FAILED",
+          "Existing occurrence did not reach exactly one collision-free source/timeline destination.", operation, operationIndex, transaction);
+        exact.push({
+          targetKey: target.key,
+          mediaType: target.mediaType,
+          trackIndex: target.currentTrackIndex,
+          timelineStartFrame: target.currentTimelineStartFrame,
+          timelineEndFrame: target.currentTimelineEndFrame,
+          sourceStartFrame: target.currentSourceStartFrame,
+          sourceEndFrame: target.currentSourceEndFrame
+        });
+      }
+    }
+    return exact;
+  }
+
+  function autoEditApplyOperation(transaction, details, operationIndex) {
+    var action = details.operation.action;
+    if (action === "split") {
+      autoEditApplySplit(transaction, details, operationIndex);
+      return;
+    }
+    if (action === "remove") {
+      autoEditApplyRemove(transaction, details, operationIndex);
+      return;
+    }
+    if (action === "move") {
+      autoEditApplyMove(transaction, details, operationIndex);
+      return;
+    }
+    if (action === "place") {
+      autoEditApplyPlace(transaction, details, operationIndex);
+      return;
+    }
+    throw autoEditTransactionError("transaction.apply.operation", "AUTO_EDIT_UNKNOWN_OPERATION", "Unsupported automatic-edit operation reached mutation.", details.operation, operationIndex, transaction);
+  }
+
+  function autoEditValidateTransactionHashes(transaction, payload) {
+    autoEditRequire(String(payload && payload.runHash || "") === transaction.runHash,
+      "transaction.request", "AUTO_EDIT_RUN_HASH_MISMATCH", "Automatic-edit run hash does not match the active transaction.", null, -1, transaction);
+    autoEditRequire(String(payload && payload.planHash || "") === transaction.planHash,
+      "transaction.request", "AUTO_EDIT_PLAN_HASH_MISMATCH", "Automatic-edit plan hash does not match the active transaction.", null, -1, transaction);
+  }
+
+  function autoEditCurrentStagingSnapshot(transaction, payload) {
+    var staging = autoEditAssertActiveStaging(transaction);
+    var expected = String(payload && payload.expectedStagingFingerprint || "");
+    var snapshot = buildAutoEditSnapshot({});
+    autoEditRequire(expected && expected === transaction.stagingFingerprint && snapshot.snapshotFingerprint === transaction.stagingFingerprint,
+      "transaction.apply.fingerprint", "AUTO_EDIT_STAGING_FINGERPRINT_MISMATCH", "Staging fingerprint changed since the last atomic batch.", null, -1, transaction);
+    autoEditRequire(autoEditCaptionStructureFingerprint(staging) === transaction.originalCaptionFingerprint,
+      "transaction.apply.captions", "AUTO_EDIT_PROTECTED_CAPTION_CHANGED", "Protected caption structure changed before the atomic batch.", null, -1, transaction);
+    return snapshot;
+  }
+
+  function applyAutoEditBatch(payload) {
+    var transaction = autoEditTransactionForPayload(payload || {});
+    var batchSize = Number(payload && payload.batchSize);
+    var remaining;
+    var applyCount;
+    var batchIds = [];
+    var batchPostconditions = [];
+    var details;
+    var operation;
+    var operationIndex;
+    var snapshot;
+    var originalStatus;
+    var resolutionStart;
+    var linkedPostcondition;
+    var exactPostcondition;
+    var cleanup;
+    var i;
+    autoEditValidateTransactionHashes(transaction, payload || {});
+    autoEditRequire(transaction.state === "ready" || transaction.state === "applied",
+      "transaction.apply.state", "AUTO_EDIT_TRANSACTION_STATE_INVALID", "Automatic-edit transaction is not ready for another atomic batch.", null, -1, transaction);
+    autoEditRequire(isFinite(batchSize) && Math.floor(batchSize) === batchSize && batchSize >= 1,
+      "transaction.apply.batch", "AUTO_EDIT_BATCH_INVALID", "Atomic batch size must be a positive integer.", null, -1, transaction);
+    autoEditRequire(batchSize <= AUTO_EDIT_TRANSACTION_MAX_BATCH,
+      "transaction.apply.batch", "AUTO_EDIT_BATCH_TOO_LARGE", "Atomic batch exceeds the maximum of " + AUTO_EDIT_TRANSACTION_MAX_BATCH + " operations.", null, -1, transaction);
+    remaining = transaction.operations.length - transaction.appliedCount;
+    autoEditRequire(remaining > 0, "transaction.apply.state", "AUTO_EDIT_TRANSACTION_ALREADY_APPLIED", "All automatic-edit operations are already applied.", null, -1, transaction);
+    applyCount = Math.min(batchSize, remaining);
+    autoEditCurrentStagingSnapshot(transaction, payload || {});
+    originalStatus = autoEditOriginalStatus(transaction, transaction.stagingSequence);
+    autoEditRequire(originalStatus.unchanged && originalStatus.nameUnchanged && originalStatus.captionUnchanged,
+      "transaction.apply.original", "AUTO_EDIT_ORIGINAL_CHANGED", "Original sequence name, content, or protected caption fingerprint changed before the atomic batch.", null, -1, transaction);
+    if (payload && payload.cancelRequested) {
+      autoEditStateTransition(transaction, "stopping");
+    } else {
+      autoEditStateTransition(transaction, "applying");
+    }
+    for (i = 0; i < applyCount; i += 1) {
+      operationIndex = transaction.appliedCount;
+      details = transaction.operations[operationIndex];
+      operation = details.operation;
+      resolutionStart = transaction.resolutionTrace.length;
+      try {
+        autoEditApplyOperation(transaction, details, operationIndex);
+        snapshot = buildAutoEditSnapshot({});
+        autoEditRequire(autoEditCaptionStructureFingerprint(transaction.stagingSequence) === transaction.originalCaptionFingerprint,
+          "transaction.apply.postcondition", "AUTO_EDIT_PROTECTED_CAPTION_CHANGED", "Protected caption structure changed during the atomic operation.", operation, operationIndex, transaction);
+        exactPostcondition = autoEditExactOperationPostcondition(transaction, details, snapshot, operationIndex);
+        linkedPostcondition = autoEditLinkedPostcondition(transaction, details, snapshot, operationIndex);
+        autoEditRefreshLiveTargets(transaction, snapshot);
+        originalStatus = autoEditOriginalStatus(transaction, transaction.stagingSequence);
+        autoEditRequire(originalStatus.unchanged && originalStatus.nameUnchanged && originalStatus.captionUnchanged,
+          "transaction.apply.postcondition", "AUTO_EDIT_ORIGINAL_CHANGED", "Original sequence changed during staging mutation.", operation, operationIndex, transaction);
+      } catch (error) {
+        if (error && error.autoEditCode) {
+          if (!error.autoEditTransaction) {
+            error.autoEditTransaction = transaction;
+          }
+          throw error;
+        }
+        throw autoEditTransactionError(
+          "transaction.apply.operation",
+          "AUTO_EDIT_OPERATION_FAILED",
+          String(error && error.message ? error.message : error),
+          operation,
+          operationIndex,
+          transaction
+        );
+      }
+      transaction.appliedCount += 1;
+      transaction.appliedOperationIds.push(String(operation.id));
+      transaction.stagingFingerprint = snapshot.snapshotFingerprint;
+      transaction.postconditions.push({
+        operationId: String(operation.id),
+        operationIndex: operationIndex,
+        action: String(operation.action),
+        stagingFingerprint: snapshot.snapshotFingerprint,
+        linkedSourceTimelineRangesExact: true,
+        protectedCaptionFingerprintUnchanged: true,
+        originalUnchanged: true,
+        resolutionCount: transaction.resolutionTrace.length - resolutionStart,
+        exactTargets: exactPostcondition,
+        linkedTargets: linkedPostcondition
+      });
+      batchIds.push(String(operation.id));
+      batchPostconditions.push(transaction.postconditions[transaction.postconditions.length - 1]);
+    }
+    if (payload && payload.cancelRequested) {
+      cleanup = autoEditCleanupTransaction(transaction, false);
+      if (!cleanup.ok) {
+        throw autoEditCleanupError(transaction, cleanup, "Automatic-edit cancellation finished its atomic batch, but exact staging cleanup failed.");
+      }
+      return {
+        type: "autoEditTransactionBatch",
+        schemaVersion: 1,
+        state: "rolledBack",
+        transactionId: transaction.transactionId,
+        transactionHash: transaction.transactionHash,
+        runHash: transaction.runHash,
+        planHash: transaction.planHash,
+        originalIdentity: transaction.originalIdentity,
+        stagingIdentity: transaction.stagingIdentity,
+        appliedOperationIds: batchIds,
+        appliedInBatch: batchIds.length,
+        appliedCount: transaction.appliedCount,
+        totalOperations: transaction.operations.length,
+        cancelled: true,
+        completed: false,
+        rollback: cleanup,
+        nextAction: "refresh-analysis",
+        stateTransitions: cleanup.stateTransitions
+      };
+    }
+    autoEditStateTransition(transaction, transaction.appliedCount === transaction.operations.length ? "applied" : "ready");
+    return {
+      type: "autoEditTransactionBatch",
+      schemaVersion: 1,
+      state: transaction.state,
+      transactionId: transaction.transactionId,
+      transactionHash: transaction.transactionHash,
+      runHash: transaction.runHash,
+      planHash: transaction.planHash,
+      originalIdentity: transaction.originalIdentity,
+      stagingIdentity: transaction.stagingIdentity,
+      originalFingerprint: transaction.originalFingerprint,
+      stagingFingerprint: transaction.stagingFingerprint,
+      appliedOperationIds: batchIds,
+      appliedInBatch: batchIds.length,
+      appliedCount: transaction.appliedCount,
+      totalOperations: transaction.operations.length,
+      completed: transaction.appliedCount === transaction.operations.length,
+      postconditions: batchPostconditions,
+      resolutionCount: transaction.resolutionTrace.length,
+      nextAction: transaction.appliedCount === transaction.operations.length ? "finalize" : "apply-batch",
+      stateTransitions: autoEditStateTransitions(transaction)
+    };
+  }
+
+  function inspectAutoEditTransaction(payload) {
+    var transaction = autoEditTransactionForPayload(payload || {});
+    var project = activeProject();
+    var restore = activeSequence(project);
+    var staging = autoEditStagingSequence(transaction);
+    var stagingSnapshot = autoEditSnapshotForSequence(staging, restore);
+    var originalStatus = autoEditOriginalStatus(transaction, restore);
+    var captionFingerprint = autoEditCaptionStructureFingerprint(staging);
+    return {
+      type: "autoEditTransactionInspection",
+      schemaVersion: 1,
+      state: transaction.state,
+      transactionId: transaction.transactionId,
+      transactionHash: transaction.transactionHash,
+      runHash: transaction.runHash,
+      planHash: transaction.planHash,
+      originalIdentity: transaction.originalIdentity,
+      stagingIdentity: transaction.stagingIdentity,
+      originalFingerprint: originalStatus.fingerprint,
+      expectedOriginalFingerprint: transaction.originalFingerprint,
+      stagingFingerprint: stagingSnapshot.snapshotFingerprint,
+      expectedStagingFingerprint: transaction.stagingFingerprint,
+      originalUnchanged: originalStatus.unchanged,
+      originalNameUnchanged: originalStatus.nameUnchanged,
+      protectedCaptionFingerprintUnchanged: captionFingerprint === transaction.originalCaptionFingerprint && originalStatus.captionUnchanged,
+      stagingExists: true,
+      stagingActive: autoEditIdentityMatches(activeSequence(project), transaction.stagingIdentity),
+      appliedCount: transaction.appliedCount,
+      totalOperations: transaction.operations.length,
+      resolutionCount: transaction.resolutionTrace.length,
+      postconditions: transaction.postconditions.slice(0),
+      rollbackMode: "delete-exact-staging-sequence",
+      nextAction: transaction.appliedCount === transaction.operations.length ? "finalize" : "apply-batch",
+      stateTransitions: autoEditStateTransitions(transaction)
+    };
+  }
+
+  function autoEditCleanupTransaction(transaction, retry) {
+    var project = activeProject();
+    var original = autoEditSequenceByIdentity(project, transaction.originalIdentity);
+    var staging = autoEditSequenceByIdentity(project, transaction.stagingIdentity);
+    var receipt = {
+      attempted: true,
+      ok: false,
+      cleanupRetried: !!retry,
+      stagingDeleted: false,
+      originalReopened: false,
+      originalUnchanged: false,
+      originalNameUnchanged: false,
+      originalFingerprint: "",
+      error: "",
+      stateTransitions: []
+    };
+    var deleteResult;
+    var originalStatus;
+    autoEditStateTransition(transaction, "rollingBack");
+    try {
+      autoEditRequire(original, "transaction.cleanup.original", "AUTO_EDIT_ORIGINAL_MISSING", "Exact original sequence identity disappeared during cleanup.", null, -1, transaction);
+      autoEditOpenSequence(original);
+      receipt.originalReopened = true;
+      if (staging) {
+        if (staging.close) {
+          staging.close();
+        }
+        autoEditRequire(project && project.deleteSequence, "transaction.cleanup.delete", "AUTO_EDIT_CLEANUP_UNSUPPORTED", "Premiere Pro cannot delete the exact failed staging sequence.", null, -1, transaction);
+        deleteResult = project.deleteSequence(staging);
+        autoEditRequire(deleteResult !== false, "transaction.cleanup.delete", "AUTO_EDIT_CLEANUP_FAILED", "Premiere Pro refused to delete the exact failed staging sequence.", null, -1, transaction);
+        autoEditRequire(!autoEditSequenceByIdentity(project, transaction.stagingIdentity),
+          "transaction.cleanup.delete", "AUTO_EDIT_CLEANUP_FAILED", "Exact failed staging sequence still exists after cleanup.", null, -1, transaction);
+      }
+      receipt.stagingDeleted = true;
+      originalStatus = autoEditOriginalStatus(transaction, original);
+      receipt.originalFingerprint = originalStatus.fingerprint;
+      receipt.originalUnchanged = originalStatus.unchanged && originalStatus.captionUnchanged;
+      receipt.originalNameUnchanged = originalStatus.nameUnchanged;
+      autoEditRequire(receipt.originalUnchanged && receipt.originalNameUnchanged,
+        "transaction.cleanup.original", "AUTO_EDIT_ORIGINAL_CHANGED", "Original sequence was not preserved during staging cleanup.", null, -1, transaction);
+      receipt.ok = true;
+      autoEditStateTransition(transaction, "rolledBack");
+    } catch (error) {
+      receipt.error = String(error && error.autoEditReason ? error.autoEditReason : error && error.message ? error.message : error);
+      autoEditStateTransition(transaction, "cleanupFailed");
+    }
+    receipt.stateTransitions = autoEditStateTransitions(transaction);
+    transaction.lastCleanupReceipt = receipt;
+    if (receipt.ok) {
+      delete autoEditTransactions[transaction.transactionId];
+    }
+    return receipt;
+  }
+
+  function autoEditCleanupError(transaction, receipt, reason) {
+    var error = autoEditTransactionError(
+      "transaction.cleanup",
+      "AUTO_EDIT_CLEANUP_FAILED",
+      String(reason || receipt.error || "Exact staging cleanup failed."),
+      null,
+      -1,
+      transaction
+    );
+    error.autoEditCleanupReceipt = receipt;
+    return error;
+  }
+
+  function rollbackAutoEditTransaction(payload) {
+    var transaction = autoEditTransactionForPayload(payload || {});
+    var receipt = autoEditCleanupTransaction(transaction, false);
+    if (!receipt.ok) {
+      throw autoEditCleanupError(transaction, receipt, receipt.error);
+    }
+    return {
+      type: "autoEditTransactionRollback",
+      schemaVersion: 1,
+      state: "rolledBack",
+      transactionId: transaction.transactionId,
+      transactionHash: transaction.transactionHash,
+      runHash: transaction.runHash,
+      planHash: transaction.planHash,
+      originalIdentity: transaction.originalIdentity,
+      stagingIdentity: transaction.stagingIdentity,
+      originalFingerprint: receipt.originalFingerprint,
+      originalUnchanged: receipt.originalUnchanged,
+      originalNameUnchanged: receipt.originalNameUnchanged,
+      appliedCount: transaction.appliedCount,
+      rollback: receipt,
+      nextAction: "refresh-analysis",
+      stateTransitions: receipt.stateTransitions
+    };
+  }
+
+  function retryAutoEditCleanup(payload) {
+    var transaction = autoEditTransactionForPayload(payload || {});
+    var receipt;
+    autoEditRequire(transaction.state === "cleanupFailed",
+      "transaction.cleanup.retry", "AUTO_EDIT_CLEANUP_RETRY_INVALID", "Cleanup retry is available only after an exact staging cleanup failure.", null, -1, transaction);
+    receipt = autoEditCleanupTransaction(transaction, true);
+    if (!receipt.ok) {
+      throw autoEditCleanupError(transaction, receipt, receipt.error);
+    }
+    return {
+      type: "autoEditTransactionCleanupRetry",
+      schemaVersion: 1,
+      state: "rolledBack",
+      transactionId: transaction.transactionId,
+      transactionHash: transaction.transactionHash,
+      runHash: transaction.runHash,
+      planHash: transaction.planHash,
+      originalIdentity: transaction.originalIdentity,
+      stagingIdentity: transaction.stagingIdentity,
+      originalFingerprint: receipt.originalFingerprint,
+      originalUnchanged: receipt.originalUnchanged,
+      originalNameUnchanged: receipt.originalNameUnchanged,
+      appliedCount: transaction.appliedCount,
+      cleanupRetried: true,
+      rollback: receipt,
+      nextAction: "refresh-analysis",
+      stateTransitions: receipt.stateTransitions
+    };
+  }
+
+  function finalizeAutoEditTransaction(payload) {
+    var transaction = autoEditTransactionForPayload(payload || {});
+    var staging;
+    var snapshot;
+    var originalStatus;
+    var response;
+    autoEditValidateTransactionHashes(transaction, payload || {});
+    autoEditRequire(transaction.state === "applied" && transaction.appliedCount === transaction.operations.length,
+      "transaction.finalize.state", "AUTO_EDIT_TRANSACTION_INCOMPLETE", "Every structural operation must pass its atomic batch before finalization.", null, -1, transaction);
+    staging = autoEditAssertActiveStaging(transaction);
+    snapshot = autoEditCurrentStagingSnapshot(transaction, payload || {});
+    autoEditRequire(transaction.postconditions.length === transaction.operations.length,
+      "transaction.finalize.postcondition", "AUTO_EDIT_POSTCONDITION_INCOMPLETE", "Not every structural operation has a verified postcondition.", null, -1, transaction);
+    autoEditRequire(autoEditCaptionStructureFingerprint(staging) === transaction.originalCaptionFingerprint,
+      "transaction.finalize.captions", "AUTO_EDIT_PROTECTED_CAPTION_CHANGED", "Protected caption structure changed before finalization.", null, -1, transaction);
+    originalStatus = autoEditOriginalStatus(transaction, staging);
+    autoEditRequire(originalStatus.unchanged && originalStatus.nameUnchanged && originalStatus.captionUnchanged,
+      "transaction.finalize.original", "AUTO_EDIT_ORIGINAL_CHANGED", "Original sequence name, content, or fingerprint changed before finalization.", null, -1, transaction);
+    autoEditStateTransition(transaction, "verifying");
+    autoEditOpenSequence(staging);
+    autoEditStateTransition(transaction, "finalized");
+    response = {
+      type: "autoEditTransactionFinalize",
+      schemaVersion: 1,
+      state: "finalized",
+      closed: true,
+      transactionId: transaction.transactionId,
+      transactionHash: transaction.transactionHash,
+      runHash: transaction.runHash,
+      planHash: transaction.planHash,
+      originalIdentity: transaction.originalIdentity,
+      stagingIdentity: transaction.stagingIdentity,
+      originalFingerprint: originalStatus.fingerprint,
+      stagingFingerprint: snapshot.snapshotFingerprint,
+      originalUnchanged: true,
+      originalNameUnchanged: true,
+      protectedCaptionFingerprintUnchanged: true,
+      stagingRetained: true,
+      stagingActive: true,
+      appliedCount: transaction.appliedCount,
+      totalOperations: transaction.operations.length,
+      postconditions: transaction.postconditions.slice(0),
+      finalSnapshot: snapshot,
+      rollbackMode: "delete-exact-staging-sequence-before-finalize-only",
+      nextAction: "done",
+      stateTransitions: autoEditStateTransitions(transaction)
+    };
+    delete autoEditTransactions[transaction.transactionId];
+    return response;
+  }
+
+  function autoEditFailureEnvelope(error, payload) {
+    var transaction = error && error.autoEditTransaction;
+    var transactionId = String(payload && payload.transactionId || "");
+    var rollback = error && error.autoEditCleanupReceipt ? error.autoEditCleanupReceipt : null;
+    var observedOriginal = null;
+    var observedOriginalIdentity = null;
+    var observedOriginalFingerprint = "";
+    var reason = String(error && error.autoEditReason ? error.autoEditReason : error && error.message ? error.message : error || "Automatic-edit transaction failed.");
+    var code = String(error && error.autoEditCode || "AUTO_EDIT_TRANSACTION_FAILED");
+    var stage = String(error && error.autoEditStage || "transaction.request");
+    var nextAction = "fix-request";
+    if (!transaction && transactionId && autoEditTransactions[transactionId]) {
+      transaction = autoEditTransactions[transactionId];
+    }
+    if (!transaction) {
+      observedOriginal = safeValue(function () { return activeSequence(activeProject()); }, null);
+      if (observedOriginal) {
+        observedOriginalIdentity = safeValue(function () { return autoEditIdentityRecord(observedOriginal); }, null);
+        observedOriginalFingerprint = safeValue(function () { return buildAutoEditSnapshot({}).snapshotFingerprint; }, "");
+      }
+    }
+    if (transaction && transaction.stagingIdentity && !rollback) {
+      rollback = autoEditCleanupTransaction(transaction, false);
+    }
+    if (transaction && !transaction.stagingIdentity && autoEditTransactions[transaction.transactionId]) {
+      delete autoEditTransactions[transaction.transactionId];
+    }
+    if (!rollback) {
+      rollback = {
+        attempted: false,
+        ok: false,
+        stagingDeleted: false,
+        originalReopened: false,
+        error: ""
+      };
+    }
+    if (rollback.attempted && !rollback.ok) {
+      nextAction = "retry-cleanup";
+    } else if (stage.indexOf("transaction.preflight") === 0) {
+      nextAction = code === "AUTO_EDIT_STALE_SNAPSHOT" || code === "AUTO_EDIT_STALE_SEQUENCE"
+        ? "refresh-analysis"
+        : "fix-plan";
+    } else if (transaction) {
+      nextAction = "refresh-analysis";
+    }
+    return {
+      ok: false,
+      type: "autoEditTransactionFailure",
+      schemaVersion: 1,
+      stage: stage,
+      code: code,
+      reason: reason,
+      error: reason,
+      transactionId: transaction ? transaction.transactionId : transactionId,
+      transactionHash: transaction ? transaction.transactionHash : "",
+      runHash: transaction ? transaction.runHash : String(payload && payload.runHash || ""),
+      planHash: transaction ? transaction.planHash : String(payload && payload.planHash || ""),
+      operationId: String(error && error.autoEditOperationId || ""),
+      operationIndex: error && isFinite(Number(error.autoEditOperationIndex)) ? Number(error.autoEditOperationIndex) : -1,
+      originalIdentity: transaction ? transaction.originalIdentity : observedOriginalIdentity || (payload && payload.sequenceKey ? {
+        sequenceKey: String(payload.sequenceKey), sequenceID: "", sequenceName: "", sequenceTimebase: "", projectItemNodeId: ""
+      } : null),
+      stagingIdentity: transaction ? transaction.stagingIdentity : null,
+      appliedCount: transaction ? transaction.appliedCount : 0,
+      rollback: rollback,
+      originalFingerprint: rollback.originalFingerprint || (transaction ? transaction.originalFingerprint : observedOriginalFingerprint || String(payload && payload.snapshotFingerprint || "")),
+      expectedOriginalFingerprint: transaction ? transaction.originalFingerprint : String(payload && payload.snapshotFingerprint || ""),
+      originalUnchanged: rollback.originalUnchanged !== undefined ? !!rollback.originalUnchanged : !transaction,
+      nextAction: nextAction,
+      stateTransitions: transaction ? autoEditStateTransitions(transaction) : []
+    };
+  }
+
+  function autoEditProtocolResponse(jsonString, handler) {
+    var payload;
+    try {
+      payload = parseJson(jsonString || "{}");
+    } catch (parseError) {
+      return stringify(autoEditFailureEnvelope(
+        autoEditTransactionError("transaction.request", "AUTO_EDIT_INVALID_JSON", String(parseError && parseError.message ? parseError.message : parseError)),
+        {}
+      ));
+    }
+    try {
+      return ok(handler(payload));
+    } catch (error) {
+      return stringify(autoEditFailureEnvelope(error, payload));
+    }
+  }
+
   function autoEditActionAllowedType(type) {
     return type === "addSequenceMarker" ||
       type === "setSequenceInOut" ||
@@ -10741,6 +14119,48 @@
       } catch (error) {
         return fail(error);
       }
+    },
+
+    getAutoEditSnapshot: function (jsonString) {
+      var payload;
+      try {
+        payload = parseJson(jsonString || "{}");
+      } catch (parseError) {
+        return autoEditSnapshotFailure(autoEditSnapshotError(
+          "snapshot.request",
+          "INVALID_JSON",
+          String(parseError && parseError.message ? parseError.message : parseError)
+        ));
+      }
+      try {
+        return ok(buildAutoEditSnapshot(payload));
+      } catch (error) {
+        return autoEditSnapshotFailure(error);
+      }
+    },
+
+    beginAutoEditTransaction: function (jsonString) {
+      return autoEditProtocolResponse(jsonString, beginAutoEditTransaction);
+    },
+
+    applyAutoEditBatch: function (jsonString) {
+      return autoEditProtocolResponse(jsonString, applyAutoEditBatch);
+    },
+
+    inspectAutoEditTransaction: function (jsonString) {
+      return autoEditProtocolResponse(jsonString, inspectAutoEditTransaction);
+    },
+
+    finalizeAutoEditTransaction: function (jsonString) {
+      return autoEditProtocolResponse(jsonString, finalizeAutoEditTransaction);
+    },
+
+    rollbackAutoEditTransaction: function (jsonString) {
+      return autoEditProtocolResponse(jsonString, rollbackAutoEditTransaction);
+    },
+
+    retryAutoEditCleanup: function (jsonString) {
+      return autoEditProtocolResponse(jsonString, retryAutoEditCleanup);
     },
 
     getPromptContext: function () {

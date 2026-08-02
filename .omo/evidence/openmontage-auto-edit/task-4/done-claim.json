@@ -1,0 +1,256 @@
+{
+  "type": "DoneClaim",
+  "task": "Todo 4 - Expose an active-sequence-only, identity-rich Premiere automatic-edit snapshot",
+  "status": "done",
+  "evidenceRoot": ".omo/evidence/openmontage-auto-edit/task-4",
+  "attemptDirectory": null,
+  "attemptDirectoryReason": "omo ulw-loop status --json exited 1 because omo is not installed/on PATH; used the plan-prescribed task evidence directory.",
+  "sourceIdentities": {
+    "head": "c59af74ce42f46dbabcccff83267e93f4dbbe6ca",
+    "hostBlob": "e097a19a5104de4a0a75bd2aefc5de226a38e82f",
+    "clientBlob": "5bd5ea67357faf10c8e65df908abc81b0735ddd1",
+    "hostTestBlob": "b633a23395f4e7410c710e9c071978001798c145",
+    "sharedAiPanelTestBlob": "e58d71826eef8ae0e02ad31d78d9999d6bbfe2a6",
+    "modelBlobReadOnly": "c254259e41e4fb3b28519b4d1093fe5bd92f9343",
+    "manualJsonSha256": "45BC528BBF8D09A7E286FEB71CB94734B3090522EFFD453A4FF42798BEA05C63",
+    "hostSha256": "BF5850B57BADC1787C6ADF7A48BF8840BA85094521EFE9B6EED166F3A7EABC50",
+    "hostTestSha256": "B945C45AE3F1A128353921DB6AE2B4454E6D636E7955F364B1830FAD6E100AAF",
+    "terminalVerificationSha256": "A5AD6ADE9CE23A31887890D24404A78BE9A5DA5B6CEC57E8FA2D058DF92AC718",
+    "terminalCommandResultsSha256": "B37BFEDEECC9DC3DFD2D279587E13785A53DF6F1C206C9A6D9665B7D37F8E921",
+    "openMontageHeadReadOnly": "8fd96c8357923ad8edac74da6fd690bae16ad7c9"
+  },
+  "ownedChanges": [
+    "host/index.jsx: one contiguous private read-only snapshot region plus PremiereAgent.getAutoEditSnapshot",
+    "client/index.js: one five-line readAutoEditHostSnapshot bridge helper, intentionally unwired until Todo 6",
+    "tests/auto-edit-host-snapshot.test.js: dedicated public-boundary fixture and contracts",
+    "tests/ai-edit-panel.test.js: one isolated client bridge matcher plus four assertions",
+    ".omo/evidence/openmontage-auto-edit/task-4/: evidence only"
+  ],
+  "preservedUnownedChanges": [
+    "host/index.jsx subtitle selected-range label and In/Out restoration hunks present before Todo 4",
+    "host/index.jsx four asset proxy metadata lines added concurrently by another owner",
+    "tests/ai-edit-panel.test.js user subtitle regression and all neighboring Todo 7 active-sequence contract assertions",
+    "all other dirty client, test, evidence, and harness paths"
+  ],
+  "pureLocDelta": {
+    "hostSnapshotRegionAdded": 1377,
+    "hostPublicMethodAdded": 18,
+    "clientBridgeHelperAdded": 5,
+    "dedicatedTestAdded": 1218,
+    "sharedClientContractAdded": 5,
+    "totalMeasuredOwnedLines": 2623,
+    "totalDeleted": 0,
+    "surgicalRationale": "A single isolated ES3 read region owns strict collection limits, project/occurrence identities, frame normalization, and one shared exhaustive caption count/accessor/source signature reconciler used at both track and item levels. The only client change remains an unused five-line dedicated bridge for Todo 6. Existing getContext, shared caption readers, legacy scan consumers, and mutation paths remain unchanged."
+  },
+  "tdd": {
+    "baseline": {
+      "invocation": "node --test tests/ai-edit-panel.test.js",
+      "exitCode": 0,
+      "observable": "79 tests, 79 pass, 0 fail before Todo 4 edits",
+      "artifact": "tdd-and-verification.md"
+    },
+    "red": {
+      "invocation": "node --test tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 1,
+      "observable": "existing contract 1 pass; eight new scenarios failed because getAutoEditSnapshot did not exist",
+      "artifact": "tdd-and-verification.md"
+    },
+    "green": {
+      "invocation": "node --test tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js",
+      "exitCode": 0,
+      "observable": "102 tests, 102 pass, 0 fail on the item-reconciled shared tree",
+      "artifact": "final-verification.md"
+    },
+    "verifierRepairRed": {
+      "invocation": "focused host project/caption regressions plus focused client bridge contract",
+      "exitCode": 1,
+      "observable": "host 0/3 with absent project, incorrect complete=true, and 1/0 caption omission; client 0/1 with missing bridge",
+      "artifact": "verifier-repair-red.md"
+    },
+    "verifierRepairGreen": {
+      "invocation": "node --test tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js",
+      "exitCode": 0,
+      "observable": "102/102 plus independent caption matrix 17/17, owned caption matrix 14/14, five repeated runs, and live host-to-model normalization",
+      "artifact": "final-verification.md"
+    },
+    "trackReconciliationRed": {
+      "invocation": "focused caption track count/accessor/sparse fixtures plus a method-accessible beyond-count fixture",
+      "exitCode": 1,
+      "observable": "first command 1/5; count/property and track accessor conflicts misleadingly succeeded, sparse code was generic; second command 0/1 exposed an underreported method track",
+      "artifact": "track-reconciliation-verification.md"
+    },
+    "trackReconciliationGreen": {
+      "invocation": "node --test tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js",
+      "exitCode": 0,
+      "observable": "97/97; caption matrix 9/9; failure pattern 16/16; Todo2 model/host 36/36; five repeats green",
+      "artifact": "track-reconciliation-verification.md"
+    },
+    "itemReconciliationRed": {
+      "invocation": "independent 17-scenario matrix plus focused five-test owned caption-item pattern",
+      "exitCode": 1,
+      "observable": "independent 14/17 and owned 2/5; numeric/getItemAt conflict, count-zero/readable boundary, and numItems/length underreport returned misleading complete success",
+      "artifact": "verifier-repair-red.md"
+    },
+    "itemReconciliationGreen": {
+      "invocation": "node .omo/evidence/openmontage-auto-edit/task-4/verification-r3/independent-caption-matrix.js plus full Todo 4 validation set",
+      "exitCode": 0,
+      "observable": "independent 17/17; owned item pattern 5/5; caption 14/14; combined 102/102; model/host 61/61; five repeats 102/102",
+      "artifact": "item-reconciliation-verification.md"
+    },
+    "terminalCaptionRepairRed": {
+      "invocation": "final verifier 19-scenario matrix plus broad checked-in reconciliation pattern",
+      "exitCode": 1,
+      "observable": "verifier 16/19 with three misleading complete successes; checked-in broad RED 30/41 with 11 failures across metadata, accessor, empty-source, throwing-fallback, and sparse-extra seams",
+      "artifact": "final-repair/verification.md"
+    },
+    "terminalCaptionRepairGreen": {
+      "invocation": "final verifier matrix, owned caption suite, combined suite, model integration, independent probes, and five repeats",
+      "exitCode": 0,
+      "observable": "final verifier 19/19; checked-in table 43/43; caption 56/56; combined 144/144; model/host 105/105; prior matrix 17/17; five repeats each 144/144; all runtime text/transcript/scene counters zero",
+      "artifact": "final-repair/verification.md"
+    }
+  },
+  "criteria": [
+    {
+      "criterion": "Complete active-sequence-only empty and multi-track snapshot",
+      "scenario": "Call the real public method against deterministic empty and multi-track active sequences while an inactive project sequence also exists.",
+      "invocation": "node --test --test-name-pattern=\"empty|multi-track\" tests/auto-edit-host-snapshot.test.js",
+      "binaryObservable": "ok=true, activeSequenceOnly=true, completeSnapshot=true, active identity only, opaque containing-project identity present, all fixture tracks/clips present, truncated=false",
+      "artifact": "manual-host-snapshot.json"
+    },
+    {
+      "criterion": "Strong sequence/track/clip identity and finite frame-snapped timeline/source ranges with speed",
+      "scenario": "Normalize non-frame-aligned multi-track clips and duplicate/weak occurrences.",
+      "invocation": "node --test --test-name-pattern=\"multi-track|identity\" tests/auto-edit-host-snapshot.test.js",
+      "binaryObservable": "ae1 fingerprints, clip and ProjectItem IDs, occurrence discriminator/key, integer frames, exact frame-derived seconds; duplicate/weak identity is structurally blocked",
+      "artifact": "tests/auto-edit-host-snapshot.test.js"
+    },
+    {
+      "criterion": "Track lock/mute, media path/type/offline, links, and gaps",
+      "scenario": "Read online video plus locked/muted offline audio and linked A/V with deliberate gaps.",
+      "invocation": "node --test --test-name-pattern=\"multi-track|linked A/V|gaps|offline|locked\" tests/auto-edit-host-snapshot.test.js",
+      "binaryObservable": "explicit lock/mute/offline states, locked_track/offline_media reasons, equal linked group IDs, exact gap frames",
+      "artifact": "manual-host-snapshot.json"
+    },
+    {
+      "criterion": "Immutable protected caption-track fingerprints without text or transcript reads",
+      "scenario": "Reconcile every readable track/item count, numeric/method accessor, and getTrackItems/clips/items/captions source across matching, conflicting, empty, throwing, sparse, boundary-extra, far-extra, invalid, and falsey shapes without reading text.",
+      "invocation": "node --test --test-name-pattern=\"caption\" tests/auto-edit-host-snapshot.test.js",
+      "binaryObservable": "owned caption 56/56, generated reconciliation table 43/43, final verifier 19/19, and prior matrix 17/17; ambiguity typed-fails CAPTION_FINGERPRINT_INCOMPLETE with no data; valid matching variants remain complete; text/transcript/scene counters 0",
+      "artifact": "final-repair/verification.md"
+    },
+    {
+      "criterion": "Reverse, time-remap, nested, multicam, locked, offline, weak/duplicate identity are structurally ineligible",
+      "scenario": "Snapshot explicit unsupported and unsafe fixtures without removing them from the read result.",
+      "invocation": "node --test --test-name-pattern=\"unsupported|identity|offline|locked\" tests/auto-edit-host-snapshot.test.js",
+      "binaryObservable": "ok=true snapshot with per-clip/track/global eligible=false and typed reason codes",
+      "artifact": "tests/auto-edit-host-snapshot.test.js"
+    },
+    {
+      "criterion": "Overflow and malformed host values fail closed",
+      "scenario": "Provide 129 tracks and a clip with infinite end time.",
+      "invocation": "evidence-mode manual fixture invocation documented in manual-qa.md",
+      "binaryObservable": "SNAPSHOT_OVERFLOW at snapshot.videoTracks and INVALID_CLIP_TIME at snapshot.videoTracks.clip; reason present; no partial data; mutation counters zero",
+      "artifact": "manual-host-snapshot.json"
+    },
+    {
+      "criterion": "No mutating scene detection, transcript/caption text calls, or timeline apply",
+      "scenario": "Run empty, multi-track, overflow, malformed, and injected request fixtures with mutation/text traps plus bounded source audit.",
+      "invocation": "manual fixture plus bounded snapshot-region regex audit",
+      "binaryObservable": "scene counters 0, forbidden text absent, source call counts scene/transcript/caption-text/QE/apply all 0",
+      "artifact": "final-verification.md"
+    },
+    {
+      "criterion": "Existing getContext and safe Auto Edit action allowlist are preserved",
+      "scenario": "Invoke getContext, reject removeClip through applyAutoEditActions, and run the existing consumer suite.",
+      "invocation": "node --test tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js",
+      "binaryObservable": "144/144 green; allowlist remains marker, In/Out, work area, select only; structural remove/move/disable absent",
+      "artifact": "final-repair/verification.md"
+    },
+    {
+      "criterion": "Host snapshot is accepted by the downstream normalized model",
+      "scenario": "Feed the captured multi-track public host response into live normalizeSnapshot.",
+      "invocation": "one-line Node driver recorded in tdd-and-verification.md",
+      "binaryObservable": "exit 0; project and sequence project fingerprints equal; one video and one audio track, two occurrences, equal nonempty link group ae1-45937da8, normalized hash ae2-384925c8354f8337390e338301e948fd10da28e037a679df8a8bf91ffa0d9f7d",
+      "artifact": "host-model-integration.json"
+    },
+    {
+      "criterion": "Dedicated client bridge exists without prematurely replacing legacy Todo 6 controller consumers",
+      "scenario": "Inspect only the isolated readAutoEditHostSnapshot function body while retaining current getContext/readSequenceCaptions behavior.",
+      "invocation": "node --test --test-name-pattern=\"auto edit tab uses current sequence\" tests/ai-edit-panel.test.js",
+      "binaryObservable": "exit 0; helper calls getAutoEditSnapshot with host timeout and parses the result; no getContext/readSequenceCaptions/apply call appears inside the helper",
+      "artifact": "tests/ai-edit-panel.test.js"
+    },
+    {
+      "criterion": "Stable containing-project identity scopes the sequence snapshot without path leakage",
+      "scenario": "Expose Premiere documentID, root ProjectItem node ID, and a machine-specific project path in the public-boundary fixture.",
+      "invocation": "evidence-mode manual fixture plus JSON observable audit",
+      "binaryObservable": "root project identity and sequence.projectFingerprint are nonempty/equal; project path is absent; snapshot fingerprint incorporates the project fingerprint",
+      "artifact": "manual-host-snapshot.json"
+    }
+  ],
+  "verifierRepair": {
+    "captionCompleteness": "One caption-only reconciler now validates and compares every readable numTracks/numItems/length value, numeric/getItemAt/getEffectAt/item accessor, and getTrackItems/clips/items/captions source at both track and item levels. Empty sources participate in exact signatures. Any conflict, sparse declaration, boundary or enumerable far extra, invalid/falsey structure, or unreadable nonempty structure returns CAPTION_FINGERPRINT_INCOMPLETE without partial data; unavailable APIs explicitly return incomplete/truncated/ineligible.",
+    "projectIdentity": "Uses Premiere project.documentID and project.rootItem node ID only; emits no name/path/build-time constant.",
+    "clientBridge": "readAutoEditHostSnapshot calls getAutoEditSnapshot and parseHostResult only; Todo 6 still owns controller migration.",
+    "independentCaptionRepro": "exit 0; final verifier 19/19 and prior verifier 17/17; conflicts typed-fail; valid variants complete; text/transcript/scene counters zero; all responses secret-free",
+    "trackReconciliation": "All readable count metadata and numeric/method track accessors must agree on exact track node/item/timing signatures; sparse, beyond-count, far enumerable extra, invalid, and falsey sources typed-fail; throwing accessors may use one complete readable source.",
+    "itemReconciliation": "All readable count metadata, numeric/method item accessors, and whole item collection sources including empties must agree on exact node/timing signatures; sparse, boundary/far extra, invalid, and falsey sources typed-fail.",
+    "captionMatrix": "owned exit 0, 56/56; checked-in generated table 43/43; final independent 19/19; prior independent 17/17",
+    "combined": "exit 0; 144/144; five repeated runs each 144/144",
+    "artifact": "final-repair/verification.md"
+  },
+  "terminalVerification": {
+    "status": "ready-for-one-last-independent-verifier",
+    "capturedAt": "2026-08-02T21:44:19.0440474+09:00",
+    "exactOriginalRepro": "19/19, exit 0",
+    "ownedCaption": "56/56, exit 0",
+    "combined": "144/144, exit 0",
+    "todo2Integration": "105/105 plus direct compatibility driver, exit 0",
+    "manualVm": "manual 1/1; independent boundary PASS; host parse 2/2",
+    "repeats": "five runs, each 144/144",
+    "forbiddenAudit": "19 patterns, 0 matches; runtime text/transcript/scene counters 0",
+    "artifacts": [
+      "final-repair/verification.md",
+      "final-repair/command-results.json",
+      "final-repair/hashes.json",
+      "manual-host-snapshot.json"
+    ]
+  },
+  "adversarial": {
+    "malformedHostValues": "finite/count/range checks fail closed with typed stage/code/reason",
+    "staleDuplicateIdentity": "stable snapshot fingerprint plus explicit duplicate occurrence refusal",
+    "longOrHungCalls": "bounded tracks/clips/components/protected items; overflow never truncates",
+    "flakeAndInterruption": "repeated reads produce the same fingerprint; an interrupted caller discards the response and safely retries because the host keeps no run state",
+    "promptInjection": "instruction/caption-shaped request fields are inert and not echoed; the host does not call Codex or mutation; downstream model rejects forbidden shaped data",
+    "dirtyWorktree": "pre-existing and concurrent hunks were attributed and preserved",
+    "misleadingOutput": "Node option-order issue and one stale copied normalization assertion were detected; corrected scenarios were rerun in full and recorded"
+  },
+  "diagnostics": {
+    "hostSyntaxAndBom": "exit 0, 2/2 via targeted panel-regressions tests; all scoped node --check commands exit 0",
+    "diffCheck": "exit 0; only existing LF-to-CRLF Git warning",
+    "lsp": "Unavailable: TypeScript/biome language servers are not installed and installation was previously declined; executable VM/test evidence is green."
+  },
+  "manualQa": {
+    "fixture": "Node vm execution of the real host/index.jsx PremiereAgent public method",
+    "artifact": "manual-host-snapshot.json",
+    "exitCode": 0,
+    "observable": "empty and multi-track pass with strong containing-project identity; final 19-case and broad 43-case reconciliation pass; conflicts and overflow/malformed values typed-fail; text/transcript/scene counters 0; no forbidden text or project path",
+    "realPremiereBoundary": "No connected Premiere computer-use/CEP surface was available in this child session; final Adobe Premiere DOM observation remains final QA and is not claimed."
+  },
+  "cleanup": {
+    "distTouched": false,
+    "openMontageWritten": false,
+    "temporaryProcessesLeft": false,
+    "environmentVariableRemoved": true,
+    "filesDeleted": false,
+    "staged": false,
+    "committed": false,
+    "planCheckboxChanged": false
+  },
+  "residualRisks": [
+    "Real Adobe Premiere DOM behavior still needs the plan's final Premiere QA fixture; deterministic Node host objects cannot prove version-specific TrackItem/CaptionTrack quirks.",
+    "Derived A/V link groups conservatively match shared ProjectItem plus frame ranges when Premiere exposes no explicit link-group ID; downstream structural edits must keep the group atomic.",
+    "ae1 hashes are deterministic fingerprints for staleness/identity, not cryptographic security identifiers."
+  ]
+}

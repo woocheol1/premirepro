@@ -1,0 +1,121 @@
+{
+  "capturedAt": "2026-08-02T21:44:19.0440474+09:00",
+  "task": "Todo 4 terminal caption completeness repair",
+  "red": [
+    {
+      "scenario": "unchanged final verifier matrix before repair",
+      "invocation": "node .omo/evidence/openmontage-auto-edit/task-4/verification-final/caption-track-item-matrix.js",
+      "exitCode": 1,
+      "observable": "19 scenarios; 16 passed; 3 failed; each failure returned ok=true and completeSnapshot=true"
+    },
+    {
+      "scenario": "broad checked-in caption reconciliation before production repair",
+      "invocation": "node --test --test-name-pattern=caption reconciliation table|caption accessor variants tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 1,
+      "observable": "41 selected; 30 passed; 11 failed"
+    }
+  ],
+  "green": [
+    {
+      "scenario": "final verifier 19-scenario matrix",
+      "invocation": "node .omo/evidence/openmontage-auto-edit/task-4/verification-final/caption-track-item-matrix.js",
+      "exitCode": 0,
+      "observable": "19/19; textReads=0; transcriptReads=0; sceneCalls=0; secretFree=true"
+    },
+    {
+      "scenario": "broad checked-in caption reconciliation table",
+      "invocation": "node --test --test-name-pattern=caption reconciliation table|caption accessor variants tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 0,
+      "observable": "43/43"
+    },
+    {
+      "scenario": "all owned caption contracts",
+      "invocation": "node --test --test-name-pattern=caption tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 0,
+      "observable": "56/56"
+    },
+    {
+      "scenario": "combined host/client shared suite",
+      "invocation": "node --test tests/auto-edit-host-snapshot.test.js tests/ai-edit-panel.test.js",
+      "exitCode": 0,
+      "observable": "144/144"
+    },
+    {
+      "scenario": "exact happy pattern",
+      "invocation": "node --test --test-name-pattern=multi-track|linked A/V|gaps tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 0,
+      "observable": "3/3"
+    },
+    {
+      "scenario": "exact failure pattern",
+      "invocation": "node --test --test-name-pattern=empty|identity|offline|locked|overflow|unsupported|scene mutation tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 0,
+      "observable": "13/13"
+    },
+    {
+      "scenario": "manual fixture generation",
+      "invocation": "AUTO_EDIT_SNAPSHOT_EVIDENCE_DIR=<task-4 evidence> node --test --test-name-pattern=manual fixture tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 0,
+      "observable": "1/1; manual JSON SHA-256 45BC528BBF8D09A7E286FEB71CB94734B3090522EFFD453A4FF42798BEA05C63"
+    },
+    {
+      "scenario": "prior independent caption matrix",
+      "invocation": "node .omo/evidence/openmontage-auto-edit/task-4/verification-r3/independent-caption-matrix.js",
+      "exitCode": 0,
+      "observable": "17/17; all counters zero; secret-free"
+    },
+    {
+      "scenario": "independent full public-boundary probe",
+      "invocation": "node .omo/evidence/openmontage-auto-edit/task-4/verification-r3/independent-boundary-probe.js",
+      "exitCode": 0,
+      "observable": "PASS; videoTracks=2; audioTracks=1; clips=5; captionItems=1; gaps=7; textReads=0; sceneCalls=0"
+    },
+    {
+      "scenario": "Todo 2 model plus live host boundary",
+      "invocation": "node --test tests/auto-edit-model.test.js tests/auto-edit-host-snapshot.test.js",
+      "exitCode": 0,
+      "observable": "105/105"
+    },
+    {
+      "scenario": "Todo 2 direct compatibility driver",
+      "invocation": "node .omo/evidence/openmontage-auto-edit/task-2/host-boundary-compat-qa.js",
+      "exitCode": 0,
+      "observable": "schema=1; video=1; audio=1; equal link groups; empty=0; caption metadata consumed=false"
+    },
+    {
+      "scenario": "host BOM and VM parse",
+      "invocation": "node --test --test-name-pattern=Premiere host script tests/panel-regressions.test.js",
+      "exitCode": 0,
+      "observable": "2/2"
+    }
+  ],
+  "repeats": [
+    { "run": 1, "exitCode": 0, "tests": 144, "passed": 144, "failed": 0 },
+    { "run": 2, "exitCode": 0, "tests": 144, "passed": 144, "failed": 0 },
+    { "run": 3, "exitCode": 0, "tests": 144, "passed": 144, "failed": 0 },
+    { "run": 4, "exitCode": 0, "tests": 144, "passed": 144, "failed": 0 },
+    { "run": 5, "exitCode": 0, "tests": 144, "passed": 144, "failed": 0 }
+  ],
+  "audits": {
+    "boundedForbiddenPatterns": 19,
+    "boundedForbiddenMatches": 0,
+    "clientBridge": {
+      "getAutoEditSnapshot": 1,
+      "parseHostResult": 1,
+      "getContext": 0,
+      "readSequenceCaptions": 0,
+      "applyCalls": 0
+    },
+    "syntaxExitCode": 0,
+    "diffCheckExitCode": 0,
+    "distStatus": "empty",
+    "debugResidue": "none",
+    "lsp": "unavailable: no workspace TypeScript installation"
+  },
+  "artifactPaths": [
+    ".omo/evidence/openmontage-auto-edit/task-4/final-repair/verification.md",
+    ".omo/evidence/openmontage-auto-edit/task-4/final-repair/command-results.json",
+    ".omo/evidence/openmontage-auto-edit/task-4/manual-host-snapshot.json",
+    ".omo/evidence/openmontage-auto-edit/task-4/done-claim.json"
+  ]
+}

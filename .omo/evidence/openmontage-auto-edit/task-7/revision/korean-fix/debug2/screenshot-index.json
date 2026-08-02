@@ -1,0 +1,110 @@
+[
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-empty-minimum-360x520.png",
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 21511,
+    "sha256": "6cb4eb8edb2d7635fe3601df0e0bda46d9b4d7423348539fa366d0a345030f8d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-analyzed-minimum-360x520.png",
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 22040,
+    "sha256": "15ffaad51975a9bf8a5a7741b9d331869064140f6b38f374acfa2c226b30cbd5"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-preview-minimum-360x520.png",
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 39254,
+    "sha256": "c1b54d933097cf3965925fb548110510b179e077c49753f1a8f58cc1a189c00d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-applying-minimum-360x520.png",
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 37654,
+    "sha256": "34f3f53d49959626b22ffc237e470fc3a5c6012b1455f338f362848226be8c61"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-success-minimum-360x520.png",
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 36930,
+    "sha256": "9a90f91c361fe9c90a1b83ad82a65baff6de5796db53241a8be41da34ad71de6"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-long-warning-minimum-360x520.png",
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 37431,
+    "sha256": "e6d62137dee5c79f43a01c80479f7b5d2a79a948ee397690eb342036253b7b9f"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-host-unavailable-minimum-360x520.png",
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 21693,
+    "sha256": "8908ff1bb52e9f5216812ef2070ad5c9eea6432ad0eac2d095f25cd3b6caae33"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-empty-default-420x760.png",
+    "state": "empty",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 28362,
+    "sha256": "46938516527d69f1263c1dd07e4c8b5972ae499ec366f80fd58e460415e218ec"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-analyzed-default-420x760.png",
+    "state": "analyzed",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 28919,
+    "sha256": "5bbf95bdc4fca1f65d10c5f2fd9ba6da24d00608c3401f40103c26f05d99bdb7"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-preview-default-420x760.png",
+    "state": "preview",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56993,
+    "sha256": "363572262c087df41f39990cc0fd47117170979624d4e52ee01da1985a15a19a"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-applying-default-420x760.png",
+    "state": "applying",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 55540,
+    "sha256": "ce6ad0a28e0b92205040f8f6bcdff1d3a0c39a477c08334c460f3c2cae5cef1b"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-7\\revision\\korean-fix\\debug2\\layout-success-default-420x760.png",
+    "state": "success",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 54913,
+    "sha256": "93b5f41ca194b573f48d4d08ccb6169ff8629ca9b79981c01366fe95a6c758e5"
+  }
+]

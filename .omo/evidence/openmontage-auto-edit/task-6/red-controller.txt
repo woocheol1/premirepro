@@ -1,0 +1,376 @@
+✖ auto edit tab uses an active-snapshot bounded planner and safe compatibility apply (17.7721ms)
+✔ current frame AI image remains a first-class tool tab (6.4947ms)
+✔ current frame AI image screen exposes simplified controls, previews, and state (8.3275ms)
+✔ Frame AI thumbnail request combines YouTube reference and latest subtitle insight (0.7954ms)
+✔ subtitle target discovery prioritizes selected nested timeline clips with metadata (9.9203ms)
+✔ subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out (6.7756ms)
+✔ subtitle full sequence stops at the last timeline audio clip instead of stale sequence end (3.7952ms)
+✔ subtitle full sequence export keeps Premiere In Out on the real clip bounds (3.6357ms)
+✔ sequence caption recognition reads only captions inside the selected subtitle target (5.5444ms)
+✔ Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI (12.0089ms)
+✔ Premiere effect quick palette has no FX button in the panel (9.3701ms)
+✔ settings is the fixed bottom control in the tool sidebar (2.5993ms)
+✔ Premiere effect quick palette does not register Alt+Enter shortcuts (9.5982ms)
+✔ Premiere effect palette has a dark first-paint shell before JavaScript or host data (1.8078ms)
+✔ Premiere effect palette does not block first body paint on the CEP host bridge script (0.3883ms)
+✔ Premiere effect palette opens as a larger modeless window near the pointer (6.0344ms)
+✔ Premiere effect quick palette prefers a panel-owned popup before cold CEP modeless fallback (3.8107ms)
+✔ Premiere effect quick palette removes global hotkey auto-repeat (6.5098ms)
+✔ Premiere effect quick palette does not include the Windows global hotkey helper (8.5159ms)
+✔ Premiere effect quick palette removes hotkey diagnostics and panel activation logs (6.9792ms)
+✔ Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing (4.778ms)
+✔ Premiere effect palette rows expose separate apply and favorite text buttons (1.072ms)
+✔ Premiere effect palette supports multi-select batch apply controls (0.5559ms)
+✔ Premiere effect palette preserves Korean IME composition in the search input (0.3786ms)
+✔ Premiere effect palette uses restrained readable neutral styling (0.5508ms)
+✔ Premiere native effect overlay remains styled only as a packaged fallback (0.2327ms)
+✔ Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy (9.0337ms)
+✔ Premiere preset apply failures keep status short and full Korean guidance in the apply log detail (0.9922ms)
+✔ Premiere HTML effect palette clears stale native actions without starting native polling (4.9983ms)
+✔ Premiere effect palette close-after-apply checkbox controls whether apply closes the modal (0.7782ms)
+✔ Premiere effect quick palette does not start a global hotkey on panel startup (4.0225ms)
+✔ Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default (5.3563ms)
+✔ Premiere effect quick palette does not prewarm cold CEP modeless on panel startup (4.0565ms)
+✔ Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer (0.4792ms)
+✔ Premiere effect host lists QE effects and applies one to selected timeline clips (5.9508ms)
+✔ Premiere effect host previews selected effect targets without applying (3.1086ms)
+✔ Premiere effect host reports component diagnostics for successful video effect apply (2.9655ms)
+✔ Premiere effect host resolves QE list effects by hostRef when localized name lookup fails (5.0642ms)
+✔ Premiere effect host scans QE video tracks when selected clip has no resolved track index (3.3305ms)
+✔ Premiere effect host rejects QE no-op effect apply instead of reporting fake success (3.7893ms)
+✔ Premiere effect host applies audio effects through selected audio QE clips (3.9725ms)
+✔ Premiere effect host distinguishes selected clip QE mapping failure from no selection (2.7972ms)
+✔ Premiere effect host includes QE preset items with searchable preset metadata (3.6062ms)
+✔ Premiere effect host reports diagnostics for fallback-only effect listing (4.3571ms)
+✔ Premiere effect host scans Documents Premiere profile and parses prfpset preset names (5.6036ms)
+✔ Premiere effect host infers audio-only personal presets from prfpset component type (3.239ms)
+✔ Premiere effect host reports clear preset apply limitation without fake effect success (3.9244ms)
+✔ Premiere effect host applies file-scanned personal presets through QE clip preset path methods (3.4887ms)
+✔ Premiere effect host imports personal preset files and applies the resolved QE preset object (3.2531ms)
+✔ Premiere effect host relocates stale preset hostRef paths by scanning the current computer (3.4124ms)
+✔ Premiere effect host normalizes nested QE effect categories without fallback rows (4.0028ms)
+✔ Premiere effect host parses newline QE effect lists as effect paths (7.9658ms)
+✔ Premiere effect host reads QE effect collections through accessor methods (3.5858ms)
+✔ Premiere effect host reports a clear no-selection message without fake apply success (2.5746ms)
+✔ current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload (4.52ms)
+✔ current frame capture accepts Premiere QE double-png export output (3.2683ms)
+✔ current frame capture reports two-parameter QE export failure without invalid path-only retry (5.7247ms)
+✔ current frame AI image auto-checks long imagegen2 output and can auto-add when complete (5.2122ms)
+✔ current frame AI image output is verified before success (5.9066ms)
+✔ current frame AI image timeline add uses generated output path at playhead without replace or overwrite (6.6213ms)
+✔ generic Codex chat or bridge UI is not restored for AI edit (7.0534ms)
+✔ Codex adapter keeps actionable failure details (0.9482ms)
+✔ Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations (1.5645ms)
+✔ Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew (0.6709ms)
+✔ Codex adapter rejects non-Codex CODEX_BIN at runtime (1.3389ms)
+✔ Codex adapter pins exec and app-server calls to Terra medium (0.2045ms)
+✔ Frame AI imagegen keeps slow machines alive past the soft timeout while polling output (4.1894ms)
+✔ Codex adapter soft timeout reports progress without killing a slow process (29.5049ms)
+✔ Codex adapter recovers a completed output file when the CLI process times out (18.8382ms)
+✔ Codex adapter preserves complete stdout for parser input (1.3169ms)
+✔ Codex adapter terminates the Windows process tree when a batch runner times out (14.3663ms)
+✔ Codex adapter rejects injectable Windows batch runner values (0.9224ms)
+✔ Codex adapter runs a Windows PowerShell shim through powershell.exe (1.2196ms)
+✔ Codex adapter cancelRun terminates the Windows process tree (0.6828ms)
+✔ Codex adapter cancelRun reports failure when the process cannot be killed (0.5145ms)
+✔ Codex adapter redacts secret-like values from failure details (0.2052ms)
+✔ Codex adapter redacts secret-like values from progress callbacks (0.3312ms)
+✔ Codex app-server imageGeneration decodes base64 result into managed output path (1.6118ms)
+✔ Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath (0.5741ms)
+✖ Given active multi-track media without captions, When scanned, Then the real snapshot/model controller produces text-free analysis (10.7691ms)
+✖ Given a preset and no Codex, When proposals are generated and the strategy changes, Then offline hashes are deterministic and stale apply is disabled (4.0209ms)
+✖ Given a Korean free-form direction, When Codex responds, Then only the bounded candidate request and runtime receipt can build the proposal (2.1823ms)
+✖ Given a malformed Codex response, When validation runs, Then it fails closed without host mutation (2.5487ms)
+✖ Given a injected Codex response, When validation runs, Then it fails closed without host mutation (2.2169ms)
+✖ Given a unknown ID Codex response, When validation runs, Then it fails closed without host mutation (1.8633ms)
+✖ Given missing Codex for free-form direction, When planning starts, Then the actionable planning error keeps apply disabled (2.4485ms)
+✖ Given a changed active snapshot, When proposal validation runs, Then analysis and proposal are invalidated (2.1641ms)
+✖ Given a pending Codex run, When cancelled and its result arrives late, Then cancel wins and apply never enables (4.9728ms)
+▶ Given timeout, empty, or missing-active failures, When the controller stops, Then exact stage and original error remain visible
+  ✖ timeout (2.4582ms)
+  ✖ empty (1.7254ms)
+  ✖ missing active (3.2367ms)
+✖ Given timeout, empty, or missing-active failures, When the controller stops, Then exact stage and original error remain visible (8.386ms)
+✖ Given duplicate scan clicks and an IME composition, When events race, Then scan is single-flight and composition invalidates only at commit (2.2979ms)
+✖ Given a ready proposal, When compatibility apply runs, Then only mapped safe actions reach the host and false success is rejected (2.8456ms)
+ℹ tests 94
+ℹ suites 0
+ℹ pass 78
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 458.9506
+
+✖ failing tests:
+
+test at tests\ai-edit-panel.test.js:537:1
+✖ auto edit tab uses an active-snapshot bounded planner and safe compatibility apply (17.7721ms)
+  AssertionError [ERR_ASSERTION]: autoEditFastStrategyInput is not cached
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\ai-edit-panel.test.js:579:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '(function () {\r\n  "use strict";\r\n\r\n  var FEATURE_DEFAULTS_STORAGE_KEY = "premiereAgent.featureDefaults";\r\n  var LIBRARY_FOLDERS_STORAGE_KEY = "premiereAgent.libraryFolders";\n  var LIBRARY_VIEW_STORAGE_KEY = "premiereAgent.libraryView";\n  var LIBRARY_FAVORITES_STORAGE_KEY = "premiereAgent.libraryFavorites";\n  var LIBRARY_SESSION_STORAGE_KEY = "premiereAgent.librarySession";\n  var LIBRARY_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-folder";\n  var LIBRARY_SOURCE_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-source-folder";\n  var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";\n  var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";\n  var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";\n  var MEDIA_DISPLAY_STORAGE_KEY = "premiereAgent.mediaDisplay";\n  var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";\n  var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";\n  var MEDIA_CACHE_DIR_NAME = "media-cache";\n  var MEDIA_ARCHIVE_DIR_NAME = "media-archive";\n  var MEDIA_ARCHIVE_FILE_NAME = "archive.json";\n  var PASTE_IMAGE_DIR_NAME = "paste-images";\n  var LIBRARY_SVG_PROXY_DIR_NAME = "library-proxies/svg";\n  var LIBRARY_VIDEO_PROXY_DIR_NAME = "library-proxies/video";\n  var LIBRARY_DESIGN_PROXY_DIR_NAME = "library-proxies/design";\n  var LIBRARY_DESIGN_MAX_BYTES = 256 * 1024 * 1024;\n  var LIBRARY_SVG_MAX_TEXT_BYTES = 2 * 1024 * 1024;\n  var LIBRARY_AEPX_MAX_TEXT_BYTES = 512 * 1024;\n  var PASTE_PROJECT_BIN_NAME = "TF agent Paste";\n  var PASTE_IMAGE_DURATION_SECONDS = 5;\n  var SCREENSHOT_CANDIDATE_LIMIT = 6;\n  var SCREENSHOT_REFRESH_SETTLE_MS = 180;\n  var TOOLS_SIDEBAR_STORAGE_KEY = "premiereAgent.toolsSidebarCollapsed";\n  var LIBRARY_STATE_FILE_NAME = "library-state.json";\r\n  var HOST_ACTION_TIMEOUT_MS = 12 * 60 * 1000;\r\n  var LIBRARY_TIMELINE_TIMEOUT_MS = 60 * 1000;\r\n  var MEDIA_SEARCH_TIMEOUT_MS = 25000;\r\n  var MEDIA_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;\r\n  var MEDIA_SEARCH_PER_PAGE = 18;\r\n  var HOST_SEEK_TIMEOUT_MS = 8000;\n  var SILENCE_TARGET_TIMEOUT_MS = 5 * 60 * 1000;\n  var SILENCE_RESOLVE_TIMEOUT_MS = 10 * 60 * 1000;\n  var SILENCE_SCAN_TIMEOUT_MS = 24 * 60 * 60 * 1000;\n  var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;\r\n  var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;\r\n  var silenceUiModel = window.PremiereSilenceUiModel || {\r\n    DEFAULTS: { silenceDb: -35, minSilence: 0.5, silencePadding: 0.3 },\r\n    summarizeRanges: null,\n    groupRangesByTarget: null,\n    groupSilenceTargetsBySource: null,\n    silenceTargetSourceKey: null,\n    silenceTargetRevision: null\n  };\r\n  var mediaSearchModel = window.TFAgentMediaSearchModel || {};\n  var subtitleNgModel = window.TFAgentSubtitleNgModel || requireOptionalSubtitleNgModel();\n  var subtitleCodexModel = window.TFAgentSubtitleCodexModel || requireOptionalSubtitleCodexModel();\n  var subtitleHistoryModel = window.TFAgentSubtitleHistoryModel || requireOptionalSubtitleHistoryModel();\n  var ttsTextModel = window.TFAgentTtsTextModel || requireOptionalTtsTextModel();\n  var ttsCatalogModel = window.TFAgentTtsVoiceCatalogModel || {};\n  var ttsProviderApi = window.TFAgentTtsProviderApi || {};\n  var audioToolModel = ensureAudioToolModel(window.TFAgentAudioToolModel || requireOptionalAudioToolModel());\n  var multicamModel = window.TFAgentMulticamModel || requireOptionalMulticamModel();\n  var multicamAudioModel = resolveMulticamAudioModel();\n  var projectMediaModel = window.TFAgentProjectMediaModel;\n  var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();\n  var pdfjsLib = window.pdfjsLib || null;\n  var codexAdapter = window.TFAgentCodexAdapter || requireOptionalCodexAdapter();\n  var utilitySubtitleRemovalModel = window.TFAgentUtilitySubtitleRemovalModel || requireOptionalUtilitySubtitleRemovalModel();\n  var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;\r\n  var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;\r\n  var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;\n  var SILENCE_RANGE_MERGE_GAP_SECONDS = 0.6;\n  var SILENCE_MAX_APPLY_RANGES = 5000;\n  var SILENCE_DOM_REFRESH_DELAY_MS = 1000;\n  var SUBTITLE_ALLOWED_MODELS = ["large-v3-turbo", "medium"];\r\n  var SUBTITLE_DEFAULT_MODEL = "large-v3-turbo";\n  var SUBTITLE_ENGINE_PYTHON_PACKAGE = "whisperx";\n  var SUBTITLE_HISTORY_TAB_REFRESH_TTL_MS = 5000;\n  var SUBTITLE_CODEX_TIMEOUT_MS = 8 * 60 * 1000;\n  var SUBTITLE_CODEX_HARD_TIMEOUT_MS = Math.max(SUBTITLE_CODEX_TIMEOUT_MS, 30 * 60 * 1000);\n  var CODEX_MODEL = "gpt-5.6-terra";\n  var CODEX_REASONING_EFFORT = "medium";\n  var AUTO_EDIT_MAX_ACTIONS = 20;\n  var SUBTITLE_AUDIO_EXTRACT_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);\n  var SUBTITLE_TRANSCRIBE_HARD_TIMEOUT_MS = Math.max(SUBTITLE_TRANSCRIBE_TIMEOUT_MS, 3 * 60 * 60 * 1000);\n  var FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS = 10 * 60 * 1000;\n  var FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS = 45 * 60 * 1000;\n  var FRAME_AI_IMAGE_DURATION_SECONDS = 5;\n  var FRAME_AI_OUTPUT_POLL_INTERVAL_MS = 5000;\n  var FRAME_AI_OUTPUT_STABLE_DELAY_MS = 1200;\n  var FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS = 45 * 1000;\n  var EFFECT_QUICK_PALETTE_EXTENSION_ID = "com.dnal.premiereagent.effectPalette";\n  var EFFECT_QUICK_PALETTE_WINDOW_WIDTH = 520;\n  var EFFECT_QUICK_PALETTE_WINDOW_HEIGHT = 640;\n  var EFFECT_QUICK_OPEN_REQUEST_FILE_NAME = "effect-palette-open-request.json";\n  var EFFECT_QUICK_NATIVE_STATE_FILE_NAME = "effect-palette-native-state.json";\n  var EFFECT_QUICK_NATIVE_ACTION_FILE_NAME = "effect-palette-native-action.json";\n  var EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME = "effect-palette-native-diagnostics.json";\n  var EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT = "client/effect-palette-overlay.ps1";\n  var EFFECT_QUICK_NATIVE_ACTION_POLL_INTERVAL_MS = 150;\n  var EFFECT_QUICK_NATIVE_VISIBILITY_ACK_TIMEOUT_MS = 1200;\n  var EFFECT_QUICK_FAVORITES_STORAGE_KEY = "premiereAgent.effectFavorites";\n  var EFFECT_QUICK_CLOSE_AFTER_APPLY_STORAGE_KEY = "premiereAgent.effectCloseAfterApply";\n  var EFFECT_QUICK_OPEN_RETRY_DELAYS_MS = [120, 360];\n  var EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS = 180;\n  var EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS = 8000;\n  var FRAME_AI_PROGRESS_META = {\n    idle: { percent: 0, label: "프레임 없음", text: "먼저 현재 프레임을 가져오세요." },\n    captureFrame: { percent: 18, label: "프레임 준비됨", text: "원본 프레임이 준비되었습니다." },\n    codexImagegen2: { percent: 48, label: "생성 중", text: "imagegen2가 새 이미지를 만들고 있습니다." },\n    verifyOutput: { percent: 68, label: "생성 마무리", text: "생성된 파일을 검증하고 있습니다." },\n    import: { percent: 82, label: "추가 중", text: "Premiere 프로젝트에 이미지를 추가하고 있습니다." },\n    timelineAdd: { percent: 94, label: "타임라인 추가", text: "현재 playhead 위치에 이미지를 추가하고 있습니다." },\n    done: { percent: 100, label: "타임라인 추가 완료", text: "Frame AI 작업이 완료되었습니다." },\n    failed: { percent: 100, label: "실패", text: "상태 메시지를 확인하세요." }\n  };\n  var TTS_GPU_ONLY = true;\n  var TTS_BIN_NAME = "TF agent TTS";\r\n  var TTS_ENGINE_DIR_NAME = "tts";\r\n  var TTS_OUTPUT_DIR_NAME = "tts";\r\n  var TTS_RESULTS_FILE_NAME = "tts-results.json";\n  var TTS_SAMPLE_DIR_NAME = "samples";\n  var TTS_INSTALL_TIMEOUT_MS = 90 * 60 * 1000;\n  var TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS = 90 * 1000;\n  var TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS = 12 * 1000;\n  var TTS_GENERATE_TIMEOUT_MS = 30 * 60 * 1000;\n  var TTS_GENERATE_HARD_TIMEOUT_MS = Math.max(TTS_GENERATE_TIMEOUT_MS, 60 * 60 * 1000);\n  var TTS_FIXED_SPEED = 1.0;\n  var TTS_FIXED_QUALITY_STEPS = 8;\n  var AUDIO_SPEED_DEFAULT_PERCENT = 100;\n  var AUDIO_SPEED_MIN_PERCENT = 50;\n  var AUDIO_SPEED_MAX_PERCENT = 200;\n  var AUDIO_PITCH_REFERENCE_SPEEDS = [50, 75, 100, 125, 150, 200];\n  var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";\n  var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = false;\n  var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;\n  var UTILITY_SKIP_SEQUENCES_DEFAULT = true;\n  var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;\n  var UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT = true;\n  var UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT = false;\n  var UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);\n  var TTS_VOICES = [\n    { voiceId: "F1", label: "서윤", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F2", label: "민서", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F3", label: "지아", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F4", label: "하린", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F5", label: "나은", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M1", label: "지훈", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M2", label: "도현", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M3", label: "민준", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M4", label: "서준", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M5", label: "현우", sampleText: TTS_DEFAULT_SAMPLE_TEXT }\r\n  ];\r\n  var MAX_LIBRARY_ASSETS = 1200;\r\n  var LIBRARY_EXTENSIONS = {\n    video: ["mp4", "mov", "m4v", "avi", "mxf", "mkv", "webm", "3gp", "3g2", "mpg", "mpeg", "mpe", "m1v", "m2v", "m2p", "m2t", "m2ts", "mts", "ts", "wmv", "asf", "dv", "vob", "mod", "tod", "ogv", "ogm", "r3d", "braw", "crm", "ari", "arx", "insv", "360", "lrv"],\n    image: ["png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp", "psd", "ai", "eps", "svg", "exr", "dpx", "apng"],\r\n    audio: ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "wma", "ac3", "mp2", "mpa"],\r\n    project: ["prproj", "aep", "aepx", "aet", "mogrt", "ffx", "prfpset", "prpreset", "sqpreset"],\r\n    other: ["jsx", "jsxbin", "json", "mgjson", "csv", "tsv", "txt", "srt", "vtt", "c4d", "pdf", "ttf", "otf", "ttc", "otc", "woff", "woff2", "eot"]\n  };\r\n  var cs = createCSInterface();\r\n  var node = loadNode();\r\n  var state = {\r\n    extensionRoot: normalizePath(extensionRootPath()),\n    hostPremiere: null,\n    activeTool: "silence",\n    codexRunner: null,\n    autoEditBusy: false,\n    autoEditProjectSequences: [],\n    autoEditSequenceListBusy: false,\n    autoEditSequenceListPromise: null,\n    autoEditSelectedSequenceKe'... 1157661 more characters,
+    expected: /"autoEditFastStrategyInput"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\auto-edit-controller.test.js:230:1
+✖ Given active multi-track media without captions, When scanned, Then the real snapshot/model controller produces text-free analysis (10.7691ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:231:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17)
+
+test at tests\auto-edit-controller.test.js:240:1
+✖ Given a preset and no Codex, When proposals are generated and the strategy changes, Then offline hashes are deterministic and stale apply is disabled (4.0209ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:241:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:256:1
+✖ Given a Korean free-form direction, When Codex responds, Then only the bounded candidate request and runtime receipt can build the proposal (2.1823ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:257:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:277:3
+✖ Given a malformed Codex response, When validation runs, Then it fails closed without host mutation (2.5487ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:278:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:277:3
+✖ Given a injected Codex response, When validation runs, Then it fails closed without host mutation (2.2169ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:278:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:277:3
+✖ Given a unknown ID Codex response, When validation runs, Then it fails closed without host mutation (1.8633ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:278:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:296:1
+✖ Given missing Codex for free-form direction, When planning starts, Then the actionable planning error keeps apply disabled (2.4485ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:297:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:306:1
+✖ Given a changed active snapshot, When proposal validation runs, Then analysis and proposal are invalidated (2.1641ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:308:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:317:1
+✖ Given a pending Codex run, When cancelled and its result arrives late, Then cancel wins and apply never enables (4.9728ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:319:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:336:11
+✖ timeout (2.4582ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:337:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at TestContext.test (node:internal/test_runner/test:382:20)
+
+test at tests\auto-edit-controller.test.js:344:11
+✖ empty (1.7254ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:345:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at TestContext.test (node:internal/test_runner/test:382:20)
+
+test at tests\auto-edit-controller.test.js:350:11
+✖ missing active (3.2367ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:351:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at TestContext.test (node:internal/test_runner/test:382:20)
+
+test at tests\auto-edit-controller.test.js:357:1
+✖ Given duplicate scan clicks and an IME composition, When events race, Then scan is single-flight and composition invalidates only at commit (2.2979ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:359:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+test at tests\auto-edit-controller.test.js:376:1
+✖ Given a ready proposal, When compatibility apply runs, Then only mapped safe actions reach the host and false success is rejected (2.8456ms)
+  client/index.js:auto-edit-controller:1253
+  result={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};
+          ^
+  
+  ReferenceError: wireAutoEditEvents is not defined
+      at client/index.js:auto-edit-controller:1253:9
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at createFixture (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:220:6)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-controller.test.js:377:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+
+INVOCATION: node --test tests/auto-edit-controller.test.js tests/ai-edit-panel.test.js
+EXIT_CODE: 1

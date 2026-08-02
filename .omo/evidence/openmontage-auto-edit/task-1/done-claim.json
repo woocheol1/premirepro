@@ -1,0 +1,41 @@
+﻿{
+    "status":  "done",
+    "todo":  1,
+    "correction":  "Replaced machine-specific source/license paths with logical repository-relative identifiers and added drive/UNC/rooted/profile path rejection tests.",
+    "changed_files":  [
+                          "client/auto-edit-provenance.json",
+                          "tests/auto-edit-provenance.test.js",
+                          "docs/AUTO_EDIT_OPENMONTAGE_INTEGRATION.md"
+                      ],
+    "green":  {
+                  "command":  "node --test tests/auto-edit-provenance.test.js tests/install-scripts.test.js",
+                  "tests":  23,
+                  "artifact":  ".omo/evidence/openmontage-auto-edit/task-1/green-portability.stdout.txt",
+                  "exit_code":  0
+              },
+    "manual_qa":  {
+                      "stdout":  ".omo/evidence/openmontage-auto-edit/task-1/manual-summary-portability.stdout.json",
+                      "command":  "node - (stdin summary parser)",
+                      "summary":  "count=13; unique names=13; source SHA frozen; reuse clean-room=6/exclude=7; excluded speech/subtitle=4; secret-like=0",
+                      "exit_code":  0
+                  },
+    "adversarial":  {
+                        "applicability":  ".omo/evidence/openmontage-auto-edit/task-1/adversarial-applicability.json",
+                        "prior_probes":  ".omo/evidence/openmontage-auto-edit/task-1/adversarial-probes.stdout.json",
+                        "path_boundary_exit_code":  0,
+                        "artifact":  ".omo/evidence/openmontage-auto-edit/task-1/adversarial-portability.stdout.json",
+                        "path_boundary_command":  "node - (stdin path-boundary script)"
+                    },
+    "source_read_only_receipt":  ".omo/evidence/openmontage-auto-edit/task-1/source-read-only-receipt-portability.json",
+    "cleanup":  {
+                    "committed":  false,
+                    "source_modified":  false,
+                    "staged":  false,
+                    "dist_touched":  false
+                },
+    "risks":  [
+                  "Source revision stores authoritative manifests at pipeline_defs/*.yaml rather than the plan-listed production/beta directories; classification uses stability.",
+                  "No Premiere host runtime was needed for this static provenance todo."
+              ],
+    "evidence_dir":  ".omo/evidence/openmontage-auto-edit/task-1"
+}

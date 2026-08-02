@@ -1,0 +1,523 @@
+{
+  "fixture": "Node vm execution of the real host/index.jsx public boundary",
+  "premiereBoundary": "Real Premiere DOM launch is outside this deterministic Node fixture and remains final manual QA.",
+  "empty": {
+    "response": {
+      "ok": true,
+      "data": {
+        "type": "autoEditSnapshot",
+        "schemaVersion": 1,
+        "activeSequenceOnly": true,
+        "project": {
+          "id": "fixture-project-document-1",
+          "documentId": "fixture-project-document-1",
+          "rootItemNodeId": "fixture-project-root-1",
+          "fingerprint": "ae1-c1037fc1",
+          "strong": true
+        },
+        "sequence": {
+          "key": "id:active-sequence-1",
+          "sequenceKey": "id:active-sequence-1",
+          "id": "active-sequence-1",
+          "name": "Active fixture",
+          "projectItemNodeId": "sequence-project-item-1",
+          "projectFingerprint": "ae1-c1037fc1",
+          "timebaseTicks": "10160640000",
+          "frameRate": 25,
+          "fps": 25,
+          "frameDuration": 0.04,
+          "duration": 0,
+          "end": 0,
+          "endFrame": 0,
+          "zeroPoint": 0,
+          "zeroPointFrame": 0,
+          "fingerprint": "ae1-57949b9d"
+        },
+        "tracks": {
+          "video": [],
+          "audio": []
+        },
+        "captionTracks": [],
+        "captionFingerprint": "ae1-3a7ad8b7",
+        "gaps": [],
+        "counts": {
+          "videoTracks": 0,
+          "audioTracks": 0,
+          "clips": 0,
+          "eligibleClips": 0,
+          "blockedClips": 0,
+          "blockedTracks": 0,
+          "protectedTimelineTracks": 0,
+          "protectedTimelineItems": 0
+        },
+        "structuralEligibility": {
+          "eligible": true,
+          "reasons": []
+        },
+        "capabilities": {
+          "completeSnapshot": true,
+          "activeSequenceOnly": true,
+          "frameSnappedRanges": true,
+          "sourceRanges": true,
+          "occurrenceFingerprints": true,
+          "linkedMedia": true,
+          "gaps": true,
+          "trackLockState": true,
+          "trackMuteState": true,
+          "mediaPathAndOfflineState": true,
+          "reverseSpeedDetection": true,
+          "timeRemapDetection": true,
+          "nestedSequenceDetection": true,
+          "multicamDetection": true,
+          "structuralEligibility": true,
+          "protectedTimelineFingerprints": true,
+          "protectedTimelineFingerprintStatus": {
+            "complete": true,
+            "reason": ""
+          },
+          "protectedTimelineTextRead": false,
+          "speechAnalysisRead": false,
+          "mutatingSceneDetection": false,
+          "sceneBoundaries": {
+            "available": false,
+            "source": "external-non-mutating-media-analysis-only",
+            "mutatingApiUsed": false
+          },
+          "limits": {
+            "tracksPerMediaType": 128,
+            "clipsPerTrack": 2048,
+            "totalClips": 8192,
+            "protectedTimelineTracks": 128,
+            "protectedItemsPerTrack": 4096,
+            "totalProtectedItems": 8192
+          }
+        },
+        "truncated": false,
+        "snapshotFingerprint": "ae1-1b8bd799"
+      }
+    },
+    "counters": {
+      "sceneMutationCalls": 0,
+      "captionTextReads": 0,
+      "transcriptReads": 0
+    }
+  },
+  "multiTrack": {
+    "response": {
+      "ok": true,
+      "data": {
+        "type": "autoEditSnapshot",
+        "schemaVersion": 1,
+        "activeSequenceOnly": true,
+        "project": {
+          "id": "fixture-project-document-1",
+          "documentId": "fixture-project-document-1",
+          "rootItemNodeId": "fixture-project-root-1",
+          "fingerprint": "ae1-c1037fc1",
+          "strong": true
+        },
+        "sequence": {
+          "key": "id:active-sequence-1",
+          "sequenceKey": "id:active-sequence-1",
+          "id": "active-sequence-1",
+          "name": "Active fixture",
+          "projectItemNodeId": "sequence-project-item-1",
+          "projectFingerprint": "ae1-c1037fc1",
+          "timebaseTicks": "10160640000",
+          "frameRate": 25,
+          "fps": 25,
+          "frameDuration": 0.04,
+          "duration": 12,
+          "end": 12,
+          "endFrame": 300,
+          "zeroPoint": 0,
+          "zeroPointFrame": 0,
+          "fingerprint": "ae1-eeccabcc"
+        },
+        "tracks": {
+          "video": [
+            {
+              "mediaType": "video",
+              "index": 0,
+              "name": "V1",
+              "fingerprint": "ae1-9fd3c9a8",
+              "locked": false,
+              "lockStateKnown": true,
+              "muted": false,
+              "muteStateKnown": true,
+              "clipCount": 1,
+              "clips": [
+                {
+                  "clipIndex": 0,
+                  "name": "Fixture clip",
+                  "mediaType": "video",
+                  "clipNodeId": "manual-video",
+                  "nodeFingerprint": "ae1-21e8bd74",
+                  "projectItemNodeId": "manual-linked-source",
+                  "projectItemFingerprint": "ae1-ced07f87",
+                  "occurrenceDiscriminator": "node:manual-video",
+                  "occurrenceKey": "id:active-sequence-1|video|0|manual-linked-source|25|125|0|100|node:manual-video",
+                  "occurrenceFingerprint": "ae1-7407fb8b",
+                  "identity": {
+                    "strong": true,
+                    "clipNodeId": "manual-video",
+                    "projectItemNodeId": "manual-linked-source",
+                    "occurrenceDiscriminator": "node:manual-video",
+                    "occurrenceFingerprint": "ae1-7407fb8b"
+                  },
+                  "timelineIn": 1,
+                  "timelineOut": 5,
+                  "timelineStart": 1,
+                  "timelineEnd": 5,
+                  "timelineInFrame": 25,
+                  "timelineOutFrame": 125,
+                  "sourceIn": 0,
+                  "sourceOut": 4,
+                  "sourceInFrame": 0,
+                  "sourceOutFrame": 100,
+                  "duration": 4,
+                  "timeline": {
+                    "start": 1,
+                    "end": 5,
+                    "startFrame": 25,
+                    "endFrame": 125
+                  },
+                  "source": {
+                    "start": 0,
+                    "end": 4,
+                    "startFrame": 0,
+                    "endFrame": 100
+                  },
+                  "speed": 1,
+                  "speedSource": "getSpeed",
+                  "mediaPath": "D:/fixtures/manual-linked.mov",
+                  "mediaKind": "video",
+                  "offline": false,
+                  "media": {
+                    "path": "D:/fixtures/manual-linked.mov",
+                    "kind": "video",
+                    "status": "online",
+                    "offline": false,
+                    "statusKnown": true
+                  },
+                  "nested": false,
+                  "multicam": false,
+                  "merged": false,
+                  "reverse": false,
+                  "timeRemapped": false,
+                  "unsupported": {
+                    "reverse": false,
+                    "timeRemap": false,
+                    "nested": false,
+                    "multicam": false,
+                    "merged": false
+                  },
+                  "linkGroupId": "ae1-45937da8",
+                  "linkGroupFingerprint": "ae1-45937da8",
+                  "linkedOccurrenceFingerprints": [
+                    "ae1-dd44bc4f"
+                  ],
+                  "link": {
+                    "linked": true,
+                    "state": "matched",
+                    "basis": "shared-project-item-and-ranges",
+                    "groupId": "ae1-45937da8",
+                    "occurrenceFingerprints": [
+                      "ae1-dd44bc4f"
+                    ]
+                  },
+                  "structuralEligibility": {
+                    "eligible": true,
+                    "reasons": []
+                  }
+                }
+              ],
+              "gaps": [
+                {
+                  "mediaType": "video",
+                  "trackIndex": 0,
+                  "startFrame": 0,
+                  "endFrame": 25,
+                  "start": 0,
+                  "end": 1,
+                  "durationFrames": 25,
+                  "fingerprint": "ae1-841aaea4"
+                },
+                {
+                  "mediaType": "video",
+                  "trackIndex": 0,
+                  "startFrame": 125,
+                  "endFrame": 300,
+                  "start": 5,
+                  "end": 12,
+                  "durationFrames": 175,
+                  "fingerprint": "ae1-dae83b28"
+                }
+              ],
+              "structuralEligibility": {
+                "eligible": true,
+                "reasons": []
+              }
+            }
+          ],
+          "audio": [
+            {
+              "mediaType": "audio",
+              "index": 0,
+              "name": "A1",
+              "fingerprint": "ae1-183b4240",
+              "locked": false,
+              "lockStateKnown": true,
+              "muted": false,
+              "muteStateKnown": true,
+              "clipCount": 1,
+              "clips": [
+                {
+                  "clipIndex": 0,
+                  "name": "Fixture clip",
+                  "mediaType": "audio",
+                  "clipNodeId": "manual-audio",
+                  "nodeFingerprint": "ae1-bd81fc21",
+                  "projectItemNodeId": "manual-linked-source",
+                  "projectItemFingerprint": "ae1-ced07f87",
+                  "occurrenceDiscriminator": "node:manual-audio",
+                  "occurrenceKey": "id:active-sequence-1|audio|0|manual-linked-source|25|125|0|100|node:manual-audio",
+                  "occurrenceFingerprint": "ae1-dd44bc4f",
+                  "identity": {
+                    "strong": true,
+                    "clipNodeId": "manual-audio",
+                    "projectItemNodeId": "manual-linked-source",
+                    "occurrenceDiscriminator": "node:manual-audio",
+                    "occurrenceFingerprint": "ae1-dd44bc4f"
+                  },
+                  "timelineIn": 1,
+                  "timelineOut": 5,
+                  "timelineStart": 1,
+                  "timelineEnd": 5,
+                  "timelineInFrame": 25,
+                  "timelineOutFrame": 125,
+                  "sourceIn": 0,
+                  "sourceOut": 4,
+                  "sourceInFrame": 0,
+                  "sourceOutFrame": 100,
+                  "duration": 4,
+                  "timeline": {
+                    "start": 1,
+                    "end": 5,
+                    "startFrame": 25,
+                    "endFrame": 125
+                  },
+                  "source": {
+                    "start": 0,
+                    "end": 4,
+                    "startFrame": 0,
+                    "endFrame": 100
+                  },
+                  "speed": 1,
+                  "speedSource": "getSpeed",
+                  "mediaPath": "D:/fixtures/manual-linked.mov",
+                  "mediaKind": "video",
+                  "offline": false,
+                  "media": {
+                    "path": "D:/fixtures/manual-linked.mov",
+                    "kind": "video",
+                    "status": "online",
+                    "offline": false,
+                    "statusKnown": true
+                  },
+                  "nested": false,
+                  "multicam": false,
+                  "merged": false,
+                  "reverse": false,
+                  "timeRemapped": false,
+                  "unsupported": {
+                    "reverse": false,
+                    "timeRemap": false,
+                    "nested": false,
+                    "multicam": false,
+                    "merged": false
+                  },
+                  "linkGroupId": "ae1-45937da8",
+                  "linkGroupFingerprint": "ae1-45937da8",
+                  "linkedOccurrenceFingerprints": [
+                    "ae1-7407fb8b"
+                  ],
+                  "link": {
+                    "linked": true,
+                    "state": "matched",
+                    "basis": "shared-project-item-and-ranges",
+                    "groupId": "ae1-45937da8",
+                    "occurrenceFingerprints": [
+                      "ae1-7407fb8b"
+                    ]
+                  },
+                  "structuralEligibility": {
+                    "eligible": true,
+                    "reasons": []
+                  }
+                }
+              ],
+              "gaps": [
+                {
+                  "mediaType": "audio",
+                  "trackIndex": 0,
+                  "startFrame": 0,
+                  "endFrame": 25,
+                  "start": 0,
+                  "end": 1,
+                  "durationFrames": 25,
+                  "fingerprint": "ae1-85997283"
+                },
+                {
+                  "mediaType": "audio",
+                  "trackIndex": 0,
+                  "startFrame": 125,
+                  "endFrame": 300,
+                  "start": 5,
+                  "end": 12,
+                  "durationFrames": 175,
+                  "fingerprint": "ae1-deaff7d1"
+                }
+              ],
+              "structuralEligibility": {
+                "eligible": true,
+                "reasons": []
+              }
+            }
+          ]
+        },
+        "captionTracks": [],
+        "captionFingerprint": "ae1-3a7ad8b7",
+        "gaps": [
+          {
+            "mediaType": "video",
+            "trackIndex": 0,
+            "startFrame": 0,
+            "endFrame": 25,
+            "start": 0,
+            "end": 1,
+            "durationFrames": 25,
+            "fingerprint": "ae1-841aaea4"
+          },
+          {
+            "mediaType": "video",
+            "trackIndex": 0,
+            "startFrame": 125,
+            "endFrame": 300,
+            "start": 5,
+            "end": 12,
+            "durationFrames": 175,
+            "fingerprint": "ae1-dae83b28"
+          },
+          {
+            "mediaType": "audio",
+            "trackIndex": 0,
+            "startFrame": 0,
+            "endFrame": 25,
+            "start": 0,
+            "end": 1,
+            "durationFrames": 25,
+            "fingerprint": "ae1-85997283"
+          },
+          {
+            "mediaType": "audio",
+            "trackIndex": 0,
+            "startFrame": 125,
+            "endFrame": 300,
+            "start": 5,
+            "end": 12,
+            "durationFrames": 175,
+            "fingerprint": "ae1-deaff7d1"
+          }
+        ],
+        "counts": {
+          "videoTracks": 1,
+          "audioTracks": 1,
+          "clips": 2,
+          "eligibleClips": 2,
+          "blockedClips": 0,
+          "blockedTracks": 0,
+          "protectedTimelineTracks": 0,
+          "protectedTimelineItems": 0
+        },
+        "structuralEligibility": {
+          "eligible": true,
+          "reasons": []
+        },
+        "capabilities": {
+          "completeSnapshot": true,
+          "activeSequenceOnly": true,
+          "frameSnappedRanges": true,
+          "sourceRanges": true,
+          "occurrenceFingerprints": true,
+          "linkedMedia": true,
+          "gaps": true,
+          "trackLockState": true,
+          "trackMuteState": true,
+          "mediaPathAndOfflineState": true,
+          "reverseSpeedDetection": true,
+          "timeRemapDetection": true,
+          "nestedSequenceDetection": true,
+          "multicamDetection": true,
+          "structuralEligibility": true,
+          "protectedTimelineFingerprints": true,
+          "protectedTimelineFingerprintStatus": {
+            "complete": true,
+            "reason": ""
+          },
+          "protectedTimelineTextRead": false,
+          "speechAnalysisRead": false,
+          "mutatingSceneDetection": false,
+          "sceneBoundaries": {
+            "available": false,
+            "source": "external-non-mutating-media-analysis-only",
+            "mutatingApiUsed": false
+          },
+          "limits": {
+            "tracksPerMediaType": 128,
+            "clipsPerTrack": 2048,
+            "totalClips": 8192,
+            "protectedTimelineTracks": 128,
+            "protectedItemsPerTrack": 4096,
+            "totalProtectedItems": 8192
+          }
+        },
+        "truncated": false,
+        "snapshotFingerprint": "ae1-3c6b6cd6"
+      }
+    },
+    "counters": {
+      "sceneMutationCalls": 0,
+      "captionTextReads": 0,
+      "transcriptReads": 0
+    }
+  },
+  "overflow": {
+    "response": {
+      "ok": false,
+      "stage": "snapshot.videoTracks",
+      "code": "SNAPSHOT_OVERFLOW",
+      "reason": "video track count 129 exceeds the complete-snapshot limit of 128.",
+      "error": "video track count 129 exceeds the complete-snapshot limit of 128."
+    },
+    "counters": {
+      "sceneMutationCalls": 0,
+      "captionTextReads": 0,
+      "transcriptReads": 0
+    }
+  },
+  "malformed": {
+    "response": {
+      "ok": false,
+      "stage": "snapshot.videoTracks.clip",
+      "code": "INVALID_CLIP_TIME",
+      "reason": "Clip timeline end is not finite.",
+      "error": "Clip timeline end is not finite."
+    },
+    "counters": {
+      "sceneMutationCalls": 0,
+      "captionTextReads": 0,
+      "transcriptReads": 0
+    }
+  }
+}

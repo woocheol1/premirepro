@@ -1,0 +1,106 @@
+﻿TARGET_STATUS
+ M .omo/boulder.json
+ M .omo/drafts/premiere-openmontage-auto-edit.md
+ M .omo/plans/premiere-openmontage-auto-edit.md
+ M .omo/start-work/ledger.jsonl
+ M DESIGN.md
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M host/index.jsx
+ M tests/ai-edit-panel.test.js
+ M tests/panel-regressions.test.js
+ M tests/sequence_workflow_ui_harness.py
+?? .gstack/
+?? .omo/evidence/openmontage-auto-edit/task-2/
+?? .omo/ultraresearch/20260802-161245-ai-pdf-original-timeline/
+?? Microsoft/
+?? harnesses/premiere-agent-runtime-qa/runs/2026-08-02-subtitle-current-clip/
+TARGET_HEAD 
+c59af74ce42f46dbabcccff83267e93f4dbbe6ca
+TARGET_TREE 
+04b4954cbd86021528c7b4d6ec6643302247b14b
+SOURCE_STATUS
+ M .agents/skills/tf-shorts/SKILL.md
+ M .agents/skills/tf-shorts/agents/openai.yaml
+ M AGENTS.md
+ M docs/portable-supertonic-shopping-shorts.md
+ M harnesses/shopping-shorts-capcut-handoff/README.md
+ M harnesses/shopping-shorts-capcut-handoff/adapters/cli.md
+ M harnesses/shopping-shorts-capcut-handoff/intake.md
+ M harnesses/shopping-shorts-capcut-handoff/manifest.md
+ M harnesses/shopping-shorts-capcut-handoff/qa/sample-tasks.md
+ M harnesses/shopping-shorts-capcut-handoff/qa/validate_guided_intake.py
+ M harnesses/shopping-shorts-capcut-handoff/rules/core.md
+ M harnesses/shopping-shorts-capcut-handoff/runs/latest-status.md
+ M harnesses/shopping-shorts-capcut-handoff/templates/guided-intake.json
+ M harnesses/shopping-shorts-capcut-handoff/templates/run-artifact.md
+ M harnesses/shopping-shorts-capcut-handoff/templates/voice-selection.json
+ M harnesses/shopping-shorts-capcut-handoff/workflow.md
+ M lib/shopping_shorts_templates.py
+ M resources/script_templates/shopping_shorts/README.md
+ M resources/script_templates/shopping_shorts/reference_templates.json
+ M tests/harnesses/test_shopping_shorts_capcut_handoff.py
+ M tests/harnesses/test_tf_shorts_skill.py
+ M tests/lib/test_shopping_shorts_templates.py
+ M tf-shorts-intake/README.md
+ M tf-shorts-intake/biome.json
+ M tf-shorts-intake/index.html
+ M tf-shorts-intake/playwright.config.ts
+ M tf-shorts-intake/qa/baselines/intake-desktop-1280.png
+ M tf-shorts-intake/qa/baselines/intake-mobile-375.png
+ M tf-shorts-intake/qa/diffs/intake-desktop.json
+ M tf-shorts-intake/qa/diffs/intake-mobile.json
+ M tf-shorts-intake/qa/screenshots/intake-desktop-1280.png
+ M tf-shorts-intake/qa/screenshots/intake-mobile-375.png
+ M tf-shorts-intake/qa/screenshots/intake-tablet-768.png
+ M tf-shorts-intake/qa/screenshots/review-desktop-1280.png
+ M tf-shorts-intake/server/catalog-service.ts
+ M tf-shorts-intake/server/path-dialog.ts
+ M tf-shorts-intake/server/request-store.ts
+ M tf-shorts-intake/server/static-files.ts
+ M tf-shorts-intake/shared/request-schema.ts
+ M tf-shorts-intake/src/domain.ts
+ M tf-shorts-intake/src/form-reader.ts
+ M tf-shorts-intake/src/main.ts
+ M tf-shorts-intake/src/render-choice-steps.ts
+ M tf-shorts-intake/src/render-input-steps.ts
+ M tf-shorts-intake/src/render-review.ts
+ M tf-shorts-intake/src/render-shell.ts
+ M tf-shorts-intake/src/request-builder.ts
+ M tf-shorts-intake/src/styles/components.css
+ M tf-shorts-intake/src/styles/responsive.css
+ M tf-shorts-intake/src/styles/tokens.css
+ M tf-shorts-intake/tests/catalog-service.test.ts
+ M tf-shorts-intake/tests/e2e/intake.spec.ts
+ M tf-shorts-intake/tests/path-dialog.test.ts
+ M tf-shorts-intake/tests/request-loader.test.ts
+ M tf-shorts-intake/tests/request-schema.test.ts
+ M tf-shorts-intake/tests/request-store.test.ts
+ M tf-shorts-intake/tests/server-api.test.ts
+?? .gemini/
+?? .omo/
+?? resources/script_templates/shopping_shorts/stay_promotion_guide.md
+?? tf-shorts-intake/public/
+?? tf-shorts-intake/qa/capture-native-folder-picker.ps1
+?? tf-shorts-intake/qa/lighthouse/
+?? tf-shorts-intake/qa/screenshots/modern-folder-picker.png
+?? tf-shorts-intake/qa/screenshots/review-copy-codex-1280.png
+?? tf-shorts-intake/qa/screenshots/review-copy-codex-375.png
+?? tf-shorts-intake/qa/screenshots/review-copy-codex-768.png
+?? tf-shorts-intake/qa/screenshots/review-copy-gemini-1280.png
+?? tf-shorts-intake/qa/screenshots/source-recommendation-1280.png
+?? tf-shorts-intake/qa/screenshots/source-recommendation-375.png
+?? tf-shorts-intake/qa/screenshots/source-recommendation-768.png
+?? tf-shorts-intake/qa/screenshots/stay-templates-1280.png
+?? tf-shorts-intake/qa/screenshots/stay-templates-375.png
+?? tf-shorts-intake/qa/screenshots/stay-templates-768.png
+?? tf-shorts-intake/qa/screenshots/voice-prerequisite-1280.png
+?? tf-shorts-intake/qa/screenshots/voice-single-select-1280.png
+?? tf-shorts-intake/src/duration-recommendation.ts
+?? tf-shorts-intake/tests/duration-recommendation.test.ts
+?? tf-shorts-intake/tests/request-builder.test.ts
+SOURCE_HEAD 
+8fd96c8357923ad8edac74da6fd690bae16ad7c9
+SOURCE_TREE 
+f829b27825ea951e8502cafe156446a3ad73a5bd

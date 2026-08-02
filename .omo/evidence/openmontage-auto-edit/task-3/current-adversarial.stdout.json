@@ -1,0 +1,39 @@
+{
+  "scenario": "adversarial-plan-selection-boundary",
+  "planCodes": {
+    "malformedPlan": "AUTO_EDIT_INVALID_PLAN",
+    "unknownProperty": "AUTO_EDIT_UNKNOWN_PROPERTY",
+    "unknownAction": "AUTO_EDIT_UNKNOWN_ACTION",
+    "inventedId": "AUTO_EDIT_UNKNOWN_CANDIDATE",
+    "inventedRange": "AUTO_EDIT_INVENTED_RANGE",
+    "staleHash": "AUTO_EDIT_STALE_PLAN",
+    "invalidOrder": "AUTO_EDIT_INVALID_ORDER"
+  },
+  "selectionCodes": {
+    "injectedOperation": "AUTO_EDIT_UNKNOWN_PROPERTY",
+    "inventedId": "AUTO_EDIT_UNKNOWN_CANDIDATE",
+    "proseEnvelope": "AUTO_EDIT_INVALID_CODEX_RESPONSE",
+    "directProseMutation": "AUTO_EDIT_SELECTION_REQUIRED"
+  },
+  "safetyCodes": {
+    "locked": "AUTO_EDIT_BLOCKED_TARGET",
+    "offline": "AUTO_EDIT_BLOCKED_TARGET",
+    "linkedSubset": "AUTO_EDIT_LINK_POLICY",
+    "unsnappedFrame": "AUTO_EDIT_INVALID_CANDIDATE",
+    "overlap": "AUTO_EDIT_COLLISION"
+  },
+  "injectionInert": true,
+  "deterministicHashes": {
+    "proposalHash": "ae2-28f63b188c694bfa7cc6a9917c44223a367aebdd5b411f1f4171575db0c1de83",
+    "simulationHash": "ae2-6c111c28c4218b1608d5893edb91014c357ce0ff69636e3f2a5bbab534bd87e7",
+    "repeatedEqual": true
+  },
+  "misleadingSuccessPrevented": {
+    "status": "invalid",
+    "stage": "simulation",
+    "code": "AUTO_EDIT_TOO_SHORT_CUT",
+    "confirmationEnabled": false,
+    "simulationValid": false
+  },
+  "inputUnchanged": true
+}

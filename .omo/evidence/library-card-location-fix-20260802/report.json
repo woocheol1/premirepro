@@ -1,0 +1,234 @@
+{
+  "results": [
+    {
+      "width": 1280,
+      "ai": {
+        "viewport": 1280,
+        "documentWidth": 1280,
+        "card": {
+          "left": 12,
+          "right": 151.546875,
+          "top": 12,
+          "bottom": 143.890625,
+          "width": 139.546875,
+          "height": 131.890625
+        },
+        "row": {
+          "left": 23.25,
+          "right": 147.546875,
+          "top": 74,
+          "bottom": 104,
+          "width": 124.296875,
+          "height": 30
+        },
+        "timeline": {
+          "left": 23.25,
+          "right": 103.140625,
+          "top": 74,
+          "bottom": 104,
+          "width": 79.890625,
+          "height": 30
+        },
+        "reveal": {
+          "left": 107.140625,
+          "right": 147.546875,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "fullLabel": "inline",
+        "shortLabel": "none"
+      },
+      "pdf": {
+        "card": {
+          "left": 151.546875,
+          "right": 291.109375,
+          "top": 12,
+          "bottom": 143.890625,
+          "width": 139.5625,
+          "height": 131.890625
+        },
+        "row": {
+          "left": 246.703125,
+          "right": 287.109375,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "reveal": {
+          "left": 246.703125,
+          "right": 287.109375,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "opacity": "1",
+        "pointerEvents": "auto"
+      },
+      "focus": {
+        "focused": true,
+        "outline": "auto"
+      },
+      "screenshot": "pdf-location-only-1280.png"
+    },
+    {
+      "width": 768,
+      "ai": {
+        "viewport": 768,
+        "documentWidth": 768,
+        "card": {
+          "left": 12,
+          "right": 160.796875,
+          "top": 12,
+          "bottom": 143.890625,
+          "width": 148.796875,
+          "height": 131.890625
+        },
+        "row": {
+          "left": 32.5,
+          "right": 156.796875,
+          "top": 74,
+          "bottom": 104,
+          "width": 124.296875,
+          "height": 30
+        },
+        "timeline": {
+          "left": 32.5,
+          "right": 112.390625,
+          "top": 74,
+          "bottom": 104,
+          "width": 79.890625,
+          "height": 30
+        },
+        "reveal": {
+          "left": 116.390625,
+          "right": 156.796875,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "fullLabel": "inline",
+        "shortLabel": "none"
+      },
+      "pdf": {
+        "card": {
+          "left": 160.796875,
+          "right": 309.59375,
+          "top": 12,
+          "bottom": 143.890625,
+          "width": 148.796875,
+          "height": 131.890625
+        },
+        "row": {
+          "left": 265.1875,
+          "right": 305.59375,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "reveal": {
+          "left": 265.1875,
+          "right": 305.59375,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "opacity": "1",
+        "pointerEvents": "auto"
+      },
+      "focus": {
+        "focused": true,
+        "outline": "auto"
+      },
+      "screenshot": "pdf-location-only-768.png"
+    },
+    {
+      "width": 375,
+      "ai": {
+        "viewport": 375,
+        "documentWidth": 375,
+        "card": {
+          "left": 12,
+          "right": 129,
+          "top": 12,
+          "bottom": 143.890625,
+          "width": 117,
+          "height": 131.890625
+        },
+        "row": {
+          "left": 40.1875,
+          "right": 125,
+          "top": 74,
+          "bottom": 104,
+          "width": 84.8125,
+          "height": 30
+        },
+        "timeline": {
+          "left": 40.1875,
+          "right": 80.59375,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "reveal": {
+          "left": 84.59375,
+          "right": 125,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "fullLabel": "none",
+        "shortLabel": "inline"
+      },
+      "pdf": {
+        "card": {
+          "left": 129,
+          "right": 246,
+          "top": 12,
+          "bottom": 143.890625,
+          "width": 117,
+          "height": 131.890625
+        },
+        "row": {
+          "left": 201.59375,
+          "right": 242,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "reveal": {
+          "left": 201.59375,
+          "right": 242,
+          "top": 74,
+          "bottom": 104,
+          "width": 40.40625,
+          "height": 30
+        },
+        "opacity": "1",
+        "pointerEvents": "auto"
+      },
+      "focus": {
+        "focused": true,
+        "outline": "auto"
+      },
+      "screenshot": "pdf-location-only-375.png"
+    }
+  ],
+  "pageErrors": [],
+  "requestFailures": []
+}

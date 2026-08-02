@@ -1,0 +1,3 @@
+﻿?? client/auto-edit-provenance.json
+?? docs/AUTO_EDIT_OPENMONTAGE_INTEGRATION.md
+?? tests/auto-edit-provenance.test.js

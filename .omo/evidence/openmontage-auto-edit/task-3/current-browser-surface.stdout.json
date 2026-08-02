@@ -1,0 +1,49 @@
+{
+  "scenario": "real-chromium-umd-surface",
+  "globals": {
+    "model": true,
+    "planner": true
+  },
+  "presets": [
+    {
+      "label": "자연스럽게",
+      "status": "ready",
+      "operations": 1,
+      "removedFrames": 24,
+      "confirmationEnabled": true,
+      "hash": "ae2-59c53a43c46f2be661a4bfa057d916c84ca2a9fb28c789ce527d6d0bb37ca56e"
+    },
+    {
+      "label": "빠른 전개",
+      "status": "ready",
+      "operations": 2,
+      "removedFrames": 38,
+      "confirmationEnabled": true,
+      "hash": "ae2-d0b24a49655e736e18e10fd39a7f683dff2090bf2f07d6938aa39b5a53ed5c5f"
+    },
+    {
+      "label": "핵심만",
+      "status": "ready",
+      "operations": 3,
+      "removedFrames": 67,
+      "confirmationEnabled": true,
+      "hash": "ae2-b8b54c426ff29e40a451d9e4186a37efb8d59d584729786b591a786aabdf5c85"
+    }
+  ],
+  "freeForm": {
+    "status": "ready",
+    "selectedCandidateIds": [
+      "cand-remove-f406f5ae87073f7b2f364fedf4e5f187c0108e14c555d334ed0d57b58c63ecbc"
+    ],
+    "confirmationEnabled": true
+  },
+  "unavailable": {
+    "status": "unavailable",
+    "code": "AUTO_EDIT_CODEX_UNAVAILABLE",
+    "actionable": true
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshot": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\openmontage-auto-edit\\task-3\\browser-surface.png",
+  "screenshotBytes": 27590
+}

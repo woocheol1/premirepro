@@ -1,0 +1,1984 @@
+TAP version 13
+# Subtest: auto edit tab uses current sequence, Codex CLI, and review-first apply
+ok 1 - auto edit tab uses current sequence, Codex CLI, and review-first apply
+  ---
+  duration_ms: 36.7387
+  type: 'test'
+  ...
+# Subtest: current frame AI image remains a first-class tool tab
+ok 2 - current frame AI image remains a first-class tool tab
+  ---
+  duration_ms: 13.2081
+  type: 'test'
+  ...
+# Subtest: current frame AI image screen exposes simplified controls, previews, and state
+ok 3 - current frame AI image screen exposes simplified controls, previews, and state
+  ---
+  duration_ms: 23.5256
+  type: 'test'
+  ...
+# Subtest: Frame AI thumbnail request combines YouTube reference and latest subtitle insight
+ok 4 - Frame AI thumbnail request combines YouTube reference and latest subtitle insight
+  ---
+  duration_ms: 1.6934
+  type: 'test'
+  ...
+# Subtest: subtitle target discovery prioritizes selected nested timeline clips with metadata
+ok 5 - subtitle target discovery prioritizes selected nested timeline clips with metadata
+  ---
+  duration_ms: 20.4973
+  type: 'test'
+  ...
+# Subtest: subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out
+ok 6 - subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out
+  ---
+  duration_ms: 10.9344
+  type: 'test'
+  ...
+# Subtest: subtitle full sequence stops at the last timeline audio clip instead of stale sequence end
+ok 7 - subtitle full sequence stops at the last timeline audio clip instead of stale sequence end
+  ---
+  duration_ms: 12.8082
+  type: 'test'
+  ...
+# Subtest: subtitle full sequence export keeps Premiere In Out on the real clip bounds
+ok 8 - subtitle full sequence export keeps Premiere In Out on the real clip bounds
+  ---
+  duration_ms: 9.8619
+  type: 'test'
+  ...
+# Subtest: sequence caption recognition reads only captions inside the selected subtitle target
+ok 9 - sequence caption recognition reads only captions inside the selected subtitle target
+  ---
+  duration_ms: 8.2744
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI
+ok 10 - Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI
+  ---
+  duration_ms: 18.2431
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette has no FX button in the panel
+ok 11 - Premiere effect quick palette has no FX button in the panel
+  ---
+  duration_ms: 12.642
+  type: 'test'
+  ...
+# Subtest: settings is the fixed bottom control in the tool sidebar
+ok 12 - settings is the fixed bottom control in the tool sidebar
+  ---
+  duration_ms: 4.469
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette does not register Alt+Enter shortcuts
+ok 13 - Premiere effect quick palette does not register Alt+Enter shortcuts
+  ---
+  duration_ms: 24.721
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette has a dark first-paint shell before JavaScript or host data
+ok 14 - Premiere effect palette has a dark first-paint shell before JavaScript or host data
+  ---
+  duration_ms: 1.6561
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette does not block first body paint on the CEP host bridge script
+ok 15 - Premiere effect palette does not block first body paint on the CEP host bridge script
+  ---
+  duration_ms: 0.5394
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette opens as a larger modeless window near the pointer
+ok 16 - Premiere effect palette opens as a larger modeless window near the pointer
+  ---
+  duration_ms: 7.8039
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette prefers a panel-owned popup before cold CEP modeless fallback
+ok 17 - Premiere effect quick palette prefers a panel-owned popup before cold CEP modeless fallback
+  ---
+  duration_ms: 7.3559
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette removes global hotkey auto-repeat
+ok 18 - Premiere effect quick palette removes global hotkey auto-repeat
+  ---
+  duration_ms: 15.0574
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette does not include the Windows global hotkey helper
+ok 19 - Premiere effect quick palette does not include the Windows global hotkey helper
+  ---
+  duration_ms: 12.8482
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette removes hotkey diagnostics and panel activation logs
+ok 20 - Premiere effect quick palette removes hotkey diagnostics and panel activation logs
+  ---
+  duration_ms: 12.4198
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing
+ok 21 - Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing
+  ---
+  duration_ms: 12.5287
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette rows expose separate apply and favorite text buttons
+ok 22 - Premiere effect palette rows expose separate apply and favorite text buttons
+  ---
+  duration_ms: 1.511
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette supports multi-select batch apply controls
+ok 23 - Premiere effect palette supports multi-select batch apply controls
+  ---
+  duration_ms: 1.1623
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette preserves Korean IME composition in the search input
+ok 24 - Premiere effect palette preserves Korean IME composition in the search input
+  ---
+  duration_ms: 0.7334
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette uses restrained readable neutral styling
+ok 25 - Premiere effect palette uses restrained readable neutral styling
+  ---
+  duration_ms: 0.9083
+  type: 'test'
+  ...
+# Subtest: Premiere native effect overlay remains styled only as a packaged fallback
+ok 26 - Premiere native effect overlay remains styled only as a packaged fallback
+  ---
+  duration_ms: 0.7136
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy
+ok 27 - Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy
+  ---
+  duration_ms: 13.1418
+  type: 'test'
+  ...
+# Subtest: Premiere preset apply failures keep status short and full Korean guidance in the apply log detail
+ok 28 - Premiere preset apply failures keep status short and full Korean guidance in the apply log detail
+  ---
+  duration_ms: 1.6735
+  type: 'test'
+  ...
+# Subtest: Premiere HTML effect palette clears stale native actions without starting native polling
+ok 29 - Premiere HTML effect palette clears stale native actions without starting native polling
+  ---
+  duration_ms: 7.4468
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette close-after-apply checkbox controls whether apply closes the modal
+ok 30 - Premiere effect palette close-after-apply checkbox controls whether apply closes the modal
+  ---
+  duration_ms: 1.644
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette does not start a global hotkey on panel startup
+ok 31 - Premiere effect quick palette does not start a global hotkey on panel startup
+  ---
+  duration_ms: 13.4082
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default
+ok 32 - Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default
+  ---
+  duration_ms: 10.2124
+  type: 'test'
+  ...
+# Subtest: Premiere effect quick palette does not prewarm cold CEP modeless on panel startup
+ok 33 - Premiere effect quick palette does not prewarm cold CEP modeless on panel startup
+  ---
+  duration_ms: 8.556
+  type: 'test'
+  ...
+# Subtest: Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer
+ok 34 - Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer
+  ---
+  duration_ms: 1.7735
+  type: 'test'
+  ...
+# Subtest: Premiere effect host lists QE effects and applies one to selected timeline clips
+ok 35 - Premiere effect host lists QE effects and applies one to selected timeline clips
+  ---
+  duration_ms: 11.5031
+  type: 'test'
+  ...
+# Subtest: Premiere effect host previews selected effect targets without applying
+ok 36 - Premiere effect host previews selected effect targets without applying
+  ---
+  duration_ms: 11.2441
+  type: 'test'
+  ...
+# Subtest: Premiere effect host reports component diagnostics for successful video effect apply
+ok 37 - Premiere effect host reports component diagnostics for successful video effect apply
+  ---
+  duration_ms: 5.0653
+  type: 'test'
+  ...
+# Subtest: Premiere effect host resolves QE list effects by hostRef when localized name lookup fails
+ok 38 - Premiere effect host resolves QE list effects by hostRef when localized name lookup fails
+  ---
+  duration_ms: 5.5222
+  type: 'test'
+  ...
+# Subtest: Premiere effect host scans QE video tracks when selected clip has no resolved track index
+ok 39 - Premiere effect host scans QE video tracks when selected clip has no resolved track index
+  ---
+  duration_ms: 5.0322
+  type: 'test'
+  ...
+# Subtest: Premiere effect host rejects QE no-op effect apply instead of reporting fake success
+ok 40 - Premiere effect host rejects QE no-op effect apply instead of reporting fake success
+  ---
+  duration_ms: 4.3602
+  type: 'test'
+  ...
+# Subtest: Premiere effect host applies audio effects through selected audio QE clips
+ok 41 - Premiere effect host applies audio effects through selected audio QE clips
+  ---
+  duration_ms: 4.3449
+  type: 'test'
+  ...
+# Subtest: Premiere effect host distinguishes selected clip QE mapping failure from no selection
+ok 42 - Premiere effect host distinguishes selected clip QE mapping failure from no selection
+  ---
+  duration_ms: 6.2714
+  type: 'test'
+  ...
+# Subtest: Premiere effect host includes QE preset items with searchable preset metadata
+ok 43 - Premiere effect host includes QE preset items with searchable preset metadata
+  ---
+  duration_ms: 8.5021
+  type: 'test'
+  ...
+# Subtest: Premiere effect host reports diagnostics for fallback-only effect listing
+ok 44 - Premiere effect host reports diagnostics for fallback-only effect listing
+  ---
+  duration_ms: 9.0232
+  type: 'test'
+  ...
+# Subtest: Premiere effect host scans Documents Premiere profile and parses prfpset preset names
+ok 45 - Premiere effect host scans Documents Premiere profile and parses prfpset preset names
+  ---
+  duration_ms: 12.5923
+  type: 'test'
+  ...
+# Subtest: Premiere effect host infers audio-only personal presets from prfpset component type
+ok 46 - Premiere effect host infers audio-only personal presets from prfpset component type
+  ---
+  duration_ms: 5.8696
+  type: 'test'
+  ...
+# Subtest: Premiere effect host reports clear preset apply limitation without fake effect success
+ok 47 - Premiere effect host reports clear preset apply limitation without fake effect success
+  ---
+  duration_ms: 7.291
+  type: 'test'
+  ...
+# Subtest: Premiere effect host applies file-scanned personal presets through QE clip preset path methods
+ok 48 - Premiere effect host applies file-scanned personal presets through QE clip preset path methods
+  ---
+  duration_ms: 4.4526
+  type: 'test'
+  ...
+# Subtest: Premiere effect host imports personal preset files and applies the resolved QE preset object
+ok 49 - Premiere effect host imports personal preset files and applies the resolved QE preset object
+  ---
+  duration_ms: 5.5963
+  type: 'test'
+  ...
+# Subtest: Premiere effect host relocates stale preset hostRef paths by scanning the current computer
+ok 50 - Premiere effect host relocates stale preset hostRef paths by scanning the current computer
+  ---
+  duration_ms: 8.7534
+  type: 'test'
+  ...
+# Subtest: Premiere effect host normalizes nested QE effect categories without fallback rows
+ok 51 - Premiere effect host normalizes nested QE effect categories without fallback rows
+  ---
+  duration_ms: 6.6608
+  type: 'test'
+  ...
+# Subtest: Premiere effect host parses newline QE effect lists as effect paths
+ok 52 - Premiere effect host parses newline QE effect lists as effect paths
+  ---
+  duration_ms: 5.8472
+  type: 'test'
+  ...
+# Subtest: Premiere effect host reads QE effect collections through accessor methods
+ok 53 - Premiere effect host reads QE effect collections through accessor methods
+  ---
+  duration_ms: 4.3845
+  type: 'test'
+  ...
+# Subtest: Premiere effect host reports a clear no-selection message without fake apply success
+ok 54 - Premiere effect host reports a clear no-selection message without fake apply success
+  ---
+  duration_ms: 9.1043
+  type: 'test'
+  ...
+# Subtest: current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload
+ok 55 - current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload
+  ---
+  duration_ms: 8.6231
+  type: 'test'
+  ...
+# Subtest: current frame capture accepts Premiere QE double-png export output
+ok 56 - current frame capture accepts Premiere QE double-png export output
+  ---
+  duration_ms: 8.1807
+  type: 'test'
+  ...
+# Subtest: current frame capture reports two-parameter QE export failure without invalid path-only retry
+ok 57 - current frame capture reports two-parameter QE export failure without invalid path-only retry
+  ---
+  duration_ms: 6.6204
+  type: 'test'
+  ...
+# Subtest: current frame AI image auto-checks long imagegen2 output and can auto-add when complete
+ok 58 - current frame AI image auto-checks long imagegen2 output and can auto-add when complete
+  ---
+  duration_ms: 8.9342
+  type: 'test'
+  ...
+# Subtest: current frame AI image output is verified before success
+ok 59 - current frame AI image output is verified before success
+  ---
+  duration_ms: 12.1539
+  type: 'test'
+  ...
+# Subtest: current frame AI image timeline add uses generated output path at playhead without replace or overwrite
+ok 60 - current frame AI image timeline add uses generated output path at playhead without replace or overwrite
+  ---
+  duration_ms: 26.6285
+  type: 'test'
+  ...
+# Subtest: generic Codex chat or bridge UI is not restored for AI edit
+ok 61 - generic Codex chat or bridge UI is not restored for AI edit
+  ---
+  duration_ms: 12.4705
+  type: 'test'
+  ...
+# Subtest: Codex adapter keeps actionable failure details
+ok 62 - Codex adapter keeps actionable failure details
+  ---
+  duration_ms: 1.9386
+  type: 'test'
+  ...
+# Subtest: Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations
+ok 63 - Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations
+  ---
+  duration_ms: 2.5895
+  type: 'test'
+  ...
+# Subtest: Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew
+ok 64 - Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew
+  ---
+  duration_ms: 1.1813
+  type: 'test'
+  ...
+# Subtest: Codex adapter rejects non-Codex CODEX_BIN at runtime
+ok 65 - Codex adapter rejects non-Codex CODEX_BIN at runtime
+  ---
+  duration_ms: 3.7777
+  type: 'test'
+  ...
+# Subtest: Codex adapter pins exec and app-server calls to Terra medium
+ok 66 - Codex adapter pins exec and app-server calls to Terra medium
+  ---
+  duration_ms: 0.6504
+  type: 'test'
+  ...
+# Subtest: Frame AI imagegen keeps slow machines alive past the soft timeout while polling output
+ok 67 - Frame AI imagegen keeps slow machines alive past the soft timeout while polling output
+  ---
+  duration_ms: 6.8355
+  type: 'test'
+  ...
+# Subtest: Codex adapter soft timeout reports progress without killing a slow process
+ok 68 - Codex adapter soft timeout reports progress without killing a slow process
+  ---
+  duration_ms: 26.7154
+  type: 'test'
+  ...
+# Subtest: Codex adapter recovers a completed output file when the CLI process times out
+ok 69 - Codex adapter recovers a completed output file when the CLI process times out
+  ---
+  duration_ms: 11.5667
+  type: 'test'
+  ...
+# Subtest: Codex adapter preserves complete stdout for parser input
+ok 70 - Codex adapter preserves complete stdout for parser input
+  ---
+  duration_ms: 2.1357
+  type: 'test'
+  ...
+# Subtest: Codex adapter terminates the Windows process tree when a batch runner times out
+ok 71 - Codex adapter terminates the Windows process tree when a batch runner times out
+  ---
+  duration_ms: 13.3732
+  type: 'test'
+  ...
+# Subtest: Codex adapter rejects injectable Windows batch runner values
+ok 72 - Codex adapter rejects injectable Windows batch runner values
+  ---
+  duration_ms: 1.2357
+  type: 'test'
+  ...
+# Subtest: Codex adapter runs a Windows PowerShell shim through powershell.exe
+ok 73 - Codex adapter runs a Windows PowerShell shim through powershell.exe
+  ---
+  duration_ms: 3.392
+  type: 'test'
+  ...
+# Subtest: Codex adapter cancelRun terminates the Windows process tree
+ok 74 - Codex adapter cancelRun terminates the Windows process tree
+  ---
+  duration_ms: 2.6625
+  type: 'test'
+  ...
+# Subtest: Codex adapter cancelRun reports failure when the process cannot be killed
+ok 75 - Codex adapter cancelRun reports failure when the process cannot be killed
+  ---
+  duration_ms: 1.3583
+  type: 'test'
+  ...
+# Subtest: Codex adapter redacts secret-like values from failure details
+ok 76 - Codex adapter redacts secret-like values from failure details
+  ---
+  duration_ms: 0.3908
+  type: 'test'
+  ...
+# Subtest: Codex adapter redacts secret-like values from progress callbacks
+ok 77 - Codex adapter redacts secret-like values from progress callbacks
+  ---
+  duration_ms: 0.4612
+  type: 'test'
+  ...
+# Subtest: Codex app-server imageGeneration decodes base64 result into managed output path
+ok 78 - Codex app-server imageGeneration decodes base64 result into managed output path
+  ---
+  duration_ms: 2.0241
+  type: 'test'
+  ...
+# Subtest: Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath
+ok 79 - Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath
+  ---
+  duration_ms: 0.9747
+  type: 'test'
+  ...
+# Subtest: Premiere host script is saved without a UTF-8 BOM
+ok 80 - Premiere host script is saved without a UTF-8 BOM
+  ---
+  duration_ms: 12.6128
+  type: 'test'
+  ...
+# Subtest: Premiere host script has valid JavaScript syntax
+ok 81 - Premiere host script has valid JavaScript syntax
+  ---
+  duration_ms: 16.2863
+  type: 'test'
+  ...
+# Subtest: tool sidebar labels can ellipsize inside the tab width
+ok 82 - tool sidebar labels can ellipsize inside the tab width
+  ---
+  duration_ms: 4.0741
+  type: 'test'
+  ...
+# Subtest: tool sidebar tabs stack icon above text and use the wider default rail
+ok 83 - tool sidebar tabs stack icon above text and use the wider default rail
+  ---
+  duration_ms: 2.5846
+  type: 'test'
+  ...
+# Subtest: short panels reduce left tool tabs to compact text-only rows
+ok 84 - short panels reduce left tool tabs to compact text-only rows
+  ---
+  duration_ms: 3.7734
+  type: 'test'
+  ...
+# Subtest: left tool tabs expose unclipped hover and keyboard tooltips
+ok 85 - left tool tabs expose unclipped hover and keyboard tooltips
+  ---
+  duration_ms: 12.6497
+  type: 'test'
+  ...
+# Subtest: left tool tooltip shows a titled two-line message and closes when a tab is selected
+ok 86 - left tool tooltip shows a titled two-line message and closes when a tab is selected
+  ---
+  duration_ms: 14.5847
+  type: 'test'
+  ...
+# Subtest: audio tool is moved into utility subtabs and exposes speed pitch controls
+ok 87 - audio tool is moved into utility subtabs and exposes speed pitch controls
+  ---
+  duration_ms: 16.1779
+  type: 'test'
+  ...
+# Subtest: utility tab does not expose the removed anchor point subtab
+ok 88 - utility tab does not expose the removed anchor point subtab
+  ---
+  duration_ms: 19.2525
+  type: 'test'
+  ...
+# Subtest: subtitle Codex runner uses the shared portable CLI discovery policy
+ok 89 - subtitle Codex runner uses the shared portable CLI discovery policy
+  ---
+  duration_ms: 13.4612
+  type: 'test'
+  ...
+# Subtest: legacy bridge Codex batch runners avoid injectable cmd command strings
+ok 90 - legacy bridge Codex batch runners avoid injectable cmd command strings
+  ---
+  duration_ms: 1.2224
+  type: 'test'
+  ...
+# Subtest: multicam tool tab exposes speaker mapping, analysis review, and apply workflow
+ok 91 - multicam tool tab exposes speaker mapping, analysis review, and apply workflow
+  ---
+  duration_ms: 15.4596
+  type: 'test'
+  ...
+# Subtest: multicam track refresh uses active sequence tracks for speaker mapping
+ok 92 - multicam track refresh uses active sequence tracks for speaker mapping
+  ---
+  duration_ms: 14.0044
+  type: 'test'
+  ...
+# Subtest: multicam renders non-empty cut candidates without leaking segment metadata scope
+ok 93 - multicam renders non-empty cut candidates without leaking segment metadata scope
+  ---
+  duration_ms: 13.7201
+  type: 'test'
+  ...
+# Subtest: multicam starts with an explicit sequence recognition stage
+ok 94 - multicam starts with an explicit sequence recognition stage
+  ---
+  duration_ms: 7.4416
+  type: 'test'
+  ...
+# Subtest: multicam rechecks a late audio model and shares the subtitle stepper treatment
+ok 95 - multicam rechecks a late audio model and shares the subtitle stepper treatment
+  ---
+  duration_ms: 12.1577
+  type: 'test'
+  ...
+# Subtest: multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata
+ok 96 - multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata
+  ---
+  duration_ms: 10.4315
+  type: 'test'
+  ...
+# Subtest: multicam workflow compares mapped microphone loudness and keeps diarization unavailable
+ok 97 - multicam workflow compares mapped microphone loudness and keeps diarization unavailable
+  ---
+  duration_ms: 10.4233
+  type: 'test'
+  ...
+# Subtest: multicam track and speaker mapping rows stay readable in narrow panels
+ok 98 - multicam track and speaker mapping rows stay readable in narrow panels
+  ---
+  duration_ms: 5.6269
+  type: 'test'
+  ...
+# Subtest: utility tool tab exposes folder organization preview before apply
+ok 99 - utility tool tab exposes folder organization preview before apply
+  ---
+  duration_ms: 22.0701
+  type: 'test'
+  ...
+# Subtest: paste sidebar action opens image selection modal before timeline insert
+ok 100 - paste sidebar action opens image selection modal before timeline insert
+  ---
+  duration_ms: 29.4703
+  type: 'test'
+  ...
+# Subtest: library timeline add moves to the next empty placement instead of failing at the playhead
+ok 101 - library timeline add moves to the next empty placement instead of failing at the playhead
+  ---
+  duration_ms: 12.5894
+  type: 'test'
+  ...
+# Subtest: paste image selection modal collects recent screenshots only and inserts selected candidate
+ok 102 - paste image selection modal collects recent screenshots only and inserts selected candidate
+  ---
+  duration_ms: 15.4036
+  type: 'test'
+  ...
+# Subtest: paste images do not register the paste cache as a library source folder
+ok 103 - paste images do not register the paste cache as a library source folder
+  ---
+  duration_ms: 10.6426
+  type: 'test'
+  ...
+# Subtest: utility folder organization host plans non-destructive Project panel moves
+ok 104 - utility folder organization host plans non-destructive Project panel moves
+  ---
+  duration_ms: 6.8982
+  type: 'test'
+  ...
+# Subtest: utility folder apply does not re-disable the panel with an immediate rescan
+ok 105 - utility folder apply does not re-disable the panel with an immediate rescan
+  ---
+  duration_ms: 7.0793
+  type: 'test'
+  ...
+# Subtest: utility chapter marker tab is removed while its internal workflow remains unavailable from navigation
+ok 106 - utility chapter marker tab is removed while its internal workflow remains unavailable from navigation
+  ---
+  duration_ms: 20.678
+  type: 'test'
+  ...
+# Subtest: utility chapter marker host validates reviewed marker plans without fake success
+ok 107 - utility chapter marker host validates reviewed marker plans without fake success
+  ---
+  duration_ms: 3.297
+  type: 'test'
+  ...
+# Subtest: utility Codex and subtitle removal jobs use soft timeout before hard process caps
+ok 108 - utility Codex and subtitle removal jobs use soft timeout before hard process caps
+  ---
+  duration_ms: 6.5493
+  type: 'test'
+  ...
+# Subtest: audio speed pitch utility remains display-only in the panel
+ok 109 - audio speed pitch utility remains display-only in the panel
+  ---
+  duration_ms: 9.8495
+  type: 'test'
+  ...
+# Subtest: audio utility starts with a collapsed pitch guide and synchronized speed presets
+ok 110 - audio utility starts with a collapsed pitch guide and synchronized speed presets
+  ---
+  duration_ms: 12.7179
+  type: 'test'
+  ...
+# Subtest: audio pitch value guide renders with speed controls on the same utility audio screen
+ok 111 - audio pitch value guide renders with speed controls on the same utility audio screen
+  ---
+  duration_ms: 15.4189
+  type: 'test'
+  ...
+# Subtest: Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects
+ok 112 - Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects
+  ---
+  duration_ms: 4.0167
+  type: 'test'
+  ...
+# Subtest: Premiere host exposes multicam sequence, seek, and safe cut application functions
+ok 113 - Premiere host exposes multicam sequence, seek, and safe cut application functions
+  ---
+  duration_ms: 4.5976
+  type: 'test'
+  ...
+# Subtest: Premiere host rejects out-of-range multicam mappings instead of clamping phantom rows
+ok 114 - Premiere host rejects out-of-range multicam mappings instead of clamping phantom rows
+  ---
+  duration_ms: 3.5523
+  type: 'test'
+  ...
+# Subtest: panel removes generic Codex chat and local bridge workspace UI
+ok 115 - panel removes generic Codex chat and local bridge workspace UI
+  ---
+  duration_ms: 2.7864
+  type: 'test'
+  ...
+# Subtest: panel startup no longer connects to Codex bridge or chat APIs
+ok 116 - panel startup no longer connects to Codex bridge or chat APIs
+  ---
+  duration_ms: 18.7628
+  type: 'test'
+  ...
+# Subtest: subtitle tab exposes compact Codex correction and translation controls
+ok 117 - subtitle tab exposes compact Codex correction and translation controls
+  ---
+  duration_ms: 11.8774
+  type: 'test'
+  ...
+# Subtest: subtitle correction language selection drives Codex prompt and corrected metadata
+ok 118 - subtitle correction language selection drives Codex prompt and corrected metadata
+  ---
+  duration_ms: 12.229
+  type: 'test'
+  ...
+# Subtest: subtitle review actions and delivery controls live in separate stage panels
+ok 119 - subtitle review actions and delivery controls live in separate stage panels
+  ---
+  duration_ms: 19.7405
+  type: 'test'
+  ...
+# Subtest: subtitle Codex adapter is scoped to subtitles and runs prompts through stdin
+ok 120 - subtitle Codex adapter is scoped to subtitles and runs prompts through stdin
+  ---
+  duration_ms: 16.3251
+  type: 'test'
+  ...
+# Subtest: subtitle Codex controls use grouped layout and expose actionable failure messages
+ok 121 - subtitle Codex controls use grouped layout and expose actionable failure messages
+  ---
+  duration_ms: 16.4215
+  type: 'test'
+  ...
+# Subtest: subtitle tab groups creation preview postprocessing and history in workflow order
+ok 122 - subtitle tab groups creation preview postprocessing and history in workflow order
+  ---
+  duration_ms: 3.5206
+  type: 'test'
+  ...
+# Subtest: subtitle tab combines creation and separates review from delivery in three workflow steps
+ok 123 - subtitle tab combines creation and separates review from delivery in three workflow steps
+  ---
+  duration_ms: 16.3379
+  type: 'test'
+  ...
+# Subtest: subtitle review provides a direct move to the delivery caption action
+ok 124 - subtitle review provides a direct move to the delivery caption action
+  ---
+  duration_ms: 9.9319
+  type: 'test'
+  ...
+# Subtest: subtitle delivery caption controls use a compact responsive command row
+ok 125 - subtitle delivery caption controls use a compact responsive command row
+  ---
+  duration_ms: 1.9152
+  type: 'test'
+  ...
+# Subtest: subtitle insights analyze the current result and Frame AI has no nested tabs
+ok 126 - subtitle insights analyze the current result and Frame AI has no nested tabs
+  ---
+  duration_ms: 13.6749
+  type: 'test'
+  ...
+# Subtest: subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable
+ok 127 - subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable
+  ---
+  duration_ms: 8.7424
+  type: 'test'
+  ...
+# Subtest: subtitle insight panel exposes platform-ready social copy sections
+ok 128 - subtitle insight panel exposes platform-ready social copy sections
+  ---
+  duration_ms: 13.1601
+  type: 'test'
+  ...
+# Subtest: subtitle result workbench integrates preview and actions with a responsive rail
+ok 129 - subtitle result workbench integrates preview and actions with a responsive rail
+  ---
+  duration_ms: 10.3929
+  type: 'test'
+  ...
+# Subtest: subtitle correction and translation keep original, corrected, and translated states separated
+ok 130 - subtitle correction and translation keep original, corrected, and translated states separated
+  ---
+  duration_ms: 10.0535
+  type: 'test'
+  ...
+# Subtest: subtitle preview exposes version tabs and correction diff modal controls
+ok 131 - subtitle preview exposes version tabs and correction diff modal controls
+  ---
+  duration_ms: 16.9764
+  type: 'test'
+  ...
+# Subtest: subtitle status details live in the status modal instead of the persistent sequence controller
+ok 132 - subtitle status details live in the status modal instead of the persistent sequence controller
+  ---
+  duration_ms: 11.7989
+  type: 'test'
+  ...
+# Subtest: subtitle history persists Codex variants and correction diff metadata
+ok 133 - subtitle history persists Codex variants and correction diff metadata
+  ---
+  duration_ms: 11.2313
+  type: 'test'
+  ...
+# Subtest: subtitle import payload supports Korean, translated, bilingual, and split-track modes
+ok 134 - subtitle import payload supports Korean, translated, bilingual, and split-track modes
+  ---
+  duration_ms: 12.685
+  type: 'test'
+  ...
+# Subtest: translated preview keeps quick caption apply bilingual and preserves the original
+ok 135 - translated preview keeps quick caption apply bilingual and preserves the original
+  ---
+  duration_ms: 10.9868
+  type: 'test'
+  ...
+# Subtest: chat and bridge CSS is removed from the feature-only panel
+ok 136 - chat and bridge CSS is removed from the feature-only panel
+  ---
+  duration_ms: 5.464
+  type: 'test'
+  ...
+# Subtest: library tab keeps the catalog command bar without a bottom detail panel
+ok 137 - library tab keeps the catalog command bar without a bottom detail panel
+  ---
+  duration_ms: 12.6358
+  type: 'test'
+  ...
+# Subtest: library status shares the path row and command buttons never wrap
+ok 138 - library status shares the path row and command buttons never wrap
+  ---
+  duration_ms: 3.0868
+  type: 'test'
+  ...
+# Subtest: library selection stays in the catalog without opening a short-viewport detail area
+ok 139 - library selection stays in the catalog without opening a short-viewport detail area
+  ---
+  duration_ms: 12.3205
+  type: 'test'
+  ...
+# Subtest: library selection stays in the catalog without restoring the removed project import toolbar action
+ok 140 - library selection stays in the catalog without restoring the removed project import toolbar action
+  ---
+  duration_ms: 7.6701
+  type: 'test'
+  ...
+# Subtest: library toolbar pins the current folder as a reusable source folder
+ok 141 - library toolbar pins the current folder as a reusable source folder
+  ---
+  duration_ms: 7.5906
+  type: 'test'
+  ...
+# Subtest: library sidebar omits favorites and project organize controls
+ok 142 - library sidebar omits favorites and project organize controls
+  ---
+  duration_ms: 11.6033
+  type: 'test'
+  ...
+# Subtest: library source sidebar switches between source folders and filesystem drives
+ok 143 - library source sidebar switches between source folders and filesystem drives
+  ---
+  duration_ms: 12.4805
+  type: 'test'
+  ...
+# Subtest: library toolbar dropdown controls are not clipped in narrow panels
+ok 144 - library toolbar dropdown controls are not clipped in narrow panels
+  ---
+  duration_ms: 2.4328
+  type: 'test'
+  ...
+# Subtest: library preview media plays with audio enabled after user playback
+ok 145 - library preview media plays with audio enabled after user playback
+  ---
+  duration_ms: 8.0996
+  type: 'test'
+  ...
+# Subtest: library video cards preview immediately on hover without a play control
+ok 146 - library video cards preview immediately on hover without a play control
+  ---
+  duration_ms: 9.1061
+  type: 'test'
+  ...
+# Subtest: library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source
+ok 147 - library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source
+  ---
+  duration_ms: 9.7172
+  type: 'test'
+  ...
+# Subtest: library files without previews use extension-specific document icons
+ok 148 - library files without previews use extension-specific document icons
+  ---
+  duration_ms: 11.9746
+  type: 'test'
+  ...
+# Subtest: library audio cards use a waveform icon without striped thumbnail backgrounds
+ok 149 - library audio cards use a waveform icon without striped thumbnail backgrounds
+  ---
+  duration_ms: 10.3627
+  type: 'test'
+  ...
+# Subtest: library asset hover actions add to the timeline or reveal the source file without a bottom detail panel
+ok 150 - library asset hover actions add to the timeline or reveal the source file without a bottom detail panel
+  ---
+  duration_ms: 17.2503
+  type: 'test'
+  ...
+# Subtest: library location action passes the exact source path as a separate Windows Explorer select argument
+ok 151 - library location action passes the exact source path as a separate Windows Explorer select argument
+  ---
+  duration_ms: 8.1546
+  type: 'test'
+  ...
+# Subtest: library project imports preserve source bins while timeline adds use TFagent extension bins
+ok 152 - library project imports preserve source bins while timeline adds use TFagent extension bins
+  ---
+  duration_ms: 12.2295
+  type: 'test'
+  ...
+# Subtest: library browse mode is fixed to a hidden folder view
+ok 153 - library browse mode is fixed to a hidden folder view
+  ---
+  duration_ms: 18.7978
+  type: 'test'
+  ...
+# Subtest: library compact catalog never reserves space for a selection dock
+ok 154 - library compact catalog never reserves space for a selection dock
+  ---
+  duration_ms: 10.7626
+  type: 'test'
+  ...
+# Subtest: library size control and bottom view switch support card and list views
+ok 155 - library size control and bottom view switch support card and list views
+  ---
+  duration_ms: 21.8824
+  type: 'test'
+  ...
+# Subtest: library catalog keeps the asset browser usable in narrow and short windows
+ok 156 - library catalog keeps the asset browser usable in narrow and short windows
+  ---
+  duration_ms: 2.3996
+  type: 'test'
+  ...
+# Subtest: library folder cards connect as sources when dropped on the source list
+ok 157 - library folder cards connect as sources when dropped on the source list
+  ---
+  duration_ms: 14.183
+  type: 'test'
+  ...
+# Subtest: library source folders can be reordered by drag and persist their order
+ok 158 - library source folders can be reordered by drag and persist their order
+  ---
+  duration_ms: 16.6192
+  type: 'test'
+  ...
+# Subtest: library GIF video and MOGRT assets expose AEVIEWER-style hover previews
+ok 159 - library GIF video and MOGRT assets expose AEVIEWER-style hover previews
+  ---
+  duration_ms: 15.2738
+  type: 'test'
+  ...
+# Subtest: library source folders activate before scanning and refresh after chooser busy state clears
+ok 160 - library source folders activate before scanning and refresh after chooser busy state clears
+  ---
+  duration_ms: 12.7131
+  type: 'test'
+  ...
+# Subtest: library design asset previews use safe SVG inspection and metadata fallbacks
+ok 161 - library design asset previews use safe SVG inspection and metadata fallbacks
+  ---
+  duration_ms: 13.4293
+  type: 'test'
+  ...
+# Subtest: library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically
+ok 162 - library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically
+  ---
+  duration_ms: 12.0936
+  type: 'test'
+  ...
+# Subtest: library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only
+ok 163 - library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only
+  ---
+  duration_ms: 14.5085
+  type: 'test'
+  ...
+# Subtest: library timeline availability gates the card hover action without a bottom status panel
+ok 164 - library timeline availability gates the card hover action without a bottom status panel
+  ---
+  duration_ms: 14.7496
+  type: 'test'
+  ...
+# Subtest: library timeline add targets empty tracks instead of existing clips
+ok 165 - library timeline add targets empty tracks instead of existing clips
+  ---
+  duration_ms: 11.9407
+  type: 'test'
+  ...
+# Subtest: library search state survives tool tab switches during the Premiere session
+ok 166 - library search state survives tool tab switches during the Premiere session
+  ---
+  duration_ms: 5.9419
+  type: 'test'
+  ...
+# Subtest: library asset selection does not rerender the whole asset page
+ok 167 - library asset selection does not rerender the whole asset page
+  ---
+  duration_ms: 9.2729
+  type: 'test'
+  ...
+# Subtest: silence workflow step tabs expose four guided stages without hiding the workspace
+ok 168 - silence workflow step tabs expose four guided stages without hiding the workspace
+  ---
+  duration_ms: 18.4122
+  type: 'test'
+  ...
+# Subtest: silence settings stay compact and command dock uses buttons above progress
+ok 169 - silence settings stay compact and command dock uses buttons above progress
+  ---
+  duration_ms: 2.9616
+  type: 'test'
+  ...
+# Subtest: silence workflow exposes central refresh and clears stale sequence state
+ok 170 - silence workflow exposes central refresh and clears stale sequence state
+  ---
+  duration_ms: 12.4068
+  type: 'test'
+  ...
+# Subtest: silence tab gates sequence and selected-clip workflows behind explicit confirmation
+ok 171 - silence tab gates sequence and selected-clip workflows behind explicit confirmation
+  ---
+  duration_ms: 14.5339
+  type: 'test'
+  ...
+# Subtest: silence review panels can be resized horizontally
+ok 172 - silence review panels can be resized horizontally
+  ---
+  duration_ms: 6.086
+  type: 'test'
+  ...
+# Subtest: silence review exposes expanded list controls and subtitle context toggles
+ok 173 - silence review exposes expanded list controls and subtitle context toggles
+  ---
+  duration_ms: 8.4783
+  type: 'test'
+  ...
+# Subtest: detected silence review starts collapsed after sequence or clip selection
+ok 174 - detected silence review starts collapsed after sequence or clip selection
+  ---
+  duration_ms: 9.2949
+  type: 'test'
+  ...
+# Subtest: silence threshold settings reset closed for each sequence or linked clip selection
+ok 175 - silence threshold settings reset closed for each sequence or linked clip selection
+  ---
+  duration_ms: 8.6886
+  type: 'test'
+  ...
+# Subtest: completed silence scan expands review and clicked rows keep arrow-key navigation
+ok 176 - completed silence scan expands review and clicked rows keep arrow-key navigation
+  ---
+  duration_ms: 5.5864
+  type: 'test'
+  ...
+# Subtest: silence review keeps context defaults hidden and uses compact three-column details
+ok 177 - silence review keeps context defaults hidden and uses compact three-column details
+  ---
+  duration_ms: 6.2389
+  type: 'test'
+  ...
+# Subtest: silence range rows use processed subtitle entries for previous and next context
+ok 178 - silence range rows use processed subtitle entries for previous and next context
+  ---
+  duration_ms: 4.3716
+  type: 'test'
+  ...
+# Subtest: silence subtitle context rendering follows before and after display options
+ok 179 - silence subtitle context rendering follows before and after display options
+  ---
+  duration_ms: 4.575
+  type: 'test'
+  ...
+# Subtest: silence target clip list keeps content-sized height
+ok 180 - silence target clip list keeps content-sized height
+  ---
+  duration_ms: 1.5397
+  type: 'test'
+  ...
+# Subtest: silence removal filters review ranges by clicked clip and applies only matched target clips
+ok 181 - silence removal filters review ranges by clicked clip and applies only matched target clips
+  ---
+  duration_ms: 14.2016
+  type: 'test'
+  ...
+# Subtest: silence target row click toggles its checkbox before a scan
+ok 182 - silence target row click toggles its checkbox before a scan
+  ---
+  duration_ms: 6.1084
+  type: 'test'
+  ...
+# Subtest: silence target list collapses split source fragments and scans each original source once
+ok 183 - silence target list collapses split source fragments and scans each original source once
+  ---
+  duration_ms: 11.3133
+  type: 'test'
+  ...
+# Subtest: silence target list syncs once on tab activation and then only by manual refresh
+ok 184 - silence target list syncs once on tab activation and then only by manual refresh
+  ---
+  duration_ms: 9.5392
+  type: 'test'
+  ...
+# Subtest: silence removal keeps the legacy A1 workflow even when other audio tracks exist
+ok 185 - silence removal keeps the legacy A1 workflow even when other audio tracks exist
+  ---
+  duration_ms: 2.6602
+  type: 'test'
+  ...
+# Subtest: silence scan skips missing-path split clips and shows progress
+ok 186 - silence scan skips missing-path split clips and shows progress
+  ---
+  duration_ms: 6.6238
+  type: 'test'
+  ...
+# Subtest: silence scan timeouts allow multi-hour source media
+ok 187 - silence scan timeouts allow multi-hour source media
+  ---
+  duration_ms: 4.6174
+  type: 'test'
+  ...
+# Subtest: silence scan exposes cancel button and stops ffmpeg process
+ok 188 - silence scan exposes cancel button and stops ffmpeg process
+  ---
+  duration_ms: 9.8681
+  type: 'test'
+  ...
+# Subtest: silence cancellation invalidates late scan callbacks and returns the UI to idle
+ok 189 - silence cancellation invalidates late scan callbacks and returns the UI to idle
+  ---
+  duration_ms: 4.9871
+  type: 'test'
+  ...
+# Subtest: silence undo host fallback remains available but is no longer exposed in the panel
+ok 190 - silence undo host fallback remains available but is no longer exposed in the panel
+  ---
+  duration_ms: 8.9051
+  type: 'test'
+  ...
+# Subtest: silence scan seeks bounded source ranges for split clips
+ok 191 - silence scan seeks bounded source ranges for split clips
+  ---
+  duration_ms: 6.1863
+  type: 'test'
+  ...
+# Subtest: silence scan merges close fragments using the configured edit padding
+ok 192 - silence scan merges close fragments using the configured edit padding
+  ---
+  duration_ms: 7.4825
+  type: 'test'
+  ...
+# Subtest: silence scan keeps long-video ranges instead of truncating to the first 180 detections
+ok 193 - silence scan keeps long-video ranges instead of truncating to the first 180 detections
+  ---
+  duration_ms: 5.6872
+  type: 'test'
+  ...
+# Subtest: silence host sorts all ranges before applying limits and fails closed on overflow
+ok 194 - silence host sorts all ranges before applying limits and fails closed on overflow
+  ---
+  duration_ms: 2.0991
+  type: 'test'
+  ...
+# Subtest: leading silence removal skips the unnecessary start razor cut
+ok 195 - leading silence removal skips the unnecessary start razor cut
+  ---
+  duration_ms: 1.8527
+  type: 'test'
+  ...
+# Subtest: silence removal closes gaps with Premiere ripple removal instead of manual clip shifting
+ok 196 - silence removal closes gaps with Premiere ripple removal instead of manual clip shifting
+  ---
+  duration_ms: 2.9361
+  type: 'test'
+  ...
+# Subtest: silence apply rejects stale sequence targets before deleting timeline items
+ok 197 - silence apply rejects stale sequence targets before deleting timeline items
+  ---
+  duration_ms: 11.313
+  type: 'test'
+  ...
+# Subtest: silence seek and apply preserve checked target identity
+ok 198 - silence seek and apply preserve checked target identity
+  ---
+  duration_ms: 6.8727
+  type: 'test'
+  ...
+# Subtest: silence apply validates target intersection and frame duration before cutting
+ok 199 - silence apply validates target intersection and frame duration before cutting
+  ---
+  duration_ms: 1.9559
+  type: 'test'
+  ...
+# Subtest: silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences
+ok 200 - silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences
+  ---
+  duration_ms: 1.4011
+  type: 'test'
+  ...
+# Subtest: silence range navigation supports timeline focus and arrow-key range stepping
+ok 201 - silence range navigation supports timeline focus and arrow-key range stepping
+  ---
+  duration_ms: 6.8041
+  type: 'test'
+  ...
+# Subtest: silence settings changes immediately invalidate scanned ranges and show padding
+ok 202 - silence settings changes immediately invalidate scanned ranges and show padding
+  ---
+  duration_ms: 6.0841
+  type: 'test'
+  ...
+# Subtest: subtitle tool is presented as subtitle under silence removal
+ok 203 - subtitle tool is presented as subtitle under silence removal
+  ---
+  duration_ms: 1.0455
+  type: 'test'
+  ...
+# Subtest: subtitle models are limited to large-v3-turbo and medium
+ok 204 - subtitle models are limited to large-v3-turbo and medium
+  ---
+  duration_ms: 7.9904
+  type: 'test'
+  ...
+# Subtest: subtitle engine is wired to WhisperX
+ok 205 - subtitle engine is wired to WhisperX
+  ---
+  duration_ms: 7.315
+  type: 'test'
+  ...
+# Subtest: WhisperX installer exposes staged progress and a usable cancel action
+ok 206 - WhisperX installer exposes staged progress and a usable cancel action
+  ---
+  duration_ms: 5.9964
+  type: 'test'
+  ...
+# Subtest: WhisperX installer output maps to deterministic user-facing stages
+ok 207 - WhisperX installer output maps to deterministic user-facing stages
+  ---
+  duration_ms: 9.1456
+  type: 'test'
+  ...
+# Subtest: WhisperX installer unlocks after exit even when close never arrives
+ok 208 - WhisperX installer unlocks after exit even when close never arrives
+  ---
+  duration_ms: 262.4853
+  type: 'test'
+  ...
+# Subtest: WhisperX transcription is GPU-only
+ok 209 - WhisperX transcription is GPU-only
+  ---
+  duration_ms: 5.5677
+  type: 'test'
+  ...
+# Subtest: subtitle engine status uses async GPU probing to avoid blocking tab switches
+ok 210 - subtitle engine status uses async GPU probing to avoid blocking tab switches
+  ---
+  duration_ms: 6.3047
+  type: 'test'
+  ...
+# Subtest: subtitle generation exposes WhisperX language selection and defaults to Korean
+ok 211 - subtitle generation exposes WhisperX language selection and defaults to Korean
+  ---
+  duration_ms: 5.9819
+  type: 'test'
+  ...
+# Subtest: subtitle workflow removes the NG candidate finder
+ok 212 - subtitle workflow removes the NG candidate finder
+  ---
+  duration_ms: 6.3575
+  type: 'test'
+  ...
+# Subtest: subtitle workflow keeps NG analysis internal without exposing an NG tab
+ok 213 - subtitle workflow keeps NG analysis internal without exposing an NG tab
+  ---
+  duration_ms: 12.2195
+  type: 'test'
+  ...
+# Subtest: subtitle controls keep source refresh usable while engine status is checked
+ok 214 - subtitle controls keep source refresh usable while engine status is checked
+  ---
+  duration_ms: 5.5221
+  type: 'test'
+  ...
+# Subtest: subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply
+ok 215 - subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply
+  ---
+  duration_ms: 10.8886
+  type: 'test'
+  ...
+# Subtest: subtitle generation stays gated while sequence sources are refreshing
+ok 216 - subtitle generation stays gated while sequence sources are refreshing
+  ---
+  duration_ms: 6.4416
+  type: 'test'
+  ...
+# Subtest: subtitle generation accepts the selected refreshed range instead of requiring In Out
+ok 217 - subtitle generation accepts the selected refreshed range instead of requiring In Out
+  ---
+  duration_ms: 6.1872
+  type: 'test'
+  ...
+# Subtest: subtitle range refresh control is prominent and explains timeline target changes
+ok 218 - subtitle range refresh control is prominent and explains timeline target changes
+  ---
+  duration_ms: 2.0218
+  type: 'test'
+  ...
+# Subtest: subtitle command dock hides the redundant caption delivery action after SRT generation
+ok 219 - subtitle command dock hides the redundant caption delivery action after SRT generation
+  ---
+  duration_ms: 6.3107
+  type: 'test'
+  ...
+# Subtest: subtitle source exposes current-clip and full-sequence range actions
+ok 220 - subtitle source exposes current-clip and full-sequence range actions
+  ---
+  duration_ms: 9.2302
+  type: 'test'
+  ...
+# Subtest: subtitle target refresh fails closed before generation or caption recognition
+ok 221 - subtitle target refresh fails closed before generation or caption recognition
+  ---
+  duration_ms: 7.6135
+  type: 'test'
+  ...
+# Subtest: subtitle split settings are available before generation and can reflow existing results
+ok 222 - subtitle split settings are available before generation and can reflow existing results
+  ---
+  duration_ms: 13.0312
+  type: 'test'
+  ...
+# Subtest: subtitle split UI conditionally reveals settings and supports gap filling
+ok 223 - subtitle split UI conditionally reveals settings and supports gap filling
+  ---
+  duration_ms: 6.8529
+  type: 'test'
+  ...
+# Subtest: subtitle max character input does not overwrite direct typing before change
+ok 224 - subtitle max character input does not overwrite direct typing before change
+  ---
+  duration_ms: 5.5634
+  type: 'test'
+  ...
+# Subtest: subtitle workflow no longer exposes NG detection helpers in the panel
+ok 225 - subtitle workflow no longer exposes NG detection helpers in the panel
+  ---
+  duration_ms: 6.029
+  type: 'test'
+  ...
+# Subtest: subtitle NG candidates recalculate after preview edits without automatic timeline changes
+ok 226 - subtitle NG candidates recalculate after preview edits without automatic timeline changes
+  ---
+  duration_ms: 5.8765
+  type: 'test'
+  ...
+# Subtest: caption payload uses processed subtitle entries without NG filtering
+ok 227 - caption payload uses processed subtitle entries without NG filtering
+  ---
+  duration_ms: 6.3091
+  type: 'test'
+  ...
+# Subtest: subtitle backups can be exported as JSON and imported back into the caption workflow
+ok 228 - subtitle backups can be exported as JSON and imported back into the caption workflow
+  ---
+  duration_ms: 6.2683
+  type: 'test'
+  ...
+# Subtest: subtitle tab exposes project subtitle history controls
+ok 229 - subtitle tab exposes project subtitle history controls
+  ---
+  duration_ms: 5.7419
+  type: 'test'
+  ...
+# Subtest: subtitle history rows show sequence identity, duration, and a read-only preview action
+ok 230 - subtitle history rows show sequence identity, duration, and a read-only preview action
+  ---
+  duration_ms: 7.2562
+  type: 'test'
+  ...
+# Subtest: subtitle history preview modal opens without import or filesystem side effects
+ok 231 - subtitle history preview modal opens without import or filesystem side effects
+  ---
+  duration_ms: 8.7325
+  type: 'test'
+  ...
+# Subtest: subtitle NG candidate rows wrap content instead of clipping fixed-height rows
+ok 232 - subtitle NG candidate rows wrap content instead of clipping fixed-height rows
+  ---
+  duration_ms: 6.1678
+  type: 'test'
+  ...
+# Subtest: subtitle history is keyed by saved Premiere project path and isolated per project
+ok 233 - subtitle history is keyed by saved Premiere project path and isolated per project
+  ---
+  duration_ms: 5.1958
+  type: 'test'
+  ...
+# Subtest: subtitle generation prepares a unique run while sequence storage keeps one successful slot
+ok 234 - subtitle generation prepares a unique run while sequence storage keeps one successful slot
+  ---
+  duration_ms: 4.6692
+  type: 'test'
+  ...
+# Subtest: subtitle history requires explicit loading and keeps corrupt records from crashing the panel
+ok 235 - subtitle history requires explicit loading and keeps corrupt records from crashing the panel
+  ---
+  duration_ms: 9.7987
+  type: 'test'
+  ...
+# Subtest: explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence
+ok 236 - explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence
+  ---
+  duration_ms: 4.9783
+  type: 'test'
+  ...
+# Subtest: restored subtitle history is immediately usable for preview, caption import, and SRT export
+ok 237 - restored subtitle history is immediately usable for preview, caption import, and SRT export
+  ---
+  duration_ms: 5.2057
+  type: 'test'
+  ...
+# Subtest: unsaved Premiere projects show that project subtitle history is limited until the project is saved
+ok 238 - unsaved Premiere projects show that project subtitle history is limited until the project is saved
+  ---
+  duration_ms: 4.7904
+  type: 'test'
+  ...
+# Subtest: subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder
+ok 239 - subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder
+  ---
+  duration_ms: 6.8741
+  type: 'test'
+  ...
+# Subtest: subtitle backup import validates JSON shape and reports Korean errors
+ok 240 - subtitle backup import validates JSON shape and reports Korean errors
+  ---
+  duration_ms: 6.0541
+  type: 'test'
+  ...
+# Subtest: subtitle tab exposes a compact word list subtab
+ok 241 - subtitle tab exposes a compact word list subtab
+  ---
+  duration_ms: 8.4377
+  type: 'test'
+  ...
+# Subtest: subtitle preview renders scrollable timecode and caption rows instead of plain text
+ok 242 - subtitle preview renders scrollable timecode and caption rows instead of plain text
+  ---
+  duration_ms: 7.4093
+  type: 'test'
+  ...
+# Subtest: subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions
+ok 243 - subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions
+  ---
+  duration_ms: 10.6396
+  type: 'test'
+  ...
+# Subtest: subtitle preview applies normal, text-edit, and split-merge as one global mode
+ok 244 - subtitle preview applies normal, text-edit, and split-merge as one global mode
+  ---
+  duration_ms: 6.6964
+  type: 'test'
+  ...
+# Subtest: subtitle preview persistence fails closed and requires caption reapply after an edit
+ok 245 - subtitle preview persistence fails closed and requires caption reapply after an edit
+  ---
+  duration_ms: 3.7765
+  type: 'test'
+  ...
+# Subtest: subtitle preview edits are the caption import source of truth
+ok 246 - subtitle preview edits are the caption import source of truth
+  ---
+  duration_ms: 5.3096
+  type: 'test'
+  ...
+# Subtest: subtitle preview row click seeks the timeline using range offset
+ok 247 - subtitle preview row click seeks the timeline using range offset
+  ---
+  duration_ms: 6.4436
+  type: 'test'
+  ...
+# Subtest: subtitle noun chips seek the first occurrence on the active timeline
+ok 248 - subtitle noun chips seek the first occurrence on the active timeline
+  ---
+  duration_ms: 9.2529
+  type: 'test'
+  ...
+# Subtest: subtitle range resolution refreshes live selected clip bounds after a trim
+ok 249 - subtitle range resolution refreshes live selected clip bounds after a trim
+  ---
+  duration_ms: 2.462
+  type: 'test'
+  ...
+# Subtest: delivery caption apply exposes the supported delivery modes
+ok 250 - delivery caption apply exposes the supported delivery modes
+  ---
+  duration_ms: 4.0987
+  type: 'test'
+  ...
+# Subtest: caption action builder executes Korean, translated, and bilingual outputs
+ok 251 - caption action builder executes Korean, translated, and bilingual outputs
+  ---
+  duration_ms: 5.5353
+  type: 'test'
+  ...
+# Subtest: subtitle preview split keeps focus on the split row and merge avoids unconditional spacing
+ok 252 - subtitle preview split keeps focus on the split row and merge avoids unconditional spacing
+  ---
+  duration_ms: 4.4255
+  type: 'test'
+  ...
+# Subtest: subtitle preview arrow keys move editing focus between caption rows
+ok 253 - subtitle preview arrow keys move editing focus between caption rows
+  ---
+  duration_ms: 5.7236
+  type: 'test'
+  ...
+# Subtest: subtitle preview and NG candidate lists allocate readable vertical space without clipping
+ok 254 - subtitle preview and NG candidate lists allocate readable vertical space without clipping
+  ---
+  duration_ms: 1.4283
+  type: 'test'
+  ...
+# Subtest: subtitle word list can be filtered by repeated word count
+ok 255 - subtitle word list can be filtered by repeated word count
+  ---
+  duration_ms: 5.2624
+  type: 'test'
+  ...
+# Subtest: subtitle generation uses timeline ranges instead of individual audio clips
+ok 256 - subtitle generation uses timeline ranges instead of individual audio clips
+  ---
+  duration_ms: 7.6166
+  type: 'test'
+  ...
+# Subtest: subtitle range resolve uses the selected payload range without relisting the sequence
+ok 257 - subtitle range resolve uses the selected payload range without relisting the sequence
+  ---
+  duration_ms: 5.374
+  type: 'test'
+  ...
+# Subtest: subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh
+ok 258 - subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh
+  ---
+  duration_ms: 8.6335
+  type: 'test'
+  ...
+# Subtest: subtitle creation and sequence-caption recognition require a validated selected sequence
+ok 259 - subtitle creation and sequence-caption recognition require a validated selected sequence
+  ---
+  duration_ms: 5.7886
+  type: 'test'
+  ...
+# Subtest: subtitle resolve and caption import reject sequence-mismatched timing targets
+ok 260 - subtitle resolve and caption import reject sequence-mismatched timing targets
+  ---
+  duration_ms: 7.6121
+  type: 'test'
+  ...
+# Subtest: subtitle sequence ranges normalize Premiere tick-string times before building targets
+ok 261 - subtitle sequence ranges normalize Premiere tick-string times before building targets
+  ---
+  duration_ms: 2.1243
+  type: 'test'
+  ...
+# Subtest: subtitle caption import keeps SRT times relative and offsets the track by timeline start
+ok 262 - subtitle caption import keeps SRT times relative and offsets the track by timeline start
+  ---
+  duration_ms: 11.6761
+  type: 'test'
+  ...
+# Subtest: subtitle tab can recognize captions already present on the active sequence
+ok 263 - subtitle tab can recognize captions already present on the active sequence
+  ---
+  duration_ms: 8.2388
+  type: 'test'
+  ...
+# Subtest: WhisperX worker keeps ASR and CPU alignment models warm between short clips
+ok 264 - WhisperX worker keeps ASR and CPU alignment models warm between short clips
+  ---
+  duration_ms: 7.5062
+  type: 'test'
+  ...
+# Subtest: subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes
+ok 265 - subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes
+  ---
+  duration_ms: 6.177
+  type: 'test'
+  ...
+# Subtest: subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices
+ok 266 - subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices
+  ---
+  duration_ms: 5.7579
+  type: 'test'
+  ...
+# Subtest: subtitle generation uses the managed WhisperX runner instead of global Python PATH installs
+ok 267 - subtitle generation uses the managed WhisperX runner instead of global Python PATH installs
+  ---
+  duration_ms: 5.3631
+  type: 'test'
+  ...
+# Subtest: subtitle WhisperX child process forces UTF-8 output for Japanese transcription
+ok 268 - subtitle WhisperX child process forces UTF-8 output for Japanese transcription
+  ---
+  duration_ms: 4.1535
+  type: 'test'
+  ...
+# Subtest: subtitle generation reads WhisperX JSON word timings for preview and captions
+ok 269 - subtitle generation reads WhisperX JSON word timings for preview and captions
+  ---
+  duration_ms: 5.8826
+  type: 'test'
+  ...
+# Subtest: subtitle generation exposes progress feedback while WhisperX is running
+ok 270 - subtitle generation exposes progress feedback while WhisperX is running
+  ---
+  duration_ms: 7.4634
+  type: 'test'
+  ...
+# Subtest: subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing
+ok 271 - subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing
+  ---
+  duration_ms: 6.2568
+  type: 'test'
+  ...
+# Subtest: subtitle Codex busy state does not block default generation controls
+ok 272 - subtitle Codex busy state does not block default generation controls
+  ---
+  duration_ms: 3.2095
+  type: 'test'
+  ...
+# Subtest: subtitle generation enters busy state before async preparation and always clears it
+ok 273 - subtitle generation enters busy state before async preparation and always clears it
+  ---
+  duration_ms: 5.4583
+  type: 'test'
+  ...
+# Subtest: subtitle generation fails closed for missing or unparsable WhisperX output
+ok 274 - subtitle generation fails closed for missing or unparsable WhisperX output
+  ---
+  duration_ms: 8.2915
+  type: 'test'
+  ...
+# Subtest: subtitle process progress uses a simple sequential bar and cleans up stale child processes
+ok 275 - subtitle process progress uses a simple sequential bar and cleans up stale child processes
+  ---
+  duration_ms: 7.816
+  type: 'test'
+  ...
+# Subtest: subtitle generation exposes a cancel action that stops active process trees and restores the UI
+ok 276 - subtitle generation exposes a cancel action that stops active process trees and restores the UI
+  ---
+  duration_ms: 7.3832
+  type: 'test'
+  ...
+# Subtest: design template tab and save/apply workflow are removed from the panel
+ok 277 - design template tab and save/apply workflow are removed from the panel
+  ---
+  duration_ms: 8.6023
+  type: 'test'
+  ...
+# Subtest: panel search fields preserve Korean IME composition
+ok 278 - panel search fields preserve Korean IME composition
+  ---
+  duration_ms: 4.3093
+  type: 'test'
+  ...
+# Subtest: Premiere CEP panel uses the IMM32 input path for Korean IME composition
+ok 279 - Premiere CEP panel uses the IMM32 input path for Korean IME composition
+  ---
+  duration_ms: 0.4757
+  type: 'test'
+  ...
+# Subtest: photo media tool is present with search types and provider controls
+ok 280 - photo media tool is present with search types and provider controls
+  ---
+  duration_ms: 5.428
+  type: 'test'
+  ...
+# Subtest: photo media type buttons stay compact so results have vertical space
+ok 281 - photo media type buttons stay compact so results have vertical space
+  ---
+  duration_ms: 2.016
+  type: 'test'
+  ...
+# Subtest: photo media results persist card and list layouts with a shared size slider
+ok 282 - photo media results persist card and list layouts with a shared size slider
+  ---
+  duration_ms: 7.219
+  type: 'test'
+  ...
+# Subtest: photo media video and GIF cards play seekable previews on hover and keyboard focus
+ok 283 - photo media video and GIF cards play seekable previews on hover and keyboard focus
+  ---
+  duration_ms: 5.8149
+  type: 'test'
+  ...
+# Subtest: media search keeps per-project tab snapshots and exposes a global archive
+ok 284 - media search keeps per-project tab snapshots and exposes a global archive
+  ---
+  duration_ms: 6.9231
+  type: 'test'
+  ...
+# Subtest: settings panel omits silence defaults and exposes masked provider API key controls
+ok 285 - settings panel omits silence defaults and exposes masked provider API key controls
+  ---
+  duration_ms: 5.7859
+  type: 'test'
+  ...
+# Subtest: media search code does not hard-code provider API keys and reuses Premiere library flow
+ok 286 - media search code does not hard-code provider API keys and reuses Premiere library flow
+  ---
+  duration_ms: 6.9051
+  type: 'test'
+  ...
+# Subtest: photo media imports use a dedicated bin and empty-track playhead insertion
+ok 287 - photo media imports use a dedicated bin and empty-track playhead insertion
+  ---
+  duration_ms: 9.5626
+  type: 'test'
+  ...
+# Subtest: TTS tool exposes GPU voice controls and generated result list
+ok 288 - TTS tool exposes GPU voice controls and generated result list
+  ---
+  duration_ms: 5.0355
+  type: 'test'
+  ...
+# Subtest: TTS workflow exposes progress, auto breath normalization, scrollable script input, and subtabs
+ok 289 - TTS workflow exposes progress, auto breath normalization, scrollable script input, and subtabs
+  ---
+  duration_ms: 6.9694
+  type: 'test'
+  ...
+# Subtest: TTS restores existing generated results into the visible results tab on first open
+ok 290 - TTS restores existing generated results into the visible results tab on first open
+  ---
+  duration_ms: 3.826
+  type: 'test'
+  ...
+# Subtest: panel boot error handler does not reference scan-local cancel tokens
+ok 291 - panel boot error handler does not reference scan-local cancel tokens
+  ---
+  duration_ms: 3.9012
+  type: 'test'
+  ...
+# Subtest: TTS voice tab uses card selection with compact independent preview controls
+ok 292 - TTS voice tab uses card selection with compact independent preview controls
+  ---
+  duration_ms: 8.6989
+  type: 'test'
+  ...
+# Subtest: TTS voices use Korean labels separated from engine voice ids
+ok 293 - TTS voices use Korean labels separated from engine voice ids
+  ---
+  duration_ms: 4.233
+  type: 'test'
+  ...
+# Subtest: TTS voice preview samples use one fixed Korean sample sentence
+ok 294 - TTS voice preview samples use one fixed Korean sample sentence
+  ---
+  duration_ms: 4.3415
+  type: 'test'
+  ...
+# Subtest: TTS generation is GPU-only and does not provide a CPU fallback path
+ok 295 - TTS generation is GPU-only and does not provide a CPU fallback path
+  ---
+  duration_ms: 5.356
+  type: 'test'
+  ...
+# Subtest: TTS generation separates soft timeout from hard cap and recovers completed wav output
+ok 296 - TTS generation separates soft timeout from hard cap and recovers completed wav output
+  ---
+  duration_ms: 5.0489
+  type: 'test'
+  ...
+# Subtest: TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes
+ok 297 - TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes
+  ---
+  duration_ms: 5.2858
+  type: 'test'
+  ...
+# Subtest: TTS engine status uses async probing instead of blocking tab entry
+ok 298 - TTS engine status uses async probing instead of blocking tab entry
+  ---
+  duration_ms: 5.6182
+  type: 'test'
+  ...
+# Subtest: TTS speed and quality are fixed in UI, payload, and adapter
+ok 299 - TTS speed and quality are fixed in UI, payload, and adapter
+  ---
+  duration_ms: 6.4101
+  type: 'test'
+  ...
+# Subtest: TTS result list action buttons keep readable widths in narrow panels
+ok 300 - TTS result list action buttons keep readable widths in narrow panels
+  ---
+  duration_ms: 4.8688
+  type: 'test'
+  ...
+# Subtest: TTS generated results can be deleted without removing unmanaged files
+ok 301 - TTS generated results can be deleted without removing unmanaged files
+  ---
+  duration_ms: 5.2319
+  type: 'test'
+  ...
+# Subtest: TTS voice samples use fixed generated files at natural phrase length and do not enter the result list
+ok 302 - TTS voice samples use fixed generated files at natural phrase length and do not enter the result list
+  ---
+  duration_ms: 7.3561
+  type: 'test'
+  ...
+# Subtest: TTS timeline payload inserts each result at the playhead into an empty audio track
+ok 303 - TTS timeline payload inserts each result at the playhead into an empty audio track
+  ---
+  duration_ms: 5.2436
+  type: 'test'
+  ...
+# Subtest: TTS result list presents clearer file identity and primary actions
+ok 304 - TTS result list presents clearer file identity and primary actions
+  ---
+  duration_ms: 5.2815
+  type: 'test'
+  ...
+# Subtest: subtitle and TTS use one shared managed Python venv
+ok 305 - subtitle and TTS use one shared managed Python venv
+  ---
+  duration_ms: 5.7124
+  type: 'test'
+  ...
+# Subtest: subtitle and TTS generation auto-provision missing engines on first use
+ok 306 - subtitle and TTS generation auto-provision missing engines on first use
+  ---
+  duration_ms: 5.6893
+  type: 'test'
+  ...
+# Subtest: TTS host functions import into a dedicated Premiere Bin
+ok 307 - TTS host functions import into a dedicated Premiere Bin
+  ---
+  duration_ms: 2.3304
+  type: 'test'
+  ...
+# Subtest: text highlight feature is removed from panel and host surfaces
+ok 308 - text highlight feature is removed from panel and host surfaces
+  ---
+  duration_ms: 8.1798
+  type: 'test'
+  ...
+# Subtest: sequence-scoped subtitle history loads its model and writes a version 2 atomic index
+ok 309 - sequence-scoped subtitle history loads its model and writes a version 2 atomic index
+  ---
+  duration_ms: 4.4468
+  type: 'test'
+  ...
+# Subtest: subtitle replacement publishes only after sequence history persistence succeeds
+ok 310 - subtitle replacement publishes only after sequence history persistence succeeds
+  ---
+  duration_ms: 5.0679
+  type: 'test'
+  ...
+# Subtest: loaded subtitle downstream actions require exact selected and active sequence ownership
+ok 311 - loaded subtitle downstream actions require exact selected and active sequence ownership
+  ---
+  duration_ms: 6.2684
+  type: 'test'
+  ...
+# Subtest: shared primary actions use a dark high-contrast surface across tabs
+ok 312 - shared primary actions use a dark high-contrast surface across tabs
+  ---
+  duration_ms: 1.4956
+  type: 'test'
+  ...
+# Subtest: project media explorer exposes an ordered accessible host-backed inventory
+ok 313 - project media explorer exposes an ordered accessible host-backed inventory
+  ---
+  duration_ms: 13.2405
+  type: 'test'
+  ...
+# Subtest: sequence silence clip list does not auto-check a clip Premiere did not select
+ok 314 - sequence silence clip list does not auto-check a clip Premiere did not select
+  ---
+  duration_ms: 27.3719
+  type: 'test'
+  ...
+# Subtest: silence removal requests a second host pass when QE cuts are not visible in the regular DOM yet
+ok 315 - silence removal requests a second host pass when QE cuts are not visible in the regular DOM yet
+  ---
+  duration_ms: 9.4723
+  type: 'test'
+  ...
+# Subtest: Premiere 25.6 QE razor uses the one-argument contract and verifies a real split
+ok 316 - Premiere 25.6 QE razor uses the one-argument contract and verifies a real split
+  ---
+  duration_ms: 7.3262
+  type: 'test'
+  ...
+# Subtest: Frames display mode never sends a numeric frame count to Premiere QE razor
+ok 317 - Frames display mode never sends a numeric frame count to Premiere QE razor
+  ---
+  duration_ms: 13.5446
+  type: 'test'
+  ...
+# Subtest: 60 fps silence cuts generate QE timecodes without moving the timeline playhead
+ok 318 - 60 fps silence cuts generate QE timecodes without moving the timeline playhead
+  ---
+  duration_ms: 10.4969
+  type: 'test'
+  ...
+# Subtest: silence removal deletes the split segment on the second host pass
+ok 319 - silence removal deletes the split segment on the second host pass
+  ---
+  duration_ms: 9.4874
+  type: 'test'
+  ...
+# Subtest: silence removal retries only ranges still hidden after a partial DOM refresh
+ok 320 - silence removal retries only ranges still hidden after a partial DOM refresh
+  ---
+  duration_ms: 8.0891
+  type: 'test'
+  ...
+# Subtest: linked audio and video removal ripples every affected track once per silence range
+ok 321 - linked audio and video removal ripples every affected track once per silence range
+  ---
+  duration_ms: 8.8998
+  type: 'test'
+  ...
+# Subtest: silence removal keeps linked tracks aligned across two clips and preserves their gap
+ok 322 - silence removal keeps linked tracks aligned across two clips and preserves their gap
+  ---
+  duration_ms: 10.959
+  type: 'test'
+  ...
+# Subtest: silence removal relinks every surviving audio and video segment after QE razor cuts
+ok 323 - silence removal relinks every surviving audio and video segment after QE razor cuts
+  ---
+  duration_ms: 12.1654
+  type: 'test'
+  ...
+# Subtest: sequence silence removal keeps retrying only DOM-hidden ranges and rejects incomplete deletion
+ok 324 - sequence silence removal keeps retrying only DOM-hidden ranges and rejects incomplete deletion
+  ---
+  duration_ms: 11.6662
+  type: 'test'
+  ...
+# Subtest: 60 fps linked A/V removes dozens of delayed-DOM ranges across two source clips without losing the gap
+ok 325 - 60 fps linked A/V removes dozens of delayed-DOM ranges across two source clips without losing the gap
+  ---
+  duration_ms: 56.2899
+  type: 'test'
+  ...
+# Subtest: 60 fps QE boundary flooring does not leave one-frame source tails after dozens of linked A/V removals
+ok 326 - 60 fps QE boundary flooring does not leave one-frame source tails after dozens of linked A/V removals
+  ---
+  duration_ms: 39.5067
+  type: 'test'
+  ...
+# Subtest: a linked-track remove failure rolls the whole silence transaction back without consuming prior user undo
+ok 327 - a linked-track remove failure rolls the whole silence transaction back without consuming prior user undo
+  ---
+  duration_ms: 21.3892
+  type: 'test'
+  ...
+# Subtest: client silence coordinator begins a transaction, verifies the real tracks, and auto-rolls back failures
+ok 328 - client silence coordinator begins a transaction, verifies the real tracks, and auto-rolls back failures
+  ---
+  duration_ms: 10.3684
+  type: 'test'
+  ...
+# Subtest: client silence coordinator keeps the committed sequence and completion result visible
+ok 329 - client silence coordinator keeps the committed sequence and completion result visible
+  ---
+  duration_ms: 11.8658
+  type: 'test'
+  ...
+1..329
+# tests 329
+# suites 0
+# pass 329
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2464.9214

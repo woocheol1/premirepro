@@ -1,0 +1,53 @@
+{
+  "scenario": "manual-node-happy-and-failure",
+  "presets": [
+    {
+      "label": "자연스럽게",
+      "presetId": "natural",
+      "operations": 1,
+      "removedFrames": 24,
+      "afterFrames": 336,
+      "proposalHash": "ae2-6d31fa045d994409691af4f56b90d0bcf84a6ce5acb0ee9f4358b0d459e5bbad",
+      "simulationHash": "ae2-b92af3b2ea77fc6eb8ac6c4d01e05aec752fd4aa07c0e4769400a7672db03181"
+    },
+    {
+      "label": "빠른 전개",
+      "presetId": "fast",
+      "operations": 2,
+      "removedFrames": 38,
+      "afterFrames": 322,
+      "proposalHash": "ae2-9e95073913d855ae8d2c43abdd2aaec98c051c8b7baa752a7a57a6e44913ac4e",
+      "simulationHash": "ae2-77fcde3def268910c2aa024ba69736b1fd65ce3e9e25c83c5e68767e1df64e8e"
+    },
+    {
+      "label": "핵심만",
+      "presetId": "highlights",
+      "operations": 3,
+      "removedFrames": 67,
+      "afterFrames": 293,
+      "proposalHash": "ae2-9be016c387f2760b37bd3312a477c917af62d431b8eaff4eed53ba2d5553b666",
+      "simulationHash": "ae2-b58aee1e0169161dc17c93719a3cac949630c635a1fc3d1d7a069d807c2c5270"
+    }
+  ],
+  "koreanFreeForm": {
+    "direction": "대사 없이 리듬감 있게, 핵심 장면은 유지",
+    "selectedCandidateIds": [
+      "cand-remove-66fe51bfe933dce2cdf31da92dec28ccbdd42f6800acd1ed324f8def1696dc14"
+    ],
+    "proposalHash": "ae2-7a419b8cdba6ac846e375aabb0d23b86b1c21261eb4b6df98af0c6bc48023e30",
+    "simulationHash": "ae2-afe80ac3cf5501434cea17dfd2891822f61dd27e9018654c8a6fd778f2a585ca"
+  },
+  "unavailable": {
+    "status": "unavailable",
+    "code": "AUTO_EDIT_CODEX_UNAVAILABLE",
+    "action": "Codex를 설치하고 로그인한 뒤 다시 시도하거나 세 가지 프리셋 중 하나를 선택하세요."
+  },
+  "failure": {
+    "status": "invalid",
+    "stage": "simulation",
+    "code": "AUTO_EDIT_TOO_SHORT_CUT",
+    "confirmationEnabled": false,
+    "inputUnchanged": true,
+    "simulationHash": "ae2-e30d8561f86e95cccef061e650a8d18cfef73bbd6e5a582eaf1eee0daece7d96"
+  }
+}

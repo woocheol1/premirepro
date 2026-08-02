@@ -1,0 +1,23 @@
+SCENARIO: final validation of all prerequisite post-fix artifacts and frozen source identities
+INVOCATION: read-only Node fs/crypto validation over the Todo 2 authoritative evidence set
+ARTIFACT red-verifier-regressions.log EXISTS=true BYTES=4464 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT verification-fix/green-verifier-regressions.log EXISTS=true BYTES=970 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT verification-fix/green-auto-edit-model.log EXISTS=true BYTES=2690 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT verification-fix/syntax-check.log EXISTS=true BYTES=458 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT verifier-regression-qa.js EXISTS=true BYTES=3474 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT verification-fix/verifier-regression-qa.log EXISTS=true BYTES=679 NULL_BYTES=0 TOKENS=5 PASS=true
+ARTIFACT verification-fix/manual-qa.log EXISTS=true BYTES=1685 NULL_BYTES=0 TOKENS=8 PASS=true
+ARTIFACT verification-fix/browser-umd-qa.log EXISTS=true BYTES=365 NULL_BYTES=0 TOKENS=2 PASS=true
+ARTIFACT verification-fix/host-boundary-refresh-qa.log EXISTS=true BYTES=1958 NULL_BYTES=0 TOKENS=4 PASS=true
+ARTIFACT verification-fix/source-audit.log EXISTS=true BYTES=627 NULL_BYTES=0 TOKENS=4 PASS=true
+ARTIFACT verification-fix/scoped-diff-audit.log EXISTS=true BYTES=624 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT verification-fix/baseline-neighbor-export.log EXISTS=true BYTES=1806 NULL_BYTES=0 TOKENS=3 PASS=true
+ARTIFACT evidence-manifest.md EXISTS=true BYTES=7263 NULL_BYTES=0 TOKENS=2 PASS=true
+ARTIFACT done-claim.md EXISTS=true BYTES=6225 NULL_BYTES=0 TOKENS=2 PASS=true
+ARTIFACT debug-journal-verifier-fixes.md EXISTS=true BYTES=7575 NULL_BYTES=0 TOKENS=2 PASS=true
+SOURCE_SHA256 990B5A031E9AD6198A302FE2793C86EE3434899FF3209E36AFB502BD307B23C9
+TEST_SHA256 5A27052438ED72D4FFC86FB4780E7A67CAD0DBDD2024D1E58C366214B07EAFB3
+HASH_MATCH true
+EVIDENCE_VALID true
+STDERR: empty
+EXIT_CODE: 0

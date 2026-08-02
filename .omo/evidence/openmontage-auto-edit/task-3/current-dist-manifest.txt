@@ -1,0 +1,3 @@
+COMMAND Get-ChildItem dist -File -Recurse + SHA256
+EXIT 0
+release\TF-agent-0.1.9-setup.exe|2561722|20212d2f5baed9b183792642d767f882c00b38f557dce0b31a3bb918ea893729|2026-07-31T15:01:31.8033323+09:00

@@ -1,0 +1,15 @@
+COMMAND node --test --test-name-pattern="overall hard action bound|maximum is enforced" tests/auto-edit-model.test.js
+PRODUCTION_SHA256 client/auto-edit-planner.js=6af80dc38d3a6d4520bdc6747f518b433d964ce964cf18992f4ef07a2f33d10b
+TEST_SHA256 tests/auto-edit-model.test.js=8bbf2785fa34d72dc6e53edb9a05d1bddaf62471b5c5ff1c01047e2618cfee79
+EXIT 0
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (26.9067ms)
+✔ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (25.428ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145.3394
+

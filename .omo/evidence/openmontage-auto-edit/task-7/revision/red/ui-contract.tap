@@ -1,0 +1,1549 @@
+TAP version 13
+# Subtest: auto edit exposes only the current active sequence and transcript-free metrics
+ok 1 - auto edit exposes only the current active sequence and transcript-free metrics
+  ---
+  duration_ms: 0.7561
+  type: 'test'
+  ...
+# Subtest: auto edit direction keeps IME input and three machine-readable strategies
+ok 2 - auto edit direction keeps IME input and three machine-readable strategies
+  ---
+  duration_ms: 1.3107
+  type: 'test'
+  ...
+# Subtest: auto edit preview, recovery, and explicit confirmation have accessible hooks
+ok 3 - auto edit preview, recovery, and explicit confirmation have accessible hooks
+  ---
+  duration_ms: 0.2634
+  type: 'test'
+  ...
+# Subtest: auto edit CSS is scoped, token-driven, responsive, and motion-safe
+ok 4 - auto edit CSS is scoped, token-driven, responsive, and motion-safe
+  ---
+  duration_ms: 1.5999
+  type: 'test'
+  ...
+# Subtest: auto edit owns one intrinsic workflow scroll path with Korean-safe footer copy
+not ok 5 - auto edit owns one intrinsic workflow scroll path with Korean-safe footer copy
+  ---
+  duration_ms: 1.3647
+  type: 'test'
+  location: 'F:\\CursorDevelopment\\app\\premirepro\\tests\\auto-edit-ui-contract.test.js:120:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /\.auto-edit-detail\.active\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)/s. Input:
+    
+    '.auto-edit-detail {\n' +
+      '  height: 100%;\n' +
+      '  min-height: 0;\n' +
+      '  padding: 12px;\n' +
+      '  overflow: hidden;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail.active {\n' +
+      '  display: grid;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail [hidden] {\n' +
+      '  display: none !important;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-workspace {\n' +
+      '  display: grid;\n' +
+      '  grid-template-rows: minmax(0, 1fr) auto;\n' +
+      '  min-width: 0;\n' +
+      '  min-height: 0;\n' +
+      '  height: 100%;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-scroll-body {\n' +
+      '  display: grid;\n' +
+      '  align-content: start;\n' +
+      '  gap: 12px;\n' +
+      '  min-width: 0;\n' +
+      '  min-height: 0;\n' +
+      '  padding: 0 4px 12px 0;\n' +
+      '  overflow-x: hidden;\n' +
+      '  overflow-y: auto;\n' +
+      '  scrollbar-gutter: stable;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-header {\n' +
+      '  display: grid;\n' +
+      '  grid-template-columns: minmax(180px, 0.48fr) minmax(320px, 1.52fr);\n' +
+      '  gap: 12px;\n' +
+      '  align-items: stretch;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-title-block {\n' +
+      '  display: grid;\n' +
+      '  align-content: center;\n' +
+      '  gap: 4px;\n' +
+      '  min-width: 0;\n' +
+      '  padding: 4px;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-kicker {\n' +
+      '  color: var(--accent);\n' +
+      '  font-size: 10px;\n' +
+      '  font-weight: 900;\n' +
+      '  letter-spacing: 0.08em;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-title-block h2,\n' +
+      '.auto-edit-detail .auto-edit-title-block p,\n' +
+      '.auto-edit-detail .auto-edit-section-heading h3,\n' +
+      '.auto-edit-detail .auto-edit-section-heading p,\n' +
+      '.auto-edit-detail .auto-edit-warning-panel p,\n' +
+      '.auto-edit-detail .auto-edit-action-list p,\n' +
+      '.auto-edit-detail .auto-edit-confirm-modal h3,\n' +
+      '.auto-edit-detail .auto-edit-confirm-modal p {\n' +
+      '  margin: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-title-block h2 {\n' +
+      '  font-size: 16px;\n' +
+      '  line-height: 1.25;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-title-block p,\n' +
+      '.auto-edit-detail .auto-edit-section-heading p,\n' +
+      '.auto-edit-detail .auto-edit-confirm-modal p {\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 11px;\n' +
+      '  line-height: 1.45;\n' +
+      '  word-break: keep-all;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-gate {\n' +
+      '  display: grid;\n' +
+      '  grid-template-columns: minmax(0, 1fr) auto auto;\n' +
+      '  gap: 8px;\n' +
+      '  align-items: center;\n' +
+      '  min-width: 0;\n' +
+      '  padding: 12px;\n' +
+      '  border: 1px solid var(--line-strong);\n' +
+      '  border-radius: 8px;\n' +
+      '  background: var(--surface);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-copy {\n' +
+      '  display: grid;\n' +
+      '  gap: 2px;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-copy > span {\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 10px;\n' +
+      '  font-weight: 800;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-copy strong {\n' +
+      '  min-width: 0;\n' +
+      '  overflow: hidden;\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 13px;\n' +
+      '  text-overflow: ellipsis;\n' +
+      '  white-space: nowrap;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-copy small {\n' +
+      '  color: var(--muted-2);\n' +
+      '  font-size: 10px;\n' +
+      '  line-height: 1.35;\n' +
+      '  overflow-wrap: anywhere;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-state-badge {\n' +
+      '  min-width: 0;\n' +
+      '  padding: 5px 8px;\n' +
+      '  border: 1px solid var(--line-strong);\n' +
+      '  border-radius: 7px;\n' +
+      '  background: var(--surface-2);\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 10px;\n' +
+      '  font-weight: 800;\n' +
+      '  white-space: nowrap;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-state-badge[data-state="ready"],\n' +
+      '.auto-edit-detail .auto-edit-state-badge[data-state="success"] {\n' +
+      '  border-color: var(--green);\n' +
+      '  color: var(--green);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-state-badge[data-state="warning"] {\n' +
+      '  border-color: var(--accent);\n' +
+      '  color: var(--accent);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-state-badge[data-state="error"] {\n' +
+      '  border-color: var(--danger);\n' +
+      '  color: var(--danger);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-gate > button,\n' +
+      '.auto-edit-detail .auto-edit-section-heading > button,\n' +
+      '.auto-edit-detail .auto-edit-proposal-command button,\n' +
+      '.auto-edit-detail .auto-edit-apply-actions button,\n' +
+      '.auto-edit-detail .auto-edit-confirm-actions button {\n' +
+      '  min-width: 0;\n' +
+      '  min-height: 36px;\n' +
+      '  padding: 8px 12px;\n' +
+      '  border: 1px solid var(--line-strong);\n' +
+      '  border-radius: 7px;\n' +
+      '  background: var(--surface-2);\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 11px;\n' +
+      '  font-weight: 800;\n' +
+      '  line-height: 1.25;\n' +
+      '  white-space: normal;\n' +
+      '  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-sequence-gate > button:hover:not(:disabled),\n' +
+      '.auto-edit-detail .auto-edit-section-heading > button:hover:not(:disabled),\n' +
+      '.auto-edit-detail .auto-edit-proposal-command button:hover:not(:disabled),\n' +
+      '.auto-edit-detail .auto-edit-apply-actions button:hover:not(:disabled),\n' +
+      '.auto-edit-detail .auto-edit-confirm-actions button:hover:not(:disabled) {\n' +
+      '  border-color: var(--accent);\n' +
+      '  background: var(--surface-3);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail button:focus-visible,\n' +
+      '.auto-edit-detail textarea:focus-visible,\n' +
+      '.auto-edit-detail input:focus-visible + span {\n' +
+      '  outline: 1px solid var(--accent);\n' +
+      '  outline-offset: 2px;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail button:active:not(:disabled) {\n' +
+      '  transform: scale(0.97);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-panel {\n' +
+      '  gap: 12px;\n' +
+      '  min-width: 0;\n' +
+      '  padding: 12px;\n' +
+      '  overflow: hidden;\n' +
+      '  background: var(--surface);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-section-heading {\n' +
+      '  display: grid;\n' +
+      '  grid-template-columns: minmax(0, 1fr) auto;\n' +
+      '  gap: 12px;\n' +
+      '  align-items: center;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-section-heading > div {\n' +
+      '  display: grid;\n' +
+      '  gap: 3px;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-section-heading h3 {\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 13px;\n' +
+      '  line-height: 1.25;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-section-heading > button {\n' +
+      '  max-width: 180px;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-metrics {\n' +
+      '  display: grid;\n' +
+      '  grid-template-columns: repeat(4, minmax(0, 1fr));\n' +
+      '  gap: 8px;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-metrics > div {\n' +
+      '  display: grid;\n' +
+      '  gap: 4px;\n' +
+      '  min-width: 0;\n' +
+      '  padding: 10px;\n' +
+      '  border: 1px solid var(--line);\n' +
+      '  border-radius: 7px;\n' +
+      '  background: var(--surface-2);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-metrics strong {\n' +
+      '  min-width: 0;\n' +
+      '  overflow: hidden;\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 16px;\n' +
+      '  font-variant-numeric: tabular-nums;\n' +
+      '  line-height: 1.2;\n' +
+      '  text-overflow: ellipsis;\n' +
+      '  white-space: nowrap;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-metrics span {\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 10px;\n' +
+      '  line-height: 1.25;\n' +
+      '  word-break: keep-all;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-character-count {\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 10px;\n' +
+      '  font-variant-numeric: tabular-nums;\n' +
+      '  white-space: nowrap;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-instruction-field {\n' +
+      '  display: grid;\n' +
+      '  gap: 6px;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-instruction-field > span {\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 11px;\n' +
+      '  font-weight: 800;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-instruction-field textarea {\n' +
+      '  width: 100%;\n' +
+      '  min-width: 0;\n' +
+      '  min-height: 88px;\n' +
+      '  max-height: 180px;\n' +
+      '  padding: 10px;\n' +
+      '  resize: vertical;\n' +
+      '  border: 1px solid var(--line-strong);\n' +
+      '  border-radius: 7px;\n' +
+      '  background: var(--bg);\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 12px;\n' +
+      '  line-height: 1.5;\n' +
+      '  overflow-wrap: anywhere;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-instruction-field textarea::placeholder {\n' +
+      '  color: var(--muted-2);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-group {\n' +
+      '  display: grid;\n' +
+      '  grid-template-columns: repeat(3, minmax(0, 1fr));\n' +
+      '  gap: 8px;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip {\n' +
+      '  min-width: 0;\n' +
+      '  cursor: pointer;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip > span {\n' +
+      '  display: grid;\n' +
+      '  gap: 3px;\n' +
+      '  min-width: 0;\n' +
+      '  min-height: 48px;\n' +
+      '  padding: 8px 10px;\n' +
+      '  border: 1px solid var(--line-strong);\n' +
+      '  border-radius: 7px;\n' +
+      '  background: var(--surface-2);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip:hover > span {\n' +
+      '  border-color: var(--accent);\n' +
+      '  background: var(--surface-3);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip input:checked + span {\n' +
+      '  border-color: var(--accent);\n' +
+      '  color: var(--accent);\n' +
+      '  background: var(--surface-3);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip strong,\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip small {\n' +
+      '  min-width: 0;\n' +
+      '  overflow-wrap: anywhere;\n' +
+      '  word-break: keep-all;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip strong {\n' +
+      '  font-size: 11px;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-strategy-chip small,\n' +
+      '.auto-edit-detail .auto-edit-field-help {\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 10px;\n' +
+      '  line-height: 1.35;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-field-help {\n' +
+      '  margin: -4px 0 0;\n' +
+      '  word-break: keep-all;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-proposal-command {\n' +
+      '  display: grid;\n' +
+      '  grid-template-columns: auto minmax(140px, 1fr);\n' +
+      '  gap: 8px;\n' +
+      '  justify-content: end;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-proposal-command button:last-child {\n' +
+      '  justify-self: end;\n' +
+      '  width: min(100%, 280px);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend {\n' +
+      '  display: flex;\n' +
+      '  flex-wrap: wrap;\n' +
+      '  gap: 6px 12px;\n' +
+      '  min-width: 0;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend span {\n' +
+      '  display: inline-flex;\n' +
+      '  gap: 6px;\n' +
+      '  align-items: center;\n' +
+      '  min-width: 0;\n' +
+      '  color: var(--muted);\n' +
+      '  font-size: 10px;\n' +
+      '  white-space: nowrap;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend span::before {\n' +
+      '  width: 10px;\n' +
+      '  height: 10px;\n' +
+      '  flex: 0 0 auto;\n' +
+      '  border-radius: 2px;\n' +
+      '  background: var(--line-strong);\n' +
+      '  content: "";\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend [data-kind="keep"]::before,\n' +
+      '.auto-edit-detail .auto-edit-segment[data-kind="keep"] {\n' +
+      '  background: var(--green);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend [data-kind="remove"]::before,\n' +
+      '.auto-edit-detail .auto-edit-segment[data-kind="remove"] {\n' +
+      '  background: var(--accent);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend [data-kind="move"]::before,\n' +
+      '.auto-edit-detail .auto-edit-segment[data-kind="move"] {\n' +
+      '  background: var(--cyan);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-legend [data-kind="cut"]::before,\n' +
+      '.auto-edit-detail .auto-edit-cut-point {\n' +
+      '  background: var(--clay);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-timeline-preview {\n' +
+      '  display: grid;\n' +
+      '  min-width: 0;\n' +
+      '  min-height: 210px;\n' +
+      '  padding: 8px;\n' +
+      '  overflow: hidden;\n' +
+      '  border: 1px solid var(--line-strong);\n' +
+      '  border-radius: 7px;\n' +
+      '  background: var(--bg);\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-empty {\n' +
+      '  display: grid;\n' +
+      '  align-content: center;\n' +
+      '  justify-items: center;\n' +
+      '  gap: 4px;\n' +
+      '  min-width: 0;\n' +
+      '  padding: 20px;\n' +
+      '  color: var(--muted);\n' +
+      '  text-align: center;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-empty strong {\n' +
+      '  color: var(--text);\n' +
+      '  font-size: 12px;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-preview-empty span {\n' +
+      '  max-width: 320px;\n' +
+      '  font-size: 10px;\n' +
+      '  line-height: 1.4;\n' +
+      '  word-break: keep-all;\n' +
+      '}\n' +
+      '\n' +
+      '.auto-edit-detail .auto-edit-t'... 9354 more characters
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    .auto-edit-detail {
+      height: 100%;
+      min-height: 0;
+      padding: 12px;
+      overflow: hidden;
+    }
+    
+    .auto-edit-detail.active {
+      display: grid;
+    }
+    
+    .auto-edit-detail [hidden] {
+      display: none !important;
+    }
+    
+    .auto-edit-detail .auto-edit-workspace {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+    }
+    
+    .auto-edit-detail .auto-edit-scroll-body {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+      padding: 0 4px 12px 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+    }
+    
+    .auto-edit-detail .auto-edit-header {
+      display: grid;
+      grid-template-columns: minmax(180px, 0.48fr) minmax(320px, 1.52fr);
+      gap: 12px;
+      align-items: stretch;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-title-block {
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 4px;
+    }
+    
+    .auto-edit-detail .auto-edit-kicker {
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+    
+    .auto-edit-detail .auto-edit-title-block h2,
+    .auto-edit-detail .auto-edit-title-block p,
+    .auto-edit-detail .auto-edit-section-heading h3,
+    .auto-edit-detail .auto-edit-section-heading p,
+    .auto-edit-detail .auto-edit-warning-panel p,
+    .auto-edit-detail .auto-edit-action-list p,
+    .auto-edit-detail .auto-edit-confirm-modal h3,
+    .auto-edit-detail .auto-edit-confirm-modal p {
+      margin: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-title-block h2 {
+      font-size: 16px;
+      line-height: 1.25;
+    }
+    
+    .auto-edit-detail .auto-edit-title-block p,
+    .auto-edit-detail .auto-edit-section-heading p,
+    .auto-edit-detail .auto-edit-confirm-modal p {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-gate {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-copy > span {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-copy strong {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--text);
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-copy small {
+      color: var(--muted-2);
+      font-size: 10px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    
+    .auto-edit-detail .auto-edit-state-badge {
+      min-width: 0;
+      padding: 5px 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-state-badge[data-state="ready"],
+    .auto-edit-detail .auto-edit-state-badge[data-state="success"] {
+      border-color: var(--green);
+      color: var(--green);
+    }
+    
+    .auto-edit-detail .auto-edit-state-badge[data-state="warning"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    
+    .auto-edit-detail .auto-edit-state-badge[data-state="error"] {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-gate > button,
+    .auto-edit-detail .auto-edit-section-heading > button,
+    .auto-edit-detail .auto-edit-proposal-command button,
+    .auto-edit-detail .auto-edit-apply-actions button,
+    .auto-edit-detail .auto-edit-confirm-actions button {
+      min-width: 0;
+      min-height: 36px;
+      padding: 8px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: normal;
+      transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, background-color 160ms ease;
+    }
+    
+    .auto-edit-detail .auto-edit-sequence-gate > button:hover:not(:disabled),
+    .auto-edit-detail .auto-edit-section-heading > button:hover:not(:disabled),
+    .auto-edit-detail .auto-edit-proposal-command button:hover:not(:disabled),
+    .auto-edit-detail .auto-edit-apply-actions button:hover:not(:disabled),
+    .auto-edit-detail .auto-edit-confirm-actions button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+    
+    .auto-edit-detail button:focus-visible,
+    .auto-edit-detail textarea:focus-visible,
+    .auto-edit-detail input:focus-visible + span {
+      outline: 1px solid var(--accent);
+      outline-offset: 2px;
+    }
+    
+    .auto-edit-detail button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    
+    .auto-edit-detail .auto-edit-panel {
+      gap: 12px;
+      min-width: 0;
+      padding: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    
+    .auto-edit-detail .auto-edit-section-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-section-heading > div {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-section-heading h3 {
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.25;
+    }
+    
+    .auto-edit-detail .auto-edit-section-heading > button {
+      max-width: 180px;
+    }
+    
+    .auto-edit-detail .auto-edit-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    
+    .auto-edit-detail .auto-edit-metrics > div {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-metrics strong {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--text);
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-metrics span {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-character-count {
+      color: var(--muted);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-instruction-field {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-instruction-field > span {
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    
+    .auto-edit-detail .auto-edit-instruction-field textarea {
+      width: 100%;
+      min-width: 0;
+      min-height: 88px;
+      max-height: 180px;
+      padding: 10px;
+      resize: vertical;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    
+    .auto-edit-detail .auto-edit-instruction-field textarea::placeholder {
+      color: var(--muted-2);
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip {
+      min-width: 0;
+      cursor: pointer;
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip > span {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+      min-height: 48px;
+      padding: 8px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip:hover > span {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip input:checked + span {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-3);
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip strong,
+    .auto-edit-detail .auto-edit-strategy-chip small {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip strong {
+      font-size: 11px;
+    }
+    
+    .auto-edit-detail .auto-edit-strategy-chip small,
+    .auto-edit-detail .auto-edit-field-help {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+    
+    .auto-edit-detail .auto-edit-field-help {
+      margin: -4px 0 0;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-proposal-command {
+      display: grid;
+      grid-template-columns: auto minmax(140px, 1fr);
+      gap: 8px;
+      justify-content: end;
+    }
+    
+    .auto-edit-detail .auto-edit-proposal-command button:last-child {
+      justify-self: end;
+      width: min(100%, 280px);
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend span {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend span::before {
+      width: 10px;
+      height: 10px;
+      flex: 0 0 auto;
+      border-radius: 2px;
+      background: var(--line-strong);
+      content: "";
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend [data-kind="keep"]::before,
+    .auto-edit-detail .auto-edit-segment[data-kind="keep"] {
+      background: var(--green);
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend [data-kind="remove"]::before,
+    .auto-edit-detail .auto-edit-segment[data-kind="remove"] {
+      background: var(--accent);
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend [data-kind="move"]::before,
+    .auto-edit-detail .auto-edit-segment[data-kind="move"] {
+      background: var(--cyan);
+    }
+    
+    .auto-edit-detail .auto-edit-preview-legend [data-kind="cut"]::before,
+    .auto-edit-detail .auto-edit-cut-point {
+      background: var(--clay);
+    }
+    
+    .auto-edit-detail .auto-edit-timeline-preview {
+      display: grid;
+      min-width: 0;
+      min-height: 210px;
+      padding: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--bg);
+    }
+    
+    .auto-edit-detail .auto-edit-preview-empty {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+    
+    .auto-edit-detail .auto-edit-preview-empty strong {
+      color: var(--text);
+      font-size: 12px;
+    }
+    
+    .auto-edit-detail .auto-edit-preview-empty span {
+      max-width: 320px;
+      font-size: 10px;
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-timeline-tracks {
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-timeline-tracks[hidden] {
+      display: none;
+    }
+    
+    .auto-edit-detail .auto-edit-time-ruler,
+    .auto-edit-detail .auto-edit-track-row {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 6px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-time-ruler {
+      color: var(--muted-2);
+      font-size: 9px;
+    }
+    
+    .auto-edit-detail .auto-edit-time-ruler > span:last-child {
+      display: flex;
+      justify-content: space-between;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-track-label {
+      align-self: center;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-track-lane {
+      position: relative;
+      min-width: 0;
+      height: 28px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-segment {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      min-width: 2px;
+      border: 1px solid var(--bg);
+      border-radius: 3px;
+      opacity: 0.82;
+    }
+    
+    .auto-edit-detail .auto-edit-cut-point {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+    }
+    
+    .auto-edit-detail .auto-edit-action-list {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      max-height: 220px;
+      padding: 6px;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-action-list.empty {
+      min-height: 44px;
+      place-items: center;
+    }
+    
+    .auto-edit-detail .auto-edit-action-list > p {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.4;
+      text-align: center;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-action-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    
+    .auto-edit-detail .auto-edit-action-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-action-copy strong,
+    .auto-edit-detail .auto-edit-action-copy small {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-action-copy strong {
+      font-size: 11px;
+    }
+    
+    .auto-edit-detail .auto-edit-action-copy small,
+    .auto-edit-detail .auto-edit-action-confidence {
+      color: var(--muted);
+      font-size: 10px;
+    }
+    
+    .auto-edit-detail .auto-edit-warning-panel {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-warning-panel[hidden] {
+      display: none;
+    }
+    
+    .auto-edit-detail .auto-edit-warning-panel strong {
+      color: var(--accent);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-warning-panel p {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-duration-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    
+    .auto-edit-detail .auto-edit-duration-summary > div {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      padding: 9px 10px;
+      border-left: 2px solid var(--line-strong);
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-duration-summary span {
+      color: var(--muted);
+      font-size: 10px;
+    }
+    
+    .auto-edit-detail .auto-edit-duration-summary strong {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail .auto-edit-preserved-status {
+      margin: 0;
+      padding: 9px 10px;
+      border: 1px solid var(--green);
+      border-radius: 7px;
+      color: var(--green);
+      font-size: 10px;
+      line-height: 1.4;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-apply-footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    
+    .auto-edit-detail .auto-edit-apply-copy {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-apply-copy strong {
+      color: var(--text);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    
+    .auto-edit-detail .auto-edit-apply-copy span {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    
+    .auto-edit-detail .auto-edit-apply-copy progress {
+      width: 100%;
+      height: 5px;
+      accent-color: var(--accent);
+    }
+    
+    .auto-edit-detail .auto-edit-apply-actions,
+    .auto-edit-detail .auto-edit-confirm-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    
+    .auto-edit-detail .auto-edit-apply-actions .primary-action {
+      min-width: 164px;
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-modal);
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      background: var(--overlay-scrim);
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-overlay[hidden] {
+      display: none;
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-modal {
+      display: grid;
+      gap: 14px;
+      width: min(460px, 100%);
+      max-height: calc(100dvh - 24px);
+      padding: 16px;
+      overflow-y: auto;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: 0 18px 42px var(--shadow);
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-modal > div:first-child {
+      display: grid;
+      gap: 6px;
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-modal h3 {
+      font-size: 14px;
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-summary {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-summary span,
+    .auto-edit-detail .auto-edit-confirm-summary small {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+    
+    .auto-edit-detail .auto-edit-confirm-summary strong {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .auto-edit-detail[data-auto-edit-state="loading"] .auto-edit-state-badge,
+    .auto-edit-detail[data-auto-edit-state="applying"] .auto-edit-state-badge {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    
+    .auto-edit-detail[data-auto-edit-state="error"] .auto-edit-apply-footer {
+      border-color: var(--danger);
+    }
+    
+    .auto-edit-detail[data-auto-edit-state="stopping"] .auto-edit-apply-footer {
+      border-color: var(--accent);
+    }
+    
+    .auto-edit-detail[data-auto-edit-state="success"] .auto-edit-apply-footer {
+      border-color: var(--green);
+    }
+    
+    @media (max-width: 980px) {
+      .auto-edit-detail .auto-edit-header {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    
+      .auto-edit-detail .auto-edit-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    
+    @media all and (max-width: 620px) {
+      .auto-edit-detail {
+        padding: 8px;
+      }
+    
+      .auto-edit-detail .auto-edit-scroll-body {
+        gap: 8px;
+        padding-bottom: 8px;
+      }
+    
+      .auto-edit-detail .auto-edit-sequence-gate {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+    
+      .auto-edit-detail .auto-edit-sequence-copy {
+        grid-column: 1 / -1;
+      }
+    
+      .auto-edit-detail .auto-edit-section-heading,
+      .auto-edit-detail .auto-edit-proposal-command,
+      .auto-edit-detail .auto-edit-apply-footer {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    
+      .auto-edit-detail .auto-edit-section-heading > button,
+      .auto-edit-detail .auto-edit-proposal-command button:last-child,
+      .auto-edit-detail .auto-edit-apply-actions,
+      .auto-edit-detail .auto-edit-apply-actions button,
+      .auto-edit-detail .auto-edit-apply-actions .primary-action {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+      }
+    
+      .auto-edit-detail .auto-edit-strategy-group,
+      .auto-edit-detail .auto-edit-duration-summary {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    
+      .auto-edit-detail .auto-edit-timeline-preview {
+        min-height: 180px;
+      }
+    
+      .auto-edit-detail .auto-edit-apply-actions,
+      .auto-edit-detail .auto-edit-confirm-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    
+      .auto-edit-detail .auto-edit-apply-actions .primary-action:only-child {
+        grid-column: 1 / -1;
+      }
+    
+      .auto-edit-detail .auto-edit-action-row {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+    
+      .auto-edit-detail .auto-edit-action-confidence {
+        grid-column: 2;
+      }
+    }
+    
+    @media (max-height: 620px) {
+      .auto-edit-detail .auto-edit-scroll-body {
+        gap: 8px;
+      }
+    
+      .auto-edit-detail .auto-edit-title-block p,
+      .auto-edit-detail .auto-edit-field-help {
+        display: none;
+      }
+    
+      .auto-edit-detail .auto-edit-instruction-field textarea {
+        min-height: 72px;
+      }
+    
+      .auto-edit-detail .auto-edit-timeline-preview {
+        min-height: 152px;
+      }
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .auto-edit-detail *,
+      .auto-edit-detail *::before,
+      .auto-edit-detail *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+    
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-ui-contract.test.js:125:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1325:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+    Test.postRun (node:internal/test_runner/test:1465:19)
+    Test.run (node:internal/test_runner/test:1390:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+  ...
+# Subtest: wide auto edit keeps concept emphasis and fail-closed rendered evidence hooks
+not ok 6 - wide auto edit keeps concept emphasis and fail-closed rendered evidence hooks
+  ---
+  duration_ms: 0.1779
+  type: 'test'
+  location: 'F:\\CursorDevelopment\\app\\premirepro\\tests\\auto-edit-ui-contract.test.js:133:1'
+  failureType: 'testCodeFailure'
+  error: 'autoEditRemovedDurationMetric is missing'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    <div id="autoEditDetail" class="tool-detail auto-edit-detail" data-auto-edit-state="empty" aria-busy="false">
+                <div class="auto-edit-workspace">
+                  <div class="auto-edit-scroll-body" data-scroll-owner="auto-edit-workflow">
+                    <header class="auto-edit-header">
+                      <div class="auto-edit-title-block">
+                        <span class="auto-edit-kicker">ACTIVE SEQUENCE WORKFLOW</span>
+                        <h2>자동 편집</h2>
+                        <p>현재 활성 시퀀스를 분석해 검토 가능한 편집안을 만듭니다.</p>
+                      </div>
+                      <div id="autoEditSequenceGate" class="auto-edit-sequence-gate" role="status" aria-live="polite">
+                        <div class="auto-edit-sequence-copy">
+                          <span>활성 시퀀스</span>
+                          <strong id="autoEditActiveSequenceName">Premiere에서 시퀀스를 확인하는 중</strong>
+                          <small id="autoEditSequenceGateMessage">현재 활성 시퀀스만 분석하며 다른 시퀀스로 전환하지 않습니다.</small>
+                        </div>
+                        <span id="autoEditConnectionBadge" class="auto-edit-state-badge" data-state="checking">연결 확인 중</span>
+                        <button id="refreshAutoEditSequencesButton" type="button" aria-label="활성 시퀀스 새로고침" aria-describedby="autoEditSequenceGateMessage">새로고침</button>
+                      </div>
+                    </header>
+    
+                    <section class="silence-block auto-edit-panel auto-edit-analysis-panel" aria-labelledby="autoEditAnalysisTitle">
+                      <div class="auto-edit-section-heading">
+                        <div>
+                          <h3 id="autoEditAnalysisTitle">시퀀스 분석</h3>
+                          <p id="autoEditSequenceSummary">활성 시퀀스를 불러오면 편집 후보와 길이를 계산합니다.</p>
+                        </div>
+                        <button id="scanAutoEditSequenceButton" class="primary-action" type="button">활성 시퀀스 분석</button>
+                      </div>
+                      <div class="auto-edit-metrics" aria-label="자동 편집 분석 요약">
+                        <div><strong id="autoEditClipMetric">—</strong><span>클립</span></div>
+                        <div><strong id="autoEditActionMetric">—</strong><span>편집 후보</span></div>
+                        <div><strong id="autoEditOriginalDurationMetric">—</strong><span>원본 길이</span></div>
+                        <div><strong id="autoEditExpectedDurationMetric">—</strong><span>예상 길이</span></div>
+                      </div>
+                    </section>
+    
+                    <section class="silence-block auto-edit-panel auto-edit-request-panel" aria-labelledby="autoEditRequestTitle">
+                      <div class="auto-edit-section-heading">
+                        <div>
+                          <h3 id="autoEditRequestTitle">편집 요청</h3>
+                          <p>원하는 흐름을 적거나 기본 전략을 선택하세요.</p>
+                        </div>
+                        <span id="autoEditInstructionCount" class="auto-edit-character-count" aria-live="off">0 / 300</span>
+                      </div>
+                      <label class="auto-edit-instruction-field" for="autoEditInstructionInput">
+                        <span>편집 방향</span>
+                        <textarea id="autoEditInstructionInput" rows="4" maxlength="300" data-ime-safe="true" inputmode="text" lang="ko" placeholder="예: 불필요한 구간은 줄이고 핵심 장면이 자연스럽게 이어지도록 편집해 줘"></textarea>
+                      </label>
+                      <div class="auto-edit-strategy-group" role="radiogroup" aria-label="자동 편집 전략" aria-describedby="autoEditStrategyHelp">
+                        <label class="auto-edit-strategy-chip">
+                          <input id="autoEditModeInput" class="sr-only" type="radio" name="autoEditStrategy" value="natural" checked />
+                          <span><strong>자연스럽게</strong><small>연결감과 호흡 유지</small></span>
+                        </label>
+                        <label class="auto-edit-strategy-chip">
+                          <input id="autoEditFastStrategyInput" class="sr-only" type="radio" name="autoEditStrategy" value="fast" />
+                          <span><strong>빠른 전개</strong><small>저신호 구간을 더 압축</small></span>
+                        </label>
+                        <label class="auto-edit-strategy-chip">
+                          <input id="autoEditEssentialStrategyInput" class="sr-only" type="radio" name="autoEditStrategy" value="essential" />
+                          <span><strong>핵심만</strong><small>확실한 장면만 유지</small></span>
+                        </label>
+                      </div>
+                      <p id="autoEditStrategyHelp" class="auto-edit-field-help">전략은 안전 제약 안에서 후보의 우선순위만 바꿉니다.</p>
+                      <div class="auto-edit-proposal-command">
+                        <button id="cancelAutoEditAnalysisButton" type="button" hidden>분석 취소</button>
+                        <button id="generateAutoEditProposalButton" class="primary-action" type="button" disabled>편집안 만들기</button>
+                      </div>
+                    </section>
+    
+                    <section class="silence-block auto-edit-panel auto-edit-preview-panel" aria-labelledby="autoEditPreviewTitle">
+                      <div class="auto-edit-section-heading">
+                        <div>
+                          <h3 id="autoEditPreviewTitle">편집안 미리보기</h3>
+                          <p id="autoEditProposalSummary">분석 후 편집안을 만들면 변경 구간과 이동 계획을 확인할 수 있습니다.</p>
+                        </div>
+                        <span id="autoEditReviewBadge" class="auto-edit-state-badge" data-state="empty">미리보기 전</span>
+                      </div>
+                      <div class="auto-edit-preview-legend" aria-label="미리보기 범례">
+                        <span data-kind="keep">유지</span>
+                        <span data-kind="remove">제거</span>
+                        <span data-kind="move">재배치</span>
+                        <span data-kind="cut">전환 지점</span>
+                      </div>
+                      <div id="autoEditTimelinePreview" class="auto-edit-timeline-preview" data-state="empty" role="group" aria-labelledby="autoEditPreviewTitle" aria-describedby="autoEditPreviewDescription">
+                        <p id="autoEditPreviewDescription" class="sr-only">원본을 바꾸지 않고 영상과 오디오 트랙의 유지, 제거, 재배치 구간을 보여 줍니다.</p>
+                        <div id="autoEditPreviewEmpty" class="auto-edit-preview-empty">
+                          <strong>아직 편집안이 없습니다</strong>
+                          <span>활성 시퀀스를 분석하고 편집안을 만들어 주세요.</span>
+                        </div>
+                        <div id="autoEditTimelineTracks" class="auto-edit-timeline-tracks" aria-label="편집 계획 트랙" hidden></div>
+                      </div>
+                      <div id="autoEditActionList" class="auto-edit-action-list empty" aria-live="polite">
+                        <p>선택 가능한 편집 작업이 여기에 표시됩니다.</p>
+                      </div>
+                      <div id="autoEditWarningPanel" class="auto-edit-warning-panel" role="status" aria-live="polite" hidden>
+                        <strong>확인 필요</strong>
+                        <p id="autoEditWarningText"></p>
+                      </div>
+                      <div class="auto-edit-duration-summary" aria-label="편집안 길이 요약">
+                        <div><span>원본 길이</span><strong id="autoEditOriginalDuration">—</strong></div>
+                        <div><span>예상 길이</span><strong id="autoEditExpectedDuration">—</strong></div>
+                        <div><span>제거 예정</span><strong id="autoEditRemovedDuration">—</strong></div>
+                      </div>
+                      <p id="autoEditOriginalPreservedStatus" class="auto-edit-preserved-status">원본 시퀀스는 그대로 보존됩니다. 적용 시 별도 작업 시퀀스를 만듭니다.</p>
+                    </section>
+                  </div>
+    
+                  <footer class="auto-edit-apply-footer">
+                    <div class="auto-edit-apply-copy">
+                      <strong id="autoEditNextStep">다음 단계: 활성 시퀀스 분석</strong>
+                      <span id="autoEditStatus" role="status" aria-live="polite">시퀀스 연결을 확인하고 있습니다.</span>
+                      <progress id="autoEditApplyProgress" max="100" value="0" aria-label="자동 편집 진행률" hidden></progress>
+                    </div>
+                    <div class="auto-edit-apply-actions">
+                      <button id="retryAutoEditButton" type="button" hidden>다시 시도</button>
+                      <button id="stopAutoEditApplyButton" type="button" hidden>작업 중지</button>
+                      <button id="openAutoEditConfirmButton" class="primary-action" type="button" aria-controls="autoEditConfirmModal" disabled>작업 시퀀스에 적용</button>
+                    </div>
+                  </footer>
+                </div>
+    
+                <div id="autoEditConfirmModal" class="auto-edit-confirm-overlay" hidden>
+                  <section class="auto-edit-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="autoEditConfirmTitle" aria-describedby="autoEditConfirmDescription" tabindex="-1" data-focus-trap="true" data-return-focus="#openAutoEditConfirmButton">
+                    <div>
+                      <span class="auto-edit-kicker">FINAL CHECK</span>
+                      <h3 id="autoEditConfirmTitle">작업 시퀀스에 편집안을 적용할까요?</h3>
+                      <p id="autoEditConfirmDescription">현재 원본은 변경하지 않습니다. 최신 시퀀스 상태를 다시 확인한 뒤 별도 작업 시퀀스에만 적용합니다.</p>
+                    </div>
+                    <div class="auto-edit-confirm-summary" aria-live="polite">
+                      <span>적용 대상</span>
+                      <strong id="autoEditConfirmSequenceName">현재 활성 시퀀스</strong>
+                      <small id="autoEditConfirmPlanSummary">편집안 검증이 완료되어야 적용할 수 있습니다.</small>
+                    </div>
+                    <div class="auto-edit-confirm-actions">
+                      <button id="cancelAutoEditConfirmButton" type="button">취소</button>
+                      <button id="applyAutoEditProposalButton" class="primary-action" type="button" disabled>확인하고 적용</button>
+                    </div>
+                  </section>
+                </div>
+              </div>
+    
+              
+  operator: 'match'
+  stack: |-
+    requireId (F:\CursorDevelopment\app\premirepro\tests\auto-edit-ui-contract.test.js:19:10)
+    TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\auto-edit-ui-contract.test.js:139:3)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1325:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+    Test.postRun (node:internal/test_runner/test:1465:19)
+    Test.run (node:internal/test_runner/test:1390:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 4
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.7358

@@ -1,0 +1,4 @@
+﻿omo_status_command=omo ulw-loop status --json
+omo_status_exit=command_not_found
+currentAttemptDir=unavailable
+evidence_fallback=.omo/evidence/openmontage-auto-edit/task-5/

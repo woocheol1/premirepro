@@ -1,0 +1,24 @@
+COMMAND: node --test tests/auto-edit-model.test.js
+✔ Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit (3.2623ms)
+✔ Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface (2.202ms)
+✔ Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame (7.278ms)
+✔ Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability (0.8297ms)
+✔ Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence (1.3732ms)
+✔ Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich (4.351ms)
+✔ Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted (1.2561ms)
+✔ Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash (5.2711ms)
+✔ Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them (3.5165ms)
+✔ Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable (3.7873ms)
+✔ Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary (1.3544ms)
+✔ Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected (0.805ms)
+✔ Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed (3.9666ms)
+✔ Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned (2.9179ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.79
+EXIT_CODE: 0

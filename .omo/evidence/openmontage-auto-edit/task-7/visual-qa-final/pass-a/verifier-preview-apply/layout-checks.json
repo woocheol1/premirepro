@@ -1,0 +1,32 @@
+[
+  {
+    "state": "preview",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1303,
+    "content_exceeds": true,
+    "reached": 17,
+    "clipping_violations": [],
+    "footer_lines": [
+      "다음: 편집안 확인 후 적용",
+      "선택 작업 확인 후 적용하세요."
+    ]
+  },
+  {
+    "state": "success",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 1303,
+    "content_exceeds": true,
+    "reached": 17,
+    "clipping_violations": [],
+    "footer_lines": [
+      "완료: 작업 시퀀스 활성화",
+      "작업 시퀀스 적용 완료"
+    ]
+  }
+]

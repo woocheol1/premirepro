@@ -1,0 +1,30 @@
+Scenario: Todo 6 client loader and controller replacement load-safety checkpoint
+Date: 2026-08-02 Asia/Seoul
+
+Invocation:
+  node --check client/index.js && node --check client/auto-edit-model.js && node --check client/auto-edit-planner.js && node --test tests/auto-edit-controller.test.js tests/ai-edit-panel.test.js
+
+Binary observables verified directly:
+  PASS client/index.js syntax
+  PASS client/auto-edit-model.js syntax
+  PASS client/auto-edit-planner.js syntax
+  PASS 79 existing panel, host, and Codex-adapter assertions
+  FAIL 15 new controller VM assertions before scenario execution
+  Failure invariant: fixture blockEnd was -1 because client/index.js had one leading space before function setFrameAiThumbnailStatus while the fixture searched for two. All 15 failures reported the same "real auto-edit controller block is missing" assertion.
+  Aggregate command exit: 1
+
+Loader-order observable:
+  client/index.html:27 ./auto-edit-model.js
+  client/index.html:28 ./auto-edit-planner.js
+  client/index.html:29 ./index.js
+
+Invocation:
+  node --test --test-name-pattern="panel boot|boot initialization" tests/panel-regressions.test.js
+
+Binary observables verified directly:
+  PASS panel boot error handler does not reference scan-local cancel tokens
+  Tests: 1, pass: 1, fail: 0
+  Exit: 0
+
+Checkpoint conclusion:
+  Product scripts are syntactically loadable and the repository boot smoke passes. The outstanding failure is isolated to a test-fixture extraction sentinel and does not establish a product runtime failure. Further product edits were paused at parent request.

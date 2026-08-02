@@ -1,0 +1,10 @@
+﻿SEQUENCE_HASH ae1-ec62a78f
+CANDIDATE cand-keep-6868d971|keep|원본 흐름을 유지할 수 있는 클립 묶음입니다.
+CANDIDATE cand-keep-942fe305|keep|시각 분석 신호가 있는 클립 묶음을 유지할 수 있습니다.
+CANDIDATE cand-keep-a080e42f|keep|원본 흐름을 유지할 수 있는 클립 묶음입니다.
+CANDIDATE cand-remove-08bc5f6a|remove|무음 또는 낮은 오디오 에너지 구간을 제거할 수 있습니다.
+CANDIDATE cand-split-a129af9e|split|장면 변화 지점에서 연결 클립을 함께 분할할 수 있습니다.
+CANDIDATE cand-move-c3c4396a|move|앞의 빈 구간을 닫도록 연결 클립을 함께 이동할 수 있습니다.
+CANDIDATE cand-move-e8e511c5|move|앞의 빈 구간을 닫도록 연결 클립을 함께 이동할 수 있습니다.
+CANDIDATE cand-place-bb5fee82|place|겹침이 없는 기본 트랙에 기존 클립을 배치할 수 있습니다.
+

@@ -1,0 +1,51 @@
+COMMAND node --test tests/auto-edit-model.test.js
+EXIT 0
+✔ Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit (4.3576ms)
+✔ Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface (5.0298ms)
+✔ Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame (27.7727ms)
+✔ Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability (2.7618ms)
+✔ Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence (7.0198ms)
+✔ Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich (20.0949ms)
+✔ Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted (9.0147ms)
+✔ Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash (10.5396ms)
+✔ Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them (6.7889ms)
+✔ Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable (14.215ms)
+✔ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (7.0807ms)
+✔ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (8.1039ms)
+✔ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (2.0839ms)
+✔ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (1.8445ms)
+✔ Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary (4.6202ms)
+✔ Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected (6.0541ms)
+✔ Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed (4.3227ms)
+✔ Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned (2.9599ms)
+✔ Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically (2.7713ms)
+✔ Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface (3.6562ms)
+✔ Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material (86.2561ms)
+✔ Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable (12.0484ms)
+✔ Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned (11.703ms)
+✔ Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return (47.6358ms)
+✔ Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence (28.6157ms)
+✔ Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed (31.0374ms)
+✔ Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation (56.9063ms)
+✔ Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them (23.8952ms)
+✔ Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails (19.8092ms)
+✔ Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation (9.1339ms)
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (18.5498ms)
+✔ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (36.2306ms)
+✔ Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it (16.0565ms)
+✔ Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap (5.6141ms)
+✔ Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed (5.084ms)
+✔ Given a full-range opening removal, When simulated, Then the stable anchor is preserved (5.9134ms)
+✔ Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale (18.2344ms)
+✔ Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced (8.0875ms)
+✔ Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected (7.6287ms)
+✔ Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary (7.3948ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 742.2864
+

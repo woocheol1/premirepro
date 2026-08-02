@@ -1,0 +1,16 @@
+{
+  "scenario": "manual-node-happy-and-failure",
+  "exitCode": 0,
+  "presets": [
+    { "presetId": "natural", "operations": 1, "removedFrames": 24, "afterFrames": 336, "exactDuration": true, "confirmationEnabled": true },
+    { "presetId": "fast", "operations": 2, "removedFrames": 38, "afterFrames": 322, "exactDuration": true, "confirmationEnabled": true },
+    { "presetId": "highlights", "operations": 3, "removedFrames": 67, "afterFrames": 293, "exactDuration": true, "confirmationEnabled": true }
+  ],
+  "linkedTargetsComplete": true,
+  "frameSnapped": true,
+  "chronologicalAndBackToFront": true,
+  "koreanFreeForm": { "status": "ready", "selectedCount": 1, "confirmationEnabled": true },
+  "unavailable": { "status": "unavailable", "code": "AUTO_EDIT_CODEX_UNAVAILABLE", "actionable": true },
+  "invalidSubset": { "status": "invalid", "code": "AUTO_EDIT_TOO_SHORT_CUT", "confirmationEnabled": false },
+  "inputUnchanged": true
+}

@@ -1,0 +1,39 @@
+﻿✔ Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit (4.1321ms)
+✔ Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface (2.166ms)
+✔ Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame (25.2123ms)
+✔ Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability (1.9711ms)
+✔ Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence (5.9563ms)
+✔ Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich (18.8044ms)
+✔ Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted (6.6365ms)
+✔ Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash (12.5886ms)
+✔ Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them (5.6818ms)
+✔ Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable (14.8217ms)
+✔ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (9.0358ms)
+✔ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (10.8592ms)
+✔ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (3.7764ms)
+✔ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (1.9528ms)
+✔ Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary (5.925ms)
+✔ Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected (4.6066ms)
+✔ Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed (6.0275ms)
+✔ Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned (2.9874ms)
+✔ Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically (1.4583ms)
+✔ Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface (1.5484ms)
+✔ Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material (65.49ms)
+✔ Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable (9.3464ms)
+✔ Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned (8.7001ms)
+✔ Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return (19.2762ms)
+✔ Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence (33.4098ms)
+✔ Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed (32.3225ms)
+✔ Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation (42.7823ms)
+✔ Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them (25.355ms)
+✔ Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails (11.924ms)
+✔ Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation (8.2046ms)
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (24.2844ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 561.6613

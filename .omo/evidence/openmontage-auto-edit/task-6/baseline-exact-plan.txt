@@ -1,0 +1,175 @@
+﻿SCENARIO: Todo6 exact-plan baseline before controller edits
+INVOCATION: node --test tests/ai-edit-panel.test.js tests/auto-edit-model.test.js
+HEAD: c59af74ce42f46dbabcccff83267e93f4dbbe6ca
+DIRTY_STATUS_BEFORE:
+ M .omo/boulder.json
+ M .omo/drafts/premiere-openmontage-auto-edit.md
+ M .omo/plans/premiere-openmontage-auto-edit.md
+ M .omo/start-work/ledger.jsonl
+ M DESIGN.md
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M host/index.jsx
+ M tests/ai-edit-panel.test.js
+ M tests/panel-regressions.test.js
+ M tests/sequence_workflow_ui_harness.py
+?? .gstack/
+?? .omo/evidence/library-card-actions-20260802/
+?? .omo/evidence/library-card-location-fix-20260802/
+?? .omo/evidence/openmontage-auto-edit-task-7-final-pass-a-gate-review.md
+?? .omo/evidence/openmontage-auto-edit/task-1/
+?? .omo/evidence/openmontage-auto-edit/task-2/
+?? .omo/evidence/openmontage-auto-edit/task-3/
+?? .omo/evidence/openmontage-auto-edit/task-4/
+?? .omo/evidence/openmontage-auto-edit/task-5/
+?? .omo/evidence/openmontage-auto-edit/task-7/
+?? .omo/evidence/premiere-openmontage-auto-edit-task-7-pixel-fidelity-gate-review.md
+?? .omo/ultraresearch/20260802-161245-ai-pdf-original-timeline/
+?? Microsoft/
+?? client/auto-edit-model.js
+?? client/auto-edit-planner.js
+?? client/auto-edit-provenance.json
+?? docs/AUTO_EDIT_OPENMONTAGE_INTEGRATION.md
+?? harnesses/premiere-agent-runtime-qa/runs/2026-08-02-subtitle-current-clip/
+?? tests/__pycache__/auto_edit_ui_harness.cpython-311.pyc
+?? tests/__pycache__/auto_edit_ui_harness.cpython-314.pyc
+?? tests/auto-edit-host-snapshot.test.js
+?? tests/auto-edit-host-transaction.test.js
+?? tests/auto-edit-model.test.js
+?? tests/auto-edit-provenance.test.js
+?? tests/auto-edit-ui-contract.test.js
+?? tests/auto_edit_ui_harness.py
+OUTPUT:
+✔ auto edit tab uses current sequence, Codex CLI, and review-first apply (19.6745ms)
+✔ current frame AI image remains a first-class tool tab (5.6243ms)
+✔ current frame AI image screen exposes simplified controls, previews, and state (10.3568ms)
+✔ Frame AI thumbnail request combines YouTube reference and latest subtitle insight (0.8314ms)
+✔ subtitle target discovery prioritizes selected nested timeline clips with metadata (10.29ms)
+✔ subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out (5.9735ms)
+✔ subtitle full sequence stops at the last timeline audio clip instead of stale sequence end (4.1692ms)
+✔ subtitle full sequence export keeps Premiere In Out on the real clip bounds (5.1806ms)
+✔ sequence caption recognition reads only captions inside the selected subtitle target (5.9969ms)
+✔ Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI (10.3303ms)
+✔ Premiere effect quick palette has no FX button in the panel (9.0808ms)
+✔ settings is the fixed bottom control in the tool sidebar (1.7995ms)
+✔ Premiere effect quick palette does not register Alt+Enter shortcuts (10.9245ms)
+✔ Premiere effect palette has a dark first-paint shell before JavaScript or host data (0.9681ms)
+✔ Premiere effect palette does not block first body paint on the CEP host bridge script (0.365ms)
+✔ Premiere effect palette opens as a larger modeless window near the pointer (7.1325ms)
+✔ Premiere effect quick palette prefers a panel-owned popup before cold CEP modeless fallback (4.5439ms)
+✔ Premiere effect quick palette removes global hotkey auto-repeat (6.537ms)
+✔ Premiere effect quick palette does not include the Windows global hotkey helper (10.0938ms)
+✔ Premiere effect quick palette removes hotkey diagnostics and panel activation logs (8.8078ms)
+✔ Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing (4.0343ms)
+✔ Premiere effect palette rows expose separate apply and favorite text buttons (0.9659ms)
+✔ Premiere effect palette supports multi-select batch apply controls (0.557ms)
+✔ Premiere effect palette preserves Korean IME composition in the search input (0.4681ms)
+✔ Premiere effect palette uses restrained readable neutral styling (0.5361ms)
+✔ Premiere native effect overlay remains styled only as a packaged fallback (0.2063ms)
+✔ Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy (9.8689ms)
+✔ Premiere preset apply failures keep status short and full Korean guidance in the apply log detail (0.8052ms)
+✔ Premiere HTML effect palette clears stale native actions without starting native polling (3.9835ms)
+✔ Premiere effect palette close-after-apply checkbox controls whether apply closes the modal (0.8706ms)
+✔ Premiere effect quick palette does not start a global hotkey on panel startup (5.7364ms)
+✔ Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default (7.7251ms)
+✔ Premiere effect quick palette does not prewarm cold CEP modeless on panel startup (4.9245ms)
+✔ Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer (0.5607ms)
+✔ Premiere effect host lists QE effects and applies one to selected timeline clips (5.7855ms)
+✔ Premiere effect host previews selected effect targets without applying (3.891ms)
+✔ Premiere effect host reports component diagnostics for successful video effect apply (3.5951ms)
+✔ Premiere effect host resolves QE list effects by hostRef when localized name lookup fails (5.8985ms)
+✔ Premiere effect host scans QE video tracks when selected clip has no resolved track index (3.9076ms)
+✔ Premiere effect host rejects QE no-op effect apply instead of reporting fake success (3.7057ms)
+✔ Premiere effect host applies audio effects through selected audio QE clips (3.6363ms)
+✔ Premiere effect host distinguishes selected clip QE mapping failure from no selection (3.2882ms)
+✔ Premiere effect host includes QE preset items with searchable preset metadata (4.4986ms)
+✔ Premiere effect host reports diagnostics for fallback-only effect listing (4.4043ms)
+✔ Premiere effect host scans Documents Premiere profile and parses prfpset preset names (7.5495ms)
+✔ Premiere effect host infers audio-only personal presets from prfpset component type (3.6645ms)
+✔ Premiere effect host reports clear preset apply limitation without fake effect success (4.7475ms)
+✔ Premiere effect host applies file-scanned personal presets through QE clip preset path methods (3.971ms)
+✔ Premiere effect host imports personal preset files and applies the resolved QE preset object (4.2998ms)
+✔ Premiere effect host relocates stale preset hostRef paths by scanning the current computer (4.4235ms)
+✔ Premiere effect host normalizes nested QE effect categories without fallback rows (4.8393ms)
+✔ Premiere effect host parses newline QE effect lists as effect paths (7.0446ms)
+✔ Premiere effect host reads QE effect collections through accessor methods (3.5814ms)
+✔ Premiere effect host reports a clear no-selection message without fake apply success (3.2564ms)
+✔ current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload (6.6672ms)
+✔ current frame capture accepts Premiere QE double-png export output (4.9613ms)
+✔ current frame capture reports two-parameter QE export failure without invalid path-only retry (3.7854ms)
+✔ current frame AI image auto-checks long imagegen2 output and can auto-add when complete (9.8712ms)
+✔ current frame AI image output is verified before success (6.884ms)
+✔ current frame AI image timeline add uses generated output path at playhead without replace or overwrite (8.3877ms)
+✔ generic Codex chat or bridge UI is not restored for AI edit (9.016ms)
+✔ Codex adapter keeps actionable failure details (1.0671ms)
+✔ Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations (1.7143ms)
+✔ Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew (1.5562ms)
+✔ Codex adapter rejects non-Codex CODEX_BIN at runtime (2.1046ms)
+✔ Codex adapter pins exec and app-server calls to Terra medium (0.1718ms)
+✔ Frame AI imagegen keeps slow machines alive past the soft timeout while polling output (5.0333ms)
+✔ Codex adapter soft timeout reports progress without killing a slow process (18.7813ms)
+✔ Codex adapter recovers a completed output file when the CLI process times out (19.7557ms)
+✔ Codex adapter preserves complete stdout for parser input (1.3477ms)
+✔ Codex adapter terminates the Windows process tree when a batch runner times out (14.2621ms)
+✔ Codex adapter rejects injectable Windows batch runner values (1.2467ms)
+✔ Codex adapter runs a Windows PowerShell shim through powershell.exe (2.1965ms)
+✔ Codex adapter cancelRun terminates the Windows process tree (1.4856ms)
+✔ Codex adapter cancelRun reports failure when the process cannot be killed (0.8573ms)
+✔ Codex adapter redacts secret-like values from failure details (0.4197ms)
+✔ Codex adapter redacts secret-like values from progress callbacks (0.5885ms)
+✔ Codex app-server imageGeneration decodes base64 result into managed output path (1.511ms)
+✔ Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath (0.7529ms)
+✔ Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit (3.7601ms)
+✔ Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface (3.2409ms)
+✔ Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame (19.9379ms)
+✔ Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability (1.2149ms)
+✔ Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence (3.5077ms)
+✔ Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich (13.9498ms)
+✔ Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted (5.1671ms)
+✔ Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash (7.0918ms)
+✔ Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them (3.3709ms)
+✔ Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable (7.498ms)
+✔ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (5.3461ms)
+✔ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (5.0955ms)
+✔ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (1.5678ms)
+✔ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (0.9855ms)
+✔ Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary (3.3066ms)
+✔ Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected (3.6177ms)
+✔ Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed (2.9859ms)
+✔ Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned (2.6696ms)
+✔ Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically (2.2262ms)
+✔ Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface (1.8411ms)
+✔ Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible (21.2599ms)
+✔ Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material (60.8232ms)
+✔ Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable (10.1953ms)
+✔ Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned (8.3679ms)
+✔ Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return (31.488ms)
+✔ Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm (72.2902ms)
+✔ Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence (21.3538ms)
+✔ Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed (28.0006ms)
+✔ Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation (35.8602ms)
+✔ Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation (28.0361ms)
+✔ Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them (21.2774ms)
+✔ Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails (15.6182ms)
+✔ Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation (7.2621ms)
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (13.5071ms)
+✔ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (30.5651ms)
+✔ Given selections at the hard action boundary, When 12 13 and 15 total operations are attempted, Then only 12 can confirm (35.0167ms)
+✔ Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it (15.4661ms)
+✔ Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap (6.401ms)
+✔ Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed (5.3351ms)
+✔ Given a full-range opening removal, When simulated, Then the stable anchor is preserved (5.0513ms)
+✔ Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale (21.1932ms)
+✔ Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced (6.8553ms)
+✔ Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected (5.7514ms)
+✔ Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary (8.8203ms)
+ℹ tests 123
+ℹ suites 0
+ℹ pass 123
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 728.7044
+EXIT_CODE: 0
