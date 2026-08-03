@@ -184,6 +184,74 @@
     return result;
   }
 
+  function cropSilenceTargetToRange(target, range) {
+    var targetStart = numberValue(target && target.timelineStart, NaN);
+    var targetEnd = numberValue(target && target.timelineEnd, NaN);
+    var rangeStart = numberValue(range && range.timelineStart, NaN);
+    var rangeEnd = numberValue(range && range.timelineEnd, NaN);
+    var overlapStart;
+    var overlapEnd;
+    var sourceIn;
+    var sourceOut;
+    var sourceScale;
+    var cropped;
+    if (isNaN(targetStart) || isNaN(targetEnd) || targetEnd <= targetStart ||
+        isNaN(rangeStart) || isNaN(rangeEnd) || rangeEnd <= rangeStart) {
+      return null;
+    }
+    overlapStart = Math.max(targetStart, rangeStart);
+    overlapEnd = Math.min(targetEnd, rangeEnd);
+    if (overlapEnd <= overlapStart) {
+      return null;
+    }
+    sourceIn = numberValue(target && target.sourceIn, 0);
+    sourceOut = numberValue(target && target.sourceOut, sourceIn + (targetEnd - targetStart));
+    if (sourceOut <= sourceIn) {
+      sourceOut = sourceIn + (targetEnd - targetStart);
+    }
+    sourceScale = (sourceOut - sourceIn) / Math.max(0.001, targetEnd - targetStart);
+    cropped = copyTarget(target);
+    cropped.timelineStart = overlapStart;
+    cropped.timelineEnd = overlapEnd;
+    cropped.sourceIn = sourceIn + ((overlapStart - targetStart) * sourceScale);
+    cropped.sourceOut = sourceIn + ((overlapEnd - targetStart) * sourceScale);
+    cropped.duration = Math.round((overlapEnd - overlapStart) * 1000) / 1000;
+    cropped.analysisRangeId = String(range && range.id ? range.id : "");
+    cropped.analysisRangeMode = String(range && range.mode ? range.mode : "");
+    delete cropped.parts;
+    return cropped;
+  }
+
+  function silenceTargetsForRange(targets, range) {
+    var source = targets || [];
+    var cropped = [];
+    var parts;
+    var item;
+    var i;
+    var j;
+    for (i = 0; i < source.length; i += 1) {
+      parts = source[i] && source[i].parts && source[i].parts.length ? source[i].parts : [source[i]];
+      for (j = 0; j < parts.length; j += 1) {
+        item = cropSilenceTargetToRange(parts[j], range);
+        if (item) {
+          cropped.push(item);
+        }
+      }
+    }
+    return groupSilenceTargetsBySource(cropped);
+  }
+
+  function orderSilenceAnalysisRanges(ranges) {
+    var priorities = { selected: 0, inout: 1, sequence: 2 };
+    return (ranges || []).slice().sort(function (left, right) {
+      var leftPriority = priorities.hasOwnProperty(String(left && left.mode || ""))
+        ? priorities[String(left && left.mode || "")] : 99;
+      var rightPriority = priorities.hasOwnProperty(String(right && right.mode || ""))
+        ? priorities[String(right && right.mode || "")] : 99;
+      return leftPriority - rightPriority;
+    });
+  }
+
   function silenceTargetRevision(targets, sequenceKey) {
     var rows = [];
     var source = targets || [];
@@ -378,6 +446,8 @@
     summarizeRanges: summarizeRanges,
     groupRangesByTarget: groupRangesByTarget,
     groupSilenceTargetsBySource: groupSilenceTargetsBySource,
+    silenceTargetsForRange: silenceTargetsForRange,
+    orderSilenceAnalysisRanges: orderSilenceAnalysisRanges,
     silenceSequenceKeyFromResult: silenceSequenceKeyFromResult,
     silenceSequenceKeyFromTargets: silenceSequenceKeyFromTargets,
     silenceTargetsMatchSequence: silenceTargetsMatchSequence,

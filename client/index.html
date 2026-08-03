@@ -206,32 +206,55 @@
 
           <div id="autoEditDetail" class="tool-detail auto-edit-detail" data-auto-edit-state="empty" aria-busy="false">
             <div class="auto-edit-workspace">
-              <div class="auto-edit-scroll-body" data-scroll-owner="auto-edit-workflow">
-                <header class="auto-edit-header">
-                  <div class="auto-edit-title-block">
-                    <span class="auto-edit-kicker">ACTIVE SEQUENCE WORKFLOW</span>
-                    <h2>자동 편집</h2>
-                    <p>현재 활성 시퀀스를 분석해 검토 가능한 편집안을 만듭니다.</p>
+              <header class="auto-edit-header">
+                <div class="auto-edit-title-block">
+                  <h2>자동 편집</h2>
+                  <p>각 단계를 직접 실행하고 결과를 확인합니다.</p>
+                </div>
+                <div id="autoEditSequenceGate" class="auto-edit-sequence-gate" role="status" aria-live="polite">
+                  <div class="auto-edit-sequence-copy">
+                    <span>작업 대상</span>
+                    <strong id="autoEditActiveSequenceName">아직 확인하지 않음</strong>
                   </div>
-                  <div id="autoEditSequenceGate" class="auto-edit-sequence-gate" role="status" aria-live="polite">
-                    <div class="auto-edit-sequence-copy">
-                      <span>활성 시퀀스</span>
-                      <strong id="autoEditActiveSequenceName">Premiere에서 시퀀스를 확인하는 중</strong>
-                      <small id="autoEditSequenceGateMessage">현재 활성 시퀀스만 분석하며 다른 시퀀스로 전환하지 않습니다.</small>
-                    </div>
-                    <span id="autoEditConnectionBadge" class="auto-edit-state-badge" data-state="checking">연결 확인 중</span>
-                    <button id="refreshAutoEditSequencesButton" type="button" aria-label="활성 시퀀스 새로고침" aria-describedby="autoEditSequenceGateMessage">새로고침</button>
-                  </div>
-                </header>
+                  <span id="autoEditConnectionBadge" class="auto-edit-state-badge" data-state="idle">대기</span>
+                  <button id="refreshAutoEditSequencesButton" type="button" aria-label="활성 시퀀스 새로고침" aria-describedby="autoEditSequenceGateMessage">대상 확인</button>
+                </div>
+              </header>
 
-                <section class="silence-block auto-edit-panel auto-edit-analysis-panel" aria-labelledby="autoEditAnalysisTitle">
+              <div id="autoEditStageTabs" class="auto-edit-stage-tabs" role="tablist" aria-label="자동 편집 단계">
+                <button id="autoEditAnalysisTabButton" class="auto-edit-stage-tab active" type="button" role="tab" aria-selected="true" aria-disabled="false" aria-controls="autoEditAnalysisTabPanel" tabindex="0">
+                  <span>1</span><strong>분석</strong>
+                </button>
+                <button id="autoEditProposalTabButton" class="auto-edit-stage-tab" type="button" role="tab" aria-selected="false" aria-disabled="true" aria-controls="autoEditProposalTabPanel" tabindex="-1">
+                  <span>2</span><strong>편집안</strong>
+                </button>
+                <button id="autoEditApplyTabButton" class="auto-edit-stage-tab" type="button" role="tab" aria-selected="false" aria-disabled="true" aria-controls="autoEditApplyTabPanel" tabindex="-1">
+                  <span>3</span><strong>적용</strong>
+                </button>
+              </div>
+
+              <div class="auto-edit-scroll-body" data-scroll-owner="auto-edit-workflow">
+                <section id="autoEditAnalysisTabPanel" class="silence-block auto-edit-panel auto-edit-analysis-panel" role="tabpanel" aria-labelledby="autoEditAnalysisTabButton">
+                  <div id="autoEditStatusStrip" class="auto-edit-status-strip">
+                    <div class="auto-edit-apply-copy">
+                      <strong id="autoEditNextStep">아직 실행하지 않음</strong>
+                      <span id="autoEditStatus" role="status" aria-live="polite">분석 버튼을 누를 때만 작업을 시작합니다.</span>
+                      <progress id="autoEditApplyProgress" max="100" value="0" aria-label="자동 편집 진행률" hidden></progress>
+                    </div>
+                    <div class="auto-edit-status-actions">
+                      <button id="cancelAutoEditAnalysisButton" type="button" hidden>작업 취소</button>
+                      <button id="retryAutoEditButton" type="button" hidden>다시 시도</button>
+                      <button id="stopAutoEditApplyButton" type="button" hidden>작업 중지</button>
+                    </div>
+                  </div>
                   <div class="auto-edit-section-heading">
                     <div>
                       <h3 id="autoEditAnalysisTitle">시퀀스 분석</h3>
-                      <p id="autoEditSequenceSummary">활성 시퀀스를 불러오면 편집 후보와 길이를 계산합니다.</p>
+                      <p id="autoEditSequenceSummary">버튼을 누르면 현재 활성 시퀀스를 확인하고 편집 후보를 계산합니다.</p>
                     </div>
-                    <button id="scanAutoEditSequenceButton" class="primary-action" type="button">활성 시퀀스 분석</button>
+                    <button id="scanAutoEditSequenceButton" class="primary-action" type="button">현재 시퀀스 확인 및 분석</button>
                   </div>
+                  <p id="autoEditSequenceGateMessage" class="auto-edit-analysis-safety">현재 시퀀스 확인 및 분석을 누를 때만 Premiere 상태를 읽으며 다른 시퀀스로 전환하지 않습니다.</p>
                   <div class="auto-edit-metrics" aria-label="자동 편집 분석 요약">
                     <div><strong id="autoEditClipMetric">—</strong><span>클립</span></div>
                     <div><strong id="autoEditActionMetric">—</strong><span>편집 후보</span></div>
@@ -251,9 +274,12 @@
                       <span data-kind="move">재배치 18%</span>
                     </div>
                   </div>
+                  <div class="auto-edit-stage-actions">
+                    <button id="autoEditGoToProposalButton" type="button" disabled>편집안 설정으로</button>
+                  </div>
                 </section>
 
-                <section class="silence-block auto-edit-panel auto-edit-request-panel" aria-labelledby="autoEditRequestTitle">
+                <section id="autoEditProposalTabPanel" class="silence-block auto-edit-panel auto-edit-request-panel" role="tabpanel" aria-labelledby="autoEditProposalTabButton" hidden>
                   <div class="auto-edit-section-heading">
                     <div>
                       <h3 id="autoEditRequestTitle">편집 요청</h3>
@@ -281,12 +307,14 @@
                   </div>
                   <p id="autoEditStrategyHelp" class="auto-edit-field-help">전략은 안전 제약 안에서 후보의 우선순위만 바꿉니다.</p>
                   <div class="auto-edit-proposal-command">
-                    <button id="cancelAutoEditAnalysisButton" type="button" hidden>분석 취소</button>
                     <button id="generateAutoEditProposalButton" class="primary-action" type="button" disabled>편집안 만들기</button>
+                  </div>
+                  <div class="auto-edit-stage-actions">
+                    <button id="autoEditGoToApplyButton" type="button" disabled>적용 검토로</button>
                   </div>
                 </section>
 
-                <section class="silence-block auto-edit-panel auto-edit-preview-panel" aria-labelledby="autoEditPreviewTitle">
+                <section id="autoEditApplyTabPanel" class="silence-block auto-edit-panel auto-edit-preview-panel" role="tabpanel" aria-labelledby="autoEditApplyTabButton" hidden>
                   <div class="auto-edit-section-heading">
                     <div>
                       <h3 id="autoEditPreviewTitle">편집안 미리보기</h3>
@@ -321,21 +349,17 @@
                     <div><span>제거 예정</span><strong id="autoEditRemovedDuration">—</strong></div>
                   </div>
                   <p id="autoEditOriginalPreservedStatus" class="auto-edit-preserved-status">원본 시퀀스는 그대로 보존됩니다. 적용 시 별도 작업 시퀀스를 만듭니다.</p>
+                  <footer class="auto-edit-apply-footer">
+                    <div class="auto-edit-apply-copy">
+                      <strong>최종 적용</strong>
+                      <span role="status" aria-live="polite">검증한 편집안을 별도 작업 시퀀스에만 반영합니다.</span>
+                    </div>
+                    <div class="auto-edit-apply-actions">
+                      <button id="openAutoEditConfirmButton" class="primary-action" type="button" aria-controls="autoEditConfirmModal" disabled>작업 시퀀스에 적용</button>
+                    </div>
+                  </footer>
                 </section>
               </div>
-
-              <footer class="auto-edit-apply-footer">
-                <div class="auto-edit-apply-copy">
-                  <strong id="autoEditNextStep">다음: 활성 시퀀스 분석</strong>
-                  <span id="autoEditStatus" role="status" aria-live="polite">Premiere 연결 확인 중</span>
-                  <progress id="autoEditApplyProgress" max="100" value="0" aria-label="자동 편집 진행률" hidden></progress>
-                </div>
-                <div class="auto-edit-apply-actions">
-                  <button id="retryAutoEditButton" type="button" hidden>다시 시도</button>
-                  <button id="stopAutoEditApplyButton" type="button" hidden>작업 중지</button>
-                  <button id="openAutoEditConfirmButton" class="primary-action" type="button" aria-controls="autoEditConfirmModal" disabled>작업 시퀀스에 적용</button>
-                </div>
-              </footer>
             </div>
 
             <div id="autoEditConfirmModal" class="auto-edit-confirm-overlay" hidden>
@@ -876,7 +900,7 @@
             </div>
           </div>
 
-          <div id="subtitleDetail" class="tool-detail">
+          <div id="subtitleDetail" class="tool-detail sequence-workflow-pending">
             <div class="subtitle-workspace">
               <section id="subtitleRefreshGate" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="자막 작업 시퀀스">
                 <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
@@ -885,7 +909,6 @@
                 </label>
                 <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
                   <button id="refreshSubtitleSequencesButton" class="subtitle-sequence-secondary-action" type="button">시퀀스 목록 갱신</button>
-                  <button id="syncSubtitleToActiveButton" class="subtitle-sequence-secondary-action" type="button">열린 타임라인 사용</button>
                   <button id="refreshSubtitleGateButton" class="primary-action subtitle-sequence-apply-action" type="button">이 시퀀스로 작업</button>
                 </div>
               </section>
@@ -920,17 +943,6 @@
 
                 <div id="subtitleSetupGrid" class="subtitle-setup-grid">
                   <div class="subtitle-source-column">
-                    <div class="subtitle-engine-strip" aria-label="자막 엔진">
-                      <div>
-                        <strong>WhisperX</strong>
-                        <span id="subtitleEngineStatus">WhisperX 상태를 확인하세요.</span>
-                      </div>
-                      <div id="subtitleGpuNotice" class="subtitle-gpu-notice">
-                        <strong>GPU 전용</strong>
-                        <span>CUDA / float16 고정</span>
-                      </div>
-                    </div>
-
                     <div id="subtitleInstallProgress" class="subtitle-progress subtitle-install-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-live="polite" hidden>
                       <div class="subtitle-progress-head">
                         <div class="subtitle-progress-copy">
@@ -953,20 +965,24 @@
                       </ol>
                     </div>
 
-                    <div class="subtitle-source-panel" aria-label="자막 구간">
-                      <div class="section-heading subtitle-source-heading">
+                    <div id="subtitleSourcePanel" class="subtitle-source-panel silence-analysis-range-panel" aria-label="자막 구간" aria-busy="false">
+                      <div class="section-heading subtitle-source-heading silence-analysis-range-heading">
                         <div>
                           <strong>자막 구간</strong>
                           <span id="subtitleSourceSummary">현재 타임라인 선택 구간을 불러오세요.</span>
                         </div>
-                        <div class="subtitle-source-actions">
-                          <button id="selectSubtitleCurrentClipButton" class="subtitle-source-full-range-button" type="button" aria-describedby="subtitleSourceRefreshHint">현재 선택 클립</button>
-                          <button id="selectSubtitleFullRangeButton" class="subtitle-source-full-range-button" type="button">전체 구간 선택</button>
-                          <button id="refreshSubtitleSourcesButton" class="subtitle-source-refresh-button" type="button" aria-describedby="subtitleSourceRefreshHint">타임라인 구간 새로고침</button>
-                        </div>
                       </div>
-                      <p id="subtitleSourceRefreshHint" class="subtitle-source-refresh-hint">타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신&nbsp;구간을 다시 읽습니다. ‘현재 선택 클립’을 누르면 선택된 모든 클립을 포함하는 인/아웃 범위를 사용합니다.</p>
-                      <div id="subtitleSourceList" class="silence-list empty">자막을 만들 타임라인 구간을 선택하세요.</div>
+                      <div id="subtitleCurrentClipRefreshStatus" class="current-clip-refresh-status" role="status" aria-live="polite" hidden>현재 선택 클립 확인 중 · Premiere 타임라인 선택을 다시 읽고 있습니다.</div>
+                      <div id="subtitleSourceList" class="silence-list silence-analysis-range-list empty">자막을 만들 타임라인 구간을 선택하세요.</div>
+                      <div id="subtitleSelectedClipPanel" class="subtitle-selected-clip-panel" hidden>
+                        <div class="section-heading subtitle-selected-clip-heading">
+                          <div>
+                            <strong>선택된 클립</strong>
+                            <span id="subtitleSelectedClipSummary">현재 선택 범위의 클립을 표시합니다.</span>
+                          </div>
+                        </div>
+                        <div id="subtitleSelectedClipList" class="silence-list empty">현재 선택된 클립이 없습니다.</div>
+                      </div>
                     </div>
                   </div>
 
@@ -1688,46 +1704,18 @@
             </div>
           </div>
 
-          <div id="silenceDetail" class="tool-detail silence-detail active">
+          <div id="silenceDetail" class="tool-detail silence-detail active sequence-workflow-pending">
             <div class="silence-workspace">
-              <section class="silence-block silence-work-mode-switch" aria-label="무음 제거 작업 기준">
-                <div class="silence-work-mode-copy" aria-live="polite">
-                  <strong id="silenceWorkModeTitle">시퀀스 기준</strong>
-                  <span id="silenceWorkModeDescription">선택한 시퀀스의 A1 오디오 클립을 불러와 대상을 고른 뒤, 무음 구간을 스캔하고 적용합니다.</span>
-                </div>
-                <div class="silence-work-mode-actions" role="group" aria-label="작업 기준 선택">
-                  <button id="silenceSequenceModeButton" class="active" type="button" aria-pressed="true">
-                    <strong>시퀀스 기준</strong>
-                    <span>A1 클립을 직접 선택</span>
-                  </button>
-                  <button id="silenceClipModeButton" type="button" aria-pressed="false">
-                    <strong>선택 클립 기준</strong>
-                    <span>연결 클립 자동화</span>
-                  </button>
+              <section id="silenceSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="무음 제거 작업 시퀀스">
+                <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
+                  <span>무음 제거 작업 시퀀스</span>
+                  <select id="silenceSequenceSelect"></select>
+                </label>
+                <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
+                  <button id="refreshSilenceSequencesButton" class="subtitle-sequence-secondary-action" type="button">시퀀스 목록 갱신</button>
+                  <button id="applySilenceSequenceButton" class="primary-action subtitle-sequence-apply-action" type="button">이 시퀀스로 작업</button>
                 </div>
               </section>
-
-              <div id="silenceRefreshGate" class="subtitle-refresh-gate silence-refresh-gate" role="status" aria-live="polite">
-                <div class="subtitle-refresh-gate-copy silence-refresh-gate-copy">
-                  <strong id="silenceRefreshGateTitle">시퀀스 선택</strong>
-                  <span id="silenceRefreshGateMessage">무음 제거할 시퀀스를 선택하고 적용하세요.</span>
-                </div>
-                <div class="silence-sequence-control">
-                  <label class="field subtitle-sequence-picker auto-edit-sequence-picker silence-sequence-picker">
-                    <span>작업 시퀀스</span>
-                    <select id="silenceSequenceSelect"></select>
-                  </label>
-                  <button id="refreshSilenceSequencesButton" class="silence-sequence-refresh-button" type="button" title="프로젝트 시퀀스 목록 갱신" aria-label="프로젝트 시퀀스 목록 갱신">
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                      <path d="M20 7v5h-5M4 17v-5h5M6.1 9a7 7 0 0 1 11.2-2L20 9.5M4 14.5 6.7 17a7 7 0 0 0 11.2-2"></path>
-                    </svg>
-                    <span>시퀀스 갱신</span>
-                  </button>
-                </div>
-                <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions silence-refresh-gate-actions">
-                  <button id="refreshSilenceGateButton" class="primary-action silence-refresh-gate-button" type="button">선택 시퀀스 적용</button>
-                </div>
-              </div>
 
               <div id="silenceClipGate" class="silence-clip-gate" role="status" aria-live="polite" hidden>
                 <div class="silence-clip-gate-copy">
@@ -1743,37 +1731,37 @@
               <div class="silence-step-flow" role="tablist" aria-label="무음 제거 진행 단계">
                 <button class="silence-step active" type="button" role="tab" aria-selected="true" data-silence-step="select">
                   <span>1</span>
-                  <strong id="silenceSelectStepLabel">시퀀스·클립</strong>
-                </button>
-                <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="settings">
-                  <span>2</span>
-                  <strong>무음 설정</strong>
+                  <span class="silence-step-copy"><strong id="silenceSelectStepLabel">분석 범위</strong><small>선택·인/아웃·전체</small></span>
                 </button>
                 <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="scan">
-                  <span>3</span>
-                  <strong>무음 스캔</strong>
+                  <span>2</span>
+                  <span class="silence-step-copy"><strong>무음 설정·스캔</strong><small>기준·여백·탐지</small></span>
                 </button>
                 <button class="silence-step" type="button" role="tab" aria-selected="false" data-silence-step="review">
-                  <span>4</span>
-                  <strong>검토·제거</strong>
+                  <span>3</span>
+                  <span class="silence-step-copy"><strong>검토·제거</strong><small>구간 확인·적용</small></span>
                 </button>
               </div>
 
               <div id="silenceReviewLayout" class="silence-review-layout">
-                <section class="silence-block silence-target-block" aria-label="오디오 클립 목록">
-                  <div class="section-heading">
+                <section class="silence-block silence-target-block" aria-label="무음 분석 범위와 오디오 클립">
+                  <div id="silenceAnalysisRangePanel" class="silence-analysis-range-panel" aria-busy="false">
+                    <div class="section-heading subtitle-source-heading silence-analysis-range-heading">
+                      <div>
+                        <strong>분석 범위</strong>
+                        <span id="silenceAnalysisRangeSummary">범위를 불러오세요.</span>
+                      </div>
+                    </div>
+                    <div id="silenceCurrentClipRefreshStatus" class="current-clip-refresh-status" role="status" aria-live="polite" hidden>현재 선택 클립 확인 중 · Premiere 타임라인 선택을 다시 읽고 있습니다.</div>
+                    <div id="silenceAnalysisRangeList" class="silence-list silence-analysis-range-list empty">현재 선택 클립, 인/아웃 구간, 전체 시퀀스 중 분석할 범위를 선택하세요.</div>
+                  </div>
+                  <div class="section-heading silence-target-list-heading">
                     <div>
-                      <strong id="silenceTargetHeading">A1 오디오 클립</strong>
+                      <strong id="silenceTargetHeading">범위 내 A1 오디오</strong>
                       <span id="silenceTargetSummary">목록을 불러오세요.</span>
                     </div>
-                    <button id="refreshSilenceTargetsButton" class="silence-list-refresh-button" type="button" title="현재 시퀀스의 원본 오디오 클립 목록을 새로고침합니다." aria-label="목록 새로고침">
-                      <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M20 7v5h-5M4 17v-5h5M6.1 9a7 7 0 0 1 11.2-2L20 9.5M4 14.5 6.7 17a7 7 0 0 0 11.2-2"></path>
-                      </svg>
-                      <span class="silence-refresh-label">목록 새로고침</span>
-                    </button>
                   </div>
-                  <div id="silenceTargetList" class="silence-list empty">활성 시퀀스의 오디오 클립을 불러오면 여기에서 선택할 수 있습니다.</div>
+                  <div id="silenceTargetList" class="silence-list empty">분석 범위를 선택하면 겹치는 A1 오디오 클립이 표시됩니다.</div>
                 </section>
 
                 <button id="silencePanelResizer" class="silence-panel-resizer" type="button" aria-label="오디오 클립 패널 폭 조절"></button>
@@ -1951,6 +1939,11 @@
             <span>자막 작업 시퀀스</span>
             <strong id="subtitleSelectedSequenceSummary">선택한 시퀀스 없음</strong>
             <small>상단 작업 시퀀스 선택에서 변경할 수 있습니다.</small>
+          </section>
+          <section class="subtitle-status-card subtitle-status-range-card">
+            <span>자막 구간 안내</span>
+            <strong>타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다.</strong>
+            <small>선택 클립 범위는 선택된 모든 클립을 포함하는 인/아웃을 사용합니다.</small>
           </section>
           <section class="subtitle-status-card">
             <span>WhisperX</span>

@@ -225,3 +225,57 @@ test("keeps silence target source groups separated by sequence identity", () => 
   assert.deepEqual(grouped.map((target) => target.targetIds), [["old-a0"], ["new-a0"]]);
   assert.deepEqual(grouped.map((target) => target.splitClip), [false, false]);
 });
+
+test("orders silence analysis ranges like the subtitle tab: selected, In/Out, then full sequence", () => {
+  const ordered = silenceUi.orderSilenceAnalysisRanges([
+    { mode: "selected" },
+    { mode: "sequence" },
+    { mode: "inout" }
+  ]);
+
+  assert.deepEqual(ordered.map((range) => range.mode), ["selected", "inout", "sequence"]);
+});
+
+test("crops silence analysis targets to the exact selected timeline range", () => {
+  const cropped = silenceUi.silenceTargetsForRange([
+    {
+      id: "a0-c0",
+      sequenceKey: "id:sequence-a",
+      sourceProjectItemNodeId: "source-a",
+      clipName: "Narration",
+      fileName: "narration.wav",
+      audioTrackIndex: 0,
+      timelineStart: 10,
+      timelineEnd: 30,
+      sourceIn: 5,
+      sourceOut: 25,
+      duration: 20
+    },
+    {
+      id: "a0-c1",
+      sequenceKey: "id:sequence-a",
+      sourceProjectItemNodeId: "source-b",
+      clipName: "Outside",
+      fileName: "outside.wav",
+      audioTrackIndex: 0,
+      timelineStart: 40,
+      timelineEnd: 50,
+      sourceIn: 0,
+      sourceOut: 10,
+      duration: 10
+    }
+  ], {
+    id: "silence-inout",
+    mode: "inout",
+    timelineStart: 14,
+    timelineEnd: 20
+  });
+
+  assert.equal(cropped.length, 1);
+  assert.equal(cropped[0].timelineStart, 14);
+  assert.equal(cropped[0].timelineEnd, 20);
+  assert.equal(cropped[0].sourceIn, 9);
+  assert.equal(cropped[0].sourceOut, 15);
+  assert.equal(cropped[0].duration, 6);
+  assert.equal(cropped[0].analysisRangeMode, "inout");
+});

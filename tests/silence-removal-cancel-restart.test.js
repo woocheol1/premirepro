@@ -1,0 +1,157 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const repoRoot = path.resolve(__dirname, "..");
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
+}
+
+function applySilenceRemovalSource() {
+  const source = read("client/index.js");
+  const match = source.match(/(async function applySilenceRemoval\(\) \{[\s\S]*?\r?\n  \})\r?\n\r?\n  function silenceRemovalPayload/);
+  assert.ok(match, "applySilenceRemoval is missing");
+  return match[1];
+}
+
+test("silence removal stops between range batches, rolls back, and restarts from the same review", async () => {
+  const preview = {
+    ranges: [{ id: "range-1" }, { id: "range-2" }],
+    options: { thresholdDb: -35 },
+    targets: [{ id: "target-1" }],
+    detectedRanges: 2,
+    truncated: false
+  };
+  const statuses = [];
+  let cancelFirstRun = true;
+  let applyCalls = 0;
+  let commitCalls = 0;
+  let rollbackCalls = 0;
+  const sandbox = {
+    state: {
+      hostPremiere: true,
+      silenceBusy: false,
+      silenceApplyInProgress: false,
+      silenceApplyFinalizing: false,
+      silenceApplyCancelToken: null,
+      silenceApplyRestartReady: false,
+      silenceWorkMode: "sequence",
+      silenceClipSelection: null,
+      silencePreview: preview,
+      silenceTargets: [{ id: "target-1" }]
+    },
+    SILENCE_MAX_APPLY_RANGES: 5000,
+    SILENCE_APPLY_BATCH_SIZE: 1,
+    SILENCE_DOM_REFRESH_DELAY_MS: 0,
+    HOST_ACTION_TIMEOUT_MS: 1000,
+    silenceTargetsValidatedForSelection() { return true; },
+    async ensureCurrentSilencePreviewForAction() {},
+    updateRangeCheckedFromUi() { return preview.ranges.slice(); },
+    silenceSettingsSignature() { return "same"; },
+    silenceRemovalPayload() { return preview.options; },
+    silenceApplyOptions(options) { return options; },
+    silenceSequenceKeyFromTargets() { return "sequence-1"; },
+    setSilenceBusy(value) { sandbox.state.silenceBusy = !!value; },
+    updateSilenceActionAvailability() {},
+    updateSilenceStepFlow() {},
+    setSilenceStatus(message) { statuses.push(message); },
+    async hostJsonCall(name, payload) {
+      if (name === "beginSilenceRemovalTransaction") {
+        return JSON.stringify({ ok: true, data: { transactionId: "transaction-1", stagedSequenceKey: "staging-1" } });
+      }
+      if (name === "applySilenceRanges") {
+        applyCalls += 1;
+        assert.equal(payload.ranges.length, 1, "each host call must stay interruptible");
+        if (cancelFirstRun && applyCalls === 1) {
+          sandbox.state.silenceApplyCancelToken.cancelled = true;
+        }
+        return JSON.stringify({
+          ok: true,
+          data: {
+            removedRanges: 1,
+            removedDuration: 0.5,
+            errors: [],
+            retryDiagnostics: [],
+            failedRanges: [],
+            needsDomRefreshRetry: false,
+            domRefreshRetryRanges: []
+          }
+        });
+      }
+      if (name === "commitSilenceRemovalTransaction") {
+        commitCalls += 1;
+        return JSON.stringify({
+          ok: true,
+          data: {
+            committed: true,
+            verification: { requestedRanges: 2, remainingRanges: 0 },
+            activeSequenceKey: "staging-1",
+            activeSequenceName: "Main",
+            backupSequenceName: "Main [TF silence original]"
+          }
+        });
+      }
+      throw new Error("unexpected host call: " + name);
+    },
+    parseHostResult(raw) { return JSON.parse(raw); },
+    async rollbackSilenceRemoval() {
+      rollbackCalls += 1;
+      return { rollbackVerified: true };
+    },
+    async delay() {},
+    errorMessage(error) { return error && error.message ? error.message : String(error); },
+    handleSilenceSequenceChangedError() { return false; },
+    setSilenceSelectedSequence() {},
+    setSilenceCurrentSequenceFromData() {},
+    setSilenceValidatedSequenceFromData() {},
+    async refreshSilenceSequences() {},
+    async refreshSilenceTargets() {},
+    renderSilenceRanges() {},
+    renderSilenceRefreshGate() {},
+    formatSilenceResult() { return "완료"; },
+    addMessage() {},
+    requestSilenceRemovalCancel() {}
+  };
+
+  vm.runInNewContext(applySilenceRemovalSource(), sandbox, { filename: "client/index.js" });
+
+  await sandbox.applySilenceRemoval();
+
+  assert.equal(applyCalls, 1, "stop must prevent the next range from starting");
+  assert.equal(commitCalls, 0, "a stopped transaction must never commit");
+  assert.equal(rollbackCalls, 1);
+  assert.equal(sandbox.state.silencePreview, preview, "reviewed ranges must remain available for restart");
+  assert.equal(sandbox.state.silenceApplyRestartReady, true);
+  assert.match(statuses.at(-1), /재시작/);
+
+  cancelFirstRun = false;
+  applyCalls = 0;
+  await sandbox.applySilenceRemoval();
+
+  assert.equal(applyCalls, 2, "restart must process every reviewed range in interruptible batches");
+  assert.equal(commitCalls, 1);
+  assert.equal(rollbackCalls, 1);
+  assert.equal(sandbox.state.silencePreview, null);
+  assert.equal(sandbox.state.silenceApplyRestartReady, false);
+});
+
+test("silence apply button becomes stop, finalizing, and restart controls", () => {
+  const source = read("client/index.js");
+  const css = read("client/styles.css");
+  const availability = source.match(/function updateSilenceActionAvailability\(\) \{([\s\S]*?)\r?\n  function formatTimeLabel/);
+  const apply = source.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\r?\n  function silenceRemovalPayload/);
+
+  assert.ok(availability, "updateSilenceActionAvailability is missing");
+  assert.ok(apply, "applySilenceRemoval is missing");
+  assert.match(apply[1], /if \(state\.silenceApplyInProgress\) \{\s*requestSilenceRemovalCancel\(\)/);
+  assert.match(apply[1], /setSilenceBusy\(true\);\s*try \{\s*await ensureCurrentSilencePreviewForAction\(\)/);
+  assert.match(apply[1], /remainingRanges\.slice\(0, SILENCE_APPLY_BATCH_SIZE\)/);
+  assert.match(apply[1], /await rollbackSilenceRemoval\(transactionId\)/);
+  assert.match(availability[1], /"제거 중지"/);
+  assert.match(availability[1], /"최종 검증 중"/);
+  assert.match(availability[1], /"제거 재시작"/);
+  assert.match(css, /\.silence-apply-button\.is-stop-action/);
+});

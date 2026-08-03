@@ -57,6 +57,33 @@ test("auto edit direction keeps IME input and three machine-readable strategies"
   assert.doesNotMatch(html + css, /auto-edit-tab-concept\.png/i);
 });
 
+test("auto edit exposes three manually gated stage tabs with one visible panel", () => {
+  const markup = autoEditMarkup();
+
+  for (const id of [
+    "autoEditStageTabs",
+    "autoEditAnalysisTabButton",
+    "autoEditProposalTabButton",
+    "autoEditApplyTabButton",
+    "autoEditAnalysisTabPanel",
+    "autoEditProposalTabPanel",
+    "autoEditApplyTabPanel",
+    "autoEditStatusStrip",
+    "autoEditGoToProposalButton",
+    "autoEditGoToApplyButton"
+  ]) {
+    requireId(markup, id);
+  }
+  assert.match(markup, /id="autoEditStageTabs"[^>]*role="tablist"/);
+  assert.match(markup, /id="autoEditAnalysisTabButton"[^>]*role="tab"[^>]*aria-selected="true"[^>]*aria-controls="autoEditAnalysisTabPanel"/);
+  assert.match(markup, /id="autoEditProposalTabButton"[^>]*role="tab"[^>]*aria-disabled="true"[^>]*aria-controls="autoEditProposalTabPanel"/);
+  assert.match(markup, /id="autoEditApplyTabButton"[^>]*role="tab"[^>]*aria-disabled="true"[^>]*aria-controls="autoEditApplyTabPanel"/);
+  assert.match(markup, /id="autoEditAnalysisTabPanel"[^>]*role="tabpanel"/);
+  assert.match(markup, /id="autoEditProposalTabPanel"[^>]*role="tabpanel"[^>]*hidden/);
+  assert.match(markup, /id="autoEditApplyTabPanel"[^>]*role="tabpanel"[^>]*hidden/);
+  assert.ok(markup.indexOf('id="autoEditAnalysisTabPanel"') < markup.indexOf('id="autoEditStatusStrip"'));
+});
+
 test("auto edit preview, recovery, and explicit confirmation have accessible hooks", () => {
   const markup = autoEditMarkup();
 
@@ -117,22 +144,27 @@ test("auto edit CSS is scoped, token-driven, responsive, and motion-safe", () =>
   }
 });
 
-test("auto edit owns one intrinsic workflow scroll path with Korean-safe footer copy", () => {
+test("auto edit owns one active-pane scroll path with Korean-safe status and apply copy", () => {
+  const markup = autoEditMarkup();
   const start = css.indexOf(".auto-edit-detail {");
   const end = css.indexOf(".danger-outline-action", start);
   const rules = css.slice(start, end);
 
   assert.match(rules, /\.auto-edit-detail\.active\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)/s);
-  assert.match(rules, /\.auto-edit-detail \.auto-edit-scroll-body\s*\{[^}]*grid-auto-rows:\s*max-content[^}]*overflow-y:\s*auto/s);
+  assert.match(rules, /\.auto-edit-detail \.auto-edit-workspace\s*\{[^}]*grid-template-rows:\s*auto auto minmax\(0,\s*1fr\)/s);
+  assert.match(rules, /\.auto-edit-detail \.auto-edit-scroll-body\s*\{[^}]*grid-template-rows:[^;]+[^}]*overflow-y:\s*auto/s);
   assert.match(rules, /\.auto-edit-detail \.auto-edit-panel\s*\{[^}]*overflow:\s*visible/s);
   assert.match(rules, /\.auto-edit-detail \.auto-edit-action-list\s*\{[^}]*max-height:\s*none[^}]*overflow-y:\s*visible/s);
+  assert.match(rules, /\.auto-edit-detail \.auto-edit-stage-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s);
+  assert.match(rules, /\.auto-edit-detail \.auto-edit-status-strip\s*\{[^}]*border-left:\s*2px solid var\(--line-strong\)/s);
   assert.match(rules, /\.auto-edit-detail \.auto-edit-apply-copy strong\s*\{[^}]*word-break:\s*keep-all[^}]*overflow-wrap:\s*normal/s);
   assert.match(rules, /\.auto-edit-detail \.auto-edit-apply-copy span\s*\{[^}]*word-break:\s*keep-all[^}]*overflow-wrap:\s*normal/s);
-  assert.match(rules, /\.auto-edit-detail \.auto-edit-sequence-copy small\s*\{[^}]*overflow-wrap:\s*break-word[^}]*word-break:\s*keep-all/s);
+  assert.match(rules, /\.auto-edit-detail \.auto-edit-analysis-safety\s*\{[^}]*word-break:\s*keep-all/s);
   assert.match(rules, /\.auto-edit-detail \.auto-edit-instruction-field textarea\s*\{[^}]*overflow-wrap:\s*normal[^}]*word-break:\s*keep-all[^}]*overflow-x:\s*auto/s);
   assert.match(harness, /koreanWordSplits/);
   assert.match(harness, /getClientRects/);
   assert.match(harness, /querySelectorAll\('textarea'\)/);
+  assert.ok(markup.indexOf('id="autoEditApplyTabPanel"') < markup.indexOf('class="auto-edit-apply-footer"'));
 });
 
 test("wide auto edit keeps concept emphasis and fail-closed rendered evidence hooks", () => {

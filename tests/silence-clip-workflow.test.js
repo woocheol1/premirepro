@@ -68,14 +68,12 @@ function createSelectedClipHost() {
   return { sandbox, audioClip };
 }
 
-test("silence tab exposes sequence and selected-clip work modes", () => {
+test("silence tab omits the duplicate work-mode switch while retaining clip automation internals", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
 
   for (const id of [
-    "silenceSequenceModeButton",
-    "silenceClipModeButton",
     "silenceClipGate",
     "confirmSilenceClipSelectionButton",
     "silenceClipSelectionSummary"
@@ -83,8 +81,8 @@ test("silence tab exposes sequence and selected-clip work modes", () => {
     assert.match(html, new RegExp(`id="${id}"`), `${id} is missing`);
   }
 
-  assert.match(js, /on\(els\.silenceSequenceModeButton,\s*"click",\s*function/);
-  assert.match(js, /on\(els\.silenceClipModeButton,\s*"click",\s*function/);
+  assert.doesNotMatch(html, /id="silenceWorkModeTitle"|id="silenceWorkModeDescription"|id="silenceSequenceModeButton"|id="silenceClipModeButton"/);
+  assert.doesNotMatch(js, /on\(els\.silenceSequenceModeButton|on\(els\.silenceClipModeButton/);
   assert.match(js, /on\(els\.confirmSilenceClipSelectionButton,\s*"click",\s*confirmSilenceClipSelection\)/);
   assert.match(js, /hostJsonCall\("inspectSilenceClipSelection"/);
   assert.match(js, /hostJsonCall\("resolveSilenceClipSelection"/);
@@ -94,7 +92,7 @@ test("silence tab exposes sequence and selected-clip work modes", () => {
     js.match(/async function applySilenceRemoval\(\) \{[\s\S]*?\n  function silenceRemovalPayload/)[0],
     /hostJsonCall\("applySilenceRangesToSelectedClip"/
   );
-  assert.match(css, /\.silence-work-mode-switch/);
+  assert.doesNotMatch(css, /\.silence-work-mode-switch|\.silence-work-mode-actions/);
   assert.match(css, /\.silence-command-dock/);
 });
 

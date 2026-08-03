@@ -9,7 +9,7 @@ function read(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
 }
 
-test("subtitle guided workbench exposes active Premiere timeline binding", () => {
+test("subtitle guided workbench waits for explicit sequence apply", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
@@ -23,12 +23,15 @@ test("subtitle guided workbench exposes active Premiere timeline binding", () =>
   assert.match(html, /id="subtitleSequenceLink"/);
   assert.match(html, /id="subtitleActiveTimelineName"/);
   assert.match(html, /id="subtitleSequenceSyncStatus"/);
-  assert.match(html, /id="syncSubtitleToActiveButton"/);
+  assert.doesNotMatch(html, /id="syncSubtitleToActiveButton"/);
   assert.match(css, /\.subtitle-workflow-stepper\s*\{/);
   assert.match(css, /\.subtitle-sequence-link\s*\{/);
   assert.match(css, /\.subtitle-sequence-link\.is-conflict\s*\{/);
   assert.ok(openMatch, "openSubtitleWorkflow is missing");
-  assert.match(openMatch[1], /syncSubtitleToActiveSequence\(\{\s*silent:\s*true\s*\}\)/);
+  assert.match(html, /id="subtitleDetail"[^>]*class="[^"]*sequence-workflow-pending[^"]*"/);
+  assert.match(css, /#subtitleDetail\.sequence-workflow-pending \.subtitle-workflow-stepper/);
+  assert.match(openMatch[1], /refreshSubtitleSequences\(\{\s*silent:\s*true,\s*preferActive:\s*true\s*\}\)/);
+  assert.doesNotMatch(openMatch[1], /syncSubtitleToActiveSequence/);
 });
 
 test("subtitle review integrates actions with preview and isolates secondary tabs", () => {
@@ -73,6 +76,7 @@ test("subtitle sequence refresh follows a changed active timeline and invalidate
 
   assert.ok(refreshMatch, "refreshSubtitleSequences is missing");
   assert.ok(syncMatch, "syncSubtitleToActiveSequence is missing");
+  assert.match(js, /function refreshSubtitleSequencesFromButton\(\) \{\s*return refreshSubtitleSequences\(\{ preferActive: true \}\);\s*\}/);
   assert.match(refreshMatch[1], /previousCurrentKey/);
   assert.match(refreshMatch[1], /activeChanged/);
   assert.match(refreshMatch[1], /selected = subtitleSequenceOptionByKey\(activeKey/);

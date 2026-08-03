@@ -538,10 +538,11 @@ test("sequence silence removal keeps retrying only DOM-hidden ranges and rejects
 
   assert.ok(apply, "applySilenceRemoval is missing");
   assert.match(apply[1], /while \(remainingRanges\.length/);
-  assert.match(apply[1], /applyPayload\.ranges = remainingRanges/);
+  assert.match(apply[1], /batchRanges = remainingRanges\.slice\(0, SILENCE_APPLY_BATCH_SIZE\)/);
+  assert.match(apply[1], /applyPayload\.ranges = batchRanges/);
   assert.match(apply[1], /passData\.domRefreshRetryRanges/);
   assert.match(client, /SILENCE_DOM_REFRESH_DELAY_MS\s*=\s*1000/);
-  assert.match(apply[1], /await delay\(SILENCE_DOM_REFRESH_DELAY_MS\)/);
+  assert.match(apply[1], /await delay\(retryRanges\.length \? SILENCE_DOM_REFRESH_DELAY_MS : 0\)/);
   assert.match(apply[1], /stalledPasses < 3/);
   assert.match(apply[1], /Number\(result\.data\.removedRanges \|\| 0\) !== ranges\.length/);
 });

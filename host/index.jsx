@@ -766,12 +766,30 @@
     return [];
   }
 
+  function listSilenceAnalysisRanges(sequence) {
+    var ranges = [];
+    var inOut = sequenceInOutTimelineRange(sequence);
+    var bounds = audioTimelineBounds(sequence);
+    var selected = selectedTimelineRange(sequence);
+    var start = bounds.end > bounds.start ? bounds.start : 0;
+    var end = bounds.end;
+    if (selected) {
+      addSubtitleRange(ranges, sequence, "selected", subtitleSelectedRangeLabel(selected), selected.start, selected.end, true, selected);
+    }
+    if (inOut) {
+      addSubtitleRange(ranges, sequence, "inout", "In/Out range", inOut.start, inOut.end, !ranges.length);
+    }
+    addSubtitleRange(ranges, sequence, "sequence", "Full sequence", start, end, !ranges.length);
+    return ranges;
+  }
+
   function listSilenceTargets(payload) {
     var options = payload || {};
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
     var allTargets = listAudioTargets(sequence, options.scope, false);
     var primaryTargets = primaryAudioTargets(allTargets);
+    var analysisRanges = listSilenceAnalysisRanges(sequence);
     return {
       sequenceKey: identity.sequenceKey,
       sequenceID: identity.sequenceID,
@@ -786,9 +804,35 @@
       ripple: booleanValue(options.ripple, true),
       sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
       targets: primaryTargets,
+      analysisRanges: analysisRanges,
+      defaultAnalysisRangeIds: analysisRanges.length ? [analysisRanges[0].id] : [],
       allAudioTargetCount: allTargets.length,
       secondaryAudioTargetCount: allTargets.length - primaryTargets.length,
       defaultTargetIds: defaultPrimaryTargetIds(primaryTargets, options.scope)
+    };
+  }
+
+  function setSilenceSelectionInOut(payload) {
+    var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence);
+    var selected;
+    var ranges;
+    ensureSilencePayloadMatchesSequence(sequence, payload || {});
+    selected = selectedTimelineRange(sequence);
+    if (!selected) {
+      throw new Error("Select a clip in the active sequence, then choose the current selection again.");
+    }
+    if (!sequence.setInPoint || !sequence.setOutPoint) {
+      throw new Error("This Premiere Pro host cannot set the active sequence In/Out range.");
+    }
+    sequence.setInPoint(Math.max(0, selected.start));
+    sequence.setOutPoint(Math.max(0, selected.end));
+    ranges = listSilenceAnalysisRanges(sequence);
+    return {
+      sequenceKey: identity.sequenceKey,
+      analysisRange: ranges.length ? ranges[0] : null,
+      inPoint: Math.max(0, selected.start),
+      outPoint: Math.max(0, selected.end)
     };
   }
 
@@ -869,6 +913,51 @@
     }, null);
   }
 
+  function timelineTrackContainsClip(tracks, selectedClip) {
+    var trackCount = collectionCount(tracks);
+    var selectedNodeId = safeValue(function () { return String(selectedClip && selectedClip.nodeId || ""); }, "");
+    var track;
+    var clips;
+    var clipCount;
+    var candidate;
+    var candidateNodeId;
+    var i;
+    var j;
+    for (i = 0; i < trackCount; i += 1) {
+      track = itemAt(tracks, i);
+      clips = safeValue(function () { return track ? track.clips : null; }, null);
+      clipCount = collectionCount(clips);
+      for (j = 0; j < clipCount; j += 1) {
+        candidate = itemAt(clips, j);
+        if (candidate === selectedClip) {
+          return true;
+        }
+        candidateNodeId = safeValue(function () { return String(candidate && candidate.nodeId || ""); }, "");
+        if (selectedNodeId && candidateNodeId === selectedNodeId) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function timelineSelectionMediaType(sequence, clip) {
+    var mediaType = lowerText(safeValue(function () { return String(clip && clip.mediaType || ""); }, ""));
+    if (mediaType.indexOf("video") >= 0) {
+      return "video";
+    }
+    if (mediaType.indexOf("audio") >= 0) {
+      return "audio";
+    }
+    if (timelineTrackContainsClip(safeValue(function () { return sequence.videoTracks; }, null), clip)) {
+      return "video";
+    }
+    if (timelineTrackContainsClip(safeValue(function () { return sequence.audioTracks; }, null), clip)) {
+      return "audio";
+    }
+    return "";
+  }
+
   function selectedTimelineRange(sequence) {
     var selection = safeValue(function () { return sequence.getSelection ? sequence.getSelection() : null; }, null);
     var count = collectionCount(selection);
@@ -877,6 +966,9 @@
     var clipNames = [];
     var sourceProjectItemNames = [];
     var sourceProjectItemNodeIds = [];
+    var selectedClips = [];
+    var selectedClipIndexByKey = {};
+    var logicalSelectionGroups = {};
     var nestedSequence = false;
     var selectedItemCount = 0;
     var clip;
@@ -886,6 +978,19 @@
     var projectItem;
     var projectItemName;
     var projectItemNodeId;
+    var mediaType;
+    var explicitLinkId;
+    var sourceIn;
+    var sourceOut;
+    var clipSpeed;
+    var groupKey;
+    var group;
+    var mediaTypeCount;
+    var sourceIdentity;
+    var detailKey;
+    var detailIndex;
+    var clipNodeId;
+    var clipDetail;
     var i;
     for (i = 0; i < count; i += 1) {
       clip = itemAt(selection, i);
@@ -896,7 +1001,6 @@
       }
       start = isNaN(start) ? clipStart : Math.min(start, clipStart);
       end = isNaN(end) ? clipEnd : Math.max(end, clipEnd);
-      selectedItemCount += 1;
       clipName = safeValue(function () { return String(clip.name || ""); }, "");
       pushUniqueText(clipNames, clipName);
       projectItem = clipProjectItem(clip);
@@ -904,6 +1008,53 @@
       projectItemNodeId = safeValue(function () { return projectItem && projectItem.nodeId ? String(projectItem.nodeId || "") : ""; }, "");
       pushUniqueText(sourceProjectItemNames, projectItemName);
       pushUniqueText(sourceProjectItemNodeIds, projectItemNodeId);
+      mediaType = timelineSelectionMediaType(sequence, clip);
+      sourceIdentity = lowerText(projectItemName || clipName || projectItemNodeId);
+      explicitLinkId = autoEditSnapshotExplicitLinkId(clip);
+      if (explicitLinkId) {
+        groupKey = "link|" + explicitLinkId;
+        detailKey = groupKey + "|occurrence:1";
+        if (!logicalSelectionGroups[groupKey]) {
+          logicalSelectionGroups[groupKey] = true;
+          selectedItemCount += 1;
+        }
+      } else if (sourceIdentity && mediaType) {
+        sourceIn = timeSeconds(safeValue(function () { return clip.inPoint; }, null), clipStart);
+        sourceOut = timeSeconds(safeValue(function () { return clip.outPoint; }, null), clipEnd);
+        clipSpeed = safeValue(function () { return clip && clip.getSpeed ? String(clip.getSpeed()) : ""; }, "");
+        groupKey = [sourceIdentity, Math.round(clipStart * 1000), Math.round(clipEnd * 1000),
+          Math.round(sourceIn * 1000), Math.round(sourceOut * 1000), clipSpeed].join("|");
+        group = logicalSelectionGroups[groupKey] || { count: 0, mediaTypes: {} };
+        mediaTypeCount = Number(group.mediaTypes[mediaType] || 0) + 1;
+        group.mediaTypes[mediaType] = mediaTypeCount;
+        detailKey = groupKey + "|occurrence:" + mediaTypeCount;
+        if (mediaTypeCount > group.count) {
+          group.count = mediaTypeCount;
+          selectedItemCount += 1;
+        }
+        logicalSelectionGroups[groupKey] = group;
+      } else {
+        selectedItemCount += 1;
+        detailKey = "item|" + String(safeValue(function () { return clip && clip.nodeId ? clip.nodeId : i; }, i));
+      }
+      clipNodeId = safeValue(function () { return String(clip && clip.nodeId || ""); }, "");
+      clipDetail = {
+        id: clipNodeId || detailKey,
+        clipName: clipName,
+        fileName: projectItemName || clipName,
+        projectItemNodeId: projectItemNodeId,
+        mediaType: mediaType,
+        timelineStart: clipStart,
+        timelineEnd: clipEnd,
+        duration: clipEnd - clipStart
+      };
+      detailIndex = selectedClipIndexByKey[detailKey];
+      if (detailIndex === undefined) {
+        selectedClipIndexByKey[detailKey] = selectedClips.length;
+        selectedClips.push(clipDetail);
+      } else if (mediaType === "audio" && selectedClips[detailIndex].mediaType !== "audio") {
+        selectedClips[detailIndex] = clipDetail;
+      }
       if (projectItemIsSequence(projectItem)) {
         nestedSequence = true;
       }
@@ -921,6 +1072,7 @@
       sourceProjectItemNames: sourceProjectItemNames,
       sourceProjectItemNodeId: sourceProjectItemNodeIds.length ? sourceProjectItemNodeIds[0] : "",
       sourceProjectItemNodeIds: sourceProjectItemNodeIds,
+      selectedClips: selectedClips,
       sourceKind: nestedSequence ? "nestedSequence" : (sourceProjectItemNames.length ? "projectItem" : "timelineSelection"),
       nestedSequence: nestedSequence
     };
@@ -944,6 +1096,7 @@
   function applySubtitleRangeMetadata(range, metadata) {
     var names;
     var ids;
+    var clips;
     var i;
     if (!range || !metadata) {
       return range;
@@ -985,6 +1138,22 @@
       range.sourceProjectItemNodeIds = [];
       for (i = 0; i < ids.length; i += 1) {
         range.sourceProjectItemNodeIds.push(String(ids[i] || ""));
+      }
+    }
+    clips = metadata.selectedClips || [];
+    if (isArray(clips) && clips.length) {
+      range.selectedClips = [];
+      for (i = 0; i < clips.length; i += 1) {
+        range.selectedClips.push({
+          id: String(clips[i].id || ""),
+          clipName: String(clips[i].clipName || ""),
+          fileName: String(clips[i].fileName || clips[i].clipName || ""),
+          projectItemNodeId: String(clips[i].projectItemNodeId || ""),
+          mediaType: String(clips[i].mediaType || ""),
+          timelineStart: numeric(clips[i].timelineStart, 0),
+          timelineEnd: numeric(clips[i].timelineEnd, 0),
+          duration: numeric(clips[i].duration, 0)
+        });
       }
     }
     return range;
@@ -1607,6 +1776,58 @@
     return false;
   }
 
+  function cropSilenceTargetToAnalysisRange(target, range) {
+    var targetStart = numeric(target && target.timelineStart, NaN);
+    var targetEnd = numeric(target && target.timelineEnd, NaN);
+    var rangeStart = numeric(range && range.timelineStart, NaN);
+    var rangeEnd = numeric(range && range.timelineEnd, NaN);
+    var overlapStart;
+    var overlapEnd;
+    var sourceIn;
+    var sourceOut;
+    var sourceScale;
+    var cropped;
+    if (isNaN(targetStart) || isNaN(targetEnd) || targetEnd <= targetStart ||
+        isNaN(rangeStart) || isNaN(rangeEnd) || rangeEnd <= rangeStart) {
+      return null;
+    }
+    overlapStart = Math.max(targetStart, rangeStart);
+    overlapEnd = Math.min(targetEnd, rangeEnd);
+    if (overlapEnd <= overlapStart) {
+      return null;
+    }
+    sourceIn = numeric(target.sourceIn, 0);
+    sourceOut = numeric(target.sourceOut, sourceIn + (targetEnd - targetStart));
+    if (sourceOut <= sourceIn) {
+      sourceOut = sourceIn + (targetEnd - targetStart);
+    }
+    sourceScale = (sourceOut - sourceIn) / Math.max(0.001, targetEnd - targetStart);
+    cropped = copySilencePayload(target);
+    cropped.timelineStart = overlapStart;
+    cropped.timelineEnd = overlapEnd;
+    cropped.sourceIn = sourceIn + ((overlapStart - targetStart) * sourceScale);
+    cropped.sourceOut = sourceIn + ((overlapEnd - targetStart) * sourceScale);
+    cropped.duration = overlapEnd - overlapStart;
+    cropped.analysisRangeId = String(range.id || "");
+    cropped.analysisRangeMode = String(range.mode || "");
+    return cropped;
+  }
+
+  function resolveSilenceAnalysisRange(sequence, payload) {
+    var requested = payload && payload.options && payload.options.analysisRange
+      ? payload.options.analysisRange
+      : (payload && payload.analysisRange ? payload.analysisRange : null);
+    var range = subtitlePayloadRange(requested);
+    if (!range) {
+      return null;
+    }
+    range = refreshSubtitleRangeFromTimeline(sequence, range);
+    if (!range) {
+      throw new Error("The selected silence analysis range is no longer available. Refresh the range list and try again.");
+    }
+    return range;
+  }
+
   function resolveSilenceTargets(payload) {
     var options = payload && payload.options ? payload.options : payload || {};
     var sequence = requireActiveSequence();
@@ -1615,11 +1836,31 @@
     var targets = primaryAudioTargets(allTargets);
     var resolved = [];
     var requests = targetRequestsFromPayload(payload || {}, ids);
+    var analysisRange;
+    var cropped;
     var seen = {};
     var fallbackIds;
     var i;
     var j;
     ensureSilencePayloadMatchesSequence(sequence, payload);
+    analysisRange = resolveSilenceAnalysisRange(sequence, payload || {});
+    if (analysisRange) {
+      for (i = 0; i < targets.length; i += 1) {
+        cropped = cropSilenceTargetToAnalysisRange(targets[i], analysisRange);
+        if (cropped) {
+          resolved.push(cropped);
+        }
+      }
+      if (!resolved.length) {
+        throw new Error("The selected silence analysis range does not contain A1 audio clips.");
+      }
+      return {
+        targets: resolved,
+        analysisRange: analysisRange,
+        allAudioTargetCount: allTargets.length,
+        secondaryAudioTargetCount: allTargets.length - targets.length
+      };
+    }
     if (!ids.length) {
       fallbackIds = defaultPrimaryTargetIds(targets, options.scope);
       ids = fallbackIds;
@@ -14294,6 +14535,14 @@
     listSilenceTargets: function (jsonString) {
       try {
         return ok(listSilenceTargets(parseJson(jsonString)));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    setSilenceSelectionInOut: function (jsonString) {
+      try {
+        return ok(setSilenceSelectionInOut(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

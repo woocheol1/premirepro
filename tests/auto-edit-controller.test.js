@@ -139,6 +139,7 @@ function createFixture(options = {}) {
     autoEditRunId: 0,
     autoEditCancelToken: null,
     autoEditStage: "idle",
+    autoEditView: "analysis",
     autoEditProgress: 0,
     autoEditCurrentSequenceKey: "",
     autoEditCurrentSequenceName: "",
@@ -225,7 +226,7 @@ function createFixture(options = {}) {
     readCodexOutputText(result) { return result && result.stdout || ""; },
     result: null
   };
-  vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
+  vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={openAutoEditWorkflow,wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
   context.result.wireAutoEditEvents();
   return { api: context.result, state, elements, hostCalls, safeApplyCalls, schemaWrites, codexCalls, cancelCalls };
 }
@@ -243,6 +244,46 @@ test("Given active multi-track media without captions, When scanned, Then the re
   assert.doesNotMatch(JSON.stringify(analysis), /caption|transcript|subtitle|speaker/i);
   assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getAutoEditSnapshot"]);
   assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, false);
+});
+
+test("Given auto edit is unopened, When the tab opens, Then it stays idle until each stage is explicitly requested", async () => {
+  const fixture = createFixture({ codexAvailable: false });
+  fixture.api.openAutoEditWorkflow();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(fixture.hostCalls.length, 0);
+  assert.equal(fixture.state.autoEditBusy, false);
+  assert.equal(fixture.state.autoEditAnalysis, null);
+  assert.equal(fixture.state.autoEditView, "analysis");
+  assert.equal(fixture.elements.autoEditAnalysisTabButton.getAttribute("aria-selected"), "true");
+  assert.equal(fixture.elements.autoEditProposalTabButton.getAttribute("aria-disabled"), "true");
+  assert.equal(fixture.elements.autoEditApplyTabButton.getAttribute("aria-disabled"), "true");
+  assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, true);
+
+  await fixture.elements.scanAutoEditSequenceButton.emit("click");
+
+  assert.equal(fixture.hostCalls.length, 1);
+  assert.ok(fixture.state.autoEditAnalysis);
+  assert.equal(fixture.state.autoEditView, "analysis");
+  assert.equal(fixture.elements.autoEditProposalTabButton.getAttribute("aria-disabled"), "false");
+  assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, false);
+
+  await fixture.elements.autoEditGoToProposalButton.emit("click");
+  assert.equal(fixture.state.autoEditView, "proposal");
+  assert.equal(fixture.hostCalls.length, 1);
+
+  await fixture.elements.generateAutoEditProposalButton.emit("click");
+
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+  assert.equal(fixture.state.autoEditView, "proposal");
+  assert.equal(fixture.elements.autoEditApplyTabButton.getAttribute("aria-disabled"), "false");
+  assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getAutoEditSnapshot", "getAutoEditSnapshot"]);
+
+  await fixture.elements.autoEditGoToApplyButton.emit("click");
+  assert.equal(fixture.state.autoEditView, "apply");
+  fixture.api.openAutoEditWorkflow();
+  assert.equal(fixture.state.autoEditView, "apply");
+  assert.equal(fixture.hostCalls.length, 2);
 });
 
 test("Given a preset and no Codex, When proposals are generated and the strategy changes, Then offline hashes are deterministic and stale apply is disabled", async () => {

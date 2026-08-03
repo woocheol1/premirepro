@@ -76,6 +76,7 @@ def inject_harness(index_js: Path) -> str:
     renderSubtitleRefreshGate: renderSubtitleRefreshGate,
     renderSubtitlePreviewForSelectedVariant: renderSubtitlePreviewForSelectedVariant,
     refreshSubtitleActionAvailability: refreshSubtitleActionAvailability,
+    setSubtitleEngineStatus: setSubtitleEngineStatus,
     renderSilenceRefreshGate: renderSilenceRefreshGate,
     syncSilenceTargetsOnTabOpen: syncSilenceTargetsOnTabOpen
   };
@@ -144,6 +145,24 @@ def cep_mock_script() -> str:
       selectedItemCount: count,
       selectedClipName: "인터뷰 클립 1",
       selectedClipNames: ["인터뷰 클립 1", "인터뷰 클립 2"],
+      selectedClips: [
+        {
+          id: "selected-video-1",
+          clipName: "인터뷰 클립 1",
+          fileName: "인터뷰 클립 1",
+          timelineStart: 6,
+          timelineEnd: 15,
+          duration: 9
+        },
+        {
+          id: "selected-video-2",
+          clipName: "인터뷰 클립 2",
+          fileName: "인터뷰 클립 2",
+          timelineStart: 18,
+          timelineEnd: 28,
+          duration: 10
+        }
+      ],
       timelineStart: 6,
       timelineEnd: 28,
       duration: 22,
@@ -351,13 +370,228 @@ def verify_subtitle_first_click_after_focus(page) -> None:
     )
 
 
+def verify_sequence_list_refresh_adopts_active_sequence(page, artifact_dir: Path) -> None:
+    sequence_a_key = "id:sequence-a"
+    sequence_b_key = "id:sequence-b"
+    seed_subtitle_ready(page)
+    subtitle_select = page.locator("#subtitleSequenceSelect")
+    subtitle_select.select_option(sequence_a_key)
+    expect(subtitle_select).to_have_value(sequence_a_key)
+    page.locator("#refreshSubtitleSequencesButton").click()
+    expect(subtitle_select).to_have_value(sequence_b_key)
+
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          const a = { ...window.__sequenceHost.sequences.a, active: false };
+          const b = { ...window.__sequenceHost.sequences.b, active: true };
+          h.state.hostPremiere = true;
+          h.state.silenceSequenceListBusy = false;
+          h.state.silenceProjectSequences = [a, b];
+          h.state.silenceSelectedSequenceKey = a.sequenceKey;
+          h.state.silenceSelectedSequenceID = a.sequenceID;
+          h.state.silenceSelectedSequenceName = a.sequenceName;
+          h.state.silenceCurrentSequenceKey = b.sequenceKey;
+          h.state.silenceCurrentSequenceID = b.sequenceID;
+          h.state.silenceCurrentSequenceName = b.sequenceName;
+          h.state.silenceValidatedSequenceKey = a.sequenceKey;
+          h.state.silenceTargetSequenceKey = a.sequenceKey;
+          h.state.silenceTargets = [];
+          h.setToolDetail("silence");
+          h.renderSilenceRefreshGate();
+        }"""
+    )
+    silence_select = page.locator("#silenceSequenceSelect")
+    expect(silence_select).to_have_value(sequence_a_key)
+    page.locator("#refreshSilenceSequencesButton").click()
+    expect(silence_select).to_have_value(sequence_b_key)
+
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator("#silenceSequenceController").screenshot(
+            path=artifact_dir / f"silence-active-sequence-refresh-{width}.png"
+        )
+        page.evaluate(
+            """() => {
+              const h = window.__sequenceWorkflowHarness;
+              h.setToolDetail("subtitle");
+              h.renderSubtitleRefreshGate();
+            }"""
+        )
+        page.locator("#subtitleRefreshGate").screenshot(
+            path=artifact_dir / f"subtitle-active-sequence-refresh-{width}.png"
+        )
+        page.evaluate(
+            """() => {
+              const h = window.__sequenceWorkflowHarness;
+              h.setToolDetail("silence");
+              h.renderSilenceRefreshGate();
+            }"""
+        )
+
+
+def verify_workflows_wait_for_sequence_apply(page, artifact_dir: Path) -> None:
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          const sequence = { ...window.__sequenceHost.sequences.a, active: true };
+          window.__sequenceHost.activeKey(sequence.sequenceKey);
+          h.state.hostPremiere = true;
+          h.state.silenceBusy = false;
+          h.state.silenceSequenceListBusy = false;
+          h.state.silenceProjectSequences = [
+            sequence,
+            { ...window.__sequenceHost.sequences.b, active: false }
+          ];
+          h.state.silenceCurrentSequenceKey = sequence.sequenceKey;
+          h.state.silenceCurrentSequenceName = sequence.sequenceName;
+          h.state.silenceSelectedSequenceKey = sequence.sequenceKey;
+          h.state.silenceSelectedSequenceID = sequence.sequenceID;
+          h.state.silenceSelectedSequenceName = sequence.sequenceName;
+          h.state.silenceValidatedSequenceKey = "";
+          h.state.silenceValidatedSequenceID = "";
+          h.state.silenceTargetSequenceKey = "";
+          h.state.silenceTargets = [];
+          h.state.silenceDefaultTargetIds = [];
+          h.setToolDetail("silence");
+          h.renderSilenceRefreshGate();
+        }"""
+    )
+    expect(page.locator("#silenceSequenceController")).to_be_visible()
+    expect(page.locator(".silence-step-flow")).to_be_hidden()
+    expect(page.locator("#silenceReviewLayout")).to_be_hidden()
+    expect(page.locator("#silenceActions")).to_be_hidden()
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator("#silenceDetail").screenshot(
+            path=artifact_dir / f"silence-before-sequence-apply-{width}.png"
+        )
+
+    page.locator("#applySilenceSequenceButton").click()
+    page.wait_for_function(
+        "!document.getElementById('silenceDetail').classList.contains('sequence-workflow-pending')"
+    )
+    expect(page.locator(".silence-step-flow")).to_be_visible()
+    expect(page.locator("#silenceReviewLayout")).to_be_visible()
+    expect(page.locator("#silenceActions")).to_be_visible()
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator("#silenceDetail").screenshot(
+            path=artifact_dir / f"silence-after-sequence-apply-{width}.png"
+        )
+
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          const sequence = { ...window.__sequenceHost.sequences.a, active: true };
+          h.state.subtitleBusy = false;
+          h.state.subtitleSourceBusy = false;
+          h.state.subtitleSequenceListBusy = false;
+          h.state.subtitleSequenceSyncBusy = false;
+          h.state.subtitleProjectSequences = [
+            sequence,
+            { ...window.__sequenceHost.sequences.b, active: false }
+          ];
+          h.state.subtitleCurrentSequenceKey = sequence.sequenceKey;
+          h.state.subtitleCurrentSequenceName = sequence.sequenceName;
+          h.state.subtitleSelectedSequenceKey = sequence.sequenceKey;
+          h.state.subtitleSelectedSequenceID = sequence.sequenceID;
+          h.state.subtitleSelectedSequenceName = sequence.sequenceName;
+          h.state.subtitleValidatedSequenceKey = "";
+          h.state.subtitleValidatedSequenceID = "";
+          h.state.subtitleValidatedSequenceName = "";
+          h.state.subtitleTargetSequenceKey = "";
+          h.state.subtitleTargets = [];
+          h.state.subtitleDefaultTargetIds = [];
+          h.setToolDetail("subtitle");
+          h.setSubtitleStagePanel("create");
+          h.renderSubtitleSources([], []);
+          h.renderSubtitleRefreshGate();
+        }"""
+    )
+    expect(page.locator("#subtitleRefreshGate")).to_be_visible()
+    expect(page.locator("#subtitleDetail .subtitle-workflow-stepper")).to_be_hidden()
+    expect(page.locator('[data-subtitle-stage-panel="create"]')).to_be_hidden()
+    expect(page.locator("#subtitleCommandDock")).to_be_hidden()
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator("#subtitleDetail").screenshot(
+            path=artifact_dir / f"subtitle-before-sequence-apply-{width}.png"
+        )
+
+    page.locator("#refreshSubtitleGateButton").click()
+    page.wait_for_function(
+        "!document.getElementById('subtitleDetail').classList.contains('sequence-workflow-pending')"
+    )
+    expect(page.locator("#subtitleDetail .subtitle-workflow-stepper")).to_be_visible()
+    expect(page.locator('[data-subtitle-stage-panel="create"]')).to_be_visible()
+    expect(page.locator("#subtitleCommandDock")).to_be_visible()
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator("#subtitleDetail").screenshot(
+            path=artifact_dir / f"subtitle-after-sequence-apply-{width}.png"
+        )
+
+
 def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
     seed_subtitle_ready(page)
-    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
-    button = page.locator("#selectSubtitleCurrentClipButton")
+    expect(page.locator("#subtitleEngineStatus")).to_have_count(0)
+    expect(page.locator("#subtitleGpuNotice")).to_have_count(0)
+    expect(page.locator("#selectSubtitleCurrentClipButton")).to_have_count(0)
+    expect(page.locator("#selectSubtitleFullRangeButton")).to_have_count(0)
+    button = page.locator('#subtitleSourceList input[data-subtitle-target-mode="selected"]')
     expect(button).to_be_visible()
     expect(button).to_be_enabled()
+    page.evaluate("window.__sequenceHost.selectedClipCount = 0")
     button.click()
+    expect(page.locator("#subtitleStatus")).to_contain_text(
+        "자막을 만들 클립을 하나 이상 선택"
+    )
+    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
+    pending_row_count = page.locator(
+        "#subtitleSourceList .silence-analysis-range-row"
+    ).count()
+    page.evaluate(
+        """() => {
+          const originalEvalScript = window.__adobe_cep__.evalScript;
+          window.__subtitleHostReleaseTargets = null;
+          window.__adobe_cep__.evalScript = function (script, callback) {
+            if (script.indexOf("listSubtitleRanges") >= 0) {
+              window.__subtitleHostReleaseTargets = function () {
+                window.__subtitleHostReleaseTargets = null;
+                originalEvalScript(script, callback);
+              };
+              return;
+            }
+            originalEvalScript(script, callback);
+          };
+        }"""
+    )
+    button.click()
+    page.wait_for_function(
+        "window.__sequenceWorkflowHarness.state.subtitleSourceBusy && "
+        "typeof window.__subtitleHostReleaseTargets === 'function'"
+    )
+    expect(page.locator("#subtitleCurrentClipRefreshStatus")).to_be_visible()
+    expect(page.locator("#subtitleCurrentClipRefreshStatus")).to_contain_text(
+        "현재 선택 클립 확인 중"
+    )
+    expect(page.locator(".subtitle-source-panel")).to_have_attribute(
+        "aria-busy", "true"
+    )
+    expect(
+        page.locator("#subtitleSourceList .silence-analysis-range-row")
+    ).to_have_count(pending_row_count)
+    page.evaluate("window.__subtitleHostReleaseTargets()")
+    page.wait_for_function(
+        "!window.__sequenceWorkflowHarness.state.subtitleSourceBusy"
+    )
+    expect(page.locator("#subtitleCurrentClipRefreshStatus")).to_be_hidden()
+    expect(page.locator(".subtitle-source-panel")).to_have_attribute(
+        "aria-busy", "false"
+    )
     expect(page.locator("#subtitleSourceSummary")).to_contain_text(
         "현재 선택 클립 2개"
     )
@@ -371,22 +605,66 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
     expect(selected_row.locator(".silence-row-main span")).to_contain_text(
         "선택 클립 2개"
     )
+    subtitle_actions = page.locator(".subtitle-source-panel .subtitle-source-actions button")
+    expect(subtitle_actions).to_have_count(0)
+    expect(
+        page.locator("#subtitleSourceList .silence-row strong").first
+    ).to_have_text("현재 선택 클립 2개")
+    selected_clip_panel = page.locator("#subtitleSelectedClipPanel")
+    selected_clip_rows = page.locator(
+        "#subtitleSelectedClipList .subtitle-selected-clip-row"
+    )
+    expect(selected_clip_panel).to_be_visible()
+    expect(selected_clip_rows).to_have_count(2)
+    assert selected_clip_rows.locator("strong").all_text_contents() == [
+        "인터뷰 클립 1",
+        "인터뷰 클립 2",
+    ]
+    assert selected_clip_rows.locator(".silence-row-main span").all_text_contents() == [
+        "0:06.0 - 0:15.0 · 9초",
+        "0:18.0 - 0:28.0 · 10초",
+    ]
     artifact_dir.mkdir(parents=True, exist_ok=True)
     for width in (1280, 768, 375):
         page.set_viewport_size({"width": width, "height": 820})
+        sequence_controller = page.locator("#subtitleRefreshGate")
+        sequence_controller.scroll_into_view_if_needed()
+        sequence_buttons = sequence_controller.locator(
+            ".subtitle-refresh-gate-actions button"
+        )
+        expect(sequence_buttons).to_have_count(2)
+        assert [text.strip() for text in sequence_buttons.all_text_contents()] == [
+            "시퀀스 목록 갱신",
+            "이 시퀀스로 작업",
+        ]
+        expect(page.locator("#syncSubtitleToActiveButton")).to_have_count(0)
+        sequence_layout = page.evaluate(
+            "() => {"
+            "const gate = document.getElementById('subtitleRefreshGate');"
+            "const actions = gate.querySelector('.subtitle-refresh-gate-actions');"
+            "const buttons = Array.from(actions.querySelectorAll('button'));"
+            "return {"
+            "gateOverflow: gate.scrollWidth - gate.clientWidth,"
+            "actionOverflow: actions.scrollWidth - actions.clientWidth,"
+            "buttonOverflows: buttons.map(button => "
+            "button.scrollWidth - button.clientWidth)"
+            "};"
+            "}"
+        )
+        assert sequence_layout["gateOverflow"] <= 1, sequence_layout
+        assert sequence_layout["actionOverflow"] <= 1, sequence_layout
+        assert max(sequence_layout["buttonOverflows"], default=0) <= 1, sequence_layout
+        sequence_controller.screenshot(
+            path=artifact_dir / f"subtitle-sequence-controller-{width}.png"
+        )
         page.locator(".subtitle-source-panel").scroll_into_view_if_needed()
         page.wait_for_timeout(50)
         layout = page.evaluate(
             "() => {"
             "const panel = document.querySelector('.subtitle-source-panel');"
-            "const actions = document.querySelector('.subtitle-source-actions');"
-            "const buttons = Array.from(actions.querySelectorAll('button'));"
             "return {"
             f"width: {width},"
             "panelOverflow: panel.scrollWidth - panel.clientWidth,"
-            "actionOverflow: actions.scrollWidth - actions.clientWidth,"
-            "buttonOverflows: buttons.map(button => "
-            "button.scrollWidth - button.clientWidth),"
             "offenders: Array.from(panel.querySelectorAll('*'))"
             ".filter(element => element.scrollWidth - element.clientWidth > 1)"
             ".map(element => ({"
@@ -400,8 +678,27 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
             path=artifact_dir / f"subtitle-current-clip-{width}.png"
         )
         assert layout["panelOverflow"] <= 1, layout
-        assert layout["actionOverflow"] <= 1, layout
-        assert max(layout["buttonOverflows"], default=0) <= 1, layout
+
+    page.set_viewport_size({"width": 768, "height": 820})
+    page.locator("#refreshSubtitleStatusButton").click()
+    expect(page.locator("#subtitleStatusModal")).to_be_visible()
+    page.wait_for_timeout(200)
+    page.evaluate(
+        "window.__sequenceWorkflowHarness.setSubtitleEngineStatus("
+        '"WhisperX 준비 완료: 짧은 구간은 모델을 다시 불러오지 않습니다.")'
+    )
+    expect(page.locator("#subtitleStatusWhisperx")).to_have_text(
+        "WhisperX 준비 완료: 짧은 구간은 모델을 다시 불러오지 않습니다."
+    )
+    expect(page.locator(".subtitle-status-range-card")).to_contain_text(
+        "타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신 구간을 다시 읽습니다."
+    )
+    expect(page.locator(".subtitle-status-range-card")).to_contain_text(
+        "선택 클립 범위는 선택된 모든 클립을 포함하는 인/아웃을 사용합니다."
+    )
+    page.locator(".subtitle-status-modal").screenshot(
+        path=artifact_dir / "subtitle-whisperx-status-modal-768.png"
+    )
 
 
 def verify_subtitle_generation_cancel(page, artifact_dir: Path) -> None:
@@ -536,28 +833,24 @@ def seed_silence_ready(page) -> None:
     )
 
 
-def verify_silence_apply_after_tab_sync(page) -> None:
+def verify_silence_refresh_after_tab_sync(page) -> None:
     seed_silence_ready(page)
     page.evaluate(
         """() => {
-          window.__sequenceHost.silenceListDelay = 50;
-          window.__sequenceHost.sequenceListDelay = 180;
+          window.__sequenceHost.silenceListDelay = 120;
           window.__sequenceWorkflowHarness.syncSilenceTargetsOnTabOpen();
         }"""
     )
-    page.select_option("#silenceSequenceSelect", "id:sequence-b")
     page.wait_for_timeout(80)
-    page.evaluate("document.getElementById('refreshSilenceGateButton').click()")
-    page.wait_for_timeout(260)
-    opened_b = page.evaluate(
-        """window.__sequenceHost.calls.some(call =>
-          call.name === "openProjectSequence" &&
-          call.data.sequenceKey === "id:sequence-b"
-        )"""
+    expect(page.locator("#silenceRefreshGate")).to_have_count(0)
+    page.locator("#applySilenceSequenceButton").click()
+    page.wait_for_timeout(300)
+    refresh_count = page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "listSilenceTargets").length'
     )
-    assert opened_b is True, (
-        "The first silence sequence apply click was swallowed by tab-open "
-        "target synchronization."
+    assert refresh_count >= 2, (
+        "The timeline range refresh click was swallowed by tab-open target "
+        "synchronization."
     )
     page.set_viewport_size({"width": 880, "height": 720})
     silence_dock_position = page.evaluate(
@@ -642,7 +935,6 @@ def verify_responsive_layout(page, artifact_dir: Path) -> None:
             assert text_style["overflow"] <= 1, header_layout
         assert header_layout["buttonTexts"] == [
             "시퀀스 목록 갱신",
-            "연결 다시 확인",
             "이 시퀀스로 작업",
         ], header_layout
         assert max(header_layout["buttonOverflows"], default=0) <= 1, header_layout
@@ -748,13 +1040,17 @@ def main() -> None:
             "window.__sequenceWorkflowHarness && "
             "window.__sequenceWorkflowHarness.state"
         )
-        if scenario == "current-clip":
+        if scenario == "sequence-visibility":
+            verify_workflows_wait_for_sequence_apply(page, artifact_dir)
+        elif scenario == "sequence-refresh":
+            verify_sequence_list_refresh_adopts_active_sequence(page, artifact_dir)
+        elif scenario == "current-clip":
             verify_current_selected_clip_range(page, artifact_dir)
         else:
             verify_subtitle_first_click_after_focus(page)
             verify_current_selected_clip_range(page, artifact_dir)
             verify_subtitle_generation_cancel(page, artifact_dir)
-            verify_silence_apply_after_tab_sync(page)
+            verify_silence_refresh_after_tab_sync(page)
             verify_responsive_layout(page, artifact_dir)
         browser.close()
 
