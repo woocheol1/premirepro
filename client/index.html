@@ -6,12 +6,14 @@
     <title>TF agent</title>
     <link rel="stylesheet" href="./styles.css" />
     <script src="./lib/CSInterface.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./silence-ui-model.js"></script>
     <script defer src="./media-search-model.js"></script>
     <script defer src="./subtitle-ng-model.js"></script>
     <script defer src="./subtitle-codex-model.js"></script>
     <script defer src="./subtitle-history-model.js"></script>
     <script defer src="./tts-text-model.js"></script>
+    <script defer src="./tts-project-model.js"></script>
     <script defer src="./tts-voice-catalog-model.js"></script>
     <script defer src="./tts-provider-api.js"></script>
     <script defer src="./tts-credential-settings.js"></script>
@@ -31,52 +33,52 @@
   <body>
     <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">
       <div class="boot-card">
-        <strong id="bootFallbackTitle">TF agent 로딩 중</strong>
-        <span id="bootFallbackMessage">패널 UI를 초기화하고 있습니다.</span>
+        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>
+        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>
       </div>
     </div>
 
     <main class="shell">
       <section id="toolsView" class="workspace-view tools-view active">
-        <aside class="tool-sidebar" aria-label="기능 목록">
+        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">
           <div class="tool-sidebar-scroll">
-            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기">&lt;</button>
-          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다.">
+            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>
+          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">
             <span class="tool-nav-icon" aria-hidden="true">IMG</span>
             <span class="tool-nav-copy">
               <strong>Frame AI</strong>
               <small>imagegen2</small>
             </span>
           </button>
-          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다.">
+          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title">
             <span class="tool-nav-icon" aria-hidden="true">AE</span>
             <span class="tool-nav-copy">
               <strong>자동 편집</strong>
               <small>Codex</small>
             </span>
           </button>
-          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다.">
+          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">dB</span>
             <span class="tool-nav-copy">
               <strong>무음 제거</strong>
               <small>첫 기능</small>
             </span>
           </button>
-          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다.">
+          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">
             <span class="tool-nav-icon" aria-hidden="true">CC</span>
             <span class="tool-nav-copy">
               <strong>자막</strong>
               <small>WhisperX</small>
             </span>
           </button>
-          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다.">
+          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">MC</span>
             <span class="tool-nav-copy">
               <strong>멀티캠</strong>
               <small>트랙 컷</small>
             </span>
           </button>
-          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다.">
+          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">
             <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
                 <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />
@@ -88,35 +90,35 @@
               <small>탐색·필터</small>
             </span>
           </button>
-          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다.">
+          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">TTS</span>
             <span class="tool-nav-copy">
               <strong>TTS</strong>
               <small>GPU 음성</small>
             </span>
           </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다.">
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">Ut</span>
             <span class="tool-nav-copy">
               <strong>유틸리티</strong>
               <small>정리 도구</small>
             </span>
           </button>
-          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다.">
+          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">Lib</span>
             <span class="tool-nav-copy">
               <strong>라이브러리</strong>
               <small>자산</small>
             </span>
           </button>
-          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다.">
+          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다." data-i18n-description="nav.media.description" data-i18n-nav-title="nav.media.title" data-i18n-nav-subtitle="nav.media.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">M</span>
             <span class="tool-nav-copy">
               <strong>사진/미디어</strong>
               <small>검색</small>
             </span>
           </button>
-          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다.">
+          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다." data-i18n-aria-label="nav.paste.label" data-i18n-description="nav.paste.description" data-i18n-nav-subtitle="nav.paste.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">P</span>
             <span class="tool-nav-copy">
               <strong>Paste</strong>
@@ -124,7 +126,7 @@
             </span>
           </button>
           </div>
-          <button id="settingsButton" class="tool-nav-button tool-sidebar-settings-button" type="button" aria-label="설정" data-tool-description="TF agent의 연결, 음성, 미디어 설정을 엽니다.">
+          <button id="settingsButton" class="tool-nav-button tool-sidebar-settings-button" type="button" aria-label="설정" data-tool-description="TF agent의 연결, 음성, 미디어 설정을 엽니다." data-i18n-aria-label="nav.settings.title" data-i18n-description="nav.settings.description" data-i18n-nav-title="nav.settings.title">
             <span class="tool-nav-icon" aria-hidden="true">SET</span>
             <span class="tool-nav-copy">
               <strong>설정</strong>
@@ -141,7 +143,7 @@
                     <div class="section-heading frame-ai-heading">
                       <div>
                         <strong>현재 프레임 AI 이미지</strong>
-                        <span id="frameAiStatus">현재 프레임을 캡처하고 imagegen2 결과를 new image asset으로 추가합니다. Source clips are not overwrite targets.</span>
+                        <span id="frameAiStatus">현재 프레임을 캡처하고 imagegen2 결과를 새 이미지 자산으로 추가합니다. 원본 클립은 덮어쓰지 않습니다.</span>
                       </div>
                       <span class="frame-ai-mode-pill">new image asset · not overwrite</span>
                     </div>
@@ -1299,17 +1301,25 @@
             </div>
           </div>
 
-          <div id="multicamDetail" class="tool-detail multicam-detail">
+          <div id="multicamDetail" class="tool-detail multicam-detail sequence-workflow-pending">
             <div class="multicam-workspace">
+              <section id="multicamSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="멀티캠 작업 시퀀스">
+                <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
+                  <span>멀티캠 작업 시퀀스</span>
+                  <select id="multicamSequenceSelect"></select>
+                </label>
+                <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
+                  <button id="refreshMulticamSequencesButton" class="subtitle-sequence-secondary-action" type="button">시퀀스 목록 갱신</button>
+                  <button id="applyMulticamSequenceButton" class="primary-action subtitle-sequence-apply-action" type="button">이 시퀀스로 작업</button>
+                </div>
+              </section>
+
+              <div id="multicamWorkflowContent" class="multicam-workflow-content">
               <section class="silence-block multicam-status-block" aria-label="멀티캠 상태">
                 <div class="section-heading multicam-status-heading">
                   <div>
                     <strong>멀티캠 트랙 컷</strong>
-                    <span id="multicamSequenceStatus">활성 시퀀스의 트랙을 불러오세요.</span>
-                  </div>
-                  <div class="multicam-status-actions">
-                    <button id="refreshMulticamTracksButton" type="button" title="현재 타임라인 시퀀스와 트랙 인식" aria-label="현재 타임라인 시퀀스와 트랙 인식">시퀀스 인식</button>
-                    <button id="repairMulticamEngineButton" type="button">다시 불러오기</button>
+                    <span id="multicamSequenceStatus">작업 시퀀스를 적용해 트랙을 불러오세요.</span>
                   </div>
                 </div>
                 <ol id="multicamWorkflowSteps" class="subtitle-workflow-stepper multicam-workflow-steps" aria-label="멀티캠 작업 단계">
@@ -1320,24 +1330,16 @@
                 </ol>
                 <div class="multicam-status-grid">
                   <div class="multicam-status-item">
-                    <span>범위</span>
-                    <select id="multicamRangeModeInput" aria-label="멀티캠 분석 범위">
-                      <option value="full">전체 시퀀스</option>
-                      <option value="inOut">In-Out</option>
-                      <option value="selection">선택 구간</option>
-                    </select>
-                  </div>
-                  <div class="multicam-status-item">
                     <span>후보 생성</span>
                     <select id="multicamSourceModeInput" aria-label="멀티캠 컷 후보 생성 방식">
-                      <option value="separateAudio">트랙 간 상대 음량·음성 활동</option>
+                      <option value="separateAudio" selected>트랙 간 상대 음량·음성 활동</option>
                       <option value="diarization" disabled>단일 믹스 화자 분리(준비 중)</option>
                     </select>
                   </div>
                   <div class="multicam-status-item">
                     <span>적용 방식</span>
                     <select id="multicamEditPolicyInput" aria-label="멀티캠 적용 방식">
-                      <option value="videoOnly">화자 영상 전환 · 오디오 유지</option>
+                      <option value="videoOnly" selected>화자 영상 전환 · 오디오 유지</option>
                       <option value="switchVideoAndAudio">화자 영상·오디오 함께 전환</option>
                     </select>
                   </div>
@@ -1351,7 +1353,7 @@
                   </div>
                   <div class="multicam-status-item">
                     <span>엔진</span>
-                    <strong id="multicamEngineStatus">상대 음량 분석 대기</strong>
+                    <strong id="multicamEngineStatus">FFmpeg · 상대 음량·음성 활동</strong>
                   </div>
                 </div>
               </section>
@@ -1387,6 +1389,7 @@
                 <button id="applyMulticamButton" type="button">멀티캠 컷 적용</button>
               </div>
               <p id="multicamStatus" class="panel-status">각 마이크의 무음 구간과 노이즈 바닥을 계산한 뒤, 같은 시점의 SNR과 상대 음량이 우세한 화자 영상을 선택합니다. 전사는 컷 판단에 사용하지 않습니다.</p>
+              </div>
             </div>
           </div>
 
@@ -1470,7 +1473,7 @@
               <p id="projectMediaStatus" class="panel-status project-media-panel-status" role="status" aria-live="polite">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</p>
               <section class="silence-block project-media-inventory" aria-label="프로젝트 미디어 목록">
                 <div class="project-media-list-head" aria-hidden="true">
-                  <span>이름</span><span>형식</span><span>파일 경로</span><span>소스 범위</span><span>상태</span>
+                  <span>이름</span><span>형식</span><span>파일 경로</span><span>소스 범위</span><span>상태</span><span>위치</span>
                 </div>
                 <div id="projectMediaList" class="project-media-list empty" role="list" aria-label="프로젝트 미디어" aria-busy="false">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</div>
               </section>
@@ -1606,7 +1609,12 @@
                     <div class="section-heading">
                       <div>
                         <strong>대사 입력</strong>
-                        <span id="ttsCharCount">0자</span>
+                        <span class="tts-input-metrics" aria-label="대사 통계">
+                          <span id="ttsLineCount">0줄</span>
+                          <span id="ttsCharCount">0자</span>
+                          <span id="ttsWordCount">0단어</span>
+                          <span id="ttsSplitCount">0구간</span>
+                        </span>
                       </div>
                     </div>
                     <textarea id="ttsScriptInput" rows="8" placeholder="한국어 대사를 입력하세요. 예: 안녕하세요. 오늘 영상의 핵심을 빠르게 정리해드릴게요."></textarea>
@@ -1614,20 +1622,90 @@
                       <input id="ttsAutoNormalizeCheck" type="checkbox" checked />
                       <span>자동 호흡 정리 적용</span>
                     </label>
-                    <div id="ttsNormalizedPreview" class="tts-normalized-preview">대사를 입력하면 생성 전에 자연스러운 호흡 단위로 정리합니다.</div>
                     <div class="tts-create-row">
                       <div id="ttsSelectedVoiceInline" class="tts-selected-inline">선택 음성: F1 · 서윤</div>
-                      <div class="tts-fixed-settings" aria-label="고정 생성 설정">
-                        <span>속도 1.00</span>
-                        <span>품질 8</span>
-                      </div>
                       <button id="generateTtsButton" class="primary-action" type="button">TTS 생성</button>
                     </div>
                     <div class="tts-shared-save-action">
                       <button id="ttsSaveSharedVoiceButton" type="button" hidden aria-describedby="ttsStatus">공유 음성 저장 후 다시 생성</button>
                     </div>
                     <section id="ttsSupertonicOptions" class="tts-provider-options" data-tts-options-provider="supertonic" aria-label="Supertonic 생성 옵션">
-                      <strong>Supertonic 고정 설정</strong><span>속도 1.00 · 품질 8</span>
+                      <strong>Supertonic 설정</strong>
+                      <div class="tts-options-grid">
+                        <label class="field">
+                          <span>언어</span>
+                          <select id="ttsLanguageInput">
+                            <option value="na">자동 감지</option>
+                            <option value="ko" selected>한국어</option>
+                            <option value="en">English</option>
+                            <option value="ja">日本語</option>
+                            <option value="ar">العربية</option>
+                            <option value="bg">Български</option>
+                            <option value="hr">Hrvatski</option>
+                            <option value="cs">Čeština</option>
+                            <option value="da">Dansk</option>
+                            <option value="nl">Nederlands</option>
+                            <option value="et">Eesti</option>
+                            <option value="fi">Suomi</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                            <option value="el">Ελληνικά</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="hu">Magyar</option>
+                            <option value="id">Bahasa Indonesia</option>
+                            <option value="it">Italiano</option>
+                            <option value="lv">Latviešu</option>
+                            <option value="lt">Lietuvių</option>
+                            <option value="pl">Polski</option>
+                            <option value="pt">Português</option>
+                            <option value="ro">Română</option>
+                            <option value="ru">Русский</option>
+                            <option value="sk">Slovenčina</option>
+                            <option value="sl">Slovenščina</option>
+                            <option value="es">Español</option>
+                            <option value="sv">Svenska</option>
+                            <option value="tr">Türkçe</option>
+                            <option value="uk">Українська</option>
+                            <option value="vi">Tiếng Việt</option>
+                          </select>
+                        </label>
+                        <label class="field">
+                          <span>속도 (0.7~1.2)</span>
+                          <span class="tts-range-control">
+                            <input id="ttsSupertonicSpeedInput" type="range" min="0.7" max="1.2" step="0.05" value="1" />
+                            <output id="ttsSupertonicSpeedValue" for="ttsSupertonicSpeedInput">1.00x</output>
+                          </span>
+                        </label>
+                        <label class="field">
+                          <span>품질 (5~12)</span>
+                          <span class="tts-range-control">
+                            <input id="ttsSupertonicQualityInput" type="range" min="5" max="12" step="1" value="8" />
+                            <output id="ttsSupertonicQualityValue" for="ttsSupertonicQualityInput">8</output>
+                          </span>
+                        </label>
+                        <label class="field">
+                          <span>대본 분할</span>
+                          <select id="ttsSplitModeInput">
+                            <option value="punctuation" selected>구두점·의미 단위</option>
+                            <option value="chars">글자 수 기준</option>
+                          </select>
+                        </label>
+                        <label class="field">
+                          <span>구간 최대 글자 수</span>
+                          <span class="tts-range-control">
+                            <input id="ttsSplitMaxCharsInput" type="range" min="10" max="60" step="1" value="32" />
+                            <output id="ttsSplitMaxCharsValue" for="ttsSplitMaxCharsInput">32자</output>
+                          </span>
+                        </label>
+                        <label class="field">
+                          <span>구간 간 무음</span>
+                          <span class="tts-range-control">
+                            <input id="ttsPauseDurationInput" type="range" min="0" max="1" step="0.05" value="0.3" />
+                            <output id="ttsPauseDurationValue" for="ttsPauseDurationInput">0.30초</output>
+                          </span>
+                        </label>
+                        <span class="tts-option-note">구간별 음성·통합 WAV·SRT를 Premiere 프로젝트 옆 TF agent TTS 폴더에 저장</span>
+                      </div>
                     </section>
                     <section id="ttsTypecastOptions" class="tts-provider-options" data-tts-options-provider="typecast" aria-label="Typecast 생성 옵션" hidden>
                       <strong>Typecast 옵션</strong><div class="tts-options-grid"><label class="field"><span>감정 방식</span><select id="ttsTypecastEmotionTypeInput"><option value="preset">프리셋</option><option value="smart">스마트</option></select></label><label class="field"><span>감정</span><select id="ttsTypecastEmotionInput"><option value="normal">기본</option></select></label><label class="field"><span>감정 강도</span><input id="ttsTypecastEmotionIntensityInput" type="number" min="0" max="2" step="0.1" value="1" /></label><label class="field"><span>속도</span><input id="ttsTypecastSpeedInput" type="number" min="0.5" max="2" step="0.1" value="1" /></label><label class="field"><span>피치</span><input id="ttsTypecastPitchInput" type="number" min="-12" max="12" step="1" value="0" /></label><label class="field"><span>문장 분할</span><input id="ttsTypecastSplitCharsInput" type="number" min="20" max="2000" step="10" value="400" /></label></div>
@@ -1644,7 +1722,7 @@
                   <div class="section-heading">
                     <div>
                       <strong>생성 결과</strong>
-                      <span>생성 파일만 표시합니다. 샘플은 목록에 쌓지 않습니다.</span>
+                      <span id="ttsProjectWorkspacePath">저장된 Premiere 프로젝트의 TTS 결과를 불러옵니다.</span>
                     </div>
                   </div>
                   <div id="ttsResultList" class="tts-result-list empty">생성된 TTS가 없습니다.</div>
@@ -1882,6 +1960,19 @@
 
     </main>
 
+    <div id="ttsResultDetailModal" class="tts-result-detail-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ttsResultDetailModalTitle" aria-describedby="ttsResultDetailModalDescription" hidden>
+      <section class="tts-result-detail-modal" tabindex="-1">
+        <header class="tts-result-detail-modal-header">
+          <div>
+            <h2 id="ttsResultDetailModalTitle">TTS 결과 상세</h2>
+            <p id="ttsResultDetailModalDescription">문장 수정, 재생성, 미리듣기와 Premiere 추가 작업을 진행합니다.</p>
+          </div>
+          <button id="closeTtsResultDetailModalButton" type="button">닫기</button>
+        </header>
+        <div id="ttsResultDetailBody" class="tts-result-detail-body"></div>
+      </section>
+    </div>
+
     <div id="utilityOrganizationMethodModal" class="utility-guide-overlay" role="dialog" aria-modal="true" aria-labelledby="utilityOrganizationMethodTitle" hidden>
       <section class="utility-guide-dialog" aria-describedby="utilityOrganizationMethodDescription" tabindex="-1">
         <header class="utility-guide-header">
@@ -2011,72 +2102,85 @@
       </section>
     </div>
 
-    <aside id="settingsPanel" class="side-panel settings-panel" aria-label="설정">
+    <aside id="settingsPanel" class="side-panel settings-panel" aria-label="설정" data-i18n-aria-label="settings.title">
       <div class="settings-header">
         <div>
-          <h2>설정</h2>
-            <p>미디어와 클라우드 TTS API를 관리합니다.</p>
+          <h2 id="settingsPanelTitle" data-i18n="settings.title">설정</h2>
+            <p data-i18n="settings.intro">미디어와 클라우드 TTS API를 관리합니다.</p>
         </div>
-        <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기">닫기</button>
+        <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기" data-i18n="settings.close" data-i18n-title="settings.close" data-i18n-aria-label="settings.close">닫기</button>
+      </div>
+
+      <div class="settings-section settings-language-settings">
+        <h3 data-i18n="settings.language.heading">인터페이스 언어</h3>
+        <label class="field settings-language-field" for="uiLanguageSelect">
+          <span id="settingsLanguageLabel" data-i18n="settings.language.label">UI 언어</span>
+          <select id="uiLanguageSelect" aria-labelledby="settingsLanguageLabel">
+            <option value="ko">한국어</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+          </select>
+        </label>
+        <p id="uiLanguageStatus" class="panel-status" role="status" aria-live="polite" data-i18n="settings.language.help">선택한 언어는 즉시 적용되고 이 PC에 저장됩니다.</p>
       </div>
 
       <div class="settings-section media-api-settings">
-        <h3>사진/미디어 API</h3>
+        <h3 data-i18n="settings.media.heading">사진/미디어 API</h3>
         <label class="field media-key-field">
-          <span>Pexels API Key <small id="pexelsApiKeyMask">미설정</small></span>
-          <input id="pexelsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" />
+          <span>Pexels API Key <small id="pexelsApiKeyMask" data-i18n-dynamic>미설정</small></span>
+          <input id="pexelsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
         </label>
         <label class="field media-key-field">
-          <span>Unsplash Access Key <small id="unsplashApiKeyMask">미설정</small></span>
-          <input id="unsplashApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" />
+          <span>Unsplash Access Key <small id="unsplashApiKeyMask" data-i18n-dynamic>미설정</small></span>
+          <input id="unsplashApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
         </label>
         <label class="field media-key-field">
-          <span>Pixabay API Key <small id="pixabayApiKeyMask">미설정</small></span>
-          <input id="pixabayApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" />
+          <span>Pixabay API Key <small id="pixabayApiKeyMask" data-i18n-dynamic>미설정</small></span>
+          <input id="pixabayApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
         </label>
         <div class="button-row media-settings-actions">
-          <button id="saveMediaApiKeysButton" class="primary-action" type="button">저장</button>
-          <button id="clearMediaApiKeysButton" type="button">삭제</button>
-          <button id="testMediaApiKeysButton" type="button">연결 테스트</button>
+          <button id="saveMediaApiKeysButton" class="primary-action" type="button" data-i18n="settings.save">저장</button>
+          <button id="clearMediaApiKeysButton" type="button" data-i18n="settings.delete">삭제</button>
+          <button id="testMediaApiKeysButton" type="button" data-i18n="settings.test">연결 테스트</button>
         </div>
-        <p id="mediaSettingsStatus" class="panel-status">API 키는 로컬 설정에 저장되며 로그에 전체 값이 표시되지 않습니다.</p>
+        <p id="mediaSettingsStatus" class="panel-status" data-i18n-dynamic>API 키는 로컬 설정에 저장되며 로그에 전체 값이 표시되지 않습니다.</p>
       </div>
 
       <div class="settings-section tts-api-settings">
-        <h3>클라우드 TTS API</h3>
-        <p class="settings-section-intro">Typecast와 ElevenLabs 키를 이 PC의 CEP 로컬 설정에 저장하고, 공식 음성 목록 API로 실제 연결을 확인합니다.</p>
+        <h3 data-i18n="settings.tts.heading">클라우드 TTS API</h3>
+        <p class="settings-section-intro" data-i18n="settings.tts.intro">Typecast와 ElevenLabs 키를 이 PC의 CEP 로컬 설정에 저장하고, 공식 음성 목록 API로 실제 연결을 확인합니다.</p>
         <div class="tts-api-provider-row">
           <label class="field media-key-field">
             <span>
               Typecast API Key
               <span class="tts-api-key-meta">
-                <small id="typecastApiKeyMask">미설정</small>
-                <small id="typecastApiConnectionStatus" class="tts-api-connection-status" data-state="idle">미연결</small>
+                <small id="typecastApiKeyMask" data-i18n-dynamic>미설정</small>
+                <small id="typecastApiConnectionStatus" class="tts-api-connection-status" data-state="idle" data-i18n-dynamic>미연결</small>
               </span>
             </span>
-            <input id="typecastApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" spellcheck="false" />
+            <input id="typecastApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" spellcheck="false" />
           </label>
-          <button type="button" data-tts-api-test="typecast">Typecast 연결 확인</button>
+          <button type="button" data-tts-api-test="typecast" data-i18n="settings.testTypecast">Typecast 연결 확인</button>
         </div>
         <div class="tts-api-provider-row">
           <label class="field media-key-field">
             <span>
               ElevenLabs API Key
               <span class="tts-api-key-meta">
-                <small id="elevenlabsApiKeyMask">미설정</small>
-                <small id="elevenlabsApiConnectionStatus" class="tts-api-connection-status" data-state="idle">미연결</small>
+                <small id="elevenlabsApiKeyMask" data-i18n-dynamic>미설정</small>
+                <small id="elevenlabsApiConnectionStatus" class="tts-api-connection-status" data-state="idle" data-i18n-dynamic>미연결</small>
               </span>
             </span>
-            <input id="elevenlabsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" autocomplete="off" spellcheck="false" />
+            <input id="elevenlabsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" spellcheck="false" />
           </label>
-          <button type="button" data-tts-api-test="elevenlabs">ElevenLabs 연결 확인</button>
+          <button type="button" data-tts-api-test="elevenlabs" data-i18n="settings.testElevenLabs">ElevenLabs 연결 확인</button>
         </div>
         <div class="button-row media-settings-actions tts-api-settings-actions">
-          <button id="saveTtsApiKeysButton" class="primary-action" type="button">저장</button>
-          <button id="clearTtsApiKeysButton" type="button">삭제</button>
-          <button id="testTtsApiKeysButton" type="button">전체 연결 테스트</button>
+          <button id="saveTtsApiKeysButton" class="primary-action" type="button" data-i18n="settings.save">저장</button>
+          <button id="clearTtsApiKeysButton" type="button" data-i18n="settings.delete">삭제</button>
+          <button id="testTtsApiKeysButton" type="button" data-i18n="settings.testAll">전체 연결 테스트</button>
         </div>
-        <p id="ttsApiSettingsStatus" class="panel-status" role="status" aria-live="polite">키를 입력한 뒤 저장하거나 연결 테스트를 실행하세요.</p>
+        <p id="ttsApiSettingsStatus" class="panel-status" role="status" aria-live="polite" data-i18n-dynamic>키를 입력한 뒤 저장하거나 연결 테스트를 실행하세요.</p>
       </div>
     </aside>
   </body>

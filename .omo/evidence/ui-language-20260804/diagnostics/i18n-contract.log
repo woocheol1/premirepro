@@ -1,0 +1,37 @@
+{
+  "counts": {
+    "ko": 91,
+    "en": 90,
+    "ja": 90
+  },
+  "intentionalFallbackProbe": "기본 언어 대체",
+  "missing": {
+    "ko": [],
+    "en": [],
+    "ja": []
+  },
+  "extra": {
+    "ko": [],
+    "en": [],
+    "ja": []
+  },
+  "variants": [
+    [
+      "ko-KR",
+      "ko"
+    ],
+    [
+      "en-US",
+      "en"
+    ],
+    [
+      "ja-JP",
+      "ja"
+    ],
+    [
+      "xx",
+      "ko"
+    ]
+  ],
+  "unknownKey": "unknown.key"
+}

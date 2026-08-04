@@ -5,13 +5,13 @@
   "calls": [
     "ping",
     "listProjectSequences",
-    "listPremiereEffects",
+    "listProjectSequences",
     "listProjectMedia"
   ],
   "scripts": [
     "PremiereAgent.ping()",
     "PremiereAgent.listProjectSequences(\"{}\")",
-    "PremiereAgent.listPremiereEffects(\"{}\")",
+    "PremiereAgent.listProjectSequences(\"{}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")"
   ],
   "listProjectMediaCalls": 1,

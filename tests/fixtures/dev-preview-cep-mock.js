@@ -1,6 +1,9 @@
 (function () {
   "use strict";
 
+  var ttsQaMode = /(?:^|[?&])ttsQa=1(?:&|$)/.test(window.location.search || "");
+  var ttsQaProjectPath = "C:\\TF Agent Preview\\Project Alpha\\project-alpha.prproj";
+
   function result(ok, data, error) {
     return JSON.stringify({
       ok: !!ok,
@@ -17,10 +20,28 @@
   function previewResponse(script) {
     var name = methodName(script);
     if (name === "ping") {
+      if (ttsQaMode) {
+        return result(true, { premiereHost: true, devPreview: true });
+      }
       return result(true, { premiereHost: false, devPreview: true });
     }
     if (name === "getContext") {
-      return result(true, { projectPath: "", activeSequence: null, devPreview: true });
+      return result(true, {
+        projectPath: ttsQaMode ? ttsQaProjectPath : "",
+        activeSequence: ttsQaMode ? { sequenceID: "tts-qa-sequence", name: "TTS QA Sequence", timebase: "254016000000" } : null,
+        devPreview: true
+      });
+    }
+    if (ttsQaMode && name === "addTtsAssetToTimeline") {
+      return result(true, {
+        sequenceName: "TTS QA Sequence",
+        time: 12.5,
+        clipAdded: true,
+        captionTrack: { type: "createCaptionTrack", result: true }
+      });
+    }
+    if (ttsQaMode && name === "importTtsAsset") {
+      return result(true, { binName: "TF agent TTS", imported: true });
     }
     if (name === "listProjectSequences") {
       return result(true, { sequences: [], activeSequence: null, devPreview: true });
@@ -82,7 +103,9 @@
     var badge = document.createElement("div");
     badge.id = "tfAgentDevPreviewBadge";
     badge.setAttribute("role", "note");
-    badge.textContent = "DEV PREVIEW · Premiere is not connected";
+    badge.textContent = ttsQaMode
+      ? "DEV PREVIEW · TTS project fixture"
+      : "DEV PREVIEW · Premiere is not connected";
     badge.style.cssText = [
       "position:fixed",
       "right:10px",

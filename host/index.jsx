@@ -6282,6 +6282,20 @@
   function addTtsAssetToTimeline(jsonString) {
     var payload = ttsAssetPayload(jsonString);
     var sequence = requireActiveSequence();
+    var includeCaptions = booleanValue(payload.includeCaptions, false);
+    var captionFile = null;
+    if (includeCaptions && !payload.subtitlePath && (!isArray(payload.captions) || !payload.captions.length)) {
+      throw new Error("TTS captions were requested but no SRT path or caption segments were provided.");
+    }
+    if (includeCaptions && !sequence.createCaptionTrack) {
+      throw new Error("현재 Premiere 버전에서는 캡션 트랙 생성을 지원하지 않습니다.");
+    }
+    if (includeCaptions && payload.subtitlePath) {
+      captionFile = new File(String(payload.subtitlePath));
+      if (!captionFile.exists) {
+        throw new Error("TTS 캡션 SRT 파일을 찾지 못했습니다: " + String(payload.subtitlePath));
+      }
+    }
     var imported = importTtsItem(payload);
     var item = imported.item;
     var audioTracks = safeValue(function () { return sequence.audioTracks; }, null);
@@ -6295,6 +6309,7 @@
     var ticks = ticksFromSeconds(seconds);
     var track = itemAt(audioTracks, audioTrackIndex);
     var clip = null;
+    var captionTrack = null;
     if (!track) {
       throw new Error("빈 오디오 트랙을 찾지 못했습니다. 빈 트랙을 만든 뒤 다시 시도하세요.");
     }
@@ -6305,6 +6320,14 @@
       throw new Error("?醫뤾문??????삳탵???紐껋삌??insertClip??筌왖?癒곕릭筌왖 ??녿뮸??덈뼄.");
     }
     clip = track.insertClip(item, seconds);
+    if (includeCaptions) {
+      captionTrack = createCaptionTrack({
+        path: payload.subtitlePath || "",
+        captions: payload.captions || [],
+        startAtTime: seconds,
+        name: String(payload.name || "TF agent TTS Captions")
+      });
+    }
     return {
       path: String(payload.path),
       name: safeValue(function () { return String(item.name || payload.name || fileNameFromPath(payload.path)); }, fileNameFromPath(payload.path)),
@@ -6321,7 +6344,8 @@
       reused: imported.reused,
       imported: imported.imported,
       sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
-      clipAdded: !!clip
+      clipAdded: !!clip,
+      captionTrack: captionTrack
     };
   }
 

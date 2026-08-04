@@ -85,7 +85,8 @@ function Assert-PreviewFiles {
   $clientRoot = Join-Path $Root "client"
   $htmlPath = Join-Path $clientRoot "index.html"
   $mockPath = Join-Path $Root "tests\fixtures\dev-preview-cep-mock.js"
-  foreach ($required in @($htmlPath, $mockPath)) {
+  $ttsQaMockPath = Join-Path $Root "tests\fixtures\dev-preview-tts-qa-node-mock.js"
+  foreach ($required in @($htmlPath, $mockPath, $ttsQaMockPath)) {
     if (!(Test-Path -LiteralPath $required -PathType Leaf)) {
       throw "Required preview file is missing: $required"
     }
@@ -185,6 +186,7 @@ function Start-PreviewServer {
   Assert-PreviewFiles -Root $Root
   $clientRoot = Resolve-FullPath (Join-Path $Root "client")
   $mockPath = Resolve-FullPath (Join-Path $Root "tests\fixtures\dev-preview-cep-mock.js")
+  $ttsQaMockPath = Resolve-FullPath (Join-Path $Root "tests\fixtures\dev-preview-tts-qa-node-mock.js")
   $listener = New-Object System.Net.HttpListener
   $listener.Prefixes.Add("http://127.0.0.1:$ListenPort/")
   try {
@@ -202,6 +204,10 @@ function Start-PreviewServer {
           Write-HttpBytes -Response $context.Response -Bytes ([System.IO.File]::ReadAllBytes($mockPath)) -StatusCode 200 -ContentType "application/javascript; charset=utf-8"
           continue
         }
+        if ($requestPath -eq "__tf_agent_dev_preview_tts_qa_mock.js") {
+          Write-HttpBytes -Response $context.Response -Bytes ([System.IO.File]::ReadAllBytes($ttsQaMockPath)) -StatusCode 200 -ContentType "application/javascript; charset=utf-8"
+          continue
+        }
         if (!$requestPath) { $requestPath = "index.html" }
         $relativePath = $requestPath.Replace("/", "\")
         $targetPath = Resolve-FullPath (Join-Path $clientRoot $relativePath)
@@ -216,11 +222,12 @@ function Start-PreviewServer {
         if ($targetPath.Equals((Join-Path $clientRoot "index.html"), [System.StringComparison]::OrdinalIgnoreCase)) {
           $html = Get-Content -LiteralPath $targetPath -Raw -Encoding UTF8
           $mockTag = '<script src="/__tf_agent_dev_preview_mock.js"></script>'
+          $ttsQaMockTag = '<script src="/__tf_agent_dev_preview_tts_qa_mock.js"></script>'
           $firstScript = '<script src="./lib/CSInterface.js"></script>'
           if ($html.IndexOf($firstScript, [System.StringComparison]::Ordinal) -lt 0) {
             throw "client/index.html no longer has the expected CSInterface bootstrap tag."
           }
-          $html = $html.Replace($firstScript, $mockTag + [Environment]::NewLine + "    " + $firstScript)
+          $html = $html.Replace($firstScript, $ttsQaMockTag + [Environment]::NewLine + "    " + $mockTag + [Environment]::NewLine + "    " + $firstScript)
           Write-HttpText -Response $context.Response -Text $html -StatusCode 200 -ContentType "text/html; charset=utf-8"
           continue
         }

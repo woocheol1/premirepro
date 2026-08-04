@@ -1,0 +1,3 @@
+F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py:74: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+  const value = String(text || '').replace(/\s+/g, ' ').trim();
+PASS tab localization UI; screenshots=F:\CursorDevelopment\app\premirepro\.omo\evidence\ui-language-20260804\tabs

@@ -1,0 +1,615 @@
+✔ development preview validates a safe browser-only CEP launch surface (329.1495ms)
+✖ development preview injects the read-only mock before CSInterface without changing production HTML (2.7305ms)
+✔ Premiere host script is saved without a UTF-8 BOM (2.3326ms)
+✔ Premiere host script has valid JavaScript syntax (6.2372ms)
+✔ tool sidebar labels can ellipsize inside the tab width (1.6447ms)
+✔ tool sidebar tabs stack icon above text and use the wider default rail (1.217ms)
+✔ short panels reduce left tool tabs to compact text-only rows (1.5598ms)
+✔ left tool tabs expose unclipped hover and keyboard tooltips (4.2197ms)
+✔ left tool tooltip shows a titled two-line message and closes when a tab is selected (4.077ms)
+✔ audio tool is moved into utility subtabs and exposes speed pitch controls (6.8582ms)
+✔ utility tab does not expose the removed anchor point subtab (6.6353ms)
+✔ subtitle Codex runner uses the shared portable CLI discovery policy (5.835ms)
+✔ legacy bridge Codex batch runners avoid injectable cmd command strings (0.6077ms)
+✔ multicam tool tab exposes speaker mapping, analysis review, and apply workflow (6.9857ms)
+✔ multicam track refresh uses active sequence tracks for speaker mapping (5.4155ms)
+✔ multicam renders non-empty cut candidates without leaking segment metadata scope (4.7712ms)
+✔ multicam starts with an explicit sequence recognition stage (3.9529ms)
+✔ multicam requires an explicitly applied project sequence before showing workflow controls (6.7822ms)
+✔ multicam rechecks a late audio model and shares the subtitle stepper treatment (7.3888ms)
+✔ multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata (4.0151ms)
+✔ multicam workflow compares mapped microphone loudness and keeps diarization unavailable (7.5273ms)
+✔ multicam track and speaker mapping rows stay readable in narrow panels (2.0845ms)
+✔ utility tool tab exposes folder organization preview before apply (12.1208ms)
+✔ paste sidebar action opens image selection modal before timeline insert (11.9057ms)
+✔ library timeline add moves to the next empty placement instead of failing at the playhead (5.2175ms)
+✔ paste image selection modal collects recent screenshots only and inserts selected candidate (8.7917ms)
+✔ paste images do not register the paste cache as a library source folder (4.3326ms)
+✔ utility folder organization host plans non-destructive Project panel moves (4.2953ms)
+✔ utility folder apply does not re-disable the panel with an immediate rescan (3.0802ms)
+✔ utility chapter marker tab is removed while its internal workflow remains unavailable from navigation (7.4891ms)
+✔ utility chapter marker host validates reviewed marker plans without fake success (2.5319ms)
+✔ utility Codex and subtitle removal jobs use soft timeout before hard process caps (3.5526ms)
+✔ audio speed pitch utility remains display-only in the panel (4.5232ms)
+✔ audio utility starts with a collapsed pitch guide and synchronized speed presets (5.5107ms)
+✔ audio pitch value guide renders with speed controls on the same utility audio screen (7.1681ms)
+✔ Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects (2.7806ms)
+✔ Premiere host exposes multicam sequence, seek, and safe cut application functions (3.7713ms)
+✔ Premiere host rejects out-of-range multicam mappings instead of clamping phantom rows (1.4929ms)
+✔ panel removes generic Codex chat and local bridge workspace UI (1.6064ms)
+✔ panel startup no longer connects to Codex bridge or chat APIs (9.6477ms)
+✔ subtitle tab exposes compact Codex correction and translation controls (5.9366ms)
+✔ subtitle correction language selection drives Codex prompt and corrected metadata (4.1767ms)
+✔ subtitle review actions and delivery controls live in separate stage panels (6.5206ms)
+✔ subtitle Codex adapter is scoped to subtitles and runs prompts through stdin (7.1975ms)
+✔ subtitle Codex controls use grouped layout and expose actionable failure messages (5.579ms)
+✔ subtitle tab groups creation preview postprocessing and history in workflow order (1.7359ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (4.2252ms)
+✔ subtitle review provides a direct move to the delivery caption action (3.8728ms)
+✔ subtitle delivery caption controls use a compact responsive command row (1.0996ms)
+✔ subtitle insights analyze the current result and Frame AI has no nested tabs (5.373ms)
+✔ subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable (4.4031ms)
+✔ subtitle insight panel exposes platform-ready social copy sections (7.0651ms)
+✔ subtitle result workbench integrates preview and actions with a responsive rail (3.4818ms)
+✔ subtitle correction and translation keep original, corrected, and translated states separated (4.3622ms)
+✔ subtitle preview exposes version tabs and correction diff modal controls (7.9755ms)
+✔ subtitle status details live in the status modal instead of the persistent sequence controller (5.1559ms)
+✔ subtitle history persists Codex variants and correction diff metadata (4.7988ms)
+✔ subtitle import payload supports Korean, translated, bilingual, and split-track modes (6.5198ms)
+✔ translated preview keeps quick caption apply bilingual and preserves the original (5.3149ms)
+✔ chat and bridge CSS is removed from the feature-only panel (2.5917ms)
+✔ library tab keeps the catalog command bar without a bottom detail panel (5.3555ms)
+✔ library status shares the path row and command buttons never wrap (1.5996ms)
+✔ library selection stays in the catalog without opening a short-viewport detail area (4.0852ms)
+✔ library selection stays in the catalog without restoring the removed project import toolbar action (3.5719ms)
+✔ library toolbar pins the current folder as a reusable source folder (4.3119ms)
+✔ library sidebar omits favorites and project organize controls (7.3858ms)
+✔ library source sidebar switches between source folders and filesystem drives (6.4534ms)
+✔ library toolbar dropdown controls are not clipped in narrow panels (1.0039ms)
+✔ library preview media plays with audio enabled after user playback (3.3912ms)
+✔ library video cards preview immediately on hover without a play control (4.5129ms)
+✔ library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source (3.7031ms)
+✔ library files without previews use extension-specific document icons (4.5671ms)
+✔ library audio cards use a waveform icon without striped thumbnail backgrounds (4.7509ms)
+✔ library asset hover actions add to the timeline or reveal the source file without a bottom detail panel (5.1687ms)
+✔ library location action passes the exact source path as a separate Windows Explorer select argument (3.0319ms)
+✔ library project imports preserve source bins while timeline adds use TFagent extension bins (4.5564ms)
+✔ library browse mode is fixed to a hidden folder view (3.9086ms)
+✔ library compact catalog never reserves space for a selection dock (4.9102ms)
+✔ library size control and bottom view switch support card and list views (7.5402ms)
+✔ library catalog keeps the asset browser usable in narrow and short windows (0.9444ms)
+✔ library folder cards connect as sources when dropped on the source list (4.1769ms)
+✔ library source folders can be reordered by drag and persist their order (3.606ms)
+✔ library GIF video and MOGRT assets expose AEVIEWER-style hover previews (4.3874ms)
+✔ library source folders activate before scanning and refresh after chooser busy state clears (4.5251ms)
+✔ library design asset previews use safe SVG inspection and metadata fallbacks (3.6575ms)
+✔ library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically (4.0191ms)
+✔ library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only (6.2814ms)
+✔ library timeline availability gates the card hover action without a bottom status panel (4.3698ms)
+✔ library timeline add targets empty tracks instead of existing clips (5.783ms)
+✔ library search state survives tool tab switches during the Premiere session (3.1009ms)
+✔ library asset selection does not rerender the whole asset page (3.8466ms)
+✔ silence workflow combines settings and scan into three guided stages (5.2573ms)
+✔ silence settings stay compact and command dock uses buttons above progress (1.2469ms)
+✔ silence workflow refreshes timeline ranges inside the analysis panel and clears stale sequence state (4.7125ms)
+✔ silence tab uses the subtitle-style sequence controller without retired work-mode cards (10.8754ms)
+✔ silence review panels can be resized horizontally (3.706ms)
+✔ silence review exposes expanded list controls and subtitle context toggles (4.6561ms)
+✔ detected silence review starts collapsed after sequence or clip selection (5.0385ms)
+✔ silence threshold settings reset closed for each sequence or linked clip selection (3.4737ms)
+✔ completed silence scan expands review and clicked rows keep arrow-key navigation (3.1498ms)
+✔ silence review keeps context defaults hidden and uses compact three-column details (4.261ms)
+✔ silence range rows use processed subtitle entries for previous and next context (5.3172ms)
+✔ silence subtitle context rendering follows before and after display options (2.9724ms)
+✔ silence range and target lists keep content-sized height (0.7961ms)
+✔ silence removal shows every scanned clip group and applies all checked ranges (10.7105ms)
+✔ silence target row click toggles its checkbox before a scan (4.3392ms)
+✔ silence target list collapses split source fragments and scans each original source once (9.1203ms)
+✔ silence target list syncs once on tab activation and then only by manual refresh (7.191ms)
+✔ silence removal keeps the legacy A1 workflow even when other audio tracks exist (1.6507ms)
+✔ silence scan skips missing-path split clips and shows progress (4.9389ms)
+✔ silence scan timeouts allow multi-hour source media (2.8153ms)
+✔ silence scan exposes cancel button and stops ffmpeg process (4.3832ms)
+✔ silence cancellation invalidates late scan callbacks and returns the UI to idle (3.1703ms)
+✔ silence undo host fallback remains available but is no longer exposed in the panel (7.1043ms)
+✔ silence scan seeks bounded source ranges for split clips (3.224ms)
+✔ silence scan merges close fragments using the configured edit padding (3.4748ms)
+✔ silence scan keeps long-video ranges instead of truncating to the first 180 detections (3.4354ms)
+✔ silence host sorts all ranges before applying limits and fails closed on overflow (1.6802ms)
+✔ leading silence removal skips the unnecessary start razor cut (1.7288ms)
+✔ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (1.5588ms)
+✔ silence apply rejects stale sequence targets before deleting timeline items (4.2284ms)
+✔ silence seek and apply preserve checked target identity (4.1355ms)
+✔ silence apply validates target intersection and frame duration before cutting (1.4722ms)
+✔ silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences (1.1262ms)
+✔ silence range navigation supports timeline focus and arrow-key range stepping (5.3451ms)
+✔ silence settings changes immediately invalidate scanned ranges and show padding (3.5585ms)
+✔ subtitle tool is presented as subtitle under silence removal (0.5947ms)
+✔ subtitle models are limited to large-v3-turbo and medium (3.2973ms)
+✔ subtitle engine is wired to WhisperX (4.1435ms)
+✔ WhisperX installer exposes staged progress and a usable cancel action (5.0981ms)
+✔ WhisperX installer output maps to deterministic user-facing stages (3.7852ms)
+✔ WhisperX installer unlocks after exit even when close never arrives (256.259ms)
+✔ WhisperX transcription is GPU-only (6.1072ms)
+✔ subtitle engine status uses async GPU probing to avoid blocking tab switches (4.1061ms)
+✔ subtitle generation exposes WhisperX language selection and defaults to Korean (3.5881ms)
+✔ subtitle workflow removes the NG candidate finder (4.1602ms)
+✔ subtitle workflow keeps NG analysis internal without exposing an NG tab (9.3921ms)
+✖ subtitle controls keep source refresh usable while engine status is checked (5.0148ms)
+✖ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (8.2304ms)
+✔ subtitle generation stays gated while sequence sources are refreshing (4.0566ms)
+✔ subtitle generation accepts the selected refreshed range instead of requiring In Out (3.8284ms)
+✔ subtitle current clip control stays in the range rows and guidance lives in the status modal (1.5005ms)
+✔ subtitle command dock hides the redundant caption delivery action after SRT generation (6.0588ms)
+✔ subtitle source keeps range choices in rows with a live current clip action (7.3043ms)
+✔ subtitle target refresh fails closed before generation or caption recognition (3.4128ms)
+✔ subtitle split settings are available before generation and can reflow existing results (5.3216ms)
+✔ subtitle split UI conditionally reveals settings and supports gap filling (5.3642ms)
+✔ subtitle max character input does not overwrite direct typing before change (4.2166ms)
+✔ subtitle workflow no longer exposes NG detection helpers in the panel (3.8282ms)
+✔ subtitle NG candidates recalculate after preview edits without automatic timeline changes (3.6203ms)
+✔ caption payload uses processed subtitle entries without NG filtering (4.1252ms)
+✔ subtitle backups can be exported as JSON and imported back into the caption workflow (5.216ms)
+✔ subtitle tab exposes project subtitle history controls (4.12ms)
+✔ subtitle history rows show sequence identity, duration, and a read-only preview action (5.0351ms)
+✔ subtitle history preview modal opens without import or filesystem side effects (8.7478ms)
+✔ subtitle NG candidate rows wrap content instead of clipping fixed-height rows (3.907ms)
+✔ subtitle history is keyed by saved Premiere project path and isolated per project (3.5ms)
+✔ subtitle generation prepares a unique run while sequence storage keeps one successful slot (3.6105ms)
+✖ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (5.315ms)
+✔ explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence (4.3164ms)
+✔ restored subtitle history is immediately usable for preview, caption import, and SRT export (4.5226ms)
+✔ unsaved Premiere projects show that project subtitle history is limited until the project is saved (3.4ms)
+✔ subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder (4.874ms)
+✔ subtitle backup import validates JSON shape and reports Korean errors (4.2724ms)
+✔ subtitle tab exposes a compact word list subtab (6.2303ms)
+✔ subtitle preview renders scrollable timecode and caption rows instead of plain text (5.5455ms)
+✔ subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions (9.5002ms)
+✔ subtitle preview applies normal, text-edit, and split-merge as one global mode (5.2905ms)
+✔ subtitle preview persistence fails closed and requires caption reapply after an edit (3.22ms)
+✔ subtitle preview edits are the caption import source of truth (4.4142ms)
+✔ subtitle preview row click seeks the timeline using range offset (3.8804ms)
+✔ subtitle noun chips seek the first occurrence on the active timeline (3.1284ms)
+✔ subtitle range resolution refreshes live selected clip bounds after a trim (2.0071ms)
+✔ delivery caption apply exposes the supported delivery modes (3.3101ms)
+✔ caption action builder executes Korean, translated, and bilingual outputs (4.887ms)
+✔ subtitle preview split keeps focus on the split row and merge avoids unconditional spacing (3.7367ms)
+✔ subtitle preview arrow keys move editing focus between caption rows (3.8404ms)
+✔ subtitle preview and NG candidate lists allocate readable vertical space without clipping (1.2729ms)
+✔ subtitle word list can be filtered by repeated word count (4.5424ms)
+✔ subtitle generation uses timeline ranges instead of individual audio clips (8.0494ms)
+✔ subtitle range resolve uses the selected payload range without relisting the sequence (4.0887ms)
+✔ subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh (6.1417ms)
+✔ subtitle creation and sequence-caption recognition require a validated selected sequence (4.1315ms)
+✔ subtitle resolve and caption import reject sequence-mismatched timing targets (5.1941ms)
+✔ subtitle sequence ranges normalize Premiere tick-string times before building targets (1.3026ms)
+✔ subtitle caption import keeps SRT times relative and offsets the track by timeline start (5.5988ms)
+✔ subtitle tab can recognize captions already present on the active sequence (5.1676ms)
+✔ WhisperX worker keeps ASR and CPU alignment models warm between short clips (3.4834ms)
+✔ subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes (4.6655ms)
+✔ subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices (4.2132ms)
+✔ subtitle generation uses the managed WhisperX runner instead of global Python PATH installs (5.2276ms)
+✔ subtitle WhisperX child process forces UTF-8 output for Japanese transcription (2.862ms)
+✔ subtitle generation reads WhisperX JSON word timings for preview and captions (3.6656ms)
+✔ subtitle generation exposes progress feedback while WhisperX is running (5.8641ms)
+✔ subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing (4.3174ms)
+✔ subtitle Codex busy state does not block default generation controls (3.3881ms)
+✔ subtitle generation enters busy state before async preparation and always clears it (3.7451ms)
+✔ subtitle generation fails closed for missing or unparsable WhisperX output (3.6289ms)
+✔ subtitle process progress uses a simple sequential bar and cleans up stale child processes (4.3747ms)
+✔ subtitle generation exposes a cancel action that stops active process trees and restores the UI (5.2754ms)
+✔ design template tab and save/apply workflow are removed from the panel (6.2165ms)
+✔ panel search fields preserve Korean IME composition (3.3975ms)
+✔ Premiere CEP panel uses the IMM32 input path for Korean IME composition (0.1865ms)
+✔ photo media tool is present with search types and provider controls (6.4077ms)
+✔ photo media type buttons stay compact so results have vertical space (2.1752ms)
+✔ photo media results persist card and list layouts with a shared size slider (4.5154ms)
+✔ photo media video and GIF cards play seekable previews on hover and keyboard focus (3.9746ms)
+✔ media search keeps per-project tab snapshots and exposes a global archive (5.5547ms)
+✔ settings panel omits silence defaults and exposes masked provider API key controls (5.6825ms)
+✔ media search code does not hard-code provider API keys and reuses Premiere library flow (9.6535ms)
+✔ photo media imports use a dedicated bin and empty-track playhead insertion (6.7187ms)
+✔ TTS tool exposes GPU voice controls and generated result list (5.0188ms)
+✔ TTS workflow exposes progress, auto breath normalization, scrollable script input, and subtabs (7.0833ms)
+✔ TTS restores existing generated results into the visible results tab on first open (3.8065ms)
+✔ panel boot error handler does not reference scan-local cancel tokens (4.8626ms)
+✔ TTS voice tab uses card selection with compact independent preview controls (7.2286ms)
+✔ TTS voices use Korean labels separated from engine voice ids (3.7062ms)
+✔ TTS voice preview samples use one fixed Korean sample sentence (3.5088ms)
+✔ TTS generation is GPU-only and does not provide a CPU fallback path (5.7175ms)
+✔ TTS generation separates soft timeout from hard cap and recovers completed wav output (4.4133ms)
+✔ TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes (3.386ms)
+✔ TTS engine status uses async probing instead of blocking tab entry (3.4161ms)
+✔ TTS speed is adjustable through 1.2 while quality stays fixed in UI, payload, and adapter (4.8669ms)
+✔ TTS result list action buttons keep readable widths in narrow panels (0.8696ms)
+✔ TTS generated results can be deleted without removing unmanaged files (3.7726ms)
+✔ TTS voice samples use fixed generated files at natural phrase length and do not enter the result list (4.8517ms)
+✔ TTS timeline payload inserts each result at the playhead into an empty audio track (5.1122ms)
+✔ TTS result list presents clearer file identity and primary actions (6.1366ms)
+✔ subtitle and TTS use one shared managed Python venv (3.5599ms)
+✔ subtitle and TTS generation auto-provision missing engines on first use (4.2121ms)
+✔ TTS host functions import into a dedicated Premiere Bin (2.0956ms)
+✔ text highlight feature is removed from panel and host surfaces (6.0754ms)
+✔ sequence-scoped subtitle history loads its model and writes a version 2 atomic index (3.7609ms)
+✔ subtitle replacement publishes only after sequence history persistence succeeds (3.7181ms)
+✔ loaded subtitle downstream actions require exact selected and active sequence ownership (4.902ms)
+✔ shared primary actions use a dark high-contrast surface across tabs (1.2096ms)
+✔ project media explorer exposes an ordered accessible host-backed inventory (8.8644ms)
+✔ Given the settings panel, When rendered, Then both cloud TTS credentials expose save and live connection controls (1.3226ms)
+✔ Given provider credentials, When connection requests are built, Then official read-only endpoints and auth headers are used (0.1362ms)
+✔ Given entered keys, When saved, Then local settings and worker environment receive them without leaving plaintext in inputs (0.8108ms)
+✔ Given saved keys, When both provider checks succeed, Then each provider shows a connected state (0.2208ms)
+✔ Given an invalid provider key, When connection fails, Then the UI reports a safe authentication error without the key (0.2513ms)
+ℹ tests 242
+ℹ suites 0
+ℹ pass 238
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1450.1244
+
+✖ failing tests:
+
+test at tests\dev-preview.test.js:31:1
+✖ development preview injects the read-only mock before CSInterface without changing production HTML (2.7305ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /writeFile|unlink|removeItem|applyAutoEdit|executeAutoEdit/i. Input:
+  
+  '(function () {\n' +
+    '  "use strict";\n' +
+    '\n' +
+    '  var ttsQaMode = /(?:^|[?&])ttsQa=1(?:&|$)/.test(window.location.search || "");\n' +
+    '  var ttsQaProjectPath = "C:\\\\TF Agent Preview\\\\Project Alpha\\\\project-alpha.prproj";\n' +
+    '\n' +
+    '  function installTtsQaNodeMock() {\n' +
+    '    var records = {};\n' +
+    '    var randomCounter = 0;\n' +
+    '    var outputDirectory = "C:\\\\TF Agent Preview\\\\Project Alpha\\\\TF agent TTS";\n' +
+    '    var resultsPath = outputDirectory + "\\\\tts-results.json";\n' +
+    '    var audioPath = outputDirectory + "\\\\preview-supertone.wav";\n' +
+    '\n' +
+    '    function normalizePath(value) {\n' +
+    '      var text = String(value || "").replace(/\\//g, "\\\\").replace(/\\\\+/g, "\\\\");\n' +
+    '      return /^[A-Za-z]:$/.test(text) ? text + "\\\\" : text;\n' +
+    '    }\n' +
+    '\n' +
+    '    function dirname(value) {\n' +
+    '      var pathValue = normalizePath(value).replace(/\\\\$/, "");\n' +
+    '      var index = pathValue.lastIndexOf("\\\\");\n' +
+    '      return index > 2 ? pathValue.slice(0, index) : pathValue.slice(0, Math.max(0, index + 1));\n' +
+    '    }\n' +
+    '\n' +
+    '    function basename(value) {\n' +
+    '      var pathValue = normalizePath(value).replace(/\\\\$/, "");\n' +
+    '      return pathValue.slice(pathValue.lastIndexOf("\\\\") + 1);\n' +
+    '    }\n' +
+    '\n' +
+    '    function joinPath() {\n' +
+    '      var parts = Array.prototype.slice.call(arguments).filter(function (part) {\n' +
+    '        return String(part || "") !== "";\n' +
+    '      });\n' +
+    '      return normalizePath(parts.join("\\\\"));\n' +
+    '    }\n' +
+    '\n' +
+    '    function resolvePath() {\n' +
+    '      var resolved = "";\n' +
+    '      Array.prototype.slice.call(arguments).forEach(function (part) {\n' +
+    '        var value = normalizePath(part);\n' +
+    '        resolved = /^[A-Za-z]:\\\\/.test(value) ? value : joinPath(resolved, value);\n' +
+    '      });\n' +
+    '      return resolved;\n' +
+    '    }\n' +
+    '\n' +
+    '    function relativePath(from, to) {\n' +
+    '      var root = normalizePath(from).replace(/\\\\$/, "");\n' +
+    '      var target = normalizePath(to);\n' +
+    '      if (target.toLowerCase().indexOf((root + "\\\\").toLowerCase()) === 0) {\n' +
+    '        return target.slice(root.length + 1);\n' +
+    '      }\n' +
+    '      return target;\n' +
+    '    }\n' +
+    '\n' +
+    '    function writeRecord(filePath, text, size) {\n' +
+    '      records[normalizePath(filePath).toLowerCase()] = {\n' +
+    '        text: String(text === undefined ? "" : text),\n' +
+    '        size: Number(size || String(text || "").length || 4096)\n' +
+    '      };\n' +
+    '    }\n' +
+    '\n' +
+    '    function recordFor(filePath) {\n' +
+    '      return records[normalizePath(filePath).toLowerCase()] || null;\n' +
+    '    }\n' +
+    '\n' +
+    '    function eventTarget() {\n' +
+    '      var handlers = {};\n' +
+    '      return {\n' +
+    '        on: function (name, handler) {\n' +
+    '          handlers[name] = handlers[name] || [];\n' +
+    '          handlers[name].push(handler);\n' +
+    '          return this;\n' +
+    '        },\n' +
+    '        emit: function (name, value) {\n' +
+    '          (handlers[name] || []).forEach(function (handler) { handler(value); });\n' +
+    '        }\n' +
+    '      };\n' +
+    '    }\n' +
+    '\n' +
+    '    writeRecord(audioPath, "RIFF preview WAVE", 96000);\n' +
+    '    writeRecord(resultsPath, JSON.stringify({\n' +
+    '      projectPath: ttsQaProjectPath,\n' +
+    '      results: [{\n' +
+    '        id: "tts-preview-result",\n' +
+    '        name: "preview-supertone.wav",\n' +
+    '        path: audioPath,\n' +
+    '        provider: "supertonic",\n' +
+    '        voiceId: "F1",\n' +
+    '        voiceLabel: "서윤",\n' +
+    '        language: "ko",\n' +
+    '        text: "첫 문장입니다. 두 번째 문장도 수정할 수 있습니다.",\n' +
+    '        originalText: "첫 문장입니다. 두 번째 문장도 수정할 수 있습니다.",\n' +
+    '        settings: { speed: 1, steps: 8 },\n' +
+    '        bytes: 96000,\n' +
+    '        duration: 2.4,\n' +
+    '        createdAt: "2026-08-04T00:00:00.000Z",\n' +
+    '        sample: false,\n' +
+    '        status: "ready"\n' +
+    '      }]\n' +
+    '    }));\n' +
+    '\n' +
+    '    window.process = {\n' +
+    '      platform: "win32",\n' +
+    '      env: {\n' +
+    '        LOCALAPPDATA: "C:\\\\TF Agent Preview\\\\LocalAppData",\n' +
+    '        ProgramFiles: "C:\\\\Program Files",\n' +
+    '        TEMP: "C:\\\\TF Agent Preview\\\\Temp",\n' +
+    '        TMP: "C:\\\\TF Agent Preview\\\\Temp"\n' +
+    '      }\n' +
+    '    };\n' +
+    '    window.require = function (moduleName) {\n' +
+    '      if (moduleName === "path") {\n' +
+    '        return {\n' +
+    '          basename: basename,\n' +
+    '          dirname: dirname,\n' +
+    '          extname: function (value) {\n' +
+    '            var name = basename(value);\n' +
+    '            var index = name.lastIndexOf(".");\n' +
+    '            return index > 0 ? name.slice(index) : "";\n' +
+    '          },\n' +
+    '          isAbsolute: function (value) { return /^[A-Za-z]:[\\\\/]/.test(String(value || "")); },\n' +
+    '          join: joinPath,\n' +
+    '          normalize: normalizePath,\n' +
+    '          relative: relativePath,\n' +
+    '          resolve: resolvePath,\n' +
+    '          sep: "\\\\"\n' +
+    '        };\n' +
+    '      }\n' +
+    '      if (moduleName === "fs") {\n' +
+    '        return {\n' +
+    '          constants: { COPYFILE_EXCL: 1 },\n' +
+    '          copyFileSync: function (source, target) {\n' +
+    '            var sourceRecord = recordFor(source);\n' +
+    '            if (!sourceRecord) throw new Error("QA source file missing: " + source);\n' +
+    '            writeRecord(target, sourceRecord.text, sourceRecord.size);\n' +
+    '          },\n' +
+    '          existsSync: function (filePath) {\n' +
+    '            var normalized = normalizePath(filePath);\n' +
+    '            return !!recordFor(normalized) || /(?:python|nvidia-smi)\\.exe$/i.test(normalized) || /install-supertone3-tts\\.ps1$/i.test(normalized);\n' +
+    '          },\n' +
+    '          mkdirSync: function () {},\n' +
+    '          readFileSync: function (filePath) {\n' +
+    '            var record = recordFor(filePath);\n' +
+    '            if (!record) throw new Error("QA file missing: " + filePath);\n' +
+    '            return record.text;\n' +
+    '          },\n' +
+    '          statSync: function (filePath) {\n' +
+    '            var record = recordFor(filePath);\n' +
+    '            if (!record) throw new Error("QA file missing: " + filePath);\n' +
+    '            return { size: record.size, isFile: function () { return true; } };\n' +
+    '          },\n' +
+    '          unlinkSync: function (filePath) { delete records[normalizePath(filePath).toLowerCase()]; },\n' +
+    '          writeFileSync: function (filePath, content) { writeRecord(filePath, content); }\n' +
+    '        };\n' +
+    '      }\n' +
+    '      if (moduleName === "os") {\n' +
+    '        return {\n' +
+    '          homedir: function () { return "C:\\\\TF Agent Preview"; },\n' +
+    '          tmpdir: function () { return "C:\\\\TF Agent Preview\\\\Temp"; }\n' +
+    '        };\n' +
+    '      }\n' +
+    '      if (moduleName === "crypto") {\n' +
+    '        return {\n' +
+    '          randomBytes: function () {\n' +
+    '            randomCounter += 1;\n' +
+    '            return { toString: function () { return ("0000000000000000" + randomCounter.toString(16)).slice(-16); } };\n' +
+    '          }\n' +
+    '        };\n' +
+    '      }\n' +
+    '      if (moduleName === "child_process") {\n' +
+    '        return {\n' +
+    '          execFileSync: function (command, args) {\n' +
+    '            if (String(command).toLowerCase().indexOf("where") !== -1) {\n' +
+    '              if (args && args[0] === "nvidia-smi") return "C:\\\\Windows\\\\System32\\\\nvidia-smi.exe\\n";\n' +
+    '              if (args && (args[0] === "python" || args[0] === "python3")) return "C:\\\\TF Agent Preview\\\\python.exe\\n";\n' +
+    '            }\n' +
+    '            return "";\n' +
+    '          },\n' +
+    '          spawn: function (command, args) {\n' +
+    '            var child = eventTarget();\n' +
+    '            child.stdout = eventTarget();\n' +
+    '            child.stderr = eventTarget();\n' +
+    '            child.kill = function () {};\n' +
+    '            window.setTimeout(function () {\n' +
+    '              var payloadPath = args && args.length ? args[args.length - 1] : "";\n' +
+    '              var payloadRecord = /\\.json$/i.test(payloadPath) ? recordFor(payloadPath) : null;\n' +
+    '              if (payloadRecord) {\n' +
+    '                var payload = JSON.parse(payloadRecord.text);\n' +
+    '                writeRecord(payload.outputPath, "RIFF regenerated WAVE", 128000);\n' +
+    '                child.stdout.emit("data", JSON.stringify({ ok: true, path: payload.outputPath, bytes: 128000, duration: 2.8 }));\n' +
+    '              } else {\n' +
+    '                child.stdout.emit("data", JSON.stringify({ ok: true, providers: ["CUDAExecutionProvider"] }));\n' +
+    '              }\n' +
+    '              child.emit("close", 0);\n' +
+    '            }, 0);\n' +
+    '            return child;\n' +
+    '          }\n' +
+    '        };\n' +
+    '      }\n' +
+    '      if (moduleName === "buffer") return { Buffer: {} };\n' +
+    '      if (moduleName === "http" || moduleName === "https") return {};\n' +
+    '      throw new Error("Unsupported QA module: " + moduleName);\n' +
+    '    };\n' +
+    '  }\n' +
+    '\n' +
+    '  if (ttsQaMode) {\n' +
+    '    installTtsQaNodeMock();\n' +
+    '  }\n' +
+    '\n' +
+    '  function result(ok, data, error) {\n' +
+    '    return JSON.stringify({\n' +
+    '      ok: !!ok,\n' +
+    '      data: data || {},\n' +
+    '      error: error || ""\n' +
+    '    });\n' +
+    '  }\n' +
+    '\n' +
+    '  function methodName(script) {\n' +
+    '    var match = String(script || "").match(/PremiereAgent\\.([A-Za-z0-9_]+)\\s*\\(/);\n' +
+    '    return match ? match[1] : "";\n' +
+    '  }\n' +
+    '\n' +
+    '  function previewResponse(script) {\n' +
+    '    var name = methodName(script);\n' +
+    '    if (name === "ping") {\n' +
+    '      return result(true, { premiereHost: false, devPreview: true });\n' +
+    '    }\n' +
+    '    if (name === "getContext") {\n' +
+    '      return result(true, { projectPath: ttsQaMode ? ttsQaProjectPath : "", activeSequence: null, devPreview: true });\n' +
+    '    }\n' +
+    '    if (name === "listProjectSequences") {\n' +
+    '      return result(true, { sequences: [], activeSequence: null, devPreview: true });\n' +
+    '    }\n' +
+    '    if (name === "listMulticamSequence") {\n' +
+    '      return result(true, {\n' +
+    '        sequenceName: "",\n' +
+    '        videoTracks: { count: 0, tracks: [] },\n' +
+    '        audioTracks: { count: 0, tracks: [] },\n' +
+    '        devPreview: true\n' +
+    '      });\n' +
+    '    }\n' +
+    '    return result(false, { devPreview: true }, "DEV_PREVIEW_NO_PREMIERE");\n' +
+    '  }\n' +
+    '\n' +
+    '  window.__TF_AGENT_DEV_PREVIEW__ = true;\n' +
+    '  window.__adobe_cep__ = {\n' +
+    '    getSystemPath: function () {\n' +
+    '      return window.location.origin || "";\n' +
+    '    },\n' +
+    '    getHostEnvironment: function () {\n' +
+    '      return JSON.stringify({\n' +
+    '        appId: "PPRO",\n' +
+    '        appName: "Premiere Pro (development preview mock)",\n' +
+    '        appVersion: "DEV-PREVIEW",\n' +
+    '        appLocale: "ko_KR",\n' +
+    '        appUILocale: "ko_KR",\n' +
+    '        isAppOnline: false\n' +
+    '      });\n' +
+    '    },\n' +
+    '    getExtensionId: function () {\n' +
+    '      return "com.dnal.premiereagent.dev-preview";\n' +
+    '    },\n' +
+    '    getScaleFactor: function () {\n' +
+    '      return 1;\n' +
+    '    },\n' +
+    '    evalScript: function (script, callback) {\n' +
+    '      var response = previewResponse(script);\n' +
+    '      window.setTimeout(function () {\n' +
+    '        if (typeof callback === "function") {\n' +
+    '          callback(response);\n' +
+    '        }\n' +
+    '      }, 0);\n' +
+    '    },\n' +
+    '    requestOpenExtension: function () {\n' +
+    '      return false;\n' +
+    '    },\n' +
+    '    addEventListener: function () {},\n' +
+    '    removeEventListener: function () {},\n' +
+    '    dispatchEvent: function () {\n' +
+    '      return false;\n' +
+    '    },\n' +
+    '    registerKeyEventsInterest: function () {\n' +
+    '      return false;\n' +
+    '    }\n' +
+    '  };\n' +
+    '\n' +
+    '  document.addEventListener("DOMContentLoaded", function () {\n' +
+    '    var badge = document.createElement("div");\n' +
+    '    badge.id = "tfAgentDevPreview'... 788 more characters
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\dev-preview.test.js:48:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '(function () {\n  "use strict";\n\n  var ttsQaMode = /(?:^|[?&])ttsQa=1(?:&|$)/.test(window.location.search || "");\n  var ttsQaProjectPath = "C:\\\\TF Agent Preview\\\\Project Alpha\\\\project-alpha.prproj";\n\n  function installTtsQaNodeMock() {\n    var records = {};\n    var randomCounter = 0;\n    var outputDirectory = "C:\\\\TF Agent Preview\\\\Project Alpha\\\\TF agent TTS";\n    var resultsPath = outputDirectory + "\\\\tts-results.json";\n    var audioPath = outputDirectory + "\\\\preview-supertone.wav";\n\n    function normalizePath(value) {\n      var text = String(value || "").replace(/\\//g, "\\\\").replace(/\\\\+/g, "\\\\");\n      return /^[A-Za-z]:$/.test(text) ? text + "\\\\" : text;\n    }\n\n    function dirname(value) {\n      var pathValue = normalizePath(value).replace(/\\\\$/, "");\n      var index = pathValue.lastIndexOf("\\\\");\n      return index > 2 ? pathValue.slice(0, index) : pathValue.slice(0, Math.max(0, index + 1));\n    }\n\n    function basename(value) {\n      var pathValue = normalizePath(value).replace(/\\\\$/, "");\n      return pathValue.slice(pathValue.lastIndexOf("\\\\") + 1);\n    }\n\n    function joinPath() {\n      var parts = Array.prototype.slice.call(arguments).filter(function (part) {\n        return String(part || "") !== "";\n      });\n      return normalizePath(parts.join("\\\\"));\n    }\n\n    function resolvePath() {\n      var resolved = "";\n      Array.prototype.slice.call(arguments).forEach(function (part) {\n        var value = normalizePath(part);\n        resolved = /^[A-Za-z]:\\\\/.test(value) ? value : joinPath(resolved, value);\n      });\n      return resolved;\n    }\n\n    function relativePath(from, to) {\n      var root = normalizePath(from).replace(/\\\\$/, "");\n      var target = normalizePath(to);\n      if (target.toLowerCase().indexOf((root + "\\\\").toLowerCase()) === 0) {\n        return target.slice(root.length + 1);\n      }\n      return target;\n    }\n\n    function writeRecord(filePath, text, size) {\n      records[normalizePath(filePath).toLowerCase()] = {\n        text: String(text === undefined ? "" : text),\n        size: Number(size || String(text || "").length || 4096)\n      };\n    }\n\n    function recordFor(filePath) {\n      return records[normalizePath(filePath).toLowerCase()] || null;\n    }\n\n    function eventTarget() {\n      var handlers = {};\n      return {\n        on: function (name, handler) {\n          handlers[name] = handlers[name] || [];\n          handlers[name].push(handler);\n          return this;\n        },\n        emit: function (name, value) {\n          (handlers[name] || []).forEach(function (handler) { handler(value); });\n        }\n      };\n    }\n\n    writeRecord(audioPath, "RIFF preview WAVE", 96000);\n    writeRecord(resultsPath, JSON.stringify({\n      projectPath: ttsQaProjectPath,\n      results: [{\n        id: "tts-preview-result",\n        name: "preview-supertone.wav",\n        path: audioPath,\n        provider: "supertonic",\n        voiceId: "F1",\n        voiceLabel: "서윤",\n        language: "ko",\n        text: "첫 문장입니다. 두 번째 문장도 수정할 수 있습니다.",\n        originalText: "첫 문장입니다. 두 번째 문장도 수정할 수 있습니다.",\n        settings: { speed: 1, steps: 8 },\n        bytes: 96000,\n        duration: 2.4,\n        createdAt: "2026-08-04T00:00:00.000Z",\n        sample: false,\n        status: "ready"\n      }]\n    }));\n\n    window.process = {\n      platform: "win32",\n      env: {\n        LOCALAPPDATA: "C:\\\\TF Agent Preview\\\\LocalAppData",\n        ProgramFiles: "C:\\\\Program Files",\n        TEMP: "C:\\\\TF Agent Preview\\\\Temp",\n        TMP: "C:\\\\TF Agent Preview\\\\Temp"\n      }\n    };\n    window.require = function (moduleName) {\n      if (moduleName === "path") {\n        return {\n          basename: basename,\n          dirname: dirname,\n          extname: function (value) {\n            var name = basename(value);\n            var index = name.lastIndexOf(".");\n            return index > 0 ? name.slice(index) : "";\n          },\n          isAbsolute: function (value) { return /^[A-Za-z]:[\\\\/]/.test(String(value || "")); },\n          join: joinPath,\n          normalize: normalizePath,\n          relative: relativePath,\n          resolve: resolvePath,\n          sep: "\\\\"\n        };\n      }\n      if (moduleName === "fs") {\n        return {\n          constants: { COPYFILE_EXCL: 1 },\n          copyFileSync: function (source, target) {\n            var sourceRecord = recordFor(source);\n            if (!sourceRecord) throw new Error("QA source file missing: " + source);\n            writeRecord(target, sourceRecord.text, sourceRecord.size);\n          },\n          existsSync: function (filePath) {\n            var normalized = normalizePath(filePath);\n            return !!recordFor(normalized) || /(?:python|nvidia-smi)\\.exe$/i.test(normalized) || /install-supertone3-tts\\.ps1$/i.test(normalized);\n          },\n          mkdirSync: function () {},\n          readFileSync: function (filePath) {\n            var record = recordFor(filePath);\n            if (!record) throw new Error("QA file missing: " + filePath);\n            return record.text;\n          },\n          statSync: function (filePath) {\n            var record = recordFor(filePath);\n            if (!record) throw new Error("QA file missing: " + filePath);\n            return { size: record.size, isFile: function () { return true; } };\n          },\n          unlinkSync: function (filePath) { delete records[normalizePath(filePath).toLowerCase()]; },\n          writeFileSync: function (filePath, content) { writeRecord(filePath, content); }\n        };\n      }\n      if (moduleName === "os") {\n        return {\n          homedir: function () { return "C:\\\\TF Agent Preview"; },\n          tmpdir: function () { return "C:\\\\TF Agent Preview\\\\Temp"; }\n        };\n      }\n      if (moduleName === "crypto") {\n        return {\n          randomBytes: function () {\n            randomCounter += 1;\n            return { toString: function () { return ("0000000000000000" + randomCounter.toString(16)).slice(-16); } };\n          }\n        };\n      }\n      if (moduleName === "child_process") {\n        return {\n          execFileSync: function (command, args) {\n            if (String(command).toLowerCase().indexOf("where") !== -1) {\n              if (args && args[0] === "nvidia-smi") return "C:\\\\Windows\\\\System32\\\\nvidia-smi.exe\\n";\n              if (args && (args[0] === "python" || args[0] === "python3")) return "C:\\\\TF Agent Preview\\\\python.exe\\n";\n            }\n            return "";\n          },\n          spawn: function (command, args) {\n            var child = eventTarget();\n            child.stdout = eventTarget();\n            child.stderr = eventTarget();\n            child.kill = function () {};\n            window.setTimeout(function () {\n              var payloadPath = args && args.length ? args[args.length - 1] : "";\n              var payloadRecord = /\\.json$/i.test(payloadPath) ? recordFor(payloadPath) : null;\n              if (payloadRecord) {\n                var payload = JSON.parse(payloadRecord.text);\n                writeRecord(payload.outputPath, "RIFF regenerated WAVE", 128000);\n                child.stdout.emit("data", JSON.stringify({ ok: true, path: payload.outputPath, bytes: 128000, duration: 2.8 }));\n              } else {\n                child.stdout.emit("data", JSON.stringify({ ok: true, providers: ["CUDAExecutionProvider"] }));\n              }\n              child.emit("close", 0);\n            }, 0);\n            return child;\n          }\n        };\n      }\n      if (moduleName === "buffer") return { Buffer: {} };\n      if (moduleName === "http" || moduleName === "https") return {};\n      throw new Error("Unsupported QA module: " + moduleName);\n    };\n  }\n\n  if (ttsQaMode) {\n    installTtsQaNodeMock();\n  }\n\n  function result(ok, data, error) {\n    return JSON.stringify({\n      ok: !!ok,\n      data: data || {},\n      error: error || ""\n    });\n  }\n\n  function methodName(script) {\n    var match = String(script || "").match(/PremiereAgent\\.([A-Za-z0-9_]+)\\s*\\(/);\n    return match ? match[1] : "";\n  }\n\n  function previewResponse(script) {\n    var name = methodName(script);\n    if (name === "ping") {\n      return result(true, { premiereHost: false, devPreview: true });\n    }\n    if (name === "getContext") {\n      return result(true, { projectPath: ttsQaMode ? ttsQaProjectPath : "", activeSequence: null, devPreview: true });\n    }\n    if (name === "listProjectSequences") {\n      return result(true, { sequences: [], activeSequence: null, devPreview: true });\n    }\n    if (name === "listMulticamSequence") {\n      return result(true, {\n        sequenceName: "",\n        videoTracks: { count: 0, tracks: [] },\n        audioTracks: { count: 0, tracks: [] },\n        devPreview: true\n      });\n    }\n    return result(false, { devPreview: true }, "DEV_PREVIEW_NO_PREMIERE");\n  }\n\n  window.__TF_AGENT_DEV_PREVIEW__ = true;\n  window.__adobe_cep__ = {\n    getSystemPath: function () {\n      return window.location.origin || "";\n    },\n    getHostEnvironment: function () {\n      return JSON.stringify({\n        appId: "PPRO",\n        appName: "Premiere Pro (development preview mock)",\n        appVersion: "DEV-PREVIEW",\n        appLocale: "ko_KR",\n        appUILocale: "ko_KR",\n        isAppOnline: false\n      });\n    },\n    getExtensionId: function () {\n      return "com.dnal.premiereagent.dev-preview";\n    },\n    getScaleFactor: function () {\n      return 1;\n    },\n    evalScript: function (script, callback) {\n      var response = previewResponse(script);\n      window.setTimeout(function () {\n        if (typeof callback === "function") {\n          callback(response);\n        }\n      }, 0);\n    },\n    requestOpenExtension: function () {\n      return false;\n    },\n    addEventListener: function () {},\n    removeEventListener: function () {},\n    dispatchEvent: function () {\n      return false;\n    },\n    registerKeyEventsInterest: function () {\n      return false;\n    }\n  };\n\n  document.addEventListener("DOMContentLoaded", function () {\n    var badge = document.createElement("div");\n    badge.id = "tfAgentDevPreview'... 788 more characters,
+    expected: /writeFile|unlink|removeItem|applyAutoEdit|executeAutoEdit/i,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3765:1
+✖ subtitle controls keep source refresh usable while engine status is checked (5.0148ms)
+  AssertionError [ERR_ASSERTION]: openSubtitleWorkflow is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3776:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3789:1
+✖ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (8.2304ms)
+  AssertionError [ERR_ASSERTION]: openSubtitleWorkflow is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3816:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:4206:1
+✖ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (5.315ms)
+  AssertionError [ERR_ASSERTION]: openSubtitleWorkflow is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:4213:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

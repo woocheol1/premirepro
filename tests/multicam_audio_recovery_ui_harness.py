@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +41,21 @@ def cep_script() -> str:
           ]
         }
       };
+      const inactiveSequence = {
+        sequenceKey: 'id:other-sequence',
+        sequenceID: 'other-sequence',
+        sequenceName: 'Other timeline',
+        sequenceEnd: 12,
+        active: true
+      };
+      const interviewSequence = {
+        sequenceKey: context.sequenceKey,
+        sequenceID: context.sequenceID,
+        sequenceName: context.sequenceName,
+        sequenceEnd: context.sequenceEnd,
+        active: false
+      };
+      let activeSequence = inactiveSequence;
       const ok = data => JSON.stringify({ ok: true, data });
       window.module = { exports: {} };
       const nodeModules = {
@@ -56,12 +72,28 @@ def cep_script() -> str:
       };
       window.require = name => {
         if (Object.prototype.hasOwnProperty.call(nodeModules, name)) return nodeModules[name];
+        if (name === './auto-edit-model.js') return window.module.exports;
         throw new Error('No CommonJS module in the browser fixture: ' + name);
       };
       window.__adobe_cep__ = {
         getSystemPath: () => '',
         evalScript: (script, callback) => {
           const name = (String(script).match(/PremiereAgent\\.([A-Za-z0-9_]+)\\(/) || [])[1];
+          if (name === 'listProjectSequences') {
+            callback(ok({
+              sequences: [inactiveSequence, interviewSequence].map(sequence => ({
+                ...sequence,
+                active: sequence.sequenceKey === activeSequence.sequenceKey
+              })),
+              activeSequence
+            }));
+            return;
+          }
+          if (name === 'openProjectSequence') {
+            activeSequence = { ...interviewSequence, active: true };
+            callback(ok({ ...activeSequence, activeSequence }));
+            return;
+          }
           if (name === 'listMulticamSequence') { callback(ok(context)); return; }
           if (name === 'analyzeMulticamSpeakers') {
             callback(ok({
@@ -96,18 +128,45 @@ def assert_no_overflow(page: Page, width: int) -> None:
 
 def run(page: Page) -> None:
     page.locator("#multicamToolButton").click()
-    page.locator("#refreshMulticamTracksButton").click()
+    expect(page.locator("#multicamSequenceController")).to_be_visible()
+    expect(page.locator("#multicamWorkflowContent")).to_be_hidden()
+    expect(page.locator("#refreshMulticamTracksButton")).to_have_count(0)
+    expect(page.locator("#repairMulticamEngineButton")).to_have_count(0)
+    expect(page.locator("#multicamRangeModeInput")).to_have_count(0)
+    expect(page.locator("#multicamSequenceSelect option")).to_have_count(2)
+
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+    page.set_viewport_size({"width": 768, "height": 820})
+    gate_metrics = page.evaluate("""() => ({
+      viewport: innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      controllerWidth: document.getElementById('multicamSequenceController').scrollWidth,
+      controllerClientWidth: document.getElementById('multicamSequenceController').clientWidth
+    })""")
+    assert gate_metrics["documentWidth"] <= gate_metrics["viewport"], gate_metrics
+    assert gate_metrics["controllerWidth"] <= gate_metrics["controllerClientWidth"] + 1, gate_metrics
+    page.locator("#multicamSequenceController").screenshot(path=EVIDENCE / "multicam-sequence-gate-768.png")
+
+    page.locator("#multicamSequenceSelect").select_option(context_sequence_key := "id:multicam-audio-recovery")
+    expect(page.locator("#multicamSequenceSelect")).to_have_value(context_sequence_key)
+    expect(page.locator("#multicamWorkflowContent")).to_be_hidden()
+    page.locator("#applyMulticamSequenceButton").click()
+    expect(page.locator("#multicamWorkflowContent")).to_be_visible()
     expect(page.locator("#multicamSequenceStatus")).to_contain_text("V2 / 파일 오디오 A2")
     expect(page.locator("#multicamTrackSummary")).to_contain_text("파일 오디오 2개")
     expect(page.locator("[data-multicam-speaker-field='audioTrackIndex']").first).to_have_value("1")
     expect(page.locator("[data-multicam-speaker-field='audioTrackIndex']").nth(1)).to_have_value("3")
+    expect(page.locator("#multicamSourceModeInput")).to_have_value("separateAudio")
+    expect(page.locator("#multicamEditPolicyInput")).to_have_value("videoOnly")
+    expect(page.locator("#multicamDominanceDbInput")).to_have_value("4")
+    expect(page.locator("#multicamMinShotInput")).to_have_value("1.2")
+    expect(page.locator("#multicamEngineStatus")).to_contain_text("FFmpeg")
 
     page.locator("#analyzeMulticamButton").click()
     expect(page.locator("#multicamStatus")).to_contain_text("생성된 컷 후보가 없습니다")
     expect(page.locator("#multicamStatus")).not_to_contain_text("멀티캠 상대 음량 분석 모듈을 불러오지 못했습니다")
     expect(page.locator("#multicamEngineStatus")).to_contain_text("신뢰할 수 있는 우세 화자 구간")
 
-    EVIDENCE.mkdir(parents=True, exist_ok=True)
     for width in (1280, 768, 375):
         page.set_viewport_size({"width": width, "height": 820})
         assert_no_overflow(page, width)
@@ -135,7 +194,10 @@ def main() -> None:
 
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel="chrome", headless=True)
+            browser = playwright.chromium.launch(
+                channel="chrome",
+                headless=os.environ.get("MULTICAM_QA_HEADED") != "1",
+            )
             page = browser.new_page(viewport={"width": 1280, "height": 820})
             page.add_init_script(cep_script())
             page.route("**/client/multicam-audio-model.js*", route_audio_model)

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 165, in <module>
+    main()
+    ~~~~^^
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 154, in main
+    run(page)
+    ~~~^^^^^^
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 137, in run
+    assert not failures, {f"{result['locale']}/{result['surface']}": len(result["hangul"]) for result in failures}
+           ^^^^^^^^^^^^
+AssertionError: {'en/frame-ai': 1, 'en/frame-ai-action': 1, 'en/auto-edit': 2, 'en/auto-edit-action': 2, 'en/library': 2, 'en/library-action': 2, 'en/photos-media': 1, 'en/photos-media-action': 1, 'en/all-dom': 11, 'ja/frame-ai': 1, 'ja/frame-ai-action': 1, 'ja/auto-edit': 2, 'ja/auto-edit-action': 2, 'ja/library': 2, 'ja/library-action': 2, 'ja/photos-media': 1, 'ja/photos-media-action': 1, 'ja/all-dom': 11}

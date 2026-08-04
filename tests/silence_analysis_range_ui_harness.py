@@ -22,7 +22,10 @@ def inject_harness(index_js: Path) -> str:
     renderSilenceTargets: renderSilenceTargets,
     updateSilenceStepFlow: updateSilenceStepFlow,
     selectedSilenceTargets: selectedSilenceTargets,
-    silenceRemovalPayload: silenceRemovalPayload
+    silenceRemovalPayload: silenceRemovalPayload,
+    scanSilenceRemoval: scanSilenceRemoval,
+    cancelSilenceScan: cancelSilenceScan,
+    node: node
   };
 """
     marker = "\n})();"
@@ -123,6 +126,156 @@ def seed_range_workspace(page) -> None:
           h.updateSilenceStepFlow("scan");
         }"""
     )
+
+
+def verify_scan_cancel_restart(page) -> None:
+    seed_range_workspace(page)
+    initial_range_count = page.locator(
+        "#silenceAnalysisRangeList .silence-analysis-range-row"
+    ).count()
+    initial_target_count = page.locator("#silenceTargetList .silence-row").count()
+    page.evaluate(
+        """() => {
+          const h = window.__silenceAnalysisRangeHarness;
+          const listResponse = {
+            ok: true,
+            data: {
+              sequenceKey: h.state.silenceTargetSequenceKey,
+              sequenceID: h.state.silenceSelectedSequenceID,
+              sequenceName: h.state.silenceSelectedSequenceName,
+              targets: h.state.silenceTargets.map(function (target) {
+                return Object.assign({}, target, { mediaPath: "C:\\\\media\\\\interview.wav" });
+              }),
+              defaultTargetIds: h.state.silenceDefaultTargetIds.slice(),
+              analysisRanges: h.state.silenceAnalysisRanges.slice()
+            },
+            error: ""
+          };
+          window.process = {
+            platform: "win32",
+            env: { PREMIERE_AGENT_FFMPEG: "C:\\\\mock\\\\ffmpeg.exe" }
+          };
+          window.__silenceScanChildren = [];
+          h.node.available = true;
+          h.node.fs = { existsSync: function () { return true; } };
+          h.node.childProcess = {
+            spawn: function () {
+              const listeners = {};
+              const child = {
+                killed: false,
+                stderr: { on: function () {} },
+                on: function (name, listener) { listeners[name] = listener; },
+                kill: function () {
+                  this.killed = true;
+                  window.setTimeout(function () {
+                    if (listeners.close) { listeners.close(1); }
+                  }, 0);
+                  return true;
+                }
+              };
+              window.__silenceScanChildren.push(child);
+              return child;
+            }
+          };
+          window.__silenceListCalls = 0;
+          window.__releaseFirstSilenceList = null;
+          window.__firstSilenceListSettled = false;
+          window.__adobe_cep__.evalScript = function (script, callback) {
+            let value;
+            if (script.indexOf("listSilenceTargets") >= 0) {
+              window.__silenceListCalls += 1;
+              value = JSON.stringify(listResponse);
+              if (window.__silenceListCalls === 1) {
+                window.__releaseFirstSilenceList = function () {
+                  window.__releaseFirstSilenceList = null;
+                  callback(value);
+                  window.setTimeout(function () {
+                    window.__firstSilenceListSettled = true;
+                  }, 0);
+                };
+                return;
+              }
+            } else if (script.indexOf("resolveSilenceTargets") >= 0) {
+              value = JSON.stringify({
+                ok: true,
+                data: { targets: listResponse.data.targets },
+                error: ""
+              });
+            } else {
+              value = JSON.stringify({ ok: false, data: {}, error: "UNEXPECTED_HOST_CALL" });
+            }
+            window.setTimeout(function () { callback(value); }, 0);
+          };
+        }"""
+    )
+
+    scan_button = page.locator("#scanSilenceButton")
+    cancel_button = page.locator("#cancelSilenceScanButton")
+    scan_button.click()
+    page.wait_for_function(
+        "window.__silenceListCalls === 1 && "
+        "typeof window.__releaseFirstSilenceList === 'function'"
+    )
+    expect(cancel_button).to_be_visible()
+    expect(cancel_button).to_be_enabled()
+    expect(page.locator("#silenceScanProgressText")).to_contain_text("확인 중")
+    expect(
+        page.locator("#silenceAnalysisRangeList .silence-analysis-range-row")
+    ).to_have_count(initial_range_count)
+    expect(page.locator("#silenceTargetList .silence-row")).to_have_count(
+        initial_target_count
+    )
+
+    cancel_button.click()
+    page.wait_for_function(
+        "!window.__silenceAnalysisRangeHarness.state.silenceScanInProgress"
+    )
+    expect(scan_button).to_be_visible()
+    expect(scan_button).to_be_enabled()
+
+    scan_button.click()
+    page.wait_for_function("window.__silenceScanChildren.length === 1")
+    expect(cancel_button).to_be_visible()
+    expect(cancel_button).to_be_enabled()
+    expect(page.locator("#silenceScanProgressText")).to_contain_text("ffmpeg 스캔 중")
+    assert page.evaluate(
+        "window.__silenceAnalysisRangeHarness.state.silenceBusy"
+    ) is True
+
+    page.evaluate("window.__releaseFirstSilenceList()")
+    page.wait_for_function("window.__firstSilenceListSettled")
+    expect(cancel_button).to_be_visible()
+    expect(cancel_button).to_be_enabled()
+    assert page.evaluate(
+        "window.__silenceAnalysisRangeHarness.state.silenceBusy"
+    ) is True
+
+    cancel_button.click()
+    page.wait_for_function(
+        "!window.__silenceAnalysisRangeHarness.state.silenceScanInProgress && "
+        "window.__silenceScanChildren[0].killed"
+    )
+    expect(scan_button).to_be_visible()
+    expect(scan_button).to_be_enabled()
+    scan_button.click()
+    page.wait_for_function("window.__silenceScanChildren.length === 2")
+    expect(cancel_button).to_be_visible()
+    expect(cancel_button).to_be_enabled()
+    expect(page.locator("#silenceScanProgressText")).to_contain_text("ffmpeg 스캔 중")
+    cancel_button.click()
+    page.wait_for_function(
+        "!window.__silenceAnalysisRangeHarness.state.silenceScanInProgress && "
+        "window.__silenceScanChildren[1].killed"
+    )
+    expect(scan_button).to_be_visible()
+    expect(scan_button).to_be_enabled()
+    subtitle_button = page.locator("#subtitleToolButton")
+    expect(subtitle_button).to_be_enabled()
+    subtitle_button.click()
+    expect(subtitle_button).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#subtitleDetail")).to_be_visible()
+    expect(page.locator("#subtitleRefreshGate")).to_be_visible()
+    expect(page.locator("#refreshSubtitleSequencesButton")).to_be_enabled()
 
 
 def verify_range_workspace(page, artifact_dir: Path) -> None:
@@ -418,7 +571,10 @@ def main() -> None:
         )
     )
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True)
+        browser = playwright.chromium.launch(
+            channel="chrome",
+            headless=os.environ.get("PLAYWRIGHT_HEADLESS", "1") != "0",
+        )
         page = browser.new_page(viewport={"width": 980, "height": 820})
         page.add_init_script(path=CEP_MOCK)
         page.route(
@@ -434,6 +590,7 @@ def main() -> None:
         page.wait_for_function(
             "window.__silenceAnalysisRangeHarness && window.__silenceAnalysisRangeHarness.state"
         )
+        verify_scan_cancel_restart(page)
         verify_range_workspace(page, artifact_dir)
         browser.close()
 

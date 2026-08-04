@@ -1,0 +1,102 @@
+[
+  {
+    "locale": "ko",
+    "width": 1280,
+    "htmlLang": "ko",
+    "storedLocale": "ko",
+    "documentWidth": 1280,
+    "bodyWidth": 1280,
+    "viewportWidth": 1280,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "ko",
+    "width": 768,
+    "htmlLang": "ko",
+    "storedLocale": "ko",
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "viewportWidth": 768,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "ko",
+    "width": 375,
+    "htmlLang": "ko",
+    "storedLocale": "ko",
+    "documentWidth": 375,
+    "bodyWidth": 375,
+    "viewportWidth": 375,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "en",
+    "width": 1280,
+    "htmlLang": "en",
+    "storedLocale": "en",
+    "documentWidth": 1280,
+    "bodyWidth": 1280,
+    "viewportWidth": 1280,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "en",
+    "width": 768,
+    "htmlLang": "en",
+    "storedLocale": "en",
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "viewportWidth": 768,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "en",
+    "width": 375,
+    "htmlLang": "en",
+    "storedLocale": "en",
+    "documentWidth": 375,
+    "bodyWidth": 375,
+    "viewportWidth": 375,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "ja",
+    "width": 1280,
+    "htmlLang": "ja",
+    "storedLocale": "ja",
+    "documentWidth": 1280,
+    "bodyWidth": 1280,
+    "viewportWidth": 1280,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "ja",
+    "width": 768,
+    "htmlLang": "ja",
+    "storedLocale": "ja",
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "viewportWidth": 768,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "ja",
+    "width": 375,
+    "htmlLang": "ja",
+    "storedLocale": "ja",
+    "documentWidth": 375,
+    "bodyWidth": 375,
+    "viewportWidth": 375,
+    "visibleTextHasReplacementGlyph": false
+  },
+  {
+    "locale": "fallback-ko",
+    "width": 768,
+    "htmlLang": "ko",
+    "storedLocale": "ko",
+    "documentWidth": 768,
+    "bodyWidth": 768,
+    "viewportWidth": 768,
+    "visibleTextHasReplacementGlyph": false
+  }
+]

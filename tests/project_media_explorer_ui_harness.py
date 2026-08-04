@@ -67,6 +67,8 @@ def happy(page: Page, out: Path) -> list[Action]:
     refresh_done(page, 1)
     all_locations_label = page.locator("#projectMediaBinFilter option[value='all']").text_content()
     assert all_locations_label and all_locations_label.startswith("전체보기 · "), all_locations_label
+    location_labels = page.locator("#projectMediaBinFilter option").all_text_contents()
+    assert all(re.search(r" · \d+개$", label) for label in location_labels), location_labels
     record(actions, "all-locations-filter-label", value=all_locations_label)
     expect(page.locator("#projectMediaList .project-media-row")).to_have_count(11)
     assert page.locator("#projectMediaTotalCount").text_content() == "11"; assert page.locator("#projectMediaExtensionCount").text_content() == "7"; assert page.locator("#projectMediaOfflineCount").text_content() == "2"
@@ -87,7 +89,7 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert sum(item["path"] == "C:\\Fixture\\shared" for item in row_data) == 2
     assert all("duplicate.mov" not in item["path"] for item in row_data)
     assert all(not item["hasLocation"] for item in row_data)
-    assert page.locator(".project-media-list-head span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태"]
+    assert page.locator(".project-media-list-head span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태", "위치"]
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration strong')).to_have_text("0:05")
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration span')).to_have_count(0)
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-name span')).to_have_count(0)
@@ -99,9 +101,14 @@ def happy(page: Page, out: Path) -> list[Action]:
     statuses = {item["status"] for item in row_data}
     assert all(any(f"is-{status}" in value for value in statuses) for status in ("online", "offline", "unknown"))
     record(actions, "initial-load", count=host_count(page), rows=row_ids(page))
+    expect(page.locator("#projectMediaList .project-media-location-button")).to_have_count(11)
+    page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button').click()
+    expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("CEP Node 연동을 사용할 수 없어 위치를 열 수 없습니다")
+    assert page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls") == 0
+    record(actions, "location-button-does-not-select-project-row", target="int-mp4-short", count=0, ok=True)
     page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action').click()
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action')).to_have_attribute("aria-current", "true")
-    expect(page.locator("#projectMediaStatus")).to_contain_text("Premiere 프로젝트 패널에서 선택했습니다")
+    expect(page.locator("#projectMediaStatus")).not_to_contain_text("Premiere 프로젝트 패널에서 선택했습니다")
     selection_state = page.evaluate("() => window.__projectMediaHarness.state")
     assert selection_state["selectProjectMediaCalls"] == 1 and selection_state["selectedProjectItemId"] == "int-mp4-short", selection_state
     record(actions, "select-in-premiere-project-panel", target="int-mp4-short", count=selection_state["selectProjectMediaCalls"], ok=True)

@@ -4,9 +4,9 @@
   "body": 375,
   "longLayout": {
     "name": {
-      "scrollWidth": 193,
-      "clientWidth": 193,
-      "scrollHeight": 165,
+      "scrollWidth": 137,
+      "clientWidth": 137,
+      "scrollHeight": 234,
       "clientHeight": 28,
       "display": "flow-root",
       "whiteSpace": "normal",
@@ -16,8 +16,8 @@
       "lineClamp": "2"
     },
     "file": {
-      "scrollWidth": 255,
-      "clientWidth": 255,
+      "scrollWidth": 199,
+      "clientWidth": 199,
       "scrollHeight": 14,
       "clientHeight": 14,
       "display": "flow-root",

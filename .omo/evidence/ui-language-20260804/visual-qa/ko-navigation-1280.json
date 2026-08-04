@@ -1,0 +1,92 @@
+{
+  "command": "image-diff",
+  "dimensionsMatch": true,
+  "reference": {
+    "width": 1280,
+    "height": 820
+  },
+  "actual": {
+    "width": 1280,
+    "height": 820
+  },
+  "totalPixels": 1049600,
+  "diffPixels": 2404,
+  "diffRatio": 0.0023,
+  "similarityScore": 100,
+  "alphaChannelIntact": true,
+  "hotspots": [
+    {
+      "gridX": 7,
+      "gridY": 0,
+      "x": 1120,
+      "y": 0,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.02
+    },
+    {
+      "gridX": 7,
+      "gridY": 2,
+      "x": 1120,
+      "y": 205,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0188
+    },
+    {
+      "gridX": 7,
+      "gridY": 3,
+      "x": 1120,
+      "y": 307,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0188
+    },
+    {
+      "gridX": 7,
+      "gridY": 4,
+      "x": 1120,
+      "y": 410,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0188
+    },
+    {
+      "gridX": 7,
+      "gridY": 5,
+      "x": 1120,
+      "y": 512,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0188
+    },
+    {
+      "gridX": 7,
+      "gridY": 6,
+      "x": 1120,
+      "y": 615,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0188
+    },
+    {
+      "gridX": 7,
+      "gridY": 1,
+      "x": 1120,
+      "y": 102,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0167
+    },
+    {
+      "gridX": 7,
+      "gridY": 7,
+      "x": 1120,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0161
+    }
+  ],
+  "summary": "100/100 similarity; 2404/1049600 pixels differ; 8 hotspot region(s)."
+}

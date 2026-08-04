@@ -1,0 +1,114 @@
+Traceback (most recent call last):
+  File "F:\CursorDevelopment\app\premirepro\tests\settings_navigation_ui_harness.py", line 242, in <module>
+    main()
+    ~~~~^^
+  File "F:\CursorDevelopment\app\premirepro\tests\settings_navigation_ui_harness.py", line 231, in main
+    run(page)
+    ~~~^^^^^^
+  File "F:\CursorDevelopment\app\premirepro\tests\settings_navigation_ui_harness.py", line 146, in run
+    expect(language).to_be_visible()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\PC\AppData\Local\uv\cache\environments-v2\settings-navigation-ui-harness-caccbe51ccac14cf\Lib\site-packages\playwright\sync_api\_generated.py", line 23332, in to_be_visible
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.to_be_visible(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            visible=visible, timeout=to_milliseconds(timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+        ^
+    )
+    ^
+  File "C:\Users\PC\AppData\Local\uv\cache\environments-v2\settings-navigation-ui-harness-caccbe51ccac14cf\Lib\site-packages\playwright\_impl\_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\PC\AppData\Local\uv\cache\environments-v2\settings-navigation-ui-harness-caccbe51ccac14cf\Lib\site-packages\playwright\_impl\_assertions.py", line 852, in to_be_visible
+    await self._expect_impl(
+    ...<5 lines>...
+    )
+  File "C:\Users\PC\AppData\Local\uv\cache\environments-v2\settings-navigation-ui-harness-caccbe51ccac14cf\Lib\site-packages\playwright\_impl\_assertions.py", line 128, in _expect_impl
+    _record_soft_or_raise(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        AssertionError(
+        ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._is_soft,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\PC\AppData\Local\uv\cache\environments-v2\settings-navigation-ui-harness-caccbe51ccac14cf\Lib\site-packages\playwright\_impl\_assertions.py", line 60, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to be visible
+Actual value: None
+Error: element(s) not found 
+Call log:
+  - Expect "to_be_visible" with timeout 5000ms
+  - waiting for locator("#uiLanguageSelect")
+
+Aria snapshot:
+- main:
+  - complementary "기능 목록":
+    - button "기능 메뉴 접기" [expanded]: <
+    - button "Frame AI":
+      - strong: Frame AI
+    - button "자동 편집":
+      - strong: 자동 편집
+    - button "무음 제거" [pressed]:
+      - strong: 무음 제거
+    - button "자막":
+      - strong: 자막
+    - button "멀티캠":
+      - strong: 멀티캠
+    - button "프로젝트 미디어":
+      - strong: 프로젝트 미디어
+    - button "TTS":
+      - strong: TTS
+    - button "유틸리티":
+      - strong: 유틸리티
+    - button "라이브러리":
+      - strong: 라이브러리
+    - button "사진/미디어":
+      - strong: 사진/미디어
+    - button "최근 스크린샷 선택":
+      - strong: Paste
+    - button "설정":
+      - strong: 설정
+  - region "세부 설정":
+    - region "무음 제거 작업 시퀀스":
+      - text: 무음 제거 작업 시퀀스
+      - combobox "무음 제거 작업 시퀀스":
+        - option "시퀀스 목록 없음" [selected]
+      - button "시퀀스 목록 갱신"
+      - button "이 시퀀스로 작업" [disabled]
+- complementary "설정":
+  - heading "설정" [level=2]
+  - paragraph: 미디어와 클라우드 TTS API를 관리합니다.
+  - button "닫기"
+  - heading "사진/미디어 API" [level=3]
+  - text: Pexels API Key 미설정
+  - textbox "Pexels API Key 미설정":
+    - /placeholder: 저장된 키 유지 또는 새 키 입력
+  - text: Unsplash Access Key 미설정
+  - textbox "Unsplash Access Key 미설정":
+    - /placeholder: 저장된 키 유지 또는 새 키 입력
+  - text: Pixabay API Key 미설정
+  - textbox "Pixabay API Key 미설정":
+    - /placeholder: 저장된 키 유지 또는 새 키 입력
+  - button "저장"
+  - button "삭제"
+  - button "연결 테스트"
+  - paragraph: API 키는 로컬 설정에 저장되며 로그에 전체 값이 표시되지 않습니다.
+  - heading "클라우드 TTS API" [level=3]
+  - paragraph: Typecast와 ElevenLabs 키를 이 PC의 CEP 로컬 설정에 저장하고, 공식 음성 목록 API로 실제 연결을 확인합니다.
+  - text: Typecast API Key 미설정 미연결
+  - textbox "Typecast API Key 미설정 미연결":
+    - /placeholder: 저장된 키 유지 또는 새 키 입력
+  - button "Typecast 연결 확인"
+  - text: ElevenLabs API Key 미설정 미연결
+  - textbox "ElevenLabs API Key 미설정 미연결":
+    - /placeholder: 저장된 키 유지 또는 새 키 입력
+  - button "ElevenLabs 연결 확인"
+  - button "저장"
+  - button "삭제"
+  - button "전체 연결 테스트"
+  - status: 키를 입력한 뒤 저장하거나 연결 테스트를 실행하세요.

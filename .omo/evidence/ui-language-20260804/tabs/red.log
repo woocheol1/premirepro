@@ -1,0 +1,14 @@
+Installed 4 packages in 216ms
+F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py:74: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+  const value = String(text || '').replace(/\s+/g, ' ').trim();
+Traceback (most recent call last):
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 146, in <module>
+    main()
+    ~~~~^^
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 135, in main
+    run(page)
+    ~~~^^^^^^
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 118, in run
+    assert not failures, {f"{result['locale']}/{result['surface']}": len(result["hangul"]) for result in failures}
+           ^^^^^^^^^^^^
+AssertionError: {'en/frame-ai': 21, 'en/auto-edit': 30, 'en/silence': 7, 'en/subtitles': 7, 'en/multicam': 7, 'en/project-media': 36, 'en/tts': 77, 'en/utilities': 39, 'en/library': 34, 'en/photos-media': 25, 'ja/frame-ai': 21, 'ja/auto-edit': 30, 'ja/silence': 7, 'ja/subtitles': 7, 'ja/multicam': 7, 'ja/project-media': 36, 'ja/tts': 77, 'ja/utilities': 39, 'ja/library': 34, 'ja/photos-media': 25}

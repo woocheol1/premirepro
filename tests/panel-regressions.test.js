@@ -275,11 +275,12 @@ test("multicam tool tab exposes speaker mapping, analysis review, and apply work
 test("multicam track refresh uses active sequence tracks for speaker mapping", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const refreshMatch = js.match(/async function refreshMulticamTracks\(\) \{([\s\S]*?)\n  async function analyzeMulticamSpeakers/);
+  const refreshMatch = js.match(/async function refreshMulticamTracks\(options\) \{([\s\S]*?)\n  async function analyzeMulticamSpeakers/);
   const tracksMatch = js.match(/function renderMulticamTracks\(\) \{([\s\S]*?)\n  function renderMulticamSpeakerMappings/);
   const mappingMatch = js.match(/function renderMulticamSpeakerMappings\(\) \{([\s\S]*?)\n  function renderMulticamSegments/);
 
-  assert.match(html, /id="refreshMulticamTracksButton"[^>]*(?:title|aria-label)="현재 타임라인 시퀀스와 트랙 인식"/);
+  assert.doesNotMatch(html, /id="refreshMulticamTracksButton"/);
+  assert.match(js, /applySelectedMulticamSequence[\s\S]*?refreshMulticamTracks\(\{\s*allowDuringBusy:\s*true,\s*expectedSequenceKey:\s*selected\.sequenceKey\s*\}\)/);
   assert.ok(refreshMatch, "refreshMulticamTracks is missing");
   assert.ok(tracksMatch, "renderMulticamTracks is missing");
   assert.ok(mappingMatch, "renderMulticamSpeakerMappings is missing");
@@ -358,9 +359,30 @@ test("multicam starts with an explicit sequence recognition stage", () => {
   assert.match(html, /data-multicam-stage="map"/);
   assert.match(html, /data-multicam-stage="review"/);
   assert.match(html, /data-multicam-stage="apply"/);
-  assert.match(html, /id="refreshMulticamTracksButton"[^>]*>시퀀스 인식<\/button>/);
+  assert.match(html, /id="refreshMulticamSequencesButton"[^>]*>시퀀스 목록 갱신<\/button>/);
+  assert.match(html, /id="applyMulticamSequenceButton"[^>]*>이 시퀀스로 작업<\/button>/);
+  assert.doesNotMatch(html, /id="refreshMulticamTracksButton"/);
   assert.ok(openMatch, "openMulticamWorkflow is missing");
   assert.doesNotMatch(openMatch[1], /refreshMulticamTracks\(\)/);
+});
+
+test("multicam requires an explicitly applied project sequence before showing workflow controls", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+
+  assert.match(html, /id="multicamDetail"[^>]*sequence-workflow-pending/);
+  assert.match(html, /id="multicamSequenceController"/);
+  assert.match(html, /id="multicamSequenceSelect"/);
+  assert.match(html, /id="refreshMulticamSequencesButton"[^>]*>시퀀스 목록 갱신<\/button>/);
+  assert.match(html, /id="applyMulticamSequenceButton"[^>]*>이 시퀀스로 작업<\/button>/);
+  assert.match(html, /id="multicamWorkflowContent"/);
+  assert.doesNotMatch(html, /id="repairMulticamEngineButton"/);
+  assert.doesNotMatch(html, /id="multicamRangeModeInput"/);
+  assert.match(js, /hostJsonCall\("listProjectSequences"/);
+  assert.match(js, /hostJsonCall\("openProjectSequence"/);
+  assert.match(js, /function renderMulticamSequenceGate\(\)/);
+  assert.match(js, /async function applySelectedMulticamSequence\(\)/);
+  assert.match(js, /state\.multicamRangeMode\s*=\s*"full"/);
 });
 
 test("multicam rechecks a late audio model and shares the subtitle stepper treatment", () => {
@@ -376,7 +398,9 @@ test("multicam rechecks a late audio model and shares the subtitle stepper treat
   assert.match(js, /function resolveMulticamAudioModel\(\)/);
   assert.match(js, /async function ensureMulticamAudioModel\(\)/);
   assert.match(js, /async function reloadMulticamAudioEngine\(\)/);
-  assert.match(js, /on\(els\.repairMulticamEngineButton,\s*"click",\s*reloadMulticamAudioEngine\)/);
+  assert.match(js, /function retryMulticamAudioModelLoad\(\)/);
+  assert.doesNotMatch(html, /id="repairMulticamEngineButton"/);
+  assert.doesNotMatch(js, /on\(els\.repairMulticamEngineButton/);
 });
 
 test("multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata", () => {
@@ -2712,7 +2736,7 @@ test("silence workflow refreshes timeline ranges inside the analysis panel and c
   assert.match(js, /async function ensureCurrentSilenceTargets\(options\)/);
   assert.ok(scanFn, "scanSilenceRemoval is missing");
   assert.match(scanFn[1], /selectedRange = selectedSilenceAnalysisRange\(\)/);
-  assert.match(scanFn[1], /await ensureCurrentSilenceTargets\(\{\s*force:\s*!!\(selectedRange && selectedRange\.mode === "selected"\)\s*\}\)/);
+  assert.match(scanFn[1], /state\.silenceScanInProgress = true[\s\S]*?await ensureCurrentSilenceTargets\(\{[\s\S]*?force:\s*!!\(selectedRange && selectedRange\.mode === "selected"\)[\s\S]*?preserveTargets:\s*true[\s\S]*?scanCancelToken:\s*scanCancelToken/);
   assert.ok(scanFn[1].indexOf("await ensureCurrentSilenceTargets") < scanFn[1].indexOf("payload = silenceRemovalPayload()"));
   assert.ok(scanFn[1].indexOf("payload = silenceRemovalPayload()") < scanFn[1].indexOf("targets = selectedSilenceTargets()"));
   assert.ok(seekFn, "seekSilenceRange is missing");
@@ -3205,8 +3229,9 @@ test("silence scan exposes cancel button and stops ffmpeg process", () => {
   assert.match(js, /silenceScanInProgress:\s*false/);
   assert.match(js, /silenceScanCancelToken:\s*null/);
   assert.match(js, /function cancelSilenceScan\(\)/);
-  assert.match(js, /state\.silenceScanCancelToken\.cancelled\s*=\s*true/);
-  assert.match(js, /state\.silenceScanCancelToken\.child\.kill\(\)/);
+  assert.match(js, /token\.cancelled\s*=\s*true/);
+  assert.match(js, /state\.silenceScanCancelToken\s*=\s*null/);
+  assert.match(js, /token\.child\.kill\(\)/);
   assert.match(js, /function silenceCancelablePromise\(promise,\s*cancelToken\)/);
   assert.match(js, /silenceCancelablePromise\(hostJsonCall\("resolveSilenceTargets"/);
   assert.match(js, /resolveSilenceTargetsForScan\(targets,\s*payload,\s*scanCancelToken\)/);
@@ -5430,7 +5455,7 @@ test("TTS tool exposes GPU voice controls and generated result list", () => {
   assert.match(css, /\.tts-workspace\s*\{/);
 });
 
-test("TTS workflow exposes progress, auto breath normalization, scrollable script input, and subtabs", () => {
+test("TTS workflow exposes progress, auto breath normalization without a duplicate preview, scrollable script input, and subtabs", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -5450,7 +5475,7 @@ test("TTS workflow exposes progress, auto breath normalization, scrollable scrip
   assert.match(html, /id="ttsProgressBar"/);
   assert.match(html, /id="ttsProgressText"/);
   assert.match(html, /id="ttsAutoNormalizeCheck"[^>]*checked/);
-  assert.match(html, /id="ttsNormalizedPreview"/);
+  assert.doesNotMatch(html, /id="ttsNormalizedPreview"/);
   assert.ok(previewAudioIndex >= 0, "TTS preview audio is missing");
   assert.ok(generatePanelIndex >= 0, "TTS generate panel is missing");
   assert.ok(previewAudioIndex < generatePanelIndex, "TTS preview audio should remain visible across subtabs");
@@ -5591,7 +5616,8 @@ test("TTS generation is GPU-only and does not provide a CPU fallback path", () =
   assert.match(js, /TTS_GPU_ONLY\s*=\s*true/);
   assert.ok(generateMatch, "TTS payload builder is missing");
   assert.match(generateMatch[1], /gpuOnly:\s*TTS_GPU_ONLY/);
-  assert.match(generateMatch[1], /language:\s*"ko"/);
+  assert.match(generateMatch[1], /normalizeTtsLanguage/);
+  assert.match(generateMatch[1], /language:\s*language/);
   assert.ok(engineMatch, "TTS engine detection is missing");
   assert.match(engineMatch[1], /nvidia-smi/);
   assert.match(engineMatch[1], /onnxruntime-gpu/);
@@ -5656,30 +5682,37 @@ test("TTS engine status uses async probing instead of blocking tab entry", () =>
   assert.match(ensureMatch[1], /await detectTtsEngineAsync\(\)/);
 });
 
-test("TTS speed and quality are fixed in UI, payload, and adapter", () => {
+test("TTS speed and quality are adjustable with inline values in UI, payload, and adapter", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const payloadMatch = js.match(/function buildTtsPayload\(\) \{([\s\S]*?)\n  function/);
   const samplePayloadMatch = js.match(/function buildTtsSamplePayload\(voiceId\) \{([\s\S]*?)\n  function/);
   const adapterMatch = js.match(/function ttsAdapterCode\(\) \{([\s\S]*?)\n  async function runGpuTts/);
 
-  assert.doesNotMatch(html, /id="ttsSpeedInput"/);
-  assert.doesNotMatch(html, /id="ttsStepsInput"/);
-  assert.match(html, />속도 1\.00</);
-  assert.match(html, />품질 8</);
+  assert.match(html, /id="ttsSupertonicSpeedInput"[^>]*min="0\.7"[^>]*max="1\.2"[^>]*step="0\.05"/);
+  assert.match(html, /id="ttsSupertonicQualityInput"[^>]*min="5"[^>]*max="12"[^>]*step="1"[^>]*value="8"/);
+  assert.match(html, /id="ttsSupertonicSpeedValue"[^>]*>1\.00x</);
+  assert.match(html, /id="ttsSupertonicQualityValue"[^>]*>8</);
+  assert.doesNotMatch(html, /class="tts-fixed-settings"/);
+  assert.doesNotMatch(html, /id="ttsNormalizedPreview"/);
   assert.match(js, /TTS_FIXED_SPEED\s*=\s*1\.0/);
-  assert.match(js, /TTS_FIXED_QUALITY_STEPS\s*=\s*8/);
+  assert.match(js, /TTS_DEFAULT_QUALITY_STEPS\s*=\s*8/);
+  assert.match(js, /ttsSupertonicQualityInput\.value\s*=\s*String\(qualitySteps\)/);
+  assert.match(js, /steps:\s*qualitySteps/);
+  assert.match(js, /setTtsBusy\(false\);\s*renderTtsResults\(\);/);
   assert.ok(payloadMatch, "TTS payload builder is missing");
-  assert.match(payloadMatch[1], /speed:\s*TTS_FIXED_SPEED/);
-  assert.match(payloadMatch[1], /steps:\s*TTS_FIXED_QUALITY_STEPS/);
+  assert.match(payloadMatch[1], /normalizeTtsSpeed/);
+  assert.match(payloadMatch[1], /normalizeTtsQualitySteps/);
+  assert.match(payloadMatch[1], /speed:\s*speed/);
+  assert.match(payloadMatch[1], /steps:\s*qualitySteps/);
   assert.ok(samplePayloadMatch, "TTS sample payload builder is missing");
   assert.match(samplePayloadMatch[1], /speed:\s*TTS_FIXED_SPEED/);
-  assert.match(samplePayloadMatch[1], /steps:\s*TTS_FIXED_QUALITY_STEPS/);
+  assert.match(samplePayloadMatch[1], /steps:\s*TTS_DEFAULT_QUALITY_STEPS/);
   assert.ok(adapterMatch, "TTS adapter is missing");
-  assert.match(adapterMatch[1], /speed = 1\.0/);
-  assert.match(adapterMatch[1], /steps = 8/);
-  assert.doesNotMatch(adapterMatch[1], /settings\.get\('speed'\)/);
-  assert.doesNotMatch(adapterMatch[1], /settings\.get\('steps'\)/);
+  assert.match(adapterMatch[1], /speed = float\(settings\.get\('speed'\) or 1\.0\)/);
+  assert.match(adapterMatch[1], /0\.7 <= speed <= 1\.2/);
+  assert.match(adapterMatch[1], /steps = int\(settings\.get\('steps'\) or 8\)/);
+  assert.match(adapterMatch[1], /5 <= steps <= 12/);
 });
 
 test("TTS result list action buttons keep readable widths in narrow panels", () => {
@@ -5747,7 +5780,7 @@ test("TTS voice samples use fixed generated files at natural phrase length and d
 test("TTS timeline payload inserts each result at the playhead into an empty audio track", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const payloadMatch = js.match(/function ttsPremierePayload\(result\) \{([\s\S]*?)\n  async function importTtsResultToProject/);
+  const payloadMatch = js.match(/function ttsPremierePayload\(result, includeCaptions\) \{([\s\S]*?)\n  async function importTtsResultToProject/);
   const addMatch = host.match(/function addTtsAssetToTimeline\(jsonString\) \{([\s\S]*?)\n  function sequenceDimensionValue/);
 
   assert.ok(payloadMatch, "TTS Premiere payload builder is missing");
@@ -5776,7 +5809,7 @@ test("TTS result list presents clearer file identity and primary actions", () =>
   assert.match(js, /tts-result-badge/);
   assert.match(js, /tts-result-path/);
   assert.match(js, /tts-result-duration/);
-  assert.match(js, /ttsResultButton\("시퀀스 추가"/);
+  assert.match(js, /ttsResultButton\(captionsInput\.checked \? "음성\+캡션 추가" : "시퀀스 추가"/);
   assert.match(js, /ttsResultButton\("Bin 가져오기"/);
   assert.match(css, /\.tts-result-meta-grid\s*\{/);
   assert.match(css, /\.tts-result-badge\s*\{/);
@@ -6001,7 +6034,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(/class="section-heading project-media-heading"[\s\S]*?id="projectMediaTotalCount"[\s\S]*?id="projectMediaExtensionCount"[\s\S]*?id="projectMediaOfflineCount"[\s\S]*?id="projectMediaRefreshButton"/.test(detailHtml), "desktop overview keeps title metrics and refresh in one compact heading");
   requireContract(/class="project-media-primary-row"[\s\S]*?id="projectMediaSearchInput"[\s\S]*?id="projectMediaExtensionFilters"[\s\S]*?class="project-media-filter-row"/.test(detailHtml), "search and discovered extensions share the compact primary row");
   requireContract(/class="project-media-filter-row"[\s\S]*?id="projectMediaBinFilter"[\s\S]*?id="projectMediaStatusFilter"[\s\S]*?id="projectMediaSortKeyInput"[\s\S]*?id="projectMediaSortDirectionButton"[\s\S]*?id="projectMediaVisibleCount"[\s\S]*?id="projectMediaResetButton"[\s\S]*?<\/section>/.test(detailHtml), "filters count and reset share the compact secondary row");
-  requireContract(/<span>이름<\/span>[\s\S]*?<span>형식<\/span>[\s\S]*?<span>파일 경로<\/span>[\s\S]*?<span>소스 범위<\/span>[\s\S]*?<span>상태<\/span>/.test(listHeadHtml) && !/<span>프로젝트 위치<\/span>/.test(listHeadHtml), "five-column inventory omits the Project location header and widens source path");
+  requireContract(/<span>이름<\/span>[\s\S]*?<span>형식<\/span>[\s\S]*?<span>파일 경로<\/span>[\s\S]*?<span>소스 범위<\/span>[\s\S]*?<span>상태<\/span>[\s\S]*?<span>위치<\/span>/.test(listHeadHtml) && !/<span>프로젝트 위치<\/span>/.test(listHeadHtml), "six-column inventory adds a source-file location action without restoring the Project location column");
   requireContract(!!compactHeadingRule && /display:\s*grid/.test(compactHeadingRule[1]) && /grid-template-columns:/.test(compactHeadingRule[1]), "desktop overview grid styling");
   requireContract(!!compactPrimaryRule && /display:\s*grid/.test(compactPrimaryRule[1]) && /grid-template-columns:/.test(compactPrimaryRule[1]), "desktop search and extension grid styling");
   requireContract(!!compactFilterRule && /grid-template-columns:/.test(compactFilterRule[1]), "desktop compact filter grid styling");
@@ -6035,6 +6068,8 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(!!rowsMatch && /projectMediaTextCell\("project-media-name", item\.name \|\| "이름 없음", ""\)/.test(rowsMatch[1]), "name uses a two-line primary value without ProjectItem ID secondary copy");
   requireContract(!!rowsMatch && /projectMediaFormatCell\(item\)/.test(rowsMatch[1]) && /projectMediaTextCell\("project-media-duration", formatProjectMediaSourceRange\(item\.durationSeconds\), ""\)/.test(rowsMatch[1]), "colored extension cell and caption-free m:ss source range");
   requireContract(!!rowsMatch && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "full-row native selection button");
+  requireContract(!!rowsMatch && /project-media-location-button/.test(rowsMatch[1]) && /data-project-media-reveal/.test(rowsMatch[1]) && /textContent = "위치"/.test(rowsMatch[1]), "every Project Media row exposes an accessible source-file location button");
+  requireContract(/function handleProjectMediaListClick\(event\)[\s\S]*?data-project-media-reveal[\s\S]*?revealPathInExplorer\(item\.mediaPath/.test(js), "Project Media location click reuses the Library Explorer reveal helper before row selection");
   requireContract(/\.project-media-row-action:focus-visible[\s\S]*?var\(--cyan\)/.test(projectCss) && /\.project-media-name strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss) && /\.project-media-file strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss), "keyboard focus plus two-line name and source path treatment");
   requireContract(/setAttribute\("data-file-extension", lowerText\(item && item\.extension \? item\.extension : ""\)\)/.test(js), "extension identifier on each format badge");
   requireContract(/\.project-media-format\[data-file-extension="mp4"\][\s\S]*?var\(--file-video\)/.test(projectCss) && /\.project-media-format\[data-file-extension="mov"\][\s\S]*?var\(--file-pr\)/.test(projectCss) && /\.project-media-format\[data-file-extension="mxf"\][\s\S]*?var\(--file-ae\)/.test(projectCss) && /\.project-media-format\[data-file-theme="psd"\][\s\S]*?var\(--file-psd\)/.test(projectCss) && /\.project-media-format\[data-file-theme="vector"\][\s\S]*?var\(--file-vector\)/.test(projectCss) && /\.project-media-format\[data-file-theme="pdf"\][\s\S]*?var\(--file-pdf\)/.test(projectCss) && /\.project-media-format\[data-file-theme="font"\][\s\S]*?var\(--file-font\)/.test(projectCss), "extension-specific Library-token badge themes");

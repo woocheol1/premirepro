@@ -2,15 +2,15 @@
 
 ## happy
 
-- Command: `BASE_URL=http://127.0.0.1:8766 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario happy`
+- Command: `BASE_URL=http://127.0.0.1:5175 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario happy`
 - Exit: `0`
-- Assertions/actions: `13`
+- Assertions/actions: `14`
 - Artifacts: `F:\CursorDevelopment\app\premirepro\.omo\evidence\project-media-visual-assets-20260801\happy`
 - Screenshots: `extensions-open-1280.png (1280x820), project-media-1280.png (1280x820), project-panel-selection-1280.png (1280x820)
 
 ## edge
 
-- Command: `BASE_URL=http://127.0.0.1:8766 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario edge`
+- Command: `BASE_URL=http://127.0.0.1:5175 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario edge`
 - Exit: `0`
 - Assertions/actions: `22`
 - Artifacts: `F:\CursorDevelopment\app\premirepro\.omo\evidence\project-media-visual-assets-20260801\edge`
@@ -18,7 +18,7 @@
 
 ## regression
 
-- Command: `BASE_URL=http://127.0.0.1:8766 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario regression`
+- Command: `BASE_URL=http://127.0.0.1:5175 uv run --with playwright python tests/project_media_explorer_ui_harness.py --scenario regression`
 - Exit: `0`
 - Assertions/actions: `5`
 - Artifacts: `F:\CursorDevelopment\app\premirepro\.omo\evidence\project-media-visual-assets-20260801\regression`
@@ -26,4 +26,4 @@
 
 ## Cleanup
 
-- `{"serverStartedByHarness": false, "port": 8766, "serverListeners": ["TCP    127.0.0.1:8766         0.0.0.0:0              LISTENING       154980"], "browserClosed": true}`
+- `{"serverStartedByHarness": false, "port": 5175, "serverListeners": ["TCP    127.0.0.1:5175         0.0.0.0:0              LISTENING       4252"], "browserClosed": true}`

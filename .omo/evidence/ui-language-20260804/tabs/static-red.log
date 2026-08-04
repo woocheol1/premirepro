@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 147, in <module>
+    main()
+    ~~~~^^
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 136, in main
+    run(page)
+    ~~~^^^^^^
+  File "F:\CursorDevelopment\app\premirepro\tests\tab_localization_ui_harness.py", line 119, in run
+    assert not failures, {f"{result['locale']}/{result['surface']}": len(result["hangul"]) for result in failures}
+           ^^^^^^^^^^^^
+AssertionError: {'en/all-dom': 526, 'ja/all-dom': 526}

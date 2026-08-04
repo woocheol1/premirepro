@@ -84,3 +84,53 @@ test("provider result is validated before entering the existing result and Premi
   assert.match(js, /saveTtsResults\(\);[\s\S]*?renderTtsResults\(\);[\s\S]*?previewTtsResult\(result\)/);
   assert.match(js, /extension:\s*result\.extension\s*\|\|\s*\(\/\\\.mp3\$\/i/);
 });
+
+test("Supertonic exposes inline speed and quality values and passes selected settings to synthesis", () => {
+  ["ttsSupertonicSpeedInput", "ttsSupertonicSpeedValue", "ttsSupertonicQualityInput", "ttsSupertonicQualityValue", "ttsLanguageInput"].forEach((id) =>
+    assert.match(html, new RegExp(`id=["']${id}["']`), id));
+  assert.match(html, /id="ttsSupertonicSpeedInput"[^>]*min="0\.7"[^>]*max="1\.2"[^>]*step="0\.05"/);
+  assert.match(html, /id="ttsSupertonicQualityInput"[^>]*min="5"[^>]*max="12"[^>]*step="1"[^>]*value="8"/);
+  assert.match(html, /class="tts-range-control"[\s\S]*?id="ttsSupertonicSpeedInput"[\s\S]*?id="ttsSupertonicSpeedValue"/);
+  assert.match(html, /class="tts-range-control"[\s\S]*?id="ttsSupertonicQualityInput"[\s\S]*?id="ttsSupertonicQualityValue"/);
+  assert.doesNotMatch(html, /class="tts-fixed-settings"/);
+  assert.doesNotMatch(html, /id="ttsNormalizedPreview"/);
+  assert.match(html, /id="ttsLanguageInput"[\s\S]*?<option value="na">자동 감지<\/option>[\s\S]*?<option value="ja">日本語<\/option>/);
+  assert.match(js, /speed\s*=\s*float\(settings\.get\('speed'\)/);
+  assert.match(js, /steps\s*=\s*int\(settings\.get\('steps'\)/);
+  assert.match(js, /language\s*=\s*payload\.get\('language'\)/);
+  assert.match(js, /total_steps=steps, speed=speed, lang=language/);
+});
+
+test("Supertonic generation exposes semantic split metrics and produces timed segment audio", () => {
+  ["ttsWordCount", "ttsSplitCount", "ttsSplitModeInput", "ttsSplitMaxCharsInput", "ttsPauseDurationInput"].forEach((id) =>
+    assert.match(html, new RegExp(`id=["']${id}["']`), id));
+  assert.match(html, /id="ttsSplitModeInput"[\s\S]*?<option value="punctuation"[\s\S]*?<option value="chars"/);
+  assert.match(html, /id="ttsSplitMaxCharsInput"[^>]*min="10"[^>]*max="60"/);
+  assert.match(js, /ttsTextModel\.splitTtsSegments/);
+  assert.match(js, /payload\.get\('segments'\)/);
+  assert.match(js, /for index, segment in enumerate\(segments\)/);
+  assert.match(js, /segment_audio_paths/);
+  assert.match(js, /np\.concatenate\(merged_audio/);
+  assert.match(js, /'segments': timed_segments/);
+  assert.match(js, /buildTtsSrt/);
+});
+
+test("TTS results expose sentence editing, language selection, and regeneration in the project workspace", () => {
+  assert.match(html, /src="\.\/tts-project-model\.js"/);
+  assert.match(js, /async function ensureTtsProjectWorkspace\(/);
+  assert.match(js, /hostJsonCall\("getContext"/);
+  assert.match(js, /function regenerateTtsResult\(/);
+  assert.match(js, /data-tts-result-sentence/);
+  assert.match(js, /data-tts-result-language/);
+  assert.match(js, /수정 내용으로 재생성/);
+  assert.match(js, /item\.segments/);
+  assert.match(js, /data-tts-result-timecode/);
+  assert.match(js, /구간 재생성/);
+});
+
+test("TTS sequence insertion can add the generated SRT as a Premiere caption track at the audio start", () => {
+  assert.match(js, /data-tts-result-captions/);
+  assert.match(js, /includeCaptions/);
+  assert.match(js, /subtitlePath/);
+  assert.match(js, /음성\+캡션 추가/);
+});
