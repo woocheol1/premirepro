@@ -97,7 +97,7 @@
   function snapToFrame(seconds, rate) { return Math.round(finite(seconds, "AUTO_EDIT_INVALID_INPUT", "time") * frameRate(rate)); }
   function normalizedRange(start, end, rate, maxFrames, code, label) {
     var rawStart = finite(start, code, label + " start"), rawEnd = finite(end, code, label + " end"), startFrame, endFrame;
-    if (rawStart < 0 || rawEnd <= rawStart || (maxFrames !== null && rawEnd > maxFrames / rate)) fail(code, label + " is inverted, negative, or outside the sequence.");
+    if (rawStart < 0 || rawEnd <= rawStart) fail(code, label + " is inverted, negative, or outside the sequence.");
     startFrame = Math.round(rawStart * rate); endFrame = Math.round(rawEnd * rate);
     if (endFrame <= startFrame || (maxFrames !== null && (startFrame < 0 || endFrame > maxFrames))) fail(code, label + " is sub-frame or outside the sequence.");
     return { startFrame: startFrame, endFrame: endFrame, start: startFrame / rate, end: endFrame / rate };
@@ -133,7 +133,7 @@
     source = clipRange(raw, "source", sequence.frameRate, null, "AUTO_EDIT_INVALID_CLIP");
     speed = finite(pick(raw, ["speed", "speedRatio"], (source.endFrame - source.startFrame) / (timeline.endFrame - timeline.startFrame)), "AUTO_EDIT_INVALID_CLIP", "clip speed");
     if (speed <= 0 || speed > 100 || raw.reverse === true || raw.timeRemapped === true) fail("AUTO_EDIT_INVALID_CLIP", "Unsupported clip speed or time mapping.");
-    item = { sequenceKey: sequence.key, mediaType: mediaType, trackIndex: track.index, trackName: track.name, clipNodeId: text(pick(raw, ["clipNodeId", "nodeId"], "")), projectItemNodeId: text(pick(raw, ["projectItemNodeId", "sourceProjectItemNodeId"], "")), occurrenceDiscriminator: text(pick(raw, ["occurrenceDiscriminator", "occurrenceFingerprint"], "")), timeline: timeline, source: source, speed: speed, name: text(raw.name), linkGroupId: text(pick(raw, ["linkGroupId", "linkGroupFingerprint"], "")), offline: raw.offline === true, locked: track.locked || raw.locked === true, structuralEligible: track.structuralEligible && structurallyEligible(raw.structuralEligibility) && raw.offline !== true && raw.nested !== true && raw.multicam !== true };
+    item = { sequenceKey: sequence.key, mediaType: mediaType, trackIndex: track.index, trackName: track.name, clipNodeId: text(pick(raw, ["clipNodeId", "nodeId"], "")), projectItemNodeId: text(pick(raw, ["projectItemNodeId", "sourceProjectItemNodeId"], "")), occurrenceDiscriminator: text(pick(raw, ["occurrenceDiscriminator", "occurrenceFingerprint"], "")), timeline: timeline, source: source, speed: speed, name: text(raw.name), linkGroupId: text(pick(raw, ["linkGroupId", "linkGroupFingerprint"], "")), offline: raw.offline === true, locked: track.locked || raw.locked === true, structuralEligible: track.structuralEligible && structurallyEligible(raw.structuralEligibility) && raw.offline !== true && raw.multicam !== true };
     if (!sequence.key || !item.projectItemNodeId || !item.occurrenceDiscriminator) fail("AUTO_EDIT_INVALID_CLIP", "Clip strong identity is incomplete.");
     key = occurrenceKey({ sequenceKey: sequence.key, mediaType: mediaType, trackIndex: track.index, projectItemNodeId: item.projectItemNodeId, timelineStartFrame: timeline.startFrame, timelineEndFrame: timeline.endFrame, sourceStartFrame: source.startFrame, sourceEndFrame: source.endFrame, occurrenceDiscriminator: item.occurrenceDiscriminator });
     item.key = key; return item;

@@ -44,6 +44,35 @@ function emptySnapshot() {
   return { type: "autoEditSnapshot", schemaVersion: 1, activeSequenceOnly: true, sequence: { key: "seq-empty", id: "empty", name: "빈 시퀀스", frameRate: 25, duration: 0 }, tracks: { video: [], audio: [] }, captionTracks: [], captionFingerprint: "protected-empty", truncated: false, snapshotFingerprint: "host-empty" };
 }
 
+function nestedSnapshotFixture() {
+  const value = snapshotFixture({
+    sequence: { key: "seq-nested-parent", id: "nested-parent", name: "중첩 상위 시퀀스", frameRate: 25, duration: 10 },
+    snapshotFingerprint: "host-nested-parent"
+  });
+  function nestedClip(mediaType) {
+    return {
+      name: mediaType === "video" ? "Nested video" : "Nested audio",
+      clipNodeId: "nested-" + mediaType,
+      projectItemNodeId: "nested-sequence",
+      occurrenceDiscriminator: "nested-" + mediaType + "-1",
+      timelineStart: 0,
+      timelineEnd: 10,
+      sourceIn: 0,
+      sourceOut: 10,
+      speed: 1,
+      linkGroupId: "nested-link",
+      offline: false,
+      nested: true,
+      structuralEligibility: { eligible: true, reasons: [] }
+    };
+  }
+  value.tracks = {
+    video: [{ index: 0, name: "V1", locked: false, lockStateKnown: true, clipCount: 1, clips: [nestedClip("video")] }],
+    audio: [{ index: 0, name: "A1", locked: false, lockStateKnown: true, muted: false, clipCount: 1, clips: [nestedClip("audio")] }]
+  };
+  return value;
+}
+
 function deferred() {
   let resolve;
   let reject;
@@ -118,6 +147,10 @@ function createFixture(options = {}) {
   const schemaWrites = [];
   const codexCalls = [];
   const cancelCalls = [];
+  const audioExportCalls = [];
+  const silenceAnalysisCalls = [];
+  const deletedFiles = [];
+  const fixturePlanner = options.planner === undefined ? planner : options.planner;
   const firstSnapshot = options.snapshot || snapshotFixture();
   const snapshotQueue = (options.snapshots || [firstSnapshot]).slice();
   let lastSnapshot = firstSnapshot;
@@ -188,7 +221,13 @@ function createFixture(options = {}) {
   };
   const node = {
     available: true,
-    fs: { mkdirSync() {}, writeFileSync(file, text) { schemaWrites.push({ file, schema: JSON.parse(text) }); }, existsSync() { return false; }, readFileSync() { return ""; } },
+    fs: {
+      mkdirSync() {},
+      writeFileSync(file, text) { schemaWrites.push({ file, schema: JSON.parse(text) }); },
+      existsSync(file) { return String(file).includes("auto-edit-analysis-"); },
+      readFileSync() { return ""; },
+      unlinkSync(file) { deletedFiles.push(file); }
+    },
     path: path.posix,
     childProcess: {}
   };
@@ -201,9 +240,9 @@ function createFixture(options = {}) {
     setTimeout,
     clearTimeout,
     document,
-    window: { TFAutoEditModel: model, TFAutoEditPlanner: planner },
+    window: { TFAutoEditModel: model, TFAutoEditPlanner: fixturePlanner },
     autoEditModel: model,
-    autoEditPlanner: planner,
+    autoEditPlanner: fixturePlanner,
     state,
     els: elements,
     node,
@@ -211,6 +250,8 @@ function createFixture(options = {}) {
     HOST_ACTION_TIMEOUT_MS: 720000,
     SUBTITLE_CODEX_TIMEOUT_MS: 480000,
     SUBTITLE_CODEX_HARD_TIMEOUT_MS: 1800000,
+    SILENCE_DEFAULT_DB: -35,
+    SILENCE_DEFAULT_MIN_DURATION: 0.5,
     hostJsonCall,
     parseHostResult: JSON.parse,
     errorMessage(error) { return String(error && error.message ? error.message : error || ""); },
@@ -221,6 +262,16 @@ function createFixture(options = {}) {
     setWorkspaceTab() {},
     setToolDetail() {},
     detectCodexRunner() { return options.codexAvailable === false ? null : { command: "codex", label: "codex" }; },
+    async exportSubtitleTimelineAudio(target, wavPath) {
+      audioExportCalls.push({ target: clone(target), wavPath });
+      if (options.audioExport) return options.audioExport({ target, wavPath });
+      return wavPath;
+    },
+    async runFfmpegSilencedetect(mediaPath, thresholdDb, minDuration, sourceIn, sourceOut, cancelToken) {
+      silenceAnalysisCalls.push({ mediaPath, thresholdDb, minDuration, sourceIn, sourceOut, cancelToken });
+      if (options.silenceRun) return options.silenceRun({ mediaPath, thresholdDb, minDuration, sourceIn, sourceOut, cancelToken });
+      return clone(options.analysisSilences || [{ start: 3, end: 5 }]);
+    },
     codexAdapterDeps() { return {}; },
     agentLocalRoot() { return "/tmp/tf-agent"; },
     readCodexOutputText(result) { return result && result.stdout || ""; },
@@ -228,7 +279,7 @@ function createFixture(options = {}) {
   };
   vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={openAutoEditWorkflow,wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
   context.result.wireAutoEditEvents();
-  return { api: context.result, state, elements, hostCalls, safeApplyCalls, schemaWrites, codexCalls, cancelCalls };
+  return { api: context.result, state, elements, hostCalls, safeApplyCalls, schemaWrites, codexCalls, cancelCalls, audioExportCalls, silenceAnalysisCalls, deletedFiles };
 }
 
 async function scan(fixture) {
@@ -244,6 +295,114 @@ test("Given active multi-track media without captions, When scanned, Then the re
   assert.doesNotMatch(JSON.stringify(analysis), /caption|transcript|subtitle|speaker/i);
   assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getAutoEditSnapshot"]);
   assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, false);
+});
+
+test("Given a nested-only active sequence, When analysis starts, Then it waits for timeline audio analysis and builds a confirmable proposal", async () => {
+  const silence = deferred();
+  const fixture = createFixture({
+    snapshot: nestedSnapshotFixture(),
+    capabilities: [],
+    silenceRun() { return silence.promise; }
+  });
+
+  const running = fixture.api.scanAutoEditSequence();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(fixture.state.autoEditBusy, true);
+  assert.equal(fixture.state.autoEditAnalysis, null);
+  assert.equal(fixture.audioExportCalls.length, 1);
+  assert.equal(fixture.silenceAnalysisCalls.length, 1);
+
+  silence.resolve([{ start: 2, end: 4 }]);
+  await running;
+  assert.equal(fixture.state.autoEditAnalysis.candidates.some((candidate) => candidate.kind === "remove"), true);
+  assert.equal(fixture.state.autoEditAnalysis.snapshot.occurrences.every((item) => item.structuralEligible), true);
+
+  await fixture.api.generateAutoEditProposal();
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+  assert.equal(fixture.state.autoEditSimulation.valid, true);
+  assert.equal(fixture.deletedFiles.length, 1);
+});
+
+test("Given nested timeline audio has no editable silence, When analysis finishes, Then proposal creation is disabled without an empty-plan preview error", async () => {
+  const fixture = createFixture({
+    snapshot: nestedSnapshotFixture(),
+    capabilities: [],
+    analysisSilences: []
+  });
+
+  await fixture.api.scanAutoEditSequence();
+
+  assert.equal(fixture.state.autoEditAnalysis.candidates.some((candidate) => candidate.kind !== "keep"), false);
+  assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, true);
+  assert.match(fixture.elements.autoEditStatus.textContent, /편집 후보를 찾지 못/);
+
+  await fixture.api.generateAutoEditProposal();
+  assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /AUTO_EDIT_EMPTY_PLAN/);
+  assert.match(fixture.elements.autoEditStatus.textContent, /구조 편집 후보가 없습니다/);
+});
+
+test("Given a changed CEP sequence with caption-only fingerprint limits, When confirmed and scanned, Then the new sequence is analyzed", async () => {
+  const previous = snapshotFixture();
+  const changed = snapshotFixture({
+    sequence: { key: "seq-changed", id: "sequence-2", name: "변경한 시퀀스", frameRate: 25, duration: 15 },
+    snapshotFingerprint: "host-snapshot-changed"
+  });
+  changed.captionFingerprint = "";
+  changed.captionTracks = [];
+  changed.truncated = true;
+  changed.capabilities = {
+    activeSequenceOnly: true,
+    completeSnapshot: false,
+    protectedTimelineFingerprints: false,
+    protectedTimelineFingerprintStatus: { complete: false, reason: "captionFingerprintIncomplete" },
+    protectedTimelineTextRead: false,
+    speechAnalysisRead: false,
+    mutatingSceneDetection: false
+  };
+  changed.structuralEligibility = {
+    eligible: false,
+    reasons: [{ code: "caption_fingerprint_incomplete", reason: "Protected timeline metadata is unavailable." }]
+  };
+  const fixture = createFixture({ snapshots: [previous, changed, changed] });
+
+  await scan(fixture);
+  await fixture.api.refreshAutoEditSequences();
+  const analysis = await scan(fixture);
+
+  assert.equal(fixture.state.autoEditCurrentSequenceKey, "seq-changed");
+  assert.equal(fixture.state.autoEditCurrentSequenceName, "변경한 시퀀스");
+  assert.equal(analysis.snapshot.sequence.key, "seq-changed");
+  assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /Truncated snapshots/);
+  assert.deepEqual(fixture.hostCalls.map((call) => call.name), [
+    "getAutoEditSnapshot",
+    "getAutoEditSnapshot",
+    "getAutoEditSnapshot"
+  ]);
+});
+
+test("Given a completed analysis and a planner load failure, When analysis controls are clicked again, Then each one rebuilds the analysis", async () => {
+  const fixture = createFixture({ planner: {} });
+  const firstAnalysis = await scan(fixture);
+
+  await fixture.api.generateAutoEditProposal();
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[planning\].*TFAutoEditPlanner/);
+  assert.equal(fixture.state.autoEditBusy, false);
+
+  await fixture.elements.scanAutoEditSequenceButton.emit("click");
+  const secondAnalysis = fixture.state.autoEditAnalysis;
+  assert.notEqual(secondAnalysis, firstAnalysis);
+
+  await fixture.elements.refreshAutoEditSequencesButton.emit("click");
+  assert.notEqual(fixture.state.autoEditAnalysis, secondAnalysis);
+  assert.equal(fixture.state.autoEditStage, "analyzed");
+  assert.match(fixture.elements.scanAutoEditSequenceButton.textContent, /재확인.*재분석/);
+  assert.deepEqual(fixture.hostCalls.map((call) => call.name), [
+    "getAutoEditSnapshot",
+    "getAutoEditSnapshot",
+    "getAutoEditSnapshot",
+    "getAutoEditSnapshot"
+  ]);
 });
 
 test("Given auto edit is unopened, When the tab opens, Then it stays idle until each stage is explicitly requested", async () => {

@@ -134,6 +134,63 @@ test("Given supported Premiere rates, When a clip crosses the boundary, Then eve
   }
 });
 
+test("Given a nested clip ending on a fractional-rate sequence boundary, When analyzed, Then the frame-snapped range remains inside the sequence", () => {
+  const frameRate = 30000 / 1001;
+  const endFrame = 300;
+  const boundary = endFrame * (1 / frameRate);
+  const result = model().analyze(fixture({
+    sequence: { frameRate, duration: boundary },
+    tracks: {
+      video: [track(0, [clip({
+        projectItemNodeId: "nested-sequence",
+        occurrenceDiscriminator: "nested-1",
+        timelineEnd: boundary,
+        sourceOut: boundary,
+        nested: true,
+        structuralEligibility: {
+          eligible: true,
+          reasons: []
+        }
+      })])],
+      audio: []
+    }
+  }));
+
+  assert.equal(boundary * frameRate > endFrame, true);
+  assert.equal(result.snapshot.sequence.durationFrames, endFrame);
+  assert.equal(result.snapshot.occurrences[0].timeline.endFrame, endFrame);
+  assert.equal(result.snapshot.occurrences[0].structuralEligible, true);
+});
+
+test("Given an eligible nested A/V group and analyzed silence, When candidates are built, Then a structural removal can be proposed", () => {
+  const nestedVideo = clip({
+    name: "Nested video",
+    clipNodeId: "nested-video",
+    projectItemNodeId: "nested-sequence",
+    occurrenceDiscriminator: "nested-video-1",
+    nested: true,
+    structuralEligibility: { eligible: true, reasons: [] }
+  });
+  const nestedAudio = clip({
+    name: "Nested audio",
+    clipNodeId: "nested-audio",
+    projectItemNodeId: "nested-sequence",
+    occurrenceDiscriminator: "nested-audio-1",
+    nested: true,
+    structuralEligibility: { eligible: true, reasons: [] }
+  });
+  const result = model().analyze(fixture({
+    tracks: {
+      video: [track(0, [nestedVideo])],
+      audio: [track(0, [nestedAudio])]
+    },
+    signals: [{ id: "nested-silence", type: "silence", start: 2, end: 3, confidence: 0.95 }]
+  }));
+
+  assert.equal(result.snapshot.occurrences.every((item) => item.structuralEligible), true);
+  assert.equal(result.candidates.some((candidate) => candidate.kind === "remove"), true);
+});
+
 test("Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability", () => {
   const input = fixture({
     sequence: { duration: 0 },
@@ -435,10 +492,16 @@ test("Given intent presets and Korean labels, When normalized, Then three versio
   assert.equal(Object.values(api.PRESETS).every((preset) => preset.version === 1), true);
 });
 
-test("Given CommonJS and browser loaders, When the intent planner UMD source is evaluated, Then both expose the same surface", () => {
+test("Given CEP browser globals include CommonJS shims, When the intent planner UMD source is evaluated, Then it uses the loaded browser model", () => {
   const commonJs = planner();
-  const sandbox = { window: { TFAutoEditModel: model() }, globalThis: {} };
+  const sandbox = {
+    window: { TFAutoEditModel: model() },
+    globalThis: {},
+    module: { exports: {} },
+    require(id) { throw new Error("CEP relative require must not run: " + id); }
+  };
   vm.runInNewContext(fs.readFileSync(plannerPath, "utf8"), sandbox, { filename: plannerPath });
+  assert.equal(sandbox.window.TFAutoEditPlanner, sandbox.module.exports);
   assert.deepEqual(Object.keys(sandbox.window.TFAutoEditPlanner).sort(), Object.keys(commonJs).sort());
   assert.deepEqual(
     JSON.parse(JSON.stringify(sandbox.window.TFAutoEditPlanner.PRESETS)),

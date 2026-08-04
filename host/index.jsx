@@ -10971,6 +10971,9 @@
     var offline = autoEditSnapshotBooleanState(item, ["isOffline"], ["offline", "isOffline"]);
     var file;
     var exists;
+    if (item && projectItemIsSequence(item)) {
+      return { known: true, offline: false, status: "sequence", source: "ProjectItem.isSequence" };
+    }
     if (offline.known) {
       return {
         known: true,
@@ -11155,9 +11158,6 @@
       autoEditSnapshotAddReason(eligibility, "time_remap_state_unknown", "Time-remapping state could not be read.");
     } else if (timeRemap.detected) {
       autoEditSnapshotAddReason(eligibility, "time_remap_unsupported", "Time-remapped clips are not structurally supported.");
-    }
-    if (nested) {
-      autoEditSnapshotAddReason(eligibility, "nested_sequence_unsupported", "Nested sequence clips require an explicit disposable-work-sequence policy.");
     }
     if (multicam) {
       autoEditSnapshotAddReason(eligibility, "multicam_unsupported", "Multicam clips require an explicit angle policy.");
@@ -12714,7 +12714,7 @@
       autoEditRequire(target.actual.offline === false && target.actual.media && target.actual.media.statusKnown,
         "transaction.preflight.media", "AUTO_EDIT_MEDIA_OFFLINE", "Target media is offline or its online state cannot be verified.", operation, operationIndex);
       autoEditRequire(target.actual.structuralEligibility && target.actual.structuralEligibility.eligible &&
-        !target.actual.reverse && !target.actual.timeRemapped && !target.actual.nested && !target.actual.multicam && !target.actual.merged,
+        !target.actual.reverse && !target.actual.timeRemapped && !target.actual.multicam && !target.actual.merged,
       "transaction.preflight.support", "AUTO_EDIT_TARGET_UNSUPPORTED", "Target occurrence is not supported for structural mutation.", operation, operationIndex);
     }
   }

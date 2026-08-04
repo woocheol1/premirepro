@@ -17,6 +17,13 @@ function applySilenceRemovalSource() {
   return match[1];
 }
 
+function discardPausedSilenceRemovalSource() {
+  const source = read("client/index.js");
+  const match = source.match(/(async function discardPausedSilenceRemovalForSequenceChange\(\) \{[\s\S]*?\r?\n  \})\r?\n\r?\n  function updateSilenceActionAvailability/);
+  assert.ok(match, "discardPausedSilenceRemovalForSequenceChange is missing");
+  return match[1];
+}
+
 test("silence removal pauses at the current range and resumes from the next unfinished range", async () => {
   const preview = {
     ranges: [{ id: "range-1" }, { id: "range-2" }],
@@ -56,6 +63,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
     silenceRemovalPayload() { return preview.options; },
     silenceApplyOptions(options) { return options; },
     silenceSequenceKeyFromTargets() { return "sequence-1"; },
+    silenceSelectedSequenceKey() { return "sequence-1"; },
     setSilenceBusy(value) { sandbox.state.silenceBusy = !!value; },
     updateSilenceActionAvailability() {},
     updateSilenceStepFlow() {},
@@ -132,6 +140,11 @@ test("silence removal pauses at the current range and resumes from the next unfi
   assert.equal(sandbox.state.silencePreview, preview, "reviewed ranges must remain available for restart");
   assert.equal(sandbox.state.silenceApplyRestartReady, true);
   assert.equal(
+    sandbox.state.silenceBusy,
+    false,
+    "stopping removal must unlock sequence refresh and reselection controls"
+  );
+  assert.equal(
     sandbox.state.silenceApplyResumeState.remainingRanges.map((range) => range.id).join(","),
     "range-2",
     "the completed range must not be processed again"
@@ -167,6 +180,38 @@ test("silence apply button becomes stop, finalizing, and restart controls", () =
   assert.match(availability[1], /"최종 검증 중"/);
   assert.match(availability[1], /"제거 재시작"/);
   assert.match(css, /\.silence-apply-button\.is-stop-action/);
+});
+
+test("applying another sequence discards the paused transaction before loading its targets", async () => {
+  const source = read("client/index.js");
+  const refresh = source.match(/async function refreshSilenceTargets\(options\) \{([\s\S]*?)\r?\n  function renderSilenceTargets/);
+  const rollbackCalls = [];
+  const statuses = [];
+  const sandbox = {
+    state: {
+      silenceApplyRestartReady: true,
+      silenceApplyResumeState: {
+        transactionId: "paused-transaction",
+        sequenceKey: "sequence-1"
+      }
+    },
+    silenceSelectedSequenceKey() { return "sequence-2"; },
+    async rollbackSilenceRemoval(transactionId) { rollbackCalls.push(transactionId); },
+    setSilenceStatus(message) { statuses.push(message); },
+    errorMessage(error) { return error && error.message ? error.message : String(error); }
+  };
+
+  assert.ok(refresh, "refreshSilenceTargets is missing");
+  assert.match(refresh[1], /await discardPausedSilenceRemovalForSequenceChange\(\)/);
+  vm.runInNewContext(discardPausedSilenceRemovalSource(), sandbox, { filename: "client/index.js" });
+
+  const discarded = await sandbox.discardPausedSilenceRemovalForSequenceChange();
+
+  assert.equal(discarded, true);
+  assert.deepEqual(rollbackCalls, ["paused-transaction"]);
+  assert.equal(sandbox.state.silenceApplyResumeState, null);
+  assert.equal(sandbox.state.silenceApplyRestartReady, false);
+  assert.match(statuses.at(-1), /새 시퀀스/);
 });
 
 test("silence stop writes a cooperative cancel flag that the host checks before destructive work", () => {

@@ -1085,7 +1085,7 @@ test("linked A/V occurrences and multi-track gaps are represented without index-
   assert.ok(response.data.gaps.some((gap) => gap.mediaType === "video" && gap.trackIndex === 1 && gap.startFrame === 0 && gap.endFrame === 300));
 });
 
-test("unsupported reverse time-remap nested and multicam clips remain visible but structurally ineligible", () => {
+test("nested clips remain structurally editable while reverse time-remap and multicam clips stay protected", () => {
   const nestedItem = makeProjectItem({ nodeId: "nested-source", getMediaPath: () => "", isSequence: () => true });
   const multicamItem = makeProjectItem({ nodeId: "multicam-source", isMulticamClip: () => true });
   const clips = [
@@ -1105,9 +1105,11 @@ test("unsupported reverse time-remap nested and multicam clips remain visible bu
   const codes = response.data.tracks.video[0].clips.map((clip) => reasonCodes(clip.structuralEligibility));
   assert.ok(codes[0].includes("reverse_speed_unsupported"));
   assert.ok(codes[1].includes("time_remap_unsupported"));
-  assert.ok(codes[2].includes("nested_sequence_unsupported"));
+  assert.equal(codes[2].includes("nested_sequence_unsupported"), false);
+  assert.equal(response.data.tracks.video[0].clips[2].nested, true);
+  assert.equal(response.data.tracks.video[0].clips[2].structuralEligibility.eligible, true);
   assert.ok(codes[3].includes("multicam_unsupported"));
-  assert.equal(response.data.tracks.video[0].clips.every((clip) => !clip.structuralEligibility.eligible), true);
+  assert.equal(response.data.tracks.video[0].clips.filter((clip) => !clip.nested).every((clip) => !clip.structuralEligibility.eligible), true);
 });
 
 test("duplicate or weak occurrence identity is explicit and never treated as structurally safe", () => {

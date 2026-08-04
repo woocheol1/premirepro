@@ -71,7 +71,7 @@ function createHost(options = {}) {
   let project;
   let original;
 
-  function projectItem(nodeId, duration, offline = false) {
+  function projectItem(nodeId, duration, offline = false, nested = false) {
     let sourceIn = 0;
     let sourceOut = duration;
     return {
@@ -79,9 +79,9 @@ function createHost(options = {}) {
       name: nodeId,
       type: 1,
       defaultLinkGroupId: "link-" + nodeId,
-      getMediaPath() { return "C:/fixtures/" + nodeId + ".mov"; },
+      getMediaPath() { return nested ? "" : "C:/fixtures/" + nodeId + ".mov"; },
       isOffline() { return offline; },
-      isSequence() { return false; },
+      isSequence() { return nested; },
       isMulticamClip() { return false; },
       isMergedClip() { return false; },
       getInPoint() { return time(sourceIn); },
@@ -94,7 +94,7 @@ function createHost(options = {}) {
 
   const items = {
     a: projectItem("source-a", 4),
-    b: projectItem("source-b", 4, !!options.offlineB),
+    b: projectItem("source-b", 4, !!options.offlineB, !!options.nestedB),
     c: projectItem("source-c", 2),
     d: projectItem("source-d", 2),
     blocker: projectItem("source-blocker", 2)
@@ -670,6 +670,30 @@ test("staged transaction applies split remove move and place in deterministic ba
       "place:source-c:audio:2", "remove:source-c"
     ]
   );
+});
+
+test("nested sequence TrackItems can be removed inside the disposable staging sequence", () => {
+  const host = createHost({ nestedB: true });
+  const originalBefore = host.geometry();
+  const request = requestFor(host, (value) => {
+    value.plan.operations = [value.plan.operations[1]];
+    return value;
+  });
+  const begun = host.call("beginAutoEditTransaction", request);
+
+  assert.equal(begun.ok, true, begun.error);
+  const applied = host.call("applyAutoEditBatch", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash,
+    runHash: request.runHash,
+    planHash: request.planHash,
+    expectedStagingFingerprint: begun.data.stagingFingerprint,
+    batchSize: 1
+  });
+  assert.equal(applied.ok, true, applied.error);
+  assert.deepEqual(Array.from(applied.data.appliedOperationIds), ["op-remove-b"]);
+  assert.deepEqual(host.geometry(), originalBefore);
+  assert.equal(host.events.some((event) => event.kind === "mutation" && event.active === "original-1"), false);
 });
 
 test("duplicate source occurrences resolve by strong occurrence identity rather than clip index", () => {

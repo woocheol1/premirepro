@@ -1,6 +1,7 @@
 (function (root, factory) {
   "use strict";
-  var dependency = typeof module === "object" && module && module.exports ? require("./auto-edit-model.js") : root && root.TFAutoEditModel;
+  var dependency = root && root.TFAutoEditModel;
+  if (!dependency && typeof module === "object" && module && module.exports) dependency = require("./auto-edit-model.js");
   var api = factory(dependency);
   if (root) root.TFAutoEditPlanner = api;
   if (typeof module === "object" && module && module.exports) module.exports = api;

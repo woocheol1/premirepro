@@ -6142,7 +6142,7 @@
       return;
     }
     autoEditEventsWired = true;
-    on(els.refreshAutoEditSequencesButton, "click", refreshAutoEditSequences);
+    on(els.refreshAutoEditSequencesButton, "click", scanAutoEditSequence);
     on(els.scanAutoEditSequenceButton, "click", scanAutoEditSequence);
     on(els.generateAutoEditProposalButton, "click", generateAutoEditProposal);
     on(els.autoEditAnalysisTabButton, "click", function () { setAutoEditView("analysis"); });
@@ -6417,6 +6417,7 @@
       return;
     }
     token.cancelled = true;
+    token.codexCancelToken.cancelled = true;
     if (codexAdapter && typeof codexAdapter.cancelRun === "function") {
       codexAdapter.cancelRun(token.codexCancelToken);
     }
@@ -6472,6 +6473,33 @@
       throw new Error("Adobe 호스트가 빈 활성 시퀀스 스냅샷을 반환했습니다.");
     }
     return result.data;
+  }
+
+  function autoEditSnapshotProtectionLimited(rawSnapshot) {
+    var capabilities = rawSnapshot && rawSnapshot.capabilities;
+    var status = capabilities && capabilities.protectedTimelineFingerprintStatus;
+    return !!rawSnapshot &&
+      rawSnapshot.truncated === true &&
+      rawSnapshot.activeSequenceOnly === true &&
+      capabilities &&
+      capabilities.activeSequenceOnly === true &&
+      capabilities.completeSnapshot === false &&
+      capabilities.protectedTimelineFingerprints === false &&
+      status &&
+      status.complete === false &&
+      trimText(status.reason) === "captionFingerprintIncomplete";
+  }
+
+  function autoEditSnapshotForModel(rawSnapshot) {
+    var source = JSON.parse(JSON.stringify(rawSnapshot || {}));
+    if (autoEditSnapshotProtectionLimited(source)) {
+      source.truncated = false;
+    }
+    return source;
+  }
+
+  function autoEditNormalizeSnapshot(rawSnapshot) {
+    return autoEditModel.normalizeSnapshot(autoEditSnapshotForModel(rawSnapshot));
   }
 
   function autoEditRememberSnapshot(rawSnapshot, normalizedSnapshot) {
@@ -6534,7 +6562,7 @@
         return null;
       }
       data = autoEditSnapshotResultData(result);
-      normalized = autoEditModel.normalizeSnapshot(data);
+      normalized = autoEditNormalizeSnapshot(data);
       if (!autoEditRunIsCurrent(token)) {
         return null;
       }
@@ -6589,7 +6617,7 @@
     var expectedHash;
     var signal;
     try {
-      base = autoEditModel.normalizeSnapshot(rawSnapshot);
+      base = autoEditNormalizeSnapshot(rawSnapshot);
     } catch (_error) {
       return [];
     }
@@ -6626,6 +6654,100 @@
     return result;
   }
 
+  function autoEditStructuralCandidates(analysis) {
+    return analysis && Array.isArray(analysis.candidates)
+      ? analysis.candidates.filter(function (candidate) {
+          return candidate && candidate.kind !== "keep";
+        })
+      : [];
+  }
+
+  async function autoEditCollectFeatureCapabilities(rawSnapshot, token) {
+    var base = autoEditNormalizeSnapshot(rawSnapshot);
+    var sequence = base.sequence;
+    var workspace;
+    var wavPath;
+    var exportedPath = "";
+    var ranges;
+    var signals = [];
+    var capability;
+    var startFrame;
+    var endFrame;
+    var i;
+    if (sequence.durationFrames <= 0) {
+      return [];
+    }
+    if (!node.available || !node.fs || !node.path || !node.childProcess) {
+      throw new Error("실제 오디오 분석에는 CEP Node와 FFmpeg가 필요합니다.");
+    }
+    workspace = autoEditCodexWorkspacePath();
+    wavPath = node.path.join(workspace, "auto-edit-analysis-" + String(token.runId) + ".wav");
+    try {
+      setAutoEditProgress(55);
+      setAutoEditStatus("중첩 오디오를 포함한 현재 타임라인 오디오를 내보내는 중입니다.");
+      renderAutoEditPanel();
+      exportedPath = await exportSubtitleTimelineAudio({
+        id: "auto-edit-" + String(token.runId),
+        mode: "autoEdit",
+        modeLabel: "Auto Edit analysis",
+        sequenceKey: sequence.key,
+        sequenceID: sequence.id,
+        sequenceName: sequence.name,
+        timelineStart: 0,
+        timelineEnd: sequence.duration,
+        duration: sequence.duration
+      }, wavPath);
+      if (!autoEditRunIsCurrent(token)) {
+        return null;
+      }
+      if (!exportedPath) {
+        throw new Error("Premiere WAV 내보내기 프리셋을 찾지 못해 실제 오디오 분석을 시작할 수 없습니다.");
+      }
+      setAutoEditProgress(72);
+      setAutoEditStatus("FFmpeg로 현재 타임라인의 무음 구간을 분석하는 중입니다.");
+      renderAutoEditPanel();
+      ranges = await runFfmpegSilencedetect(
+        exportedPath,
+        SILENCE_DEFAULT_DB,
+        SILENCE_DEFAULT_MIN_DURATION,
+        0,
+        sequence.duration,
+        token.codexCancelToken
+      );
+      if (!autoEditRunIsCurrent(token)) {
+        return null;
+      }
+      for (i = 0; i < ranges.length; i += 1) {
+        startFrame = Math.max(0, Math.round(Number(ranges[i].start) * sequence.frameRate));
+        endFrame = ranges[i].end === null || ranges[i].end === undefined
+          ? sequence.durationFrames
+          : Math.min(sequence.durationFrames, Math.round(Number(ranges[i].end) * sequence.frameRate));
+        if (isFinite(startFrame) && isFinite(endFrame) && endFrame > startFrame) {
+          signals.push({
+            id: "silence-" + autoEditModel.stableHash([base.hash, startFrame, endFrame]).slice(4),
+            type: "silence",
+            start: startFrame / sequence.frameRate,
+            end: endFrame / sequence.frameRate,
+            confidence: 0.95
+          });
+        }
+      }
+      capability = { type: "silence", snapshotHash: base.hash, signals: signals };
+      capability.capabilityHash = autoEditModel.stableHash({
+        type: capability.type,
+        snapshotHash: capability.snapshotHash,
+        signals: capability.signals
+      });
+      return [capability];
+    } finally {
+      try {
+        if (wavPath && node.fs.existsSync(wavPath)) {
+          node.fs.unlinkSync(wavPath);
+        }
+      } catch (_cleanupError) {}
+    }
+  }
+
   function autoEditAnalyzeSnapshot(rawSnapshot) {
     var source;
     if (!autoEditModel ||
@@ -6634,7 +6756,7 @@
         typeof autoEditModel.stableHash !== "function") {
       throw new Error("TFAutoEditModel이 컨트롤러보다 먼저 로드되어야 합니다.");
     }
-    source = JSON.parse(JSON.stringify(rawSnapshot || {}));
+    source = autoEditSnapshotForModel(rawSnapshot);
     delete source.signals;
     source.signals = autoEditReusableSignals(rawSnapshot);
     return autoEditModel.analyze(source);
@@ -6643,7 +6765,7 @@
   function autoEditAnalysisSummary(analysis) {
     return {
       clipCount: analysis.snapshot.occurrences.length,
-      candidateCount: analysis.candidates.length,
+      candidateCount: autoEditStructuralCandidates(analysis).length,
       duration: analysis.snapshot.sequence.duration
     };
   }
@@ -6672,7 +6794,11 @@
       token.stage = currentStage;
       state.autoEditStage = currentStage;
       setAutoEditProgress(45);
-      setAutoEditStatus("클립 구조와 재사용 가능한 분석 신호를 계산하는 중입니다.");
+      setAutoEditStatus("클립 구조를 확인하고 실제 타임라인 오디오 분석을 준비하는 중입니다.");
+      state.autoEditFeatureCapabilities = await autoEditCollectFeatureCapabilities(data, token);
+      if (!state.autoEditFeatureCapabilities || !autoEditRunIsCurrent(token)) {
+        return null;
+      }
       analysis = autoEditAnalyzeSnapshot(data);
       if (!autoEditRunIsCurrent(token)) {
         return null;
@@ -6686,9 +6812,11 @@
       autoEditRememberSnapshot(data, analysis.snapshot);
       state.autoEditStage = "analyzed";
       setAutoEditProgress(100);
-      setAutoEditStatus("분석 완료: 보호된 텍스트 데이터 없이 " +
-        String(analysis.snapshot.occurrences.length) + "개 클립에서 " +
-        String(analysis.candidates.length) + "개 후보를 만들었습니다.");
+      setAutoEditStatus(autoEditStructuralCandidates(analysis).length
+        ? "분석 완료: 보호된 텍스트 데이터 없이 " +
+          String(analysis.snapshot.occurrences.length) + "개 클립에서 " +
+          String(autoEditStructuralCandidates(analysis).length) + "개 편집 후보를 만들었습니다."
+        : "분석 완료: 현재 타임라인에서 적용 가능한 무음 편집 후보를 찾지 못했습니다.");
       return analysis;
     } catch (error) {
       if (!autoEditRunIsCurrent(token)) {
@@ -6749,7 +6877,7 @@
       return null;
     }
     data = autoEditSnapshotResultData(result);
-    normalized = autoEditModel.normalizeSnapshot(data);
+    normalized = autoEditNormalizeSnapshot(data);
     if (token && !autoEditRunIsCurrent(token)) {
       return null;
     }
@@ -6824,6 +6952,11 @@
     }
     if (!analysis) {
       setAutoEditFailure("validation", new Error("먼저 현재 활성 시퀀스를 분석하세요."));
+      renderAutoEditPanel();
+      return null;
+    }
+    if (!autoEditStructuralCandidates(analysis).length) {
+      setAutoEditFailure("planning", new Error("분석 결과 적용 가능한 구조 편집 후보가 없습니다. 현재 시퀀스를 다시 분석하거나 무음이 포함된 구간을 확인하세요."));
       renderAutoEditPanel();
       return null;
     }
@@ -7175,7 +7308,7 @@
           : "분석 후 편집안을 만들면 변경 계획을 확인할 수 있습니다.";
     }
     if (els.autoEditActionMetric) {
-      els.autoEditActionMetric.textContent = analysis ? String(analysis.candidates.length) : "—";
+      els.autoEditActionMetric.textContent = analysis ? String(autoEditStructuralCandidates(analysis).length) : "—";
     }
     if (els.autoEditOriginalDurationMetric) {
       els.autoEditOriginalDurationMetric.textContent = analysis ? formatSeconds(originalDuration) : "—";
@@ -7241,12 +7374,15 @@
       state.autoEditCompatibilityAppliedHash === state.autoEditProposalHash;
     if (els.refreshAutoEditSequencesButton) {
       els.refreshAutoEditSequencesButton.disabled = state.autoEditBusy || state.hostPremiere === false;
+      els.refreshAutoEditSequencesButton.textContent = state.autoEditAnalysis ? "대상 재확인 및 재분석" : "대상 확인 및 분석";
     }
     if (els.scanAutoEditSequenceButton) {
       els.scanAutoEditSequenceButton.disabled = state.autoEditBusy || state.hostPremiere === false;
+      els.scanAutoEditSequenceButton.textContent = state.autoEditAnalysis ? "현재 시퀀스 재확인 및 재분석" : "현재 시퀀스 확인 및 분석";
     }
     if (els.generateAutoEditProposalButton) {
-      els.generateAutoEditProposalButton.disabled = state.autoEditBusy || state.hostPremiere === false || !state.autoEditAnalysis;
+      els.generateAutoEditProposalButton.disabled = state.autoEditBusy || state.hostPremiere === false ||
+        !state.autoEditAnalysis || !autoEditStructuralCandidates(state.autoEditAnalysis).length;
     }
     if (els.autoEditGoToProposalButton) {
       els.autoEditGoToProposalButton.disabled = state.autoEditBusy || !state.autoEditAnalysis;
@@ -16106,10 +16242,35 @@
     } catch (_) {}
   }
 
+  async function discardPausedSilenceRemovalForSequenceChange() {
+    var resumeState = state.silenceApplyResumeState;
+    var selectedSequenceKey = silenceSelectedSequenceKey();
+    if (!resumeState || !resumeState.sequenceKey || !selectedSequenceKey ||
+        resumeState.sequenceKey === selectedSequenceKey) {
+      return true;
+    }
+    setSilenceStatus("새 시퀀스로 작업하기 전에 중지된 무음 제거 작업을 정리하는 중입니다.");
+    try {
+      if (resumeState.transactionId) {
+        await rollbackSilenceRemoval(resumeState.transactionId);
+      }
+      state.silenceApplyResumeState = null;
+      state.silenceApplyRestartReady = false;
+      setSilenceStatus("중지된 작업을 정리했습니다. 새 시퀀스를 불러오는 중입니다.");
+      return true;
+    } catch (error) {
+      setSilenceStatus("중지된 무음 제거 작업을 정리하지 못했습니다: " + errorMessage(error), true);
+      return false;
+    }
+  }
+
   function updateSilenceActionAvailability() {
     var hasRanges = !!(state.silencePreview && state.silencePreview.ranges && state.silencePreview.ranges.length);
     var removableCount = hasRanges ? selectedSilenceRanges().length : 0;
     var canScan = silenceTargetsValidatedForSelection() && selectedSilenceTargets().length > 0;
+    var canRestart = !!(state.silenceApplyRestartReady && state.silenceApplyResumeState &&
+      (!state.silenceApplyResumeState.sequenceKey ||
+        state.silenceApplyResumeState.sequenceKey === silenceSelectedSequenceKey()));
     renderSilenceRefreshGate();
     if (els.scanSilenceButton) {
       els.scanSilenceButton.disabled = !!state.silenceBusy || !canScan;
@@ -16124,10 +16285,10 @@
         els.applySilenceButton.textContent = state.silenceApplyFinalizing ? "최종 검증 중" :
           (state.silenceApplyCancelToken && state.silenceApplyCancelToken.cancelled ? "중지 처리 중" : "제거 중지");
       } else {
-        els.applySilenceButton.disabled = state.silenceApplyRestartReady && state.silenceApplyResumeState
+        els.applySilenceButton.disabled = canRestart
           ? false
           : !!state.silenceBusy || removableCount <= 0 || !silenceTargetsValidatedForSelection();
-        els.applySilenceButton.textContent = state.silenceApplyRestartReady ? "제거 재시작" :
+        els.applySilenceButton.textContent = canRestart ? "제거 재시작" :
           (isSilenceClipMode() ? "선택 클립에 반영" : "검토한 구간 제거");
       }
       els.applySilenceButton.classList.toggle(
@@ -17232,6 +17393,9 @@
         await refreshSilenceSequences({ silent: true });
       }
       if (!settings.tabSync && !settings.committedRefresh) {
+        if (!await discardPausedSilenceRemovalForSequenceChange()) {
+          return false;
+        }
         await openSelectedSilenceSequenceForRefresh();
       }
       payload = silenceRemovalPayload();
@@ -18436,6 +18600,10 @@
       return;
     }
     resumeState = state.silenceApplyRestartReady ? state.silenceApplyResumeState : null;
+    if (resumeState && resumeState.sequenceKey &&
+        resumeState.sequenceKey !== silenceSelectedSequenceKey()) {
+      resumeState = null;
+    }
     if (state.silenceBusy && !resumeState) {
       return;
     }
@@ -18504,6 +18672,7 @@
     function pauseSilenceRemovalAtCheckpoint() {
       state.silenceApplyResumeState = {
         transactionId: transactionId,
+        sequenceKey: state.silenceSelectedSequenceKey || silenceSequenceKeyFromTargets(state.silencePreview.targets),
         applyPayload: Object.assign({}, applyPayload, { ranges: ranges.slice(), cancelFilePath: "" }),
         payload: payload,
         ranges: ranges.slice(),
@@ -18748,7 +18917,7 @@
       if (state.silenceApplyCancelToken === applyCancelToken) {
         state.silenceApplyCancelToken = null;
       }
-      setSilenceBusy(!!state.silenceApplyResumeState);
+      setSilenceBusy(false);
     }
   }
 
