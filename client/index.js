@@ -197,6 +197,7 @@
     autoEditFeatureCapabilities: [],
     frameAiBusy: false,
     frameAiGenerating: false,
+    frameAiThumbnailBusy: false,
     frameAiStage: "idle",
     frameAiSource: null,
     frameAiGenerated: null,
@@ -7471,7 +7472,9 @@
     var entries;
     var result;
     var thumbnailRequest;
-    if (state.frameAiBusy || state.frameAiGenerating) {
+    var ownsSubtitleBusy = false;
+    if (state.frameAiBusy || state.frameAiGenerating || state.frameAiThumbnailBusy ||
+        state.subtitleBusy || state.subtitleCodexBusy) {
       return;
     }
     if (!isLikelyYouTubeUrl(referenceUrl)) {
@@ -7490,72 +7493,83 @@
       refreshFrameAiActionAvailability();
       return;
     }
-    if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
-      try {
-        setFrameAiThumbnailStatus("현재 프레임을 자동으로 가져오는 중입니다.");
-        await captureFrameAiSourceImage();
-      } catch (captureError) {
-        setFrameAiThumbnailStatus("현재 프레임 가져오기 실패: " + errorMessage(captureError), true);
-        refreshFrameAiActionAvailability();
-        return;
-      }
-      if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
-        setFrameAiThumbnailStatus("현재 프레임을 가져오지 못했습니다. Premiere 타임라인의 playhead를 확인하세요.", true);
-        refreshFrameAiActionAvailability();
-        return;
-      }
-    }
+    state.frameAiThumbnailBusy = true;
+    ownsSubtitleBusy = true;
+    setSubtitleBusy(true);
+    refreshFrameAiActionAvailability();
     try {
-      setFrameAiThumbnailStatus("레퍼런스 영상 썸네일을 가져오는 중입니다.");
-      reference = await prepareFrameAiThumbnailReference(reference);
-      if (reference.downloadError) {
+      if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
+        try {
+          setFrameAiThumbnailStatus("현재 프레임을 자동으로 가져오는 중입니다.");
+          await captureFrameAiSourceImage();
+        } catch (captureError) {
+          setFrameAiThumbnailStatus("현재 프레임 가져오기 실패: " + errorMessage(captureError), true);
+          refreshFrameAiActionAvailability();
+          return;
+        }
+        if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
+          setFrameAiThumbnailStatus("현재 프레임을 가져오지 못했습니다. Premiere 타임라인의 playhead를 확인하세요.", true);
+          refreshFrameAiActionAvailability();
+          return;
+        }
+      }
+      try {
+        setFrameAiThumbnailStatus("레퍼런스 영상 썸네일을 가져오는 중입니다.");
+        reference = await prepareFrameAiThumbnailReference(reference);
+        if (reference.downloadError) {
+          setFrameAiThumbnailStatus("레퍼런스 썸네일 로컬 저장은 실패했습니다. 원본 썸네일 URL로 계속 진행합니다.");
+        }
+      } catch (referenceError) {
+        reference.downloadError = errorMessage(referenceError);
         setFrameAiThumbnailStatus("레퍼런스 썸네일 로컬 저장은 실패했습니다. 원본 썸네일 URL로 계속 진행합니다.");
       }
-    } catch (referenceError) {
-      reference.downloadError = errorMessage(referenceError);
-      setFrameAiThumbnailStatus("레퍼런스 썸네일 로컬 저장은 실패했습니다. 원본 썸네일 URL로 계속 진행합니다.");
-    }
-    try {
-      setSubtitleBusy(true);
-      setFrameAiThumbnailStatus("최신 활성 자막을 다시 반영하는 중입니다.");
-      result = await refreshActiveSubtitleResultForAnalysis("프레임 AI 썸네일");
-      entries = subtitleInsightEntries();
-      if (!entries.length) {
-        throw new Error("활성 시퀀스에서 분석할 자막이 없습니다.");
+      try {
+        setFrameAiThumbnailStatus("최신 활성 자막을 다시 반영하는 중입니다.");
+        result = await refreshActiveSubtitleResultForAnalysis("프레임 AI 썸네일");
+        entries = subtitleInsightEntries();
+        if (!entries.length) {
+          throw new Error("활성 시퀀스에서 분석할 자막이 없습니다.");
+        }
+        state.frameAiThumbnailSubtitleInsight = subtitleInsightFromEntries(entries, {
+          sequenceName: result && result.target ? result.target.sequenceName : ""
+        });
+        thumbnailRequest = codexAdapter.buildThumbnailUserRequest({
+          referenceUrl: reference.videoUrl || referenceUrl,
+          referenceVideoId: reference.videoId,
+          referenceThumbnailUrl: reference.thumbnailUrl,
+          referenceThumbnailPath: reference.thumbnailPath,
+          referenceThumbnailCandidates: reference.thumbnailCandidates,
+          referenceThumbnailDownloadError: reference.downloadError,
+          userRequest: userRequest,
+          subtitleInsight: state.frameAiThumbnailSubtitleInsight
+        });
+        setFrameAiThumbnailStatus("최신 자막을 반영한 썸네일 생성 요청을 실행합니다.");
+      } catch (error) {
+        state.frameAiThumbnailSubtitleInsight = null;
+        setFrameAiThumbnailStatus("썸네일 생성 준비 실패: " + errorMessage(error), true);
+        refreshFrameAiActionAvailability();
+        return;
       }
-      state.frameAiThumbnailSubtitleInsight = subtitleInsightFromEntries(entries, {
-        sequenceName: result && result.target ? result.target.sequenceName : ""
-      });
-      thumbnailRequest = codexAdapter.buildThumbnailUserRequest({
+      setSubtitleBusy(false);
+      ownsSubtitleBusy = false;
+      if (els.frameAiPromptInput) {
+        els.frameAiPromptInput.value = thumbnailRequest;
+      }
+      await generateFrameAiImageWithRequest(thumbnailRequest, {
         referenceUrl: reference.videoUrl || referenceUrl,
         referenceVideoId: reference.videoId,
         referenceThumbnailUrl: reference.thumbnailUrl,
         referenceThumbnailPath: reference.thumbnailPath,
         referenceThumbnailCandidates: reference.thumbnailCandidates,
-        referenceThumbnailDownloadError: reference.downloadError,
-        userRequest: userRequest,
-        subtitleInsight: state.frameAiThumbnailSubtitleInsight
+        referenceThumbnailDownloadError: reference.downloadError
       });
-      setFrameAiThumbnailStatus("최신 자막을 반영한 썸네일 생성 요청을 실행합니다.");
-    } catch (error) {
-      state.frameAiThumbnailSubtitleInsight = null;
-      setFrameAiThumbnailStatus("썸네일 생성 준비 실패: " + errorMessage(error), true);
-      setSubtitleBusy(false);
+    } finally {
+      if (ownsSubtitleBusy) {
+        setSubtitleBusy(false);
+      }
+      state.frameAiThumbnailBusy = false;
       refreshFrameAiActionAvailability();
-      return;
     }
-    setSubtitleBusy(false);
-    if (els.frameAiPromptInput) {
-      els.frameAiPromptInput.value = thumbnailRequest;
-    }
-    await generateFrameAiImageWithRequest(thumbnailRequest, {
-      referenceUrl: reference.videoUrl || referenceUrl,
-      referenceVideoId: reference.videoId,
-      referenceThumbnailUrl: reference.thumbnailUrl,
-      referenceThumbnailPath: reference.thumbnailPath,
-      referenceThumbnailCandidates: reference.thumbnailCandidates,
-      referenceThumbnailDownloadError: reference.downloadError
-    });
   }
 
   function frameAiStageKey() {
@@ -8083,7 +8097,7 @@
       (state.frameAiThumbnailSubtitleInsight.keyPoints || []).length
     ));
     var isGenerating = !!state.frameAiGenerating;
-    var isBusy = !!state.frameAiBusy;
+    var isBusy = !!state.frameAiBusy || !!state.frameAiThumbnailBusy;
     var pendingPath = state.frameAiPendingOutput && state.frameAiPendingOutput.outputPath;
     var generatedPath = state.frameAiGenerated && state.frameAiGenerated.outputPath;
     var pendingUnverified = !!(pendingPath && !generatedPath);
@@ -8108,7 +8122,7 @@
     }
     if (els.generateFrameAiThumbnailButton) {
       els.generateFrameAiThumbnailButton.disabled = isBusy || isGenerating || pendingUnverified || (state.hostPremiere === false && !hasSourceFrame) ||
-        !thumbnailRequest || !isLikelyYouTubeUrl(thumbnailReferenceUrl) || !hasThumbnailInsight;
+        state.subtitleBusy || state.subtitleCodexBusy || !thumbnailRequest || !isLikelyYouTubeUrl(thumbnailReferenceUrl) || !hasThumbnailInsight;
       els.generateFrameAiThumbnailButton.title = pendingUnverified
         ? "생성 결과를 자동으로 확인 중입니다."
         : (!isLikelyYouTubeUrl(thumbnailReferenceUrl)
@@ -13256,6 +13270,8 @@
   }
 
   function setUtilityBusy(isBusy) {
+    var dynamicControls;
+    var i;
     state.utilityBusy = !!isBusy;
     [
       els.scanUtilityProjectButton,
@@ -13292,6 +13308,10 @@
         element.disabled = state.utilityBusy;
       }
     });
+    dynamicControls = document.querySelectorAll("[data-utility-busy-control]");
+    for (i = 0; i < dynamicControls.length; i += 1) {
+      dynamicControls[i].disabled = state.utilityBusy;
+    }
     refreshUtilityActionAvailability();
   }
 
@@ -14811,7 +14831,7 @@
   async function importUtilitySubtitleRemovalResult(result) {
     var raw;
     var parsed;
-    if (!result || !result.path) {
+    if (state.utilityBusy || !result || !result.path) {
       setUtilitySubtitleRemovalStatus("가져올 결과 파일이 없습니다.", true);
       return;
     }
@@ -14840,7 +14860,7 @@
   async function addUtilitySubtitleRemovalResultToTimeline(result) {
     var raw;
     var parsed;
-    if (!result || !result.path) {
+    if (state.utilityBusy || !result || !result.path) {
       setUtilitySubtitleRemovalStatus("타임라인에 추가할 결과 파일이 없습니다.", true);
       return;
     }
@@ -14933,6 +14953,8 @@
     var status = document.createElement("small");
     row.className = "utility-subtitle-clip-row";
     check.type = "checkbox";
+    check.setAttribute("data-utility-busy-control", "true");
+    check.disabled = state.utilityBusy;
     check.checked = clip.enabled !== false;
     check.addEventListener("change", function () {
       clip.enabled = !!check.checked;
@@ -15012,9 +15034,13 @@
     row.appendChild(path);
     actions.className = "utility-subtitle-result-actions";
     importButton.type = "button";
+    importButton.setAttribute("data-utility-busy-control", "true");
+    importButton.disabled = state.utilityBusy;
     importButton.textContent = "Premiere 가져오기";
     importButton.addEventListener("click", function () { importUtilitySubtitleRemovalResult(result); });
     addButton.type = "button";
+    addButton.setAttribute("data-utility-busy-control", "true");
+    addButton.disabled = state.utilityBusy;
     addButton.textContent = "타임라인 추가";
     addButton.addEventListener("click", function () { addUtilitySubtitleRemovalResultToTimeline(result); });
     actions.appendChild(importButton);
@@ -17099,7 +17125,8 @@
       });
       return;
     }
-    context = await silenceCancelablePromise(fetchSilenceProjectContext(), scanCancelToken);
+    context = fetchSilenceProjectContext();
+    context = scanCancelToken ? await silenceCancelablePromise(context, scanCancelToken) : await context;
     throwIfSilenceScanCancelled(scanCancelToken);
     throwIfStaleSilenceScanRun(scanCancelToken);
     currentKey = silenceSequenceKeyFromContext(context);
@@ -17165,8 +17192,9 @@
         await openSelectedSilenceSequenceForRefresh();
       }
       payload = silenceRemovalPayload();
-      raw = await silenceCancelablePromise(hostJsonCall("listSilenceTargets", payload, settings.committedRefresh ?
-        SILENCE_POST_COMMIT_REFRESH_TIMEOUT_MS : SILENCE_TARGET_TIMEOUT_MS), scanCancelToken);
+      raw = hostJsonCall("listSilenceTargets", payload, settings.committedRefresh ?
+        SILENCE_POST_COMMIT_REFRESH_TIMEOUT_MS : SILENCE_TARGET_TIMEOUT_MS);
+      raw = scanCancelToken ? await silenceCancelablePromise(raw, scanCancelToken) : await raw;
       throwIfSilenceScanCancelled(scanCancelToken);
       throwIfStaleSilenceScanRun(scanCancelToken);
       result = parseHostResult(raw);
@@ -19114,6 +19142,7 @@
   function setSubtitleBusy(isBusy) {
     state.subtitleBusy = !!isBusy;
     refreshSubtitleActionAvailability();
+    refreshFrameAiActionAvailability();
   }
 
   function subtitleGenerationCancelError() {
@@ -19176,6 +19205,7 @@
   function setSubtitleCodexBusy(isBusy) {
     state.subtitleCodexBusy = !!isBusy;
     refreshSubtitleActionAvailability();
+    refreshFrameAiActionAvailability();
   }
 
   function subtitleGenerationDisabledReason() {
@@ -19405,6 +19435,9 @@
   }
 
   function setTtsBusy(isBusy) {
+    var busyActions;
+    var providerCards;
+    var i;
     state.ttsBusy = !!isBusy;
     if (els.refreshTtsEngineButton) {
       els.refreshTtsEngineButton.disabled = !!isBusy;
@@ -19432,6 +19465,14 @@
     renderTtsVoices();
     if (els.generateTtsButton) {
       els.generateTtsButton.disabled = !!isBusy;
+    }
+    busyActions = document.querySelectorAll("[data-tts-busy-action]");
+    for (i = 0; i < busyActions.length; i += 1) {
+      busyActions[i].disabled = state.ttsBusy || busyActions[i].getAttribute("data-tts-idle-disabled") === "true";
+    }
+    providerCards = document.querySelectorAll("[data-tts-provider]");
+    for (i = 0; i < providerCards.length; i += 1) {
+      providerCards[i].disabled = state.ttsBusy;
     }
     if (els.ttsSaveSharedVoiceButton) {
       var canSaveSharedVoice = !isBusy && !!state.ttsPendingSharedSave;
@@ -22249,7 +22290,7 @@
 
   function handleTtsProviderClick(event) {
     var card = event.target && event.target.closest ? event.target.closest("[data-tts-provider]") : null;
-    if (card) setTtsProvider(card.getAttribute("data-tts-provider"));
+    if (card && !state.ttsBusy) setTtsProvider(card.getAttribute("data-tts-provider"));
   }
 
   function handleTtsVoiceSearchChange() {
@@ -22261,6 +22302,14 @@
     }
     state.ttsRemoteFilters = Object.assign({}, state.ttsRemoteFilters, { search: value, page: 1 });
     renderTtsVoices();
+    busyActions = document.querySelectorAll("[data-tts-busy-action]");
+    for (i = 0; i < busyActions.length; i += 1) {
+      busyActions[i].disabled = state.ttsBusy || busyActions[i].getAttribute("data-tts-idle-disabled") === "true";
+    }
+    providerCards = document.querySelectorAll("[data-tts-provider]");
+    for (i = 0; i < providerCards.length; i += 1) {
+      providerCards[i].disabled = state.ttsBusy;
+    }
   }
 
   function handleLocalTtsVoiceFilterClick(event) {
@@ -22398,7 +22447,7 @@
       var actions = document.createElement("div");
       var preview = document.createElement("button");
       var favorite = document.createElement("button");
-      card.className = "tts-voice-card tts-catalog-card" + (selectedId === voice.id ? " active" : ""); card.tabIndex = 0; card.setAttribute("role", "option"); card.setAttribute("aria-selected", selectedId === voice.id ? "true" : "false");
+      card.className = "tts-voice-card tts-catalog-card" + (selectedId === voice.id ? " active" : ""); card.tabIndex = state.ttsBusy ? -1 : 0; card.setAttribute("role", "option"); card.setAttribute("aria-selected", selectedId === voice.id ? "true" : "false");
       heading.className = "tts-catalog-card-heading";
       title.textContent = voice.label;
       genderBadge.className = "tts-gender-badge tts-gender-badge--" + (TTS_REMOTE_GENDER_LABELS[voice.gender] ? voice.gender : "unknown");
@@ -22415,6 +22464,7 @@
       preview.type = "button"; preview.textContent = "미리듣기"; preview.setAttribute("aria-label", voice.label + " 샘플 재생");
       favorite.type = "button"; favorite.textContent = voice.favorite ? "해제" : "저장"; favorite.setAttribute("aria-pressed", voice.favorite ? "true" : "false"); favorite.setAttribute("aria-label", voice.label + (voice.favorite ? " 즐겨찾기 해제" : " 즐겨찾기 추가"));
       card.addEventListener("click", function () {
+        if (state.ttsBusy) return;
         state.ttsSelectedRemoteVoices[provider] = voice.id;
         if (provider === "typecast" && els.ttsTypecastEmotionInput) {
           els.ttsTypecastEmotionInput.innerHTML = "";
@@ -22423,8 +22473,10 @@
         updateTtsSelectedVoiceSummary(); renderTtsVoices();
       });
       card.addEventListener("keydown", function (event) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); card.click(); } });
-      preview.addEventListener("click", function (event) { event.preventDefault(); event.stopPropagation(); previewRemoteTtsVoice(voice); });
-      favorite.addEventListener("click", function (event) { event.preventDefault(); event.stopPropagation(); persistRemoteFavoriteState(provider, ttsCatalogModel.toggleFavorite(voice, favorites.local, favorites.hidden)); renderTtsVoices(); });
+      preview.disabled = state.ttsBusy;
+      preview.addEventListener("click", function (event) { event.preventDefault(); event.stopPropagation(); if (!state.ttsBusy) previewRemoteTtsVoice(voice); });
+      favorite.disabled = state.ttsBusy;
+      favorite.addEventListener("click", function (event) { event.preventDefault(); event.stopPropagation(); if (!state.ttsBusy) { persistRemoteFavoriteState(provider, ttsCatalogModel.toggleFavorite(voice, favorites.local, favorites.hidden)); renderTtsVoices(); } });
       actions.className = "tts-voice-actions"; actions.appendChild(preview); actions.appendChild(favorite); card.appendChild(selectedCheck); card.appendChild(heading); card.appendChild(meta); card.appendChild(actions); els.ttsVoiceList.appendChild(card);
     });
     if (!page.items.length) els.ttsVoiceList.textContent = "필터 조건에 맞는 음성이 없습니다.";
@@ -23230,7 +23282,7 @@
         sentenceRow.appendChild(sentenceLabel);
         sentenceRow.appendChild(sentenceInput);
         if ((item.provider || "supertonic") === "supertonic" && Array.isArray(item.segments) && item.segments[j]) {
-          segmentRegenerateButton = ttsResultButton("구간 재생성", regenerateTtsResultSegment.bind(null, item.id, j));
+          segmentRegenerateButton = ttsResultButton("구간 재생성", regenerateTtsResultSegment.bind(null, item.id, j), true);
           segmentRegenerateButton.className = "tts-segment-regenerate-button";
           segmentRegenerateButton.disabled = state.ttsBusy;
           sentenceRow.appendChild(segmentRegenerateButton);
@@ -23302,18 +23354,18 @@
       copy.appendChild(editor);
       actions = document.createElement("div");
       actions.className = "tts-result-actions";
-      regenerateButton = ttsResultButton("수정 내용으로 재생성", regenerateTtsResult.bind(null, item.id));
+      regenerateButton = ttsResultButton("수정 내용으로 재생성", regenerateTtsResult.bind(null, item.id), true, !sentences.length);
       regenerateButton.classList.add("primary-action");
       regenerateButton.disabled = !sentences.length || state.ttsBusy;
       actions.appendChild(regenerateButton);
       actions.appendChild(ttsResultButton("듣기", previewTtsResult.bind(null, item)));
-      addSequenceButton = ttsResultButton(captionsInput.checked ? "음성+캡션 추가" : "시퀀스 추가", addTtsResultToSequence.bind(null, item));
+      addSequenceButton = ttsResultButton(captionsInput.checked ? "음성+캡션 추가" : "시퀀스 추가", addTtsResultToSequence.bind(null, item), true);
       actions.appendChild(addSequenceButton);
-      actions.appendChild(ttsResultButton("Bin 가져오기", importTtsResultToProject.bind(null, item)));
+      actions.appendChild(ttsResultButton("Bin 가져오기", importTtsResultToProject.bind(null, item), true));
       actions.appendChild(ttsResultButton("위치 열기", function (result) {
         return function () { revealPathInExplorer(result.path, setTtsStatus); };
       }(item)));
-      actions.appendChild(ttsResultButton("삭제", deleteTtsResult.bind(null, item)));
+      actions.appendChild(ttsResultButton("삭제", deleteTtsResult.bind(null, item), true));
       row.appendChild(actions);
       } else {
       detailsButton = ttsResultButton("상세/편집", openTtsResultDetailModal.bind(null, item.id));
@@ -23327,10 +23379,15 @@
     }
   }
 
-  function ttsResultButton(label, handler) {
+  function ttsResultButton(label, handler, blocksWhileBusy, disabledWhenIdle) {
     var button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
+    if (blocksWhileBusy) {
+      button.setAttribute("data-tts-busy-action", "true");
+      button.setAttribute("data-tts-idle-disabled", disabledWhenIdle ? "true" : "false");
+      button.disabled = state.ttsBusy || !!disabledWhenIdle;
+    }
     button.addEventListener("click", handler);
     return button;
   }
@@ -23388,16 +23445,6 @@
       setTtsStatus(errorMessage(error), true);
       return;
     }
-    try {
-      await ensureTtsProjectWorkspace();
-      if (previousProjectPath && state.ttsProjectWorkspace.projectPath !== previousProjectPath) {
-        throw new Error("Premiere 프로젝트가 변경되었습니다. 결과 탭을 다시 연 뒤 재생성하세요.");
-      }
-    } catch (error) {
-      setTtsStatus(errorMessage(error), true);
-      return;
-    }
-    closeTtsResultDetailModal();
     provider = result.provider || "supertonic";
     if (provider !== "supertonic") {
       payload = Object.assign({}, result.options || {}, {
@@ -23413,7 +23460,14 @@
         source: payload.source || provider,
         publicOwnerId: payload.public_owner_id || null
       };
-      await generateRemoteTtsFromInput({ provider: provider, voice: voice, payload: payload, language: edits.language });
+      closeTtsResultDetailModal();
+      await generateRemoteTtsFromInput({
+        provider: provider,
+        voice: voice,
+        payload: payload,
+        language: edits.language,
+        expectedProjectPath: previousProjectPath
+      });
       return;
     }
     setTtsBusy(true);
@@ -23421,6 +23475,11 @@
     setTtsProgress(12, "수정된 문장으로 재생성 준비 중");
     setTtsStatus("수정된 문장으로 TTS를 재생성합니다.");
     try {
+      await ensureTtsProjectWorkspace();
+      if (previousProjectPath && state.ttsProjectWorkspace.projectPath !== previousProjectPath) {
+        throw new Error("Premiere 프로젝트가 변경되었습니다. 결과 탭을 다시 연 뒤 재생성하세요.");
+      }
+      closeTtsResultDetailModal();
       voice = ttsVoiceById(result.voiceId);
       payload = buildSupertonicRegenerationPayload(result, edits, null);
       progress = createTtsProgressPump(24, 88, "수정된 문장 재생성 중: " + voice.label);
@@ -23450,6 +23509,10 @@
     if (state.ttsBusy || !sourceResult || (sourceResult.provider || "supertonic") !== "supertonic") {
       return;
     }
+    setTtsBusy(true);
+    setTtsSubtab("results");
+    setTtsProgress(18, (segmentIndex + 1) + "번 구간 재생성 준비 중");
+    setTtsStatus((segmentIndex + 1) + "번 구간만 다시 합성하고 전체 음성과 SRT를 병합합니다.");
     try {
       edits = readTtsResultEdits(resultId);
       if (!edits.segments[segmentIndex]) {
@@ -23458,10 +23521,6 @@
       await ensureTtsProjectWorkspace();
       payload = buildSupertonicRegenerationPayload(sourceResult, edits, [segmentIndex]);
       closeTtsResultDetailModal();
-      setTtsBusy(true);
-      setTtsSubtab("results");
-      setTtsProgress(18, (segmentIndex + 1) + "번 구간 재생성 준비 중");
-      setTtsStatus((segmentIndex + 1) + "번 구간만 다시 합성하고 전체 음성과 SRT를 병합합니다.");
       progress = createTtsProgressPump(24, 90, (segmentIndex + 1) + "번 구간 재생성 중");
       generated = await generateTtsWithPayload(payload, false);
       progress.stop(96, "변경 구간 타임코드와 SRT 저장 중");
@@ -24217,16 +24276,19 @@
     if (state.ttsBusy) return;
     if (!voice) { setTtsStatus("먼저 음성을 선택하세요.", true); return; }
     if (!text) { setTtsStatus("대사를 입력하세요.", true); return; }
+    setTtsBusy(true);
+    setTtsSubtab("generate");
+    setTtsStatus("프로젝트 TTS 저장 위치를 확인하는 중입니다.");
+    setTtsProgress(10, "프로젝트 TTS 폴더 확인 중");
     try {
       await ensureTtsProjectWorkspace();
-    } catch (error) {
-      setTtsStatus(errorMessage(error), true);
-      return;
-    }
-    payload = retryContext ? retryContext.payload : buildRemoteTtsGenerationPayload(provider, voice, text);
-    if (!retryContext) payload.output_path = "tts-" + safeTtsFilePart(voice.label) + "-" + Date.now() + (provider === "typecast" ? ".wav" : ".mp3");
-    setTtsBusy(true); setTtsSubtab("generate"); setTtsStatus("TTS를 생성하는 중입니다: " + voice.label); setTtsProgress(20, "클라우드 TTS 생성 중");
-    try {
+      if (retryContext && retryContext.expectedProjectPath && state.ttsProjectWorkspace.projectPath !== retryContext.expectedProjectPath) {
+        throw new Error("Premiere 프로젝트가 변경되었습니다. 결과 탭을 다시 연 뒤 재생성하세요.");
+      }
+      payload = retryContext ? retryContext.payload : buildRemoteTtsGenerationPayload(provider, voice, text);
+      if (!retryContext) payload.output_path = "tts-" + safeTtsFilePart(voice.label) + "-" + Date.now() + (provider === "typecast" ? ".wav" : ".mp3");
+      setTtsStatus("TTS를 생성하는 중입니다: " + voice.label);
+      setTtsProgress(20, "클라우드 TTS 생성 중");
       envelope = await generateRemoteProviderWithExplicitSave(remoteTtsProviderClient(), provider, voice, payload);
       if (!envelope || envelope.cancelled) return;
       validateRemoteTtsGenerationResult(provider, envelope);
@@ -24493,13 +24555,14 @@
   async function importTtsResultToProject(result) {
     var raw;
     var parsed;
-    if (!result || !result.path) {
+    if (state.ttsBusy || !result || !result.path) {
       return;
     }
     if (state.hostPremiere === false) {
       setTtsStatus("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
       return;
     }
+    setTtsBusy(true);
     setTtsStatus("TTS 파일을 프로젝트 Bin으로 가져오는 중입니다.");
     try {
       raw = await hostJsonCall("importTtsAsset", ttsPremierePayload(result, false), HOST_ACTION_TIMEOUT_MS);
@@ -24510,20 +24573,24 @@
       setTtsStatus("프로젝트 Bin 가져오기 완료: " + (parsed.data.binName || TTS_BIN_NAME));
     } catch (error) {
       setTtsStatus("프로젝트 가져오기 실패: " + errorMessage(error), true);
+    } finally {
+      setTtsBusy(false);
     }
   }
 
   async function addTtsResultToSequence(result) {
     var raw;
     var parsed;
-    var includeCaptions = ttsResultIncludesCaptions(result);
-    if (!result || !result.path) {
+    var includeCaptions;
+    if (state.ttsBusy || !result || !result.path) {
       return;
     }
     if (state.hostPremiere === false) {
       setTtsStatus("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
       return;
     }
+    includeCaptions = ttsResultIncludesCaptions(result);
+    setTtsBusy(true);
     setTtsStatus(includeCaptions ? "TTS 음성과 캡션을 활성 시퀀스에 추가하는 중입니다." : "TTS 파일을 활성 시퀀스에 추가하는 중입니다.");
     try {
       raw = await hostJsonCall("addTtsAssetToTimeline", ttsPremierePayload(result, includeCaptions), LIBRARY_TIMELINE_TIMEOUT_MS);
@@ -24534,6 +24601,8 @@
       setTtsStatus((parsed.data.captionTrack ? "음성+캡션 추가 완료: " : "시퀀스 추가 완료: ") + (parsed.data.sequenceName || "활성 시퀀스"));
     } catch (error) {
       setTtsStatus("시퀀스 추가 실패: " + errorMessage(error), true);
+    } finally {
+      setTtsBusy(false);
     }
   }
 
