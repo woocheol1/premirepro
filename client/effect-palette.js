@@ -41,6 +41,7 @@
     state.shellReadyAt = new Date().toISOString();
     document.documentElement.setAttribute("data-effect-palette-shell", "ready");
     cacheElements();
+    setPaletteMode();
     state.favoriteEffectIds = loadFavoriteEffectIds();
     state.closeAfterApply = loadCloseAfterApplySetting();
     updateCloseAfterApplyControl();
@@ -68,6 +69,7 @@
 
   window.TFAgentEffectPaletteFrame = {
     focusSearch: focusSearch,
+    refreshEffects: loadEffects,
     applyOpenRequest: function (request) {
       applyOpenRequest(request, true);
     }
@@ -236,7 +238,7 @@
     try {
       window.focus();
     } catch (_) {}
-    if (!isEmbeddedPaletteWindow()) {
+    if (!isEmbeddedPaletteWindow() && !isTabPaletteWindow()) {
       positionNearMouse(request);
     }
     resetSearch();
@@ -303,7 +305,7 @@
   }
 
   function positionOffscreenForPrewarm() {
-    if (isEmbeddedPaletteWindow()) {
+    if (isEmbeddedPaletteWindow() || isTabPaletteWindow()) {
       return;
     }
     try {
@@ -364,7 +366,50 @@
     renderEffectPalette();
   }
 
+  function paletteQueryFlag(name) {
+    try {
+      return new RegExp("[?&]" + name + "=1(?:&|$)").test(String(window.location && window.location.search || ""));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isTabPaletteWindow() {
+    return paletteQueryFlag("tab");
+  }
+
+  function paletteMode() {
+    if (isTabPaletteWindow()) {
+      return "tab";
+    }
+    if (paletteQueryFlag("embedded") || parentBridge()) {
+      return "embedded";
+    }
+    if (paletteQueryFlag("popup") || openerBridge()) {
+      return "popup";
+    }
+    return "modeless";
+  }
+
+  function setPaletteMode() {
+    var mode = paletteMode();
+    var closeAfterApplyControl = els.effectPaletteCloseAfterApply && els.effectPaletteCloseAfterApply.parentNode;
+    document.documentElement.setAttribute("data-effect-palette-mode", mode);
+    document.documentElement.setAttribute("data-effect-palette-tab", mode === "tab" ? "1" : "0");
+    if (mode === "tab") {
+      if (els.effectPaletteCloseButton) {
+        els.effectPaletteCloseButton.hidden = true;
+      }
+      if (closeAfterApplyControl) {
+        closeAfterApplyControl.hidden = true;
+      }
+    }
+  }
+
   function isEmbeddedPaletteWindow() {
+    if (isTabPaletteWindow()) {
+      return false;
+    }
     try {
       if (window.location && String(window.location.search || "").indexOf("embedded=1") >= 0) {
         return true;
@@ -374,6 +419,9 @@
   }
 
   function isPopupPaletteWindow() {
+    if (isTabPaletteWindow()) {
+      return false;
+    }
     try {
       if (window.location && String(window.location.search || "").indexOf("popup=1") >= 0) {
         return true;
@@ -384,6 +432,9 @@
 
   function closeWindow() {
     var bridge;
+    if (isTabPaletteWindow()) {
+      return;
+    }
     if (isEmbeddedPaletteWindow()) {
       bridge = parentBridge();
       if (bridge && typeof bridge.closeEmbeddedPalette === "function") {

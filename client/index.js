@@ -1144,6 +1144,7 @@
       "libraryDetail",
       "mediaDetail",
       "effectDetail",
+      "effectTabFrame",
       "subtitleDetail",
       "multicamDetail",
       "projectMediaDetail",
@@ -1703,6 +1704,7 @@
     on(els.utilityToolButton, "click", openUtilityWorkflow);
     on(els.libraryToolButton, "click", openLibraryWorkflow);
     on(els.mediaToolButton, "click", openMediaWorkflow);
+    on(els.effectToolButton, "click", openEffectWorkflow);
     on(els.pasteToolButton, "click", handlePasteSidebarAction);
     on(els.refreshPasteImageCandidatesButton, "click", refreshPasteImageCandidates);
     on(els.addSelectedPasteImageButton, "click", addSelectedPasteImageToTimeline);
@@ -5986,6 +5988,40 @@
     }
   }
 
+  function refreshEffectTabFrame() {
+    var frame = els.effectTabFrame;
+    var paletteApi;
+    if (!frame) {
+      return false;
+    }
+    try {
+      paletteApi = frame.contentWindow && frame.contentWindow.TFAgentEffectPaletteFrame;
+      if (paletteApi && typeof paletteApi.refreshEffects === "function") {
+        paletteApi.refreshEffects();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function openEffectWorkflow() {
+    var frame;
+    var src;
+    closePanel(els.settingsPanel);
+    setWorkspaceTab("tools");
+    setToolDetail("effect");
+    frame = els.effectTabFrame;
+    if (!frame) {
+      return;
+    }
+    src = frame.getAttribute("src");
+    if (!src) {
+      frame.setAttribute("src", "./effect-palette.html?embedded=1&tab=1");
+      return;
+    }
+    refreshEffectTabFrame();
+  }
+
   function openMediaWorkflow() {
     closePanel(els.settingsPanel);
     setWorkspaceTab("tools");
@@ -8807,6 +8843,7 @@
     toggleToolButton(els.utilityToolButton, active === "utility");
     toggleToolButton(els.libraryToolButton, active === "library");
     toggleToolButton(els.mediaToolButton, active === "media");
+    toggleToolButton(els.effectToolButton, active === "effect");
     toggleToolButton(els.subtitleToolButton, active === "subtitle");
     toggleToolButton(els.multicamToolButton, active === "multicam");
     toggleToolButton(els.projectMediaToolButton, active === "projectMedia");
@@ -8817,6 +8854,7 @@
     toggleToolDetail(els.utilityDetail, active === "utility");
     toggleToolDetail(els.libraryDetail, active === "library");
     toggleToolDetail(els.mediaDetail, active === "media");
+    toggleToolDetail(els.effectDetail, active === "effect");
     toggleToolDetail(els.subtitleDetail, active === "subtitle");
     toggleToolDetail(els.multicamDetail, active === "multicam");
     toggleToolDetail(els.projectMediaDetail, active === "projectMedia");

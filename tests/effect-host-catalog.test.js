@@ -52,13 +52,10 @@ test("Given runtime QE video and audio lists, When Premiere effects are listed, 
     }
   };
 
-  // Given: a host whose QE collection methods expose real runtime objects.
   const sandbox = loadHost({ qeProject });
 
-  // When: the public host catalog boundary is invoked.
   const result = listResponse(sandbox);
 
-  // Then: list and match-name identities are stable and media types are truthful.
   assert.equal(result.ok, true, result.error);
   assert.deepEqual(result.data.effects.map((effect) => ({
     name: effect.name,
@@ -95,13 +92,10 @@ test("Given empty QE effect and preset scans, When Premiere effects are listed, 
     }
   };
 
-  // Given: QE is present but every runtime enumeration is empty.
   const sandbox = loadHost({ qeProject });
 
-  // When: the public host catalog boundary is invoked.
   const result = listResponse(sandbox);
 
-  // Then: there are no static Crop/Lumetri rows and diagnostics identify the limitation.
   assert.equal(result.ok, true, result.error);
   assert.deepEqual(result.data.effects, []);
   assert.equal(result.data.count, 0);
@@ -165,10 +159,8 @@ test("Given a listed effect with a hostRef and a localized display name, When th
     }
   };
 
-  // Given: a runtime list row whose display name differs from its internal host object.
   const sandbox = loadHost({ project: { activeSequence: sequence }, qeProject });
 
-  // When: the application boundary receives the stable list hostRef.
   const result = JSON.parse(sandbox.PremiereAgent.applyPremiereEffectToSelection(JSON.stringify({
     effect: {
       name: "Localized Display Name",
@@ -179,7 +171,6 @@ test("Given a listed effect with a hostRef and a localized display name, When th
     }
   })));
 
-  // Then: the QE list object is applied and localized name lookup is not attempted first.
   assert.equal(result.ok, true, result.error);
   assert.equal(result.data.applied, 1);
   assert.equal(result.data.results[0].diagnostics.resolvedMethod, "qe.getVideoEffectList#0");

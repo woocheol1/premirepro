@@ -876,13 +876,6 @@
         return;
       }
 
-      try {
-        prepareOutputFile(fsRef, outputFile);
-      } catch (error) {
-        reject(new Error("Codex 결과 파일을 초기화할 수 없습니다: " + failureDetail(error, "", "")));
-        return;
-      }
-
       function finish(error, result) {
         if (done) {
           return;
@@ -1115,6 +1108,13 @@
       }
       if (!command) {
         reject(new Error("Codex CLI 확인 필요"));
+        return;
+      }
+
+      try {
+        prepareOutputFile(fsRef, outputFile);
+      } catch (error) {
+        reject(new Error("Codex 결과 파일을 초기화할 수 없습니다: " + failureDetail(error, "", "")));
         return;
       }
 
