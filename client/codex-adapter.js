@@ -592,6 +592,16 @@
     }
   }
 
+  function prepareOutputFile(fsRef, outputFile) {
+    if (!outputFile || !fsRef || !fsRef.existsSync || !fsRef.existsSync(outputFile)) {
+      return;
+    }
+    if (!fsRef.unlinkSync) {
+      throw new Error("Codex 결과 파일을 초기화할 수 없습니다.");
+    }
+    fsRef.unlinkSync(outputFile);
+  }
+
   function buildCodexAppServerArgs() {
     return [
       "--config",
@@ -863,6 +873,13 @@
       }
       if (!command) {
         reject(new Error("Codex CLI 확인 필요"));
+        return;
+      }
+
+      try {
+        prepareOutputFile(fsRef, outputFile);
+      } catch (error) {
+        reject(new Error("Codex 결과 파일을 초기화할 수 없습니다: " + failureDetail(error, "", "")));
         return;
       }
 

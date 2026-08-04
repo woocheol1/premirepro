@@ -1,0 +1,187 @@
+We have 3 tool calls exactly: search, read, search. Need answer with citations every factual sentence. User wants list of links and implementation examples for adding effects and editing keyframes/values. Need likely mention old ExtendScript vs UXP. Use direct answer and sections <=5. Need likely Korean. Must not mention tool usage. Ensure each sentence with source has citations. Let's craft with link list bullets and example code blocks. Do code blocks need citations? Could annotate intro sentence around them. Since code derived from docs, mention "예시" sentence with citations; code itself probably no citations needed maybe surrounding sentence enough. But every factual sentence includes citation. We can include original links as markdown links. Need maybe warn localized display names. cite  says displayName localized and zstring. cite  component and matchName. Need read ? We only have search result snippet. Can cite search result snippet directly  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/component/). That is okay. Mention TrackItem.components include intrinsic and effects  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/item/trackitem/). search result snippet enough. Also mention PProPanel sample exhaustive  [github](https://github.com/Adobe-CEP/Samples/blob/master/PProPanel/ReadMe.md). Good.
+
+Need include several implementation methods:
+1. CEP panel + ExtendScript (still supported until Sep 2026, moved to UXP)
+2. UXP plugin with createKeyframe and transactions
+3. Native effect plugin with SDK if custom real effect
+Maybe mention if only automation to existing effect, panel is simpler than C++ native plugin.
+Need example code maybe ExtendScript and UXP.
+
+Need links list:
+- scripting guide main
+- ComponentParam
+- TrackItem
+- Component
+- PProPanel sample
+- plugin SDK guide
+- AE Transition Extensions maybe native custom UI effect/transitions
+- Adobe community example thread
+Need actual urls from read_results/search results. Can provide links from results.
+
+Let's craft concise but useful.
+
+가능합니다. 구현 방향은 크게 **기존 효과를 자동 적용·수정하는 패널 방식**과 **새 효과 자체를 만드는 네이티브 플러그인 방식**으로 나뉘고, 키프레임과 값 수정까지 하려면 보통 패널에서 Premiere의 스크립팅/UXP API로 클립의 `components`와 `ComponentParam`을 다루는 방식이 가장 빠릅니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)
+
+## 참고 링크
+
+아래 링크들이 바로 봐야 할 핵심 문서입니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)
+
+- [Premiere Pro Scripting Guide](https://ppro-scripting.docsforadobe.dev/) — 전체 DOM와 실행 방식, 패널에서 ExtendScript 실행 권장 내용이 정리돼 있습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)
+- [ComponentParam 문서](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/) — `addKey`, `setValueAtKey`, `setInterpolationTypeAtKey`, `setTimeVarying` 같은 키프레임 핵심 API가 있습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+- [PProPanel 샘플](https://github.com/Adobe-CEP/Samples/tree/master/PProPanel) — Premiere 스크립팅 API를 폭넓게 다루는 대표 샘플입니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)
+- [PProPanel README](https://github.com/Adobe-CEP/Samples/blob/master/PProPanel/ReadMe.md) — 개발 환경 구성, unsigned panel 로딩, 디버깅 흐름이 정리돼 있습니다.  [github](https://github.com/Adobe-CEP/Samples/blob/master/PProPanel/ReadMe.md)
+- [Premiere Plugin SDK Guide](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/index.rst) — Video Filters, GPU Effects & Transitions 같은 네이티브 플러그인 타입 문서입니다.  [github](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/index.rst)
+- [AE Transition Extensions](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/ae-transition-extensions/ae-transition-extensions.rst) — Effect Controls 패널에 직접 파라미터 UI를 노출하는 플러그인 방향을 이해하는 데 좋습니다.  [github](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/ae-transition-extensions/ae-transition-extensions.rst)
+- [Adobe Community: UXP keyframe 예시](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252) — 실제로 `createKeyframe`, transaction, stopwatch 활성화 흐름이 들어 있습니다.  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252)
+
+## 구현 방식
+
+기존 Premiere 효과를 선택한 클립에 붙이고 값과 키프레임까지 바꾸려면, **CEP 패널 + ExtendScript** 또는 **UXP 플러그인**이 가장 현실적입니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)  
+반대로 “내가 만든 완전한 새 효과”를 Effects 패널에 별도 항목으로 넣고 싶다면, Premiere SDK의 Video Filters 또는 GPU Effects 쪽 네이티브 플러그인을 봐야 합니다.  [github](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/index.rst)
+
+| 방식 | 용도 | 장점 | 단점 |
+|---|---|---|---|
+| CEP 패널 + ExtendScript | 기존 효과 자동 적용, 값 수정, 키프레임 생성  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/) | 자료와 샘플이 많고 PProPanel 참고가 쉬움  [github](https://github.com/Adobe-CEP/Samples/blob/master/PProPanel/ReadMe.md) | 3rd-party scripting은 UXP로 이동 중이며 ExtendScript는 2026년 9월까지 지원 계획입니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/) |
+| UXP 플러그인 | 최신 방향의 자동화 UI, 트랜잭션 기반 키프레임 제어  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/) | 앞으로의 방향에 맞고 액션/트랜잭션 모델이 깔끔함  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252) | 예제가 CEP보다 적고 학습 비용이 있습니다.  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252) |
+| 네이티브 SDK 플러그인 | 새 비디오 효과/트랜지션 자체 제작  [github](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/index.rst) | Effects 패널에 정식 효과처럼 보이게 가능  [github](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/index.rst) | C/C++ 레벨 구현이라 개발 난도가 높습니다.  [github](https://github.com/docsforadobe/premiere-plugin-guide/blob/master/docs/index.rst) |
+
+## 제어 대상
+
+타임라인의 클립은 `TrackItem`이고, 그 안의 `components`에는 기본 변형과 비디오/오디오 효과가 포함될 수 있습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/item/trackitem/)  
+각 컴포넌트는 `properties`를 가지며, 여기서 실제 키프레임 가능한 파라미터를 `ComponentParam`으로 다룹니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/component/)
+
+실무 흐름은 보통 아래 순서입니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+1. 활성 시퀀스 가져오기.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)  
+2. 비디오/오디오 트랙에서 대상 클립 찾기.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/item/trackitem/)  
+3. 클립의 `components` 순회.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/item/trackitem/)  
+4. 원하는 효과와 파라미터 찾기.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/component/)  
+5. `setTimeVarying(true)` 또는 UXP의 stopwatch 활성 액션 수행.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)  
+6. `addKey` 또는 `createKeyframe`으로 키 추가.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)  
+7. `setValueAtKey` 또는 keyframe value 지정으로 값 수정.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)  
+8. `setInterpolationTypeAtKey` 또는 UXP interpolation 설정으로 보간 제어.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+## 구현 예시
+
+### 1) CEP/ExtendScript로 기존 효과 파라미터 키프레임 수정
+
+이 방식은 패널 버튼을 눌렀을 때 선택한 클립의 컴포넌트를 순회해서 특정 파라미터에 키프레임을 넣는 구조입니다. `ComponentParam`은 `areKeyframesSupported`, `setTimeVarying`, `addKey`, `setValueAtKey`, `setInterpolationTypeAtKey`, `removeKeyRange` 등을 제공합니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+```javascript
+// ExtendScript 예시
+var seq = app.project.activeSequence;
+var clip = seq.videoTracks[0].clips[0]; // 예시: 첫 번째 비디오 클립
+var comps = clip.components;
+
+function findParam(componentName, paramName) {
+    for (var i = 0; i < comps.numItems; i++) {
+        var comp = comps[i];
+        if (comp.displayName === componentName) {
+            for (var j = 0; j < comp.properties.numItems; j++) {
+                var p = comp.properties[j];
+                if (p.displayName === paramName) {
+                    return p;
+                }
+            }
+        }
+    }
+    return null;
+}
+
+var opacity = findParam("Opacity", "Opacity");
+if (opacity && opacity.areKeyframesSupported()) {
+    opacity.setTimeVarying(true);
+
+    var t1 = new Time(); t1.seconds = 0.0;
+    var t2 = new Time(); t2.seconds = 1.0;
+
+    opacity.addKey(t1);
+    opacity.addKey(t2);
+
+    opacity.setValueAtKey(t1, 0, 1);
+    opacity.setValueAtKey(t2, 100, 1);
+
+    opacity.setInterpolationTypeAtKey(t1, 0, 1); // Linear
+    opacity.setInterpolationTypeAtKey(t2, 4, 1); // Hold
+}
+```
+
+위 예시는 문서에 나온 `ComponentParam` 계열 메서드 조합 그대로라서, Opacity뿐 아니라 키프레임 가능한 다른 효과 파라미터에도 같은 패턴을 적용할 수 있습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)  
+또한 `getKeys`, `getValueAtKey`, `getValueAtTime`, `removeKey`, `removeKeyRange`가 있어서 읽기·수정·삭제까지 한 세트로 만들 수 있습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+### 2) UXP로 키프레임 생성과 값 설정
+
+Adobe Community 예시에서는 `project.lockedAccess()`와 `project.executeTransaction()` 안에서 `createKeyframe`, `createAddKeyframeAction`, `createSetTimeVaryingAction`을 사용해 키프레임을 만듭니다.  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252)  
+최신 UXP `ComponentParam` 레퍼런스에도 `createKeyframe`과 `createAddKeyframeAction`이 있습니다.  [developer.adobe](https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/componentparam)
+
+```javascript
+const ppro = require("premierepro");
+
+async function addOpacityKeys(param, project) {
+  await project.lockedAccess(() => {
+    const enable = param.createSetTimeVaryingAction(true);
+
+    project.executeTransaction((compoundAction) => {
+      compoundAction.addAction(enable);
+
+      const k1 = param.createKeyframe(0);
+      k1.position = ppro.TickTime.createWithSeconds(0.0);
+      k1.setTemporalInterpolationMode(0); // linear
+      compoundAction.addAction(param.createAddKeyframeAction(k1));
+
+      const k2 = param.createKeyframe(100);
+      k2.position = ppro.TickTime.createWithSeconds(1.0);
+      k2.setTemporalInterpolationMode(4); // hold
+      compoundAction.addAction(param.createAddKeyframeAction(k2));
+    });
+  });
+}
+```
+
+이 방식은 “선택 클립에 효과 프리셋처럼 값 넣기”, “CSV/JSON 기반으로 여러 키프레임 일괄 생성”, “음악 BPM 기준 자동 점멸” 같은 자동화에 특히 잘 맞습니다.  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252)
+
+### 3) 값만 바꾸고 싶을 때
+
+키프레임이 필요 없으면 `setValue(value, updateUI)`로 현재 값만 바꾸면 됩니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)  
+이미 키프레임 모드인 스트림에서는 `setValueAtKey(time, value, updateUI)`를 써야 하며, 일반 `setValue()`는 time-varying 파라미터에는 맞지 않습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+```javascript
+var blurAmount = findParam("Gaussian Blur", "Blurriness");
+if (blurAmount) {
+    blurAmount.setValue(25, 1); // 키프레임 없이 현재 값만 수정
+}
+```
+
+### 4) 키프레임 일괄 교체
+
+`removeKeyRange(startTime, endTime)`로 구간 키를 지우고 다시 생성하면, 프리셋 재적용 같은 동작을 안정적으로 만들 수 있습니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+```javascript
+var tStart = new Time(); tStart.seconds = 0;
+var tEnd = new Time(); tEnd.seconds = 10;
+
+opacity.removeKeyRange(tStart, tEnd);
+opacity.setTimeVarying(true);
+// 이후 새 키 일괄 추가
+```
+
+## 구현 팁
+
+클립의 `components`에는 기본 변형과 각종 비디오·오디오 효과가 함께 들어가므로, 먼저 컴포넌트 이름과 파라미터 이름을 로그로 뿌려서 구조를 확인하는 방식이 안전합니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/item/trackitem/)  
+`displayName`은 사용자에게 보이는 **로컬라이즈된 이름**이라 언어별로 달라질 수 있으므로, 다국어 환경을 고려하면 이름 매칭 전략을 조심해야 합니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)  
+또한 컴포넌트에는 디스크에서 로드된 고유 식별용 이름 개념도 있어서, 사용자 표시명만 믿기보다 내부 식별값도 함께 보는 쪽이 더 견고합니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/component/)
+
+실제 제품으로 만들 때는 보통 이런 구조가 편합니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)
+
+- 패널 UI: “효과 선택”, “시작/종료 값”, “키프레임 간격”, “보간 방식”, “선택 클립에 적용” 버튼.  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252)
+- 엔진: 활성 시퀀스와 선택 클립 수집, 대상 `ComponentParam` 탐색, 기존 키 삭제 여부 판단, 새 키 생성.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/print_page/)
+- 확장: CSV/JSON 입력으로 다수 키 자동 생성, 오디오 비트/BPM 기반 키 생성, 여러 클립 일괄 적용.  [community.adobe](https://community.adobe.com/t5/premiere-pro-discussions/automate-adding-keyframes/m-p/15642252)
+
+가장 현실적인 시작점은 **PProPanel을 복제해서 버튼 하나로 선택 클립의 Opacity나 Motion/Scale 키프레임을 생성하는 MVP**를 만드는 것입니다.  [github](https://github.com/Adobe-CEP/Samples/blob/master/PProPanel/ReadMe.md)  
+그 다음에 “효과 추가 → 파라미터 탐색 → 키프레임 템플릿 적용” 순서로 확장하면 됩니다.  [ppro-scripting.docsforadobe](https://ppro-scripting.docsforadobe.dev/sequence/componentparam/)
+
+원하시면 다음 답변에서 바로  
+1. **CEP 패널 최소 프로젝트 구조**,  
+2. **선택 클립에 특정 효과 찾아 값/키프레임 넣는 실제 코드**,  
+3. **UXP 버전 샘플 골격**  
+이 세 가지를 폴더 구조까지 포함해서 적어드리겠습니다.

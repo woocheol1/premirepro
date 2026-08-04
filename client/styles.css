@@ -1011,6 +1011,37 @@ button:disabled {
   display: block;
 }
 
+.effect-detail {
+  display: none;
+  min-height: 100%;
+  padding: 12px;
+}
+
+.effect-detail.active {
+  display: flex;
+  flex-direction: column;
+}
+
+.effect-tab-shell {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+#effectTabFrame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--surface);
+}
+
 .eyebrow {
   margin: 0 0 7px !important;
   color: var(--accent) !important;

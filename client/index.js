@@ -43,7 +43,7 @@
   var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;
   var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;
   var silenceUiModel = window.PremiereSilenceUiModel || {
-    DEFAULTS: { silenceDb: -35, minSilence: 0.5, silencePadding: 0.3 },
+    DEFAULTS: { silenceDb: -30, minSilence: 0.5, silencePadding: 0.3 },
     summarizeRanges: null,
     groupRangesByTarget: null,
     groupSilenceTargetsBySource: null,
@@ -1118,6 +1118,7 @@
       "utilityToolButton",
       "libraryToolButton",
       "mediaToolButton",
+      "effectToolButton",
       "pasteToolButton",
       "pasteImageModal",
       "pasteImageModalTitle",
@@ -1142,6 +1143,7 @@
       "utilityDetail",
       "libraryDetail",
       "mediaDetail",
+      "effectDetail",
       "subtitleDetail",
       "multicamDetail",
       "projectMediaDetail",
@@ -6856,16 +6858,41 @@
     return workspace;
   }
 
-  function autoEditCodexSchemaPath(selectionRequest) {
+  function autoEditCodexRunFileId(token) {
+    var suffix = node.crypto && typeof node.crypto.randomBytes === "function"
+      ? node.crypto.randomBytes(8).toString("hex")
+      : Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000000).toString(36);
+    return "auto-edit-selection-" + String(token && token.runId || 0) + "-" + Date.now().toString(36) + "-" + suffix;
+  }
+
+  function autoEditCodexSchemaPath(selectionRequest, runFileId) {
     var schema = JSON.parse(JSON.stringify(selectionRequest.responseContract));
-    var schemaPath = node.path.join(autoEditCodexWorkspacePath(), "auto-edit-selection.schema.json");
-    schema.properties.requestHash = { const: selectionRequest.requestHash };
+    var schemaPath = node.path.join(autoEditCodexWorkspacePath(), runFileId + ".schema.json");
+    schema.properties.requestHash = { type: "string", const: selectionRequest.requestHash };
     node.fs.writeFileSync(schemaPath, JSON.stringify(schema, null, 2), "utf8");
     return schemaPath;
   }
 
-  function autoEditCodexOutputPath() {
-    return node.path.join(autoEditCodexWorkspacePath(), "auto-edit-selection-output.json");
+  function autoEditCodexOutputPath(runFileId) {
+    return node.path.join(autoEditCodexWorkspacePath(), runFileId + ".output.json");
+  }
+
+  function removeAutoEditCodexFile(filePath) {
+    var workspace;
+    var fileName;
+    if (!filePath || !node.available || !node.fs || !node.path) {
+      return;
+    }
+    try {
+      workspace = autoEditCodexWorkspacePath();
+      fileName = node.path.basename(filePath);
+      if (node.path.dirname(filePath) !== workspace || !/^auto-edit-selection-.*\.(schema|output)\.json$/.test(fileName)) {
+        return;
+      }
+      if (node.fs.existsSync(filePath)) {
+        node.fs.unlinkSync(filePath);
+      }
+    } catch (_) {}
   }
 
   async function autoEditValidateLiveSnapshot(expectedAnalysis, expectedFingerprint, token) {
@@ -6939,6 +6966,7 @@
     var selectionRequest;
     var receipt = null;
     var workspace;
+    var runFileId;
     var schemaPath;
     var outputPath;
     var prompt;
@@ -6994,8 +7022,9 @@
         selectionRequest = prepared.request;
         state.autoEditRequestHash = selectionRequest.requestHash;
         workspace = autoEditCodexWorkspacePath();
-        schemaPath = autoEditCodexSchemaPath(selectionRequest);
-        outputPath = autoEditCodexOutputPath();
+        runFileId = autoEditCodexRunFileId(token);
+        schemaPath = autoEditCodexSchemaPath(selectionRequest, runFileId);
+        outputPath = autoEditCodexOutputPath(runFileId);
         prompt = buildAutoEditCodexPrompt(selectionRequest);
         setAutoEditProgress(48);
         setAutoEditStatus("Codex가 제한된 후보 ID의 우선순위만 선택하는 중입니다.");
@@ -7084,6 +7113,8 @@
       setAutoEditFailure(currentStage, error);
       return null;
     } finally {
+      removeAutoEditCodexFile(schemaPath);
+      removeAutoEditCodexFile(outputPath);
       if (finishAutoEditRun(token)) {
         renderAutoEditPanel();
       }
@@ -18634,6 +18665,10 @@
       setSilenceBusy(false);
     }
     ranges = resumeState ? resumeState.ranges.slice() : updateRangeCheckedFromUi();
+    ranges.sort(function (left, right) {
+      return Number(right.timelineStart !== undefined ? right.timelineStart : right.start) -
+        Number(left.timelineStart !== undefined ? left.timelineStart : left.start);
+    });
     if (!ranges.length) {
       setSilenceStatus("제거할 구간이 없습니다. 모든 무음 구간이 유지로 선택되어 있습니다.", true);
       return;
@@ -27256,6 +27291,7 @@
   function subtitleCodexLastMessagePath() {
     var root;
     var dir;
+    var suffix;
     if (!node.available || !node.fs || !node.path) {
       return "";
     }
@@ -27265,7 +27301,10 @@
     }
     dir = node.path.join(root, "subtitles", "codex");
     node.fs.mkdirSync(dir, { recursive: true });
-    return node.path.join(dir, "codex-last-message-" + Date.now() + ".txt");
+    suffix = node.crypto && typeof node.crypto.randomBytes === "function"
+      ? node.crypto.randomBytes(8).toString("hex")
+      : uniqueId("run");
+    return node.path.join(dir, "codex-last-message-" + Date.now() + "-" + suffix + ".txt");
   }
 
   function readCompletedOutputFile(outputFile) {
@@ -27286,6 +27325,13 @@
     } catch (_) {
       return "";
     }
+  }
+
+  function prepareCodexOutputFile(outputFile) {
+    if (!outputFile || !node.available || !node.fs || !node.fs.existsSync(outputFile)) {
+      return;
+    }
+    node.fs.unlinkSync(outputFile);
   }
 
   function runCodexCli(runner, prompt, options) {
@@ -27349,6 +27395,12 @@
       args.push("-");
       if (!command) {
         reject(new Error("Codex CLI 확인 필요"));
+        return;
+      }
+      try {
+        prepareCodexOutputFile(outputFile);
+      } catch (error) {
+        reject(new Error("Codex 결과 파일을 초기화할 수 없습니다: " + errorMessage(error)));
         return;
       }
       try {
@@ -32233,6 +32285,9 @@
           return defaults;
         }
         if (Number(stored.silenceDb) === -35 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.8) {
+          return defaults;
+        }
+        if (Number(stored.silenceDb) === -35 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.3) {
           return defaults;
         }
         if (Number(stored.silenceDb) === -30 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.25) {

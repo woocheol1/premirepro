@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const repoRoot = path.join(__dirname, "..");
 const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
@@ -23,6 +24,42 @@ function assertLockBeforeAwait(source, lockText, awaitText) {
   assert.ok(awaitIndex >= 0, `missing await: ${awaitText}`);
   assert.ok(lockIndex < awaitIndex, `${lockText} must run before ${awaitText}`);
 }
+
+function functionSource(name) {
+  const marker = `  function ${name}(`;
+  const start = js.indexOf(marker);
+  assert.ok(start >= 0, `missing function: ${name}`);
+  const bodyStart = js.indexOf("{", start);
+  let depth = 0;
+  for (let index = bodyStart; index < js.length; index += 1) {
+    if (js[index] === "{") depth += 1;
+    if (js[index] === "}") depth -= 1;
+    if (depth === 0) return js.slice(start, index + 1);
+  }
+  throw new Error(`unterminated function: ${name}`);
+}
+
+test("subtitle and utility Codex tasks get distinct output paths even in the same millisecond", () => {
+  let nonce = 0;
+  const context = {
+    Date: { now() { return 123456789; } },
+    Math,
+    agentLocalRoot() { return "/agent"; },
+    node: {
+      available: true,
+      fs: { mkdirSync() {} },
+      path: path.posix,
+      crypto: { randomBytes() { nonce += 1; return Buffer.from(String(nonce).padStart(16, "0")); } }
+    },
+    result: null
+  };
+  vm.runInNewContext(
+    `${functionSource("subtitleCodexLastMessagePath")}\nresult=[subtitleCodexLastMessagePath(),subtitleCodexLastMessagePath()];`,
+    context
+  );
+
+  assert.notEqual(context.result[0], context.result[1]);
+});
 
 test("Frame AI thumbnail owns its preflight lock and cannot borrow an active subtitle job", () => {
   const generate = sourceBetween(

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const silenceUi = require("../client/silence-ui-model.js");
 
 test("uses requested silence removal defaults", () => {
-  assert.equal(silenceUi.DEFAULTS.silenceDb, -35);
+  assert.equal(silenceUi.DEFAULTS.silenceDb, -30);
   assert.equal(silenceUi.DEFAULTS.minSilence, 0.5);
   assert.equal(silenceUi.DEFAULTS.silencePadding, 0.3);
 });

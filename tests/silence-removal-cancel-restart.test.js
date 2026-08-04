@@ -26,7 +26,10 @@ function discardPausedSilenceRemovalSource() {
 
 test("silence removal pauses at the current range and resumes from the next unfinished range", async () => {
   const preview = {
-    ranges: [{ id: "range-1" }, { id: "range-2" }],
+    ranges: [
+      { id: "range-1", timelineStart: 10, timelineEnd: 11 },
+      { id: "range-2", timelineStart: 20, timelineEnd: 21 }
+    ],
     options: { thresholdDb: -35 },
     targets: [{ id: "target-1" }],
     detectedRanges: 2,
@@ -38,6 +41,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
   let applyCalls = 0;
   let commitCalls = 0;
   let rollbackCalls = 0;
+  const appliedRangeIds = [];
   const sandbox = {
     state: {
       hostPremiere: true,
@@ -76,6 +80,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
       if (name === "applySilenceRanges") {
         applyCalls += 1;
         assert.equal(payload.ranges.length, 1, "each host call must stay interruptible");
+        appliedRangeIds.push(payload.ranges[0].id);
         if (cancelFirstRun && applyCalls === 1) {
           sandbox.state.silenceApplyCancelToken.cancelled = true;
         }
@@ -146,9 +151,10 @@ test("silence removal pauses at the current range and resumes from the next unfi
   );
   assert.equal(
     sandbox.state.silenceApplyResumeState.remainingRanges.map((range) => range.id).join(","),
-    "range-2",
-    "the completed range must not be processed again"
+    "range-1",
+    "the completed back-most range must not be processed again"
   );
+  assert.deepEqual(appliedRangeIds, ["range-2"], "ripple removal must start at the back-most range");
   assert.match(statuses.at(-1), /재시작/);
 
   cancelFirstRun = false;
@@ -162,6 +168,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
   assert.equal(sandbox.state.silencePreview, null);
   assert.equal(sandbox.state.silenceApplyRestartReady, false);
   assert.equal(sandbox.state.silenceApplyResumeState, null);
+  assert.deepEqual(appliedRangeIds, ["range-2", "range-1"], "restart must preserve back-to-front order");
 });
 
 test("silence apply button becomes stop, finalizing, and restart controls", () => {

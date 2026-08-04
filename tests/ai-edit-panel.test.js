@@ -2490,6 +2490,7 @@ test("Codex adapter soft timeout reports progress without killing a slow process
 test("Codex adapter recovers a completed output file when the CLI process times out", async () => {
   const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
   const child = new EventEmitter();
+  let outputExists = false;
   child.stdout = new EventEmitter();
   child.stderr = new EventEmitter();
   child.stdin = { end() {} };
@@ -2500,12 +2501,13 @@ test("Codex adapter recovers a completed output file when the CLI process times 
     process: { platform: "win32" },
     childProcess: {
       spawn() {
+        setTimeout(() => { outputExists = true; }, 1);
         return child;
       }
     },
     fs: {
       existsSync(filePath) {
-        return filePath === "done.json";
+        return filePath === "done.json" && outputExists;
       },
       statSync(filePath) {
         assert.equal(filePath, "done.json");
@@ -2515,6 +2517,10 @@ test("Codex adapter recovers a completed output file when the CLI process times 
         assert.equal(filePath, "done.json");
         assert.equal(encoding, "utf8");
         return "{\"ok\":true}";
+      },
+      unlinkSync(filePath) {
+        assert.equal(filePath, "done.json");
+        outputExists = false;
       }
     }
   };
@@ -2528,6 +2534,47 @@ test("Codex adapter recovers a completed output file when the CLI process times 
 
   assert.equal(result.stdout, "{\"ok\":true}");
   assert.equal(result.outputRecoveredAfterTimeout, true);
+  assert.equal(child.killed, true);
+});
+
+test("Codex adapter rejects a timeout instead of recovering an output file left by an earlier run", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  let outputExists = true;
+  let outputRemoved = false;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  child.kill = () => { child.killed = true; };
+  const deps = {
+    process: { platform: "win32" },
+    childProcess: { spawn() { return child; } },
+    fs: {
+      existsSync(filePath) {
+        assert.equal(filePath, "stale.json");
+        return outputExists;
+      },
+      statSync() { return { size: 21 }; },
+      readFileSync() { return "{\"requestHash\":\"old\"}"; },
+      unlinkSync(filePath) {
+        assert.equal(filePath, "stale.json");
+        outputExists = false;
+        outputRemoved = true;
+      }
+    }
+  };
+
+  await assert.rejects(
+    adapter.runCodexCli(
+      { command: "codex" },
+      "prompt",
+      { outputFile: "stale.json", timeoutMs: 5 },
+      deps
+    ),
+    /실행 시간이 초과/
+  );
+
+  assert.equal(outputRemoved, true);
   assert.equal(child.killed, true);
 });
 

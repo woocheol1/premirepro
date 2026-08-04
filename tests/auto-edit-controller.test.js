@@ -477,6 +477,40 @@ test("Given a Korean free-form direction, When Codex responds, Then only the bou
   assert.equal(fixture.state.autoEditProposal.status, "ready");
 });
 
+test("Given a free-form direction, When the controller writes the Codex output schema, Then all const properties retain explicit types", async () => {
+  const fixture = createFixture();
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "무음을 줄이고 장면을 자연스럽게 이어 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+
+  await fixture.api.generateAutoEditProposal();
+
+  const schema = fixture.schemaWrites[0].schema;
+  assert.equal(schema.properties.requestHash.type, "string");
+  assert.deepEqual(schema.properties.version, { type: "integer", const: 1 });
+  assert.equal(schema.properties.type.type, "string");
+  assert.equal(schema.properties.analysisHash.type, "string");
+  assert.equal(Object.values(schema.properties).every((property) => typeof property.type === "string"), true);
+  assert.equal(Object.prototype.hasOwnProperty.call(schema.properties.rankedCandidateIds, "uniqueItems"), false);
+});
+
+test("Given repeated free-form planning runs, When Codex files are created, Then each run owns distinct schema and output paths", async () => {
+  const fixture = createFixture();
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "첫 번째 방향";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+  await fixture.api.generateAutoEditProposal();
+
+  fixture.elements.autoEditInstructionInput.value = "두 번째 방향";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+  await fixture.api.generateAutoEditProposal();
+
+  assert.equal(fixture.codexCalls.length, 2);
+  assert.equal(fixture.schemaWrites.length, 2);
+  assert.notEqual(fixture.schemaWrites[0].file, fixture.schemaWrites[1].file);
+  assert.notEqual(fixture.codexCalls[0].options.outputFile, fixture.codexCalls[1].options.outputFile);
+});
+
 for (const scenario of [
   { name: "malformed", output: "not-json", code: /JSON|응답/i },
   { name: "injected", output: { version: 1, type: "autoEditCandidateSelection", analysisHash: "replace", requestHash: "replace", rankedCandidateIds: [], operations: [{ action: "remove" }] }, code: /Unknown property|알 수/i },

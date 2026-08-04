@@ -11,7 +11,7 @@
   "use strict";
 
   var DEFAULTS = {
-    silenceDb: -35,
+    silenceDb: -30,
     minSilence: 0.5,
     silencePadding: 0.3
   };

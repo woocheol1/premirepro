@@ -555,6 +555,19 @@ test("Given free-form intent and unavailable Codex, When selection is prepared, 
   assert.equal(Object.prototype.hasOwnProperty.call(state, "request"), false);
 });
 
+test("Given a free-form Auto Edit request, When its Codex response contract is built, Then every property has an explicit JSON Schema type", () => {
+  const api = planner();
+  const analysis = model().analyze(planningFixture());
+  const prepared = api.prepareSelection(analysis, "무음 구간은 빠르게 줄여 줘", true);
+  const properties = prepared.request.responseContract.properties;
+
+  assert.deepEqual(properties.version, { type: "integer", const: 1 });
+  assert.deepEqual(properties.type, { type: "string", const: "autoEditCandidateSelection" });
+  assert.deepEqual(properties.analysisHash, { type: "string", const: prepared.request.analysisHash });
+  assert.equal(Object.values(properties).every((property) => typeof property.type === "string"), true);
+  assert.equal(Object.prototype.hasOwnProperty.call(properties.rankedCandidateIds, "uniqueItems"), false);
+});
+
 test("Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return", () => {
   const api = planner();
   const analysis = model().analyze(planningFixture());

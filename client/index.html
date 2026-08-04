@@ -118,6 +118,13 @@
               <small>검색</small>
             </span>
           </button>
+          <button id="effectToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 효과와 프리셋을 검색하고 선택한 클립에 적용합니다." data-i18n-description="nav.effect.description" data-i18n-nav-title="nav.effect.title" data-i18n-nav-subtitle="nav.effect.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">FX</span>
+            <span class="tool-nav-copy">
+              <strong>효과</strong>
+              <small>Effects</small>
+            </span>
+          </button>
           <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다." data-i18n-aria-label="nav.paste.label" data-i18n-description="nav.paste.description" data-i18n-nav-subtitle="nav.paste.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">P</span>
             <span class="tool-nav-copy">
@@ -1782,6 +1789,12 @@
             </div>
           </div>
 
+          <div id="effectDetail" class="tool-detail effect-detail">
+            <div class="effect-tab-shell">
+              <iframe id="effectTabFrame" class="effect-tab-frame" title="Premiere Effects" data-src="./effect-palette.html?embedded=1&amp;tab=1" loading="lazy"></iframe>
+            </div>
+          </div>
+
           <div id="silenceDetail" class="tool-detail silence-detail active sequence-workflow-pending">
             <div class="silence-workspace">
               <section id="silenceSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="무음 제거 작업 시퀀스">
@@ -1849,7 +1862,7 @@
                     <div class="silence-default-bar">
                       <div class="silence-default-copy">
                         <strong>무음 기준</strong>
-                        <span id="silenceDefaultSummary">-35 dB · 0.5초 이상 · 앞뒤 0.3초 유지</span>
+                        <span id="silenceDefaultSummary">-30 dB · 0.5초 이상 · 앞뒤 0.3초 유지</span>
                       </div>
                       <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">세부 설정</button>
                     </div>
@@ -1858,12 +1871,12 @@
                       <div class="db-head silence-threshold-strip">
                         <label class="field db-field silence-threshold-field">
                           <span>감지 기준</span>
-                          <strong id="silenceDbLabel">-35 dB</strong>
-                          <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-35" />
+                          <strong id="silenceDbLabel">-30 dB</strong>
+                          <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-30" />
                         </label>
                         <label class="field compact-field silence-threshold-input">
                           <span>직접 입력</span>
-                          <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
+                          <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-30" />
                         </label>
                       </div>
                       <div class="db-ruler" aria-hidden="true">

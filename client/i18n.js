@@ -1010,7 +1010,7 @@
     ["silence.resizer.aria", "오디오 클립 패널 폭 조절", "Resize audio clip panel", "オーディオクリップパネルの幅を調整"],
     ["silence.criteria.aria", "무음 제거 기준", "Silence removal criteria", "無音削除基準"],
     ["silence.criteria.title", "무음 기준", "Silence threshold", "無音基準"],
-    ["silence.summary", "-35 dB · 0.5초 이상 · 앞뒤 0.3초 유지 · 분석 범위", "-35 dB · at least 0.5 sec · keep 0.3 sec before/after · analysis range", "-35 dB・0.5秒以上・前後0.3秒を維持・分析範囲"],
+    ["silence.summary", "-30 dB · 0.5초 이상 · 앞뒤 0.3초 유지 · 분석 범위", "-30 dB · at least 0.5 sec · keep 0.3 sec before/after · analysis range", "-30 dB・0.5秒以上・前後0.3秒を維持・分析範囲"],
     ["silence.threshold", "감지 기준", "Detection threshold", "検出基準"],
     ["common.manualInput", "직접 입력", "Manual input", "手動入力"],
     ["silence.audioSource", "분석 오디오", "Analysis audio", "分析オーディオ"],
