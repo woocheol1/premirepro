@@ -17,7 +17,7 @@ function applySilenceRemovalSource() {
   return match[1];
 }
 
-test("silence removal stops between range batches, rolls back, and restarts from the same review", async () => {
+test("silence removal pauses at the current range and resumes from the next unfinished range", async () => {
   const preview = {
     ranges: [{ id: "range-1" }, { id: "range-2" }],
     options: { thresholdDb: -35 },
@@ -27,6 +27,7 @@ test("silence removal stops between range batches, rolls back, and restarts from
   };
   const statuses = [];
   let cancelFirstRun = true;
+  let beginCalls = 0;
   let applyCalls = 0;
   let commitCalls = 0;
   let rollbackCalls = 0;
@@ -38,6 +39,7 @@ test("silence removal stops between range batches, rolls back, and restarts from
       silenceApplyFinalizing: false,
       silenceApplyCancelToken: null,
       silenceApplyRestartReady: false,
+      silenceApplyResumeState: null,
       silenceWorkMode: "sequence",
       silenceClipSelection: null,
       silencePreview: preview,
@@ -60,6 +62,7 @@ test("silence removal stops between range batches, rolls back, and restarts from
     setSilenceStatus(message) { statuses.push(message); },
     async hostJsonCall(name, payload) {
       if (name === "beginSilenceRemovalTransaction") {
+        beginCalls += 1;
         return JSON.stringify({ ok: true, data: { transactionId: "transaction-1", stagedSequenceKey: "staging-1" } });
       }
       if (name === "applySilenceRanges") {
@@ -102,6 +105,8 @@ test("silence removal stops between range batches, rolls back, and restarts from
       return { rollbackVerified: true };
     },
     async delay() {},
+    createSilenceApplyCancelToken() { return { cancelled: false, cancelFilePath: "cancel.flag" }; },
+    clearSilenceApplyCancelFile() {},
     errorMessage(error) { return error && error.message ? error.message : String(error); },
     handleSilenceSequenceChangedError() { return false; },
     setSilenceSelectedSequence() {},
@@ -122,20 +127,28 @@ test("silence removal stops between range batches, rolls back, and restarts from
 
   assert.equal(applyCalls, 1, "stop must prevent the next range from starting");
   assert.equal(commitCalls, 0, "a stopped transaction must never commit");
-  assert.equal(rollbackCalls, 1);
+  assert.equal(beginCalls, 1);
+  assert.equal(rollbackCalls, 0, "pause must preserve the staging transaction for resume");
   assert.equal(sandbox.state.silencePreview, preview, "reviewed ranges must remain available for restart");
   assert.equal(sandbox.state.silenceApplyRestartReady, true);
+  assert.equal(
+    sandbox.state.silenceApplyResumeState.remainingRanges.map((range) => range.id).join(","),
+    "range-2",
+    "the completed range must not be processed again"
+  );
   assert.match(statuses.at(-1), /재시작/);
 
   cancelFirstRun = false;
   applyCalls = 0;
   await sandbox.applySilenceRemoval();
 
-  assert.equal(applyCalls, 2, "restart must process every reviewed range in interruptible batches");
+  assert.equal(applyCalls, 1, "restart must continue with only the unfinished range");
+  assert.equal(beginCalls, 1, "restart must reuse the existing staging transaction");
   assert.equal(commitCalls, 1);
-  assert.equal(rollbackCalls, 1);
+  assert.equal(rollbackCalls, 0);
   assert.equal(sandbox.state.silencePreview, null);
   assert.equal(sandbox.state.silenceApplyRestartReady, false);
+  assert.equal(sandbox.state.silenceApplyResumeState, null);
 });
 
 test("silence apply button becomes stop, finalizing, and restart controls", () => {
@@ -154,4 +167,21 @@ test("silence apply button becomes stop, finalizing, and restart controls", () =
   assert.match(availability[1], /"최종 검증 중"/);
   assert.match(availability[1], /"제거 재시작"/);
   assert.match(css, /\.silence-apply-button\.is-stop-action/);
+});
+
+test("silence stop writes a cooperative cancel flag that the host checks before destructive work", () => {
+  const source = read("client/index.js");
+  const host = read("host/index.jsx");
+  const request = source.match(/function requestSilenceRemovalCancel\(\) \{([\s\S]*?)\r?\n  function updateSilenceActionAvailability/);
+  const apply = source.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\r?\n  function silenceRemovalPayload/);
+  const hostApply = host.match(/function applySilenceRanges\(payload\) \{([\s\S]*?)\r?\n  function premiereUndoCommandId/);
+
+  assert.ok(request, "requestSilenceRemovalCancel is missing");
+  assert.ok(apply, "applySilenceRemoval is missing");
+  assert.ok(hostApply, "host applySilenceRanges is missing");
+  assert.match(request[1], /writeFileSync/);
+  assert.match(apply[1], /cancelFilePath/);
+  assert.match(host, /function silenceRemovalCancelled\(payload\)/);
+  assert.match(hostApply[1], /silenceRemovalCancelled\(payload\)/);
+  assert.match(hostApply[1], /cancelled:\s*false/);
 });

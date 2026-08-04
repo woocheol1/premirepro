@@ -332,6 +332,7 @@
     silenceApplyFinalizing: false,
     silenceApplyCancelToken: null,
     silenceApplyRestartReady: false,
+    silenceApplyResumeState: null,
     subtitleBusy: false,
     subtitleStage: "idle",
     subtitleStageStartedAt: 0,
@@ -16056,13 +16057,53 @@
   }
 
   function requestSilenceRemovalCancel() {
+    var cooperativeSignalSent = false;
     if (!state.silenceApplyInProgress || state.silenceApplyFinalizing ||
         !state.silenceApplyCancelToken || state.silenceApplyCancelToken.cancelled) {
       return;
     }
     state.silenceApplyCancelToken.cancelled = true;
-    setSilenceStatus("현재 무음 구간 처리가 끝나는 대로 제거를 중지하고 보호 복제본을 정리합니다.");
+    if (state.silenceApplyCancelToken.cancelFilePath && node.available && node.fs) {
+      try {
+        node.fs.writeFileSync(state.silenceApplyCancelToken.cancelFilePath, "cancel", "utf8");
+        cooperativeSignalSent = true;
+      } catch (_) {
+        cooperativeSignalSent = false;
+      }
+    }
+    setSilenceStatus(cooperativeSignalSent
+      ? "중지 신호를 보냈습니다. 현재 작업을 안전한 지점에서 즉시 멈추는 중입니다."
+      : "중지를 요청했습니다. 현재 Premiere 작업이 끝나는 즉시 다음 구간 진행을 멈춥니다.");
     updateSilenceActionAvailability();
+  }
+
+  function createSilenceApplyCancelToken() {
+    var cancelFilePath = "";
+    if (node.available && node.fs && node.path && node.os) {
+      cancelFilePath = node.path.join(
+        node.os.tmpdir(),
+        "tf-agent-silence-" + Date.now() + "-" + Math.round(Math.random() * 1000000) + ".cancel"
+      );
+      try {
+        if (node.fs.existsSync(cancelFilePath)) {
+          node.fs.unlinkSync(cancelFilePath);
+        }
+      } catch (_) {
+        cancelFilePath = "";
+      }
+    }
+    return { cancelled: false, cancelFilePath: cancelFilePath };
+  }
+
+  function clearSilenceApplyCancelFile(cancelToken) {
+    if (!cancelToken || !cancelToken.cancelFilePath || !node.available || !node.fs) {
+      return;
+    }
+    try {
+      if (node.fs.existsSync(cancelToken.cancelFilePath)) {
+        node.fs.unlinkSync(cancelToken.cancelFilePath);
+      }
+    } catch (_) {}
   }
 
   function updateSilenceActionAvailability() {
@@ -16083,7 +16124,9 @@
         els.applySilenceButton.textContent = state.silenceApplyFinalizing ? "최종 검증 중" :
           (state.silenceApplyCancelToken && state.silenceApplyCancelToken.cancelled ? "중지 처리 중" : "제거 중지");
       } else {
-        els.applySilenceButton.disabled = !!state.silenceBusy || removableCount <= 0 || !silenceTargetsValidatedForSelection();
+        els.applySilenceButton.disabled = state.silenceApplyRestartReady && state.silenceApplyResumeState
+          ? false
+          : !!state.silenceBusy || removableCount <= 0 || !silenceTargetsValidatedForSelection();
         els.applySilenceButton.textContent = state.silenceApplyRestartReady ? "제거 재시작" :
           (isSilenceClipMode() ? "선택 클립에 반영" : "검토한 구간 제거");
       }
@@ -18386,38 +18429,43 @@
     var completionText;
     var applyCancelToken;
     var wasCancelled;
+    var resumeState;
+    var pausedAtCheckpoint = false;
     if (state.silenceApplyInProgress) {
       requestSilenceRemovalCancel();
       return;
     }
-    if (state.silenceBusy) {
+    resumeState = state.silenceApplyRestartReady ? state.silenceApplyResumeState : null;
+    if (state.silenceBusy && !resumeState) {
       return;
     }
     if (state.hostPremiere === false) {
       setSilenceStatus("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
       return;
     }
-    if (!silenceTargetsValidatedForSelection()) {
+    if (!resumeState && !silenceTargetsValidatedForSelection()) {
       renderSilenceRefreshGate();
       setSilenceStatus("무음 제거 전에 작업 시퀀스를 선택하고 적용하세요. 이전 시퀀스의 스캔 결과로는 적용하지 않습니다.", true);
       return;
     }
-    if (!state.silencePreview || !state.silencePreview.ranges.length) {
+    if (!resumeState && (!state.silencePreview || !state.silencePreview.ranges.length)) {
       setSilenceStatus("먼저 선택 클립을 스캔하고 삭제할 무음 구간을 확인하세요.", true);
       return;
     }
-    setSilenceBusy(true);
-    try {
-      await ensureCurrentSilencePreviewForAction();
-    } catch (error) {
-      setSilenceBusy(false);
-      if (!handleSilenceSequenceChangedError(error)) {
-        setSilenceStatus("무음 제거 대상을 확인하지 못했습니다: " + errorMessage(error), true);
+    if (!resumeState) {
+      setSilenceBusy(true);
+      try {
+        await ensureCurrentSilencePreviewForAction();
+      } catch (error) {
+        setSilenceBusy(false);
+        if (!handleSilenceSequenceChangedError(error)) {
+          setSilenceStatus("무음 제거 대상을 확인하지 못했습니다: " + errorMessage(error), true);
+        }
+        return;
       }
-      return;
+      setSilenceBusy(false);
     }
-    setSilenceBusy(false);
-    ranges = updateRangeCheckedFromUi();
+    ranges = resumeState ? resumeState.ranges.slice() : updateRangeCheckedFromUi();
     if (!ranges.length) {
       setSilenceStatus("제거할 구간이 없습니다. 모든 무음 구간이 유지로 선택되어 있습니다.", true);
       return;
@@ -18427,7 +18475,9 @@
       return;
     }
     currentSignature = silenceSettingsSignature(silenceRemovalPayload());
-    previewSignature = silenceSettingsSignature(state.silencePreview.options);
+    previewSignature = resumeState
+      ? silenceSettingsSignature(resumeState.payload)
+      : silenceSettingsSignature(state.silencePreview.options);
     if (currentSignature !== previewSignature) {
       state.silencePreview = null;
       state.silenceApplyRestartReady = false;
@@ -18436,52 +18486,81 @@
       setSilenceStatus("설정이 바뀌었습니다. 최소 무음 길이와 앞뒤 여유는 스캔 때 반영되므로 선택 클립을 다시 스캔하세요.", true);
       return;
     }
-    payload = state.silencePreview.options;
-    applyCancelToken = { cancelled: false };
+    payload = resumeState ? resumeState.payload : state.silencePreview.options;
+    applyCancelToken = createSilenceApplyCancelToken();
     state.silenceApplyInProgress = true;
     state.silenceApplyFinalizing = false;
     state.silenceApplyCancelToken = applyCancelToken;
     state.silenceApplyRestartReady = false;
+    state.silenceApplyResumeState = null;
     setSilenceBusy(true);
     updateSilenceStepFlow("review");
     setSilenceStatus(
-      "원본 시퀀스는 보존하고 보호 복제본에서 " + ranges.length +
-      "개 무음 구간을 뒤쪽부터 제거·검증하는 중입니다."
+      resumeState
+        ? "중지된 지점부터 남은 무음 구간 " + resumeState.remainingRanges.length + "개 처리를 재시작합니다."
+        : "원본 시퀀스는 보존하고 보호 복제본에서 " + ranges.length +
+          "개 무음 구간을 뒤쪽부터 제거·검증하는 중입니다."
     );
-    try {
-      applyPayload = {
-        options: silenceApplyOptions(payload),
-        workMode: state.silenceWorkMode,
-        selectionKey: state.silenceClipSelection ? state.silenceClipSelection.selectionKey : "",
-        sequenceKey: silenceSequenceKeyFromTargets(state.silencePreview.targets),
-        targets: state.silencePreview.targets,
-        target: state.silencePreview.targets[0] || null,
-        ranges: ranges,
-        detectedRanges: state.silencePreview.detectedRanges,
-        keptRanges: state.silencePreview.detectedRanges - ranges.length,
-        truncated: state.silencePreview.truncated
+    function pauseSilenceRemovalAtCheckpoint() {
+      state.silenceApplyResumeState = {
+        transactionId: transactionId,
+        applyPayload: Object.assign({}, applyPayload, { ranges: ranges.slice(), cancelFilePath: "" }),
+        payload: payload,
+        ranges: ranges.slice(),
+        remainingRanges: remainingRanges.slice(),
+        aggregateData: aggregateData,
+        hostPasses: hostPasses,
+        stalledPasses: stalledPasses
       };
-      raw = await hostJsonCall("beginSilenceRemovalTransaction", applyPayload, HOST_ACTION_TIMEOUT_MS);
-      transactionResult = parseHostResult(raw);
-      if (!transactionResult || !transactionResult.ok || !transactionResult.data || !transactionResult.data.transactionId) {
-        throw new Error(transactionResult && transactionResult.error
-          ? transactionResult.error
-          : "무음 제거 작업 전 타임라인 상태를 저장하지 못했습니다.");
+      state.silenceApplyRestartReady = true;
+      pausedAtCheckpoint = true;
+      throw new Error("SILENCE_REMOVAL_PAUSED");
+    }
+    try {
+      if (resumeState) {
+        applyPayload = Object.assign({}, resumeState.applyPayload);
+        transactionId = resumeState.transactionId;
+        remainingRanges = resumeState.remainingRanges.slice();
+        aggregateData = resumeState.aggregateData;
+        hostPasses = resumeState.hostPasses;
+        stalledPasses = resumeState.stalledPasses;
+        result = aggregateData ? { ok: true, data: aggregateData } : null;
+      } else {
+        applyPayload = {
+          options: silenceApplyOptions(payload),
+          workMode: state.silenceWorkMode,
+          selectionKey: state.silenceClipSelection ? state.silenceClipSelection.selectionKey : "",
+          sequenceKey: silenceSequenceKeyFromTargets(state.silencePreview.targets),
+          targets: state.silencePreview.targets,
+          target: state.silencePreview.targets[0] || null,
+          ranges: ranges,
+          detectedRanges: state.silencePreview.detectedRanges,
+          keptRanges: state.silencePreview.detectedRanges - ranges.length,
+          truncated: state.silencePreview.truncated
+        };
+        raw = await hostJsonCall("beginSilenceRemovalTransaction", applyPayload, HOST_ACTION_TIMEOUT_MS);
+        transactionResult = parseHostResult(raw);
+        if (!transactionResult || !transactionResult.ok || !transactionResult.data || !transactionResult.data.transactionId) {
+          throw new Error(transactionResult && transactionResult.error
+            ? transactionResult.error
+            : "무음 제거 작업 전 타임라인 상태를 저장하지 못했습니다.");
+        }
+        transactionId = String(transactionResult.data.transactionId);
+        applyPayload.transactionId = transactionId;
+        applyPayload.sequenceKey = String(transactionResult.data.stagedSequenceKey || "");
+        remainingRanges = ranges.slice();
+        aggregateData = null;
+        hostPasses = 0;
+        stalledPasses = 0;
       }
-      transactionId = String(transactionResult.data.transactionId);
-      applyPayload.transactionId = transactionId;
-      applyPayload.sequenceKey = String(transactionResult.data.stagedSequenceKey || "");
+      applyPayload.cancelFilePath = applyCancelToken.cancelFilePath;
       if (applyCancelToken.cancelled) {
-        throw new Error("SILENCE_REMOVAL_CANCELLED");
+        pauseSilenceRemovalAtCheckpoint();
       }
-      remainingRanges = ranges.slice();
-      aggregateData = null;
-      hostPasses = 0;
-      stalledPasses = 0;
       sumFields = ["removedRanges", "removedDuration", "clipsTouched", "layersTouched", "shiftedClips", "gapFixes", "razoredRanges", "resumedCutRanges", "domRefreshMisses"];
       while (remainingRanges.length && hostPasses <= (ranges.length * 4) && stalledPasses < 3) {
         if (applyCancelToken.cancelled) {
-          throw new Error("SILENCE_REMOVAL_CANCELLED");
+          pauseSilenceRemovalAtCheckpoint();
         }
         batchRanges = remainingRanges.slice(0, SILENCE_APPLY_BATCH_SIZE);
         applyPayload.ranges = batchRanges;
@@ -18491,6 +18570,9 @@
           break;
         }
         passData = result.data;
+        if (passData.cancelled) {
+          pauseSilenceRemovalAtCheckpoint();
+        }
         passRemoved = Number(passData.removedRanges || 0);
         stalledPasses = passRemoved > 0 ? 0 : stalledPasses + 1;
         if (!aggregateData) {
@@ -18533,6 +18615,9 @@
         aggregateData.needsDomRefreshRetry = retryRanges.length > 0;
         aggregateData.domRefreshRetryRanges = retryRanges;
         hostPasses += 1;
+        if (applyCancelToken.cancelled) {
+          pauseSilenceRemovalAtCheckpoint();
+        }
         if (remainingRanges.length) {
           setSilenceStatus(
             "보호 복제본에서 " + Math.max(0, ranges.length - remainingRanges.length) +
@@ -18542,7 +18627,7 @@
         }
       }
       if (applyCancelToken.cancelled) {
-        throw new Error("SILENCE_REMOVAL_CANCELLED");
+        pauseSilenceRemovalAtCheckpoint();
       }
       if (result && result.ok && aggregateData) {
         result.data = aggregateData;
@@ -18560,7 +18645,7 @@
           (result.data.errors && result.data.errors.length ? " " + result.data.errors.join(" / ") : ""));
       }
       if (applyCancelToken.cancelled) {
-        throw new Error("SILENCE_REMOVAL_CANCELLED");
+        pauseSilenceRemovalAtCheckpoint();
       }
       state.silenceApplyFinalizing = true;
       updateSilenceActionAvailability();
@@ -18592,6 +18677,7 @@
       state.silenceTargetSequenceName = committedSequence.sequenceName;
       state.silencePreview = null;
       state.silenceApplyRestartReady = false;
+      state.silenceApplyResumeState = null;
       await refreshSilenceSequences({ silent: true });
       await refreshSilenceTargets({ committedRefresh: true, silent: true });
       renderSilenceRanges([]);
@@ -18605,7 +18691,14 @@
       wasCancelled = !!(applyCancelToken && applyCancelToken.cancelled);
       rollbackResult = null;
       rollbackError = "";
-      if (transactionId) {
+      if (pausedAtCheckpoint) {
+        setSilenceStatus(
+          "무음 제거를 중지했습니다. " +
+          Math.max(0, ranges.length - state.silenceApplyResumeState.remainingRanges.length) +
+          "개 완료 · " + state.silenceApplyResumeState.remainingRanges.length +
+          "개 남음. 제거 재시작을 누르면 중지된 다음 구간부터 이어서 진행합니다."
+        );
+      } else if (transactionId) {
         setSilenceStatus(
           wasCancelled ?
             "무음 제거를 중지했습니다. 보호 복제본을 삭제하고 원본 시퀀스를 그대로 복구하는 중입니다." :
@@ -18619,7 +18712,9 @@
           rollbackError = errorMessage(rollbackFailure);
         }
       }
-      if (wasCancelled && rollbackResult && rollbackResult.rollbackVerified) {
+      if (pausedAtCheckpoint) {
+        state.silenceApplyRestartReady = true;
+      } else if (wasCancelled && rollbackResult && rollbackResult.rollbackVerified) {
         state.silenceApplyRestartReady = true;
         setSilenceStatus(
           "무음 제거를 중지했습니다. 보호 복제본을 삭제해 원본 시퀀스는 변경되지 않았습니다. 같은 검토 결과로 제거를 재시작할 수 있습니다."
@@ -18642,15 +18737,18 @@
         setSilenceStatus("무음 제거를 중지했습니다. 원본 시퀀스는 변경되지 않았으며 제거를 재시작할 수 있습니다.");
       } else if (!handleSilenceSequenceChangedError(result && result.error) &&
           !handleSilenceSequenceChangedError(error)) {
+        state.silenceApplyResumeState = null;
+        state.silenceApplyRestartReady = false;
         setSilenceStatus("무음 구간 제거에 실패했습니다: " + primaryError, true);
       }
     } finally {
+      clearSilenceApplyCancelFile(applyCancelToken);
       state.silenceApplyInProgress = false;
       state.silenceApplyFinalizing = false;
       if (state.silenceApplyCancelToken === applyCancelToken) {
         state.silenceApplyCancelToken = null;
       }
-      setSilenceBusy(false);
+      setSilenceBusy(!!state.silenceApplyResumeState);
     }
   }
 

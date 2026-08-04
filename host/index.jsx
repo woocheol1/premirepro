@@ -3514,6 +3514,16 @@
     };
   }
 
+  function silenceRemovalCancelled(payload) {
+    var cancelFilePath = String(payload && payload.cancelFilePath || "");
+    if (!cancelFilePath) {
+      return false;
+    }
+    return safeValue(function () {
+      return new File(cancelFilePath).exists;
+    }, false);
+  }
+
   function applySilenceRanges(payload) {
     var sequence = requireActiveSequence();
     var transaction = silenceTransaction(payload || {}, false);
@@ -3551,6 +3561,7 @@
       domRefreshRetryRanges: [],
       failedRanges: [],
       needsDomRefreshRetry: false,
+      cancelled: false,
       processingOrder: "back-to-front",
       sourceClip: payload && payload.targets && payload.targets.length
         ? String(payload.targets.length) + " clips"
@@ -3581,11 +3592,19 @@
     if (!ranges.length) {
       return stats;
     }
+    if (silenceRemovalCancelled(payload)) {
+      stats.cancelled = true;
+      return stats;
+    }
     if (!transaction) {
       ensureSilencePayloadMatchesSequence(sequence, payload);
     }
     for (i = 0; i < ranges.length; i += 1) {
       range = ranges[i];
+      if (silenceRemovalCancelled(payload)) {
+        stats.cancelled = true;
+        break;
+      }
       start = snapSecondsToFrame(sequence, range.start);
       end = snapSecondsToFrame(sequence, range.end);
       duration = end - start;
@@ -3632,6 +3651,10 @@
           break;
         }
         stats.razoredRanges += 1;
+        if (silenceRemovalCancelled(payload)) {
+          stats.cancelled = true;
+          break;
+        }
         items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);
         if (!items.length && startCutSkipped) {
           items = collectTargetTrackItems(sequence, range, start - 0.25, end, "inside", targetMap);
@@ -3653,6 +3676,10 @@
       if (deferRemovals) {
         stats.domRefreshRetryRanges.push(range);
         continue;
+      }
+      if (silenceRemovalCancelled(payload)) {
+        stats.cancelled = true;
+        break;
       }
       removedItems = removeItems(items, stats, ripple);
       if (removedItems !== items.length) {
