@@ -4830,6 +4830,9 @@
   function utilityGroupName(item, options) {
     var mode = options.organizeMode;
     var fileState = utilityFileState(item);
+    if (projectItemIsSequence(item)) {
+      return "Sequences";
+    }
     if (!fileState.hasPath && options.groupPathlessByProjectFolder) {
       return utilityProjectFolderGroupName(item);
     }
@@ -4851,6 +4854,90 @@
       return organizeGroupName(item, "sourceFolder");
     }
     return organizeGroupName(item, "extension");
+  }
+
+  function utilityLegacyRootBinName(name, rootBinName) {
+    var normalizedName = lowerText(name);
+    var prefix = lowerText(rootBinName) + "-";
+    var suffix;
+    if (!normalizedName || !prefix || normalizedName.indexOf(prefix) !== 0) {
+      return false;
+    }
+    suffix = normalizedName.substr(prefix.length);
+    return !!suffix && /^\d+$/.test(suffix);
+  }
+
+  function utilityItemIsInsideLegacyRoot(item, rootBinName) {
+    var treePath = safeValue(function () { return String(item && item.treePath ? item.treePath : ""); }, "");
+    var parts = treePath.replace(/\\/g, "/").split("/");
+    var i;
+    for (i = 0; i < parts.length; i += 1) {
+      if (utilityLegacyRootBinName(trimText(parts[i]), rootBinName)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function utilityLegacyRootBins(root, rootBinName) {
+    var result = [];
+    var count = childCount(root);
+    var child;
+    var childName;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      child = childAt(root, i);
+      childName = safeValue(function () { return child && child.name ? String(child.name || "") : ""; }, "");
+      if (child && projectItemIsBin(child) && utilityLegacyRootBinName(childName, rootBinName)) {
+        result.push(child);
+      }
+    }
+    return result;
+  }
+
+  function utilityBinTreeHasProjectItems(bin) {
+    var count = childCount(bin);
+    var child;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      child = childAt(bin, i);
+      if (!child) {
+        continue;
+      }
+      if (!projectItemIsBin(child) || utilityBinTreeHasProjectItems(child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function utilityRemoveEmptyLegacyRootBins(root, rootBinName, result) {
+    var legacyRoots = utilityLegacyRootBins(root, rootBinName);
+    var legacyRoot;
+    var legacyName;
+    var deleteResult;
+    var i;
+    for (i = 0; i < legacyRoots.length; i += 1) {
+      legacyRoot = legacyRoots[i];
+      legacyName = safeValue(function () { return String(legacyRoot.name || ""); }, "");
+      if (utilityBinTreeHasProjectItems(legacyRoot)) {
+        result.legacyRootBinsPreserved += 1;
+        continue;
+      }
+      try {
+        if (!legacyRoot.deleteBin) {
+          throw new Error("Project folder does not support deleteBin().");
+        }
+        deleteResult = legacyRoot.deleteBin();
+        if (deleteResult === false) {
+          throw new Error("deleteBin() returned false.");
+        }
+        result.legacyRootBinsRemoved += 1;
+      } catch (deleteError) {
+        result.legacyRootBinsPreserved += 1;
+        result.warnings.push("Could not remove empty legacy organization folder " + legacyName + ": " + String(deleteError));
+      }
+    }
   }
 
   function utilityResolvedRootBinName(root, options) {
@@ -4893,6 +4980,9 @@
         continue;
       }
       if (childName && rootBinName && childName === rootBinName) {
+        continue;
+      }
+      if (utilityLegacyRootBinName(childName, rootBinName)) {
         continue;
       }
       candidates.push(child);
@@ -4992,6 +5082,7 @@
     var identity;
     var archiveCandidates;
     var archiveName;
+    var legacyRoots;
     var i;
     if (!project) {
       throw new Error("Premiere Pro project is not open.");
@@ -5027,6 +5118,9 @@
       binsCreated: 0,
       binsReused: 0,
       archivedExistingFolders: 0,
+      legacyRootBinsFound: 0,
+      legacyRootBinsRemoved: 0,
+      legacyRootBinsPreserved: 0,
       archiveFolderName: "",
       archiveFolderPath: "",
       existingFolderArchiveCount: 0,
@@ -5039,6 +5133,8 @@
     if (shouldApply) {
       targetRoot = ensureUtilityRootBin(root, options, result);
     }
+    legacyRoots = utilityLegacyRootBins(root, result.rootBinName);
+    result.legacyRootBinsFound = legacyRoots.length;
     archiveCandidates = options.archiveExistingFolders ? utilityExistingRootFolderCandidates(root, targetRoot, result.rootBinName) : [];
     if (options.archiveExistingFolders && archiveCandidates.length) {
       archiveName = safeBinName("기존 폴더", "Existing Folders");
@@ -5068,7 +5164,7 @@
         result.skipped += 1;
         continue;
       }
-      if (options.skipSequences && projectItemIsSequence(item)) {
+      if (options.skipSequences && projectItemIsSequence(item) && !utilityItemIsInsideLegacyRoot(item, result.rootBinName)) {
         result.skipped += 1;
         continue;
       }
@@ -5130,6 +5226,9 @@
     }
     if (shouldApply && options.archiveExistingFolders) {
       utilityArchiveExistingFolders(root, targetRoot, result);
+    }
+    if (shouldApply) {
+      utilityRemoveEmptyLegacyRootBins(root, result.rootBinName, result);
     }
     if (options.organizeMode === "date") {
       result.warnings.push("Date organization uses local file modified/created dates only when a Project item has a readable media path.");

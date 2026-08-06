@@ -19,13 +19,44 @@ function append(items, item) {
   items.numItems += 1;
 }
 
-function bin(name) {
+function remove(items, item) {
+  const remaining = Array.from({ length: items.numItems }, (_, index) => items[index]).filter((entry) => entry !== item);
+  for (let index = 0; index < items.numItems; index += 1) delete items[index];
+  items.numItems = 0;
+  remaining.forEach((entry) => append(items, entry));
+}
+
+function bin(name, parent) {
   const item = { name, type: 2, children: collection([]) };
   item.createBin = function (childName) {
-    const child = bin(childName);
+    const child = bin(childName, item);
     append(item.children, child);
     return child;
   };
+  item.deleteBin = function () {
+    if (parent) remove(parent.children, item);
+    return 0;
+  };
+  return item;
+}
+
+function media(parent, overrides) {
+  const item = Object.assign({
+    name: "interview.mp4",
+    nodeId: "media-1",
+    type: 1,
+    treePath: "Project/interview.mp4",
+    getMediaPath() { return "D:/Media/interview.mp4"; },
+    isSequence() { return false; },
+    isOffline() { return false; }
+  }, overrides || {});
+  item.moveBin = function (target) {
+    remove(parent.children, item);
+    append(target.children, item);
+    parent = target;
+    return 0;
+  };
+  append(parent.children, item);
   return item;
 }
 
@@ -48,17 +79,7 @@ function call(sandbox, name, payload) {
 
 test("repeated utility folder organization reuses one root folder", () => {
   const root = bin("Project");
-  const media = {
-    name: "interview.mp4",
-    nodeId: "media-1",
-    type: 1,
-    treePath: "Project/interview.mp4",
-    getMediaPath() { return "D:/Media/interview.mp4"; },
-    isSequence() { return false; },
-    isOffline() { return false; },
-    moveBin() { return true; }
-  };
-  append(root.children, media);
+  media(root);
   const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
   const options = { rootBinName: "TF Organized", organizeMode: "extension", reuseExistingBins: false };
 
@@ -77,4 +98,63 @@ test("repeated utility folder organization reuses one root folder", () => {
     (_, index) => root.children[index]
   ).filter((item) => /^TF Organized(?:-\d+)?$/.test(item.name));
   assert.deepEqual(organizationRoots.map((item) => item.name), ["TF Organized"]);
+});
+
+test("pathless sequences use the English Sequences folder name", () => {
+  const root = bin("Project");
+  media(root, {
+    name: "중첩 시퀀스 03",
+    nodeId: "sequence-1",
+    treePath: "Fixture.prproj\\1강.prproj\\중첩 시퀀스 03",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", {
+    rootBinName: "TF Organized",
+    organizeMode: "extension",
+    skipSequences: false,
+    groupPathlessByProjectFolder: true
+  });
+
+  assert.equal(preview.plannedMoves[0].targetBinPath, "TF Organized/Sequences");
+});
+
+test("legacy numbered roots merge into the canonical root and are removed only after emptying", () => {
+  const root = bin("Project");
+  const canonical = bin("TF Organized", root);
+  const legacy = bin("TF Organized-2", root);
+  const legacyProject = bin("1강.prproj", legacy);
+  append(root.children, canonical);
+  append(root.children, legacy);
+  append(legacy.children, legacyProject);
+  media(legacyProject, {
+    name: "중첩 시퀀스 03",
+    nodeId: "sequence-legacy",
+    treePath: "Fixture.prproj\\TF Organized-2\\1강.prproj\\중첩 시퀀스 03",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+  const options = {
+    rootBinName: "TF Organized",
+    organizeMode: "extension",
+    skipSequences: true,
+    groupPathlessByProjectFolder: true
+  };
+  const preview = call(sandbox, "previewUtilityFolderOrganization", options);
+  const applied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: preview.projectSignature,
+    plannedMoves: preview.plannedMoves
+  });
+
+  assert.equal(preview.plannedMoves[0].targetBinPath, "TF Organized/Sequences");
+  assert.equal(applied.legacyRootBinsRemoved, 1);
+  assert.deepEqual(
+    Array.from({ length: root.children.numItems }, (_, index) => root.children[index].name)
+      .filter((name) => /^TF Organized(?:-\d+)?$/.test(name)),
+    ["TF Organized"]
+  );
 });
