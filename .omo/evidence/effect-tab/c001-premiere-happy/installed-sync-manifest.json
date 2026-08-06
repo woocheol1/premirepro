@@ -1,0 +1,58 @@
+﻿[
+    {
+        "file":  "client\\index.html",
+        "before":  "8BA3AEF1940C67DA84A8223341C1405BEDBDEEDD68A87B47D55268EDFB314FFD",
+        "source":  "483E7DD96C424798B84A8846A02EBB826CC355E12AE1C6785AB85497697B7A9C",
+        "installed":  "483E7DD96C424798B84A8846A02EBB826CC355E12AE1C6785AB85497697B7A9C",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\index.html"
+    },
+    {
+        "file":  "client\\index.js",
+        "before":  "F9930A7E1411A4BBEAB99854D63972C030B97C3F1D3D81796640E494A476720C",
+        "source":  "06DBF06FBA3F3D1E91C47E6EE5CE7F2850B1EBFB17E1F62B8D9FD6DD1450863F",
+        "installed":  "06DBF06FBA3F3D1E91C47E6EE5CE7F2850B1EBFB17E1F62B8D9FD6DD1450863F",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\index.js"
+    },
+    {
+        "file":  "client\\styles.css",
+        "before":  "FA40379847C03CFDCDD0CBF4995CEC11B6BCE41C7F43888CCD5791840BF503DE",
+        "source":  "7B5700D486B1352F9F2977883F8ABCAB81C1DC185F02830DFFCA2AABE76A48C0",
+        "installed":  "7B5700D486B1352F9F2977883F8ABCAB81C1DC185F02830DFFCA2AABE76A48C0",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\styles.css"
+    },
+    {
+        "file":  "client\\i18n.js",
+        "before":  "89E1674D7968555FC7320F5385D209B63571AEE501AFF1576EED80C4CE633202",
+        "source":  "D41946308838396DB11926A91CD92BF73E0E9639F92D4B5BE39CB558DEF493EC",
+        "installed":  "D41946308838396DB11926A91CD92BF73E0E9639F92D4B5BE39CB558DEF493EC",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\i18n.js"
+    },
+    {
+        "file":  "client\\effect-palette.html",
+        "before":  "810B23C19F3E0B0B3CB7DBCB386AB580D70DA63BF935912AEAF43BB9B6BF97AD",
+        "source":  "CB9F19BC60993C4B0A511F848FF287753A5C548EF102612A42313F009602D407",
+        "installed":  "CB9F19BC60993C4B0A511F848FF287753A5C548EF102612A42313F009602D407",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\effect-palette.html"
+    },
+    {
+        "file":  "client\\effect-palette.js",
+        "before":  "90CA42F8AE9A17EE9CC69C7A3E5DA224EECE4A4F7BDF667C2F5C232F4D793AFF",
+        "source":  "F234E9438CCF6ABDC735F211508F99C91F88BD526B633A3FFE4FD8E96D0EE1FE",
+        "installed":  "F234E9438CCF6ABDC735F211508F99C91F88BD526B633A3FFE4FD8E96D0EE1FE",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\effect-palette.js"
+    },
+    {
+        "file":  "client\\effect-palette.css",
+        "before":  "CC69C875741A670885267B7274C6183FFB3307F0410BEF8EBEA4F6A9AB4B12B4",
+        "source":  "E7A743A8E2F82F7E0FE57B40CA42C0542FF5CD9DD95212E07866B8C2EC21640C",
+        "installed":  "E7A743A8E2F82F7E0FE57B40CA42C0542FF5CD9DD95212E07866B8C2EC21640C",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\client\\effect-palette.css"
+    },
+    {
+        "file":  "host\\index.jsx",
+        "before":  "EC31FC618968AE2ADFB89FA9379433B2286F223E94E5FC24D07E179E529E13A1",
+        "source":  "9675EBE0CE50102F4D220A5D7EA1DA86B5DAA330DCC1E564FBAB7E3ADC49A7C2",
+        "installed":  "9675EBE0CE50102F4D220A5D7EA1DA86B5DAA330DCC1E564FBAB7E3ADC49A7C2",
+        "backup":  "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\effect-tab\\c001-premiere-happy\\installed-before\\host\\index.jsx"
+    }
+]

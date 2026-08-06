@@ -58,6 +58,26 @@ test("missing API key reports a Korean user-facing error without echoing the key
   );
 });
 
+test("Pixabay sticker thumbnails keep the stable preview URL after the webformat URL expires", () => {
+  const sticker = media.normalizePixabayImage({
+    id: 195893,
+    pageURL: "https://pixabay.com/vectors/sticker-195893/",
+    tags: "cute, sticker",
+    user: "Ada",
+    imageWidth: 1920,
+    imageHeight: 1080,
+    previewURL: "https://cdn.pixabay.com/photo/2013/10/15/09/12/flower-195893_150.jpg",
+    webformatURL: "https://pixabay.com/get/expired-token_640.jpg"
+  }, "sticker");
+
+  assert.equal(sticker.thumbnailUrl, "https://pixabay.com/get/expired-token_640.jpg");
+  assert.equal(sticker.thumbnailFallbackUrl, "https://cdn.pixabay.com/photo/2013/10/15/09/12/flower-195893_150.jpg");
+  assert.deepEqual(media.mediaThumbnailUrls(sticker), [
+    "https://pixabay.com/get/expired-token_640.jpg",
+    "https://cdn.pixabay.com/photo/2013/10/15/09/12/flower-195893_150.jpg"
+  ]);
+});
+
 test("normalizers return common media result shape", () => {
   const pexelsPhoto = media.normalizePexelsPhoto({
     id: 101,
@@ -296,6 +316,23 @@ test("legacy image-backed GIF snapshots request a refresh instead of opening JPE
     previewUrl: "https://cdn.example.com/poster.jpg",
     downloadUrl: "https://cdn.example.com/animation.mp4"
   }), "https://cdn.example.com/animation.mp4");
+});
+
+test("legacy Pixabay sticker snapshots refresh before restoring expiring thumbnails", () => {
+  const snapshot = media.normalizeMediaSearchSnapshot({
+    mediaType: "sticker",
+    query: "cute",
+    providerFilter: "pixabay",
+    results: [{
+      id: "pixabay-sticker-195893",
+      provider: "pixabay",
+      mediaType: "sticker",
+      thumbnailUrl: "https://pixabay.com/get/expired-token_640.jpg",
+      previewUrl: "https://pixabay.com/get/expired-token_1280.jpg"
+    }]
+  });
+
+  assert.equal(snapshot.refreshRequired, true, "saved sticker results without a stable fallback must be refreshed");
 });
 
 test("media archive items are global, type-filterable, and deduped by media identity", () => {

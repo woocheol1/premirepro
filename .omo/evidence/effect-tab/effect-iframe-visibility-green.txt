@@ -1,0 +1,66 @@
+Effects iframe visibility GREEN evidence
+Scenario: direct Effects to Silence transitions now toggle the iframe compositor layer with `hidden` while retaining the iframe document/src.
+
+=== effect-tab contract ===
+$ node --test tests/effect-tab-contract.test.js
+✔ Effects navigation is immediately above Paste (2.5097ms)
+✔ Effects detail iframe loads lazily once and refreshes on reopen (12.0099ms)
+✔ Effects navigation wires the active button and detail shell (9.7695ms)
+✔ Effects iframe compositor visibility follows the active tool without unloading (6.9581ms)
+✔ Effects navigation copy exists in every supported locale (2.3171ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 124.2289
+exit_code=0
+
+=== palette safety ===
+$ node --test tests/effect-palette-safety.test.js
+✔ Given localized duplicate names, When each stable ID is selected, Then both effects remain separate (6.4375ms)
+✔ Given an unsupported preset, When apply controls and batch selection are used, Then no apply call is attempted (5.4636ms)
+✔ Given tab=1, When the parent refreshes and an effect is applied, Then the tab stays visible and refreshable (1.4433ms)
+✔ Given a narrow tab iframe, When the palette CSS is applied, Then core controls and status text can fit without horizontal clipping (0.8791ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83.0344
+exit_code=0
+
+=== dev-preview + Paste ===
+$ node --test tests/dev-preview.test.js tests/paste-host-json-compat.test.js
+✔ development preview validates a safe browser-only CEP launch surface (537.2602ms)
+✔ development preview injects the read-only mock before CSInterface without changing production HTML (2.419ms)
+✔ Paste host works when ExtendScript has no JSON global (4.5406ms)
+✔ Frame AI host works when ExtendScript has no JSON global (3.234ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 616.7594
+exit_code=0
+
+=== node syntax checks ===
+$ node --check client/index.js
+exit_code=0
+$ node --check client/i18n.js
+exit_code=0
+$ node --check tests/effect-tab-contract.test.js
+exit_code=0
+
+=== owned diff check ===
+$ git diff --check -- client/index.html client/index.js tests/effect-tab-contract.test.js
+warning: in the working copy of 'client/index.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/effect-tab-contract.test.js', LF will be replaced by CRLF the next time Git touches it
+exit_code=0

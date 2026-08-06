@@ -568,6 +568,48 @@ test("Given a free-form Auto Edit request, When its Codex response contract is b
   assert.equal(Object.prototype.hasOwnProperty.call(properties.rankedCandidateIds, "uniqueItems"), false);
 });
 
+test("Given Codex selects only a keep review candidate, When preview is built, Then it returns a confirmable review plan instead of AUTO_EDIT_EMPTY_PLAN", () => {
+  const api = planner();
+  const analysis = model().analyze(planningFixture());
+  const direction = "안전하게 검토할 구간을 정해 줘";
+  const prepared = api.prepareSelection(analysis, direction, true);
+  const keepId = prepared.request.candidates.find((candidate) => candidate.kind === "keep").candidateId;
+  const selection = api.parseSelectionResponse({
+    version: 1,
+    type: "autoEditCandidateSelection",
+    analysisHash: prepared.request.analysisHash,
+    requestHash: prepared.request.requestHash,
+    rankedCandidateIds: [keepId]
+  }, prepared.request, analysis);
+
+  const proposal = api.createProposal(analysis, direction, selection);
+
+  assert.equal(proposal.status, "ready", JSON.stringify(proposal.simulation.errors || []));
+  assert.deepEqual(proposal.selectedCandidateIds, [keepId]);
+  assert.deepEqual(proposal.simulation.applyOperationIds, []);
+  assert.equal(proposal.confirmationEnabled, true);
+});
+
+test("Given a free-form Codex request, When its candidate contract is built, Then it requires one locally previewable candidate", () => {
+  const api = planner();
+  const analysis = model().analyze(planningFixture());
+  const prepared = api.prepareSelection(analysis, "리듬을 살려 안전하게 편집해 줘", true);
+
+  assert.equal(prepared.request.responseContract.properties.rankedCandidateIds.minItems, 1);
+  assert.equal(prepared.request.candidates.length > 0, true);
+  for (const candidate of prepared.request.candidates) {
+    const plan = api.buildPlan(analysis, "자연스럽게", [candidate.candidateId]);
+    assert.doesNotThrow(() => api.simulatePlan(analysis, plan), candidate.candidateId);
+  }
+  expectPlannerCode(() => api.parseSelectionResponse({
+    version: 1,
+    type: "autoEditCandidateSelection",
+    analysisHash: prepared.request.analysisHash,
+    requestHash: prepared.request.requestHash,
+    rankedCandidateIds: []
+  }, prepared.request, analysis), "AUTO_EDIT_EMPTY_SELECTION");
+});
+
 test("Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return", () => {
   const api = planner();
   const analysis = model().analyze(planningFixture());
@@ -1023,6 +1065,34 @@ test("Given individually valid cuts with a tiny retained island, When the combin
   const ids = analysis.candidates.filter((candidate) => candidate.kind === "remove").map((candidate) => candidate.id);
   const plan = api.buildPlan(analysis, "자연스럽게", ids);
   expectPlannerCode(() => api.simulatePlan(analysis, plan), "AUTO_EDIT_TOO_SHORT_KEEP");
+});
+
+test("Given Codex ranks individually safe cuts that create a tiny retained island together, When preview is built, Then it keeps the highest-ranked safe subset", () => {
+  const api = planner();
+  const analysis = model().analyze(fixture({
+    sequence: { key: "id:codex-combined-cuts", duration: 6 },
+    tracks: { video: [track(0, [clip({ timelineEnd: 6, sourceOut: 6, linkGroupId: "" })])], audio: [] },
+    signals: [
+      { id: "quiet-one", type: "silence", start: 2, end: 3, confidence: 1 },
+      { id: "quiet-two", type: "silence", start: 3.25, end: 4.25, confidence: 1 }
+    ]
+  }));
+  const ids = analysis.candidates.filter((candidate) => candidate.kind === "remove").map((candidate) => candidate.id);
+  const prepared = api.prepareSelection(analysis, "무음 구간을 자연스럽게 줄여 줘", true);
+  const selection = api.parseSelectionResponse({
+    version: 1,
+    type: "autoEditCandidateSelection",
+    analysisHash: prepared.request.analysisHash,
+    requestHash: prepared.request.requestHash,
+    rankedCandidateIds: ids
+  }, prepared.request, analysis);
+
+  ids.forEach((id) => assert.doesNotThrow(() => api.simulatePlan(analysis, api.buildPlan(analysis, "자연스럽게", [id]))));
+  const proposal = api.createProposal(analysis, "무음 구간을 자연스럽게 줄여 줘", selection);
+
+  assert.equal(proposal.status, "ready", JSON.stringify(proposal.simulation.errors || []));
+  assert.deepEqual(proposal.selectedCandidateIds, [ids[0]]);
+  assert.equal(proposal.simulation.valid, true);
 });
 
 test("Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected", () => {

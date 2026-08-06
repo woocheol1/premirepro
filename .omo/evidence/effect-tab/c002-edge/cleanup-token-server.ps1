@@ -1,0 +1,27 @@
+$ErrorActionPreference = 'Stop'
+$root = 'F:\\CursorDevelopment\\app\\premirepro'
+$dir = Join-Path $root '.omo\\evidence\\effect-tab\\c002-edge'
+$serverPid = [int](Get-Content -LiteralPath (Join-Path $dir 'server-final.pid') -Raw).Trim()
+$stopped = $false
+$released = $false
+$errorText = ''
+try {
+  $proc = Get-Process -Id $serverPid -ErrorAction SilentlyContinue
+  if ($proc) { Stop-Process -Id $serverPid -Force -ErrorAction Stop }
+  $stopped = $true
+} catch { $errorText = $_.Exception.Message }
+finally {
+  for ($i = 0; $i -lt 40; $i += 1) {
+    $client = [System.Net.Sockets.TcpClient]::new()
+    try {
+      $task = $client.ConnectAsync('127.0.0.1', 4179)
+      $task.Wait(100)
+      if (-not $task.IsCompleted -or -not $task.Result.Connected) { $released = $true; break }
+    } catch { $released = $true; break } finally { $client.Dispose() }
+    Start-Sleep -Milliseconds 100
+  }
+}
+$receipt = [ordered]@{ browserClosed = $true; serverPid = $serverPid; serverStopped = $stopped; port = 4179; portReleased = $released; error = $errorText; completedAt = (Get-Date).ToUniversalTime().ToString('o') }
+$receipt | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $dir 'token-visual-cleanup-receipt.json') -Encoding utf8
+Get-Content -Raw (Join-Path $dir 'token-visual-cleanup-receipt.json')
+if (-not ($stopped -and $released)) { exit 1 }

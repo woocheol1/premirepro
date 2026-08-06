@@ -1,0 +1,28 @@
+✔ development preview validates a safe browser-only CEP launch surface (342.2501ms)
+✔ development preview injects the read-only mock before CSInterface without changing production HTML (1.4544ms)
+✔ Given the runtime-only host catalog contract, When the host source is inspected, Then no static known-effects fallback symbols or labels remain (1.3604ms)
+✔ Given runtime QE video and audio lists, When Premiere effects are listed, Then only runtime rows retain stable host identity and media type (8.3164ms)
+✔ Given runtime effects with duplicate localized labels, When Premiere effects are listed, Then distinct stable host identities remain separate rows (1.1286ms)
+✔ Given empty QE effect and preset scans, When Premiere effects are listed, Then the host returns no invented catalog rows and reports runtime unavailability (0.8892ms)
+✔ Given a listed effect with a hostRef and a localized display name, When the selected clip receives it, Then hostRef resolution precedes name lookup (1.5132ms)
+✔ Given localized duplicate names, When each stable ID is selected, Then both effects remain separate (5.9605ms)
+✔ Given an unsupported preset, When apply controls and batch selection are used, Then no apply call is attempted (2.0494ms)
+✔ Given tab=1, When the parent refreshes and an effect is applied, Then the tab stays visible and refreshable (1.228ms)
+✔ Effects navigation is immediately above Paste (1.2867ms)
+✔ Effects detail iframe loads lazily once and refreshes on reopen (6.9108ms)
+✔ Effects navigation wires the active button and detail shell (6.4243ms)
+✔ Effects navigation copy exists in every supported locale (1.8916ms)
+✔ effectQa preview reports a connected Premiere runtime mock (3.0138ms)
+✔ effectQa preview exposes only stable runtime effect rows and capability metadata (18.3347ms)
+✔ effectQa preview reports no selected targets and rejects apply with a concrete selection error (29.6921ms)
+✔ effectQa does not change the existing ttsQa project fixture (15.1171ms)
+✔ Paste host works when ExtendScript has no JSON global (3.2527ms)
+✔ Frame AI host works when ExtendScript has no JSON global (3.5014ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 403.1533

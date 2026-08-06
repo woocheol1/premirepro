@@ -1,0 +1,98 @@
+{
+  "scenario": "effectQa-expanded-after-css-fix-375",
+  "invocation": "Real Chrome via browser-client; http://127.0.0.1:4179/index.html?effectQa=1; viewport capability set 375x820; click #effectToolButton; wait .effect-row",
+  "rows": 37,
+  "longLabel": {
+    "text": "Third-Party Cinematic Chromatic Aberration and Volumetric Light Rays Controller\nStylize / video\nEffect",
+    "row": {
+      "bottom": 593.125,
+      "height": 126.5625,
+      "width": 212,
+      "x": 9,
+      "y": 466.5625
+    },
+    "copy": {
+      "bottom": 586.125,
+      "clientHeight": 113,
+      "height": 112.5625,
+      "overflow": "visible",
+      "scrollHeight": 113,
+      "text": "Third-Party Cinematic Chromatic Aberration and Volumetric Light Rays Controller\nStylize / video\nEffect",
+      "width": 120,
+      "x": 48,
+      "y": 473.5625
+    },
+    "button": {
+      "bottom": 543.84375,
+      "height": 28,
+      "width": 42,
+      "x": 172,
+      "y": 515.84375
+    },
+    "nextRow": {
+      "height": 56,
+      "top": 599.125,
+      "y": 599.125
+    },
+    "gapAfterRow": 6,
+    "verdict": "PASS"
+  },
+  "scroll": {
+    "before": {
+      "childRows": 37,
+      "clientHeight": 434,
+      "clientWidth": 214,
+      "scrollHeight": 3193,
+      "scrollTop": 0,
+      "scrollWidth": 214
+    },
+    "after": {
+      "childRows": 37,
+      "clientHeight": 434,
+      "clientWidth": 214,
+      "scrollHeight": 3193,
+      "scrollTop": 600,
+      "scrollWidth": 214
+    }
+  },
+  "overflow": {
+    "body": {
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "doc": {
+      "clientHeight": 820,
+      "clientWidth": 375,
+      "scrollHeight": 820,
+      "scrollWidth": 375
+    },
+    "projectMedia": {
+      "height": 52,
+      "text": "프로젝트 미디어",
+      "width": 68,
+      "x": 8,
+      "y": 327
+    },
+    "viewport": {
+      "h": 820,
+      "w": 375
+    }
+  },
+  "screenshots": [
+    "after-fix-expanded-before-375.png",
+    "after-fix-expanded-after-375.png"
+  ],
+  "pngMagic": "89-50-4E-47-0D-0A-1A-0A",
+  "pageErrors": [],
+  "sourceSha256": {
+    "client/index.html": "483e7dd96c424798b84a8846a02ebb826cc355e12ae1c6785ab85497697b7a9c",
+    "client/index.js": "06dbf06fba3f3d1e91c47e6ee5ce7f2850b1ebfb17e1f62b8d9fd6dd1450863f",
+    "client/styles.css": "e35f1556eb37d7355d9006b9811c2a88a6fa53706c122d8813d157a4c960554f",
+    "client/effect-palette.html": "cb9f19bc60993c4b0a511f848ff287753a5c548ef102612a42313f009602d407",
+    "client/effect-palette.js": "8270b7ff1653d847589ce7133993bf27567988f39a4f3b38e207f2bcd790c9f5",
+    "client/effect-palette.css": "a9e6d693bcc2ef26d61ebc35784a923e1123ed982954808526e6672652e58597",
+    "tests/fixtures/dev-preview-cep-mock.js": "7f45683006c224d94d042a1dfcb0bc8f6377d622a31ac5948565be74e84989f4",
+    "tests/effect-tab-preview-contract.test.js": "6a928f03f397f8a742bedf6fb2b2f517981ec4ee3044f9d0985be3a921d4959b"
+  },
+  "timestamp": "2026-08-04T16:34:16.128Z"
+}

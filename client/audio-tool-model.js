@@ -53,8 +53,8 @@
     var effectPath = "Effects > Audio Effects > Pitch Shifter";
     var pitchDisplay = formatPitchRatio(pitchRatio);
     var speedDisplay = speedPercent + "%";
-    var koreanGuide = "Premiere Pro에서 오디오 클립을 선택한 뒤 Effects > Audio Effects > Pitch Shifter 효과를 적용하세요. Pitch 값을 위에 표시된 값으로 조정하면 됩니다.";
-    var englishGuide = "Select the audio clip in Premiere Pro, then apply Effects > Audio Effects > Pitch Shifter. Set Pitch to the value shown above.";
+    var koreanGuide = "Premiere Pro 타임라인에서 오디오 클립을 선택한 뒤 선택 클립에 적용을 누르세요. Pitch Shifter 효과와 위의 값이 자동으로 반영됩니다.";
+    var englishGuide = "Select an audio clip in the Premiere Pro timeline, then choose Apply to selected clips. Pitch Shifter and the value above are applied automatically.";
     return {
       speedPercent: speedPercent,
       speedDisplay: speedDisplay,

@@ -4477,6 +4477,68 @@
     };
   }
 
+  function collectProjectMediaTrackUsages(context) {
+    var trackCount = collectionCount(context.tracks);
+    var track;
+    var clips;
+    var clipCount;
+    var clip;
+    var projectItem;
+    var projectItemId;
+    var usages;
+    var start;
+    var end;
+    var i;
+    var j;
+    for (i = 0; i < trackCount; i += 1) {
+      track = itemAt(context.tracks, i);
+      clips = safeValue(function () { return track && track.clips ? track.clips : null; }, null);
+      clipCount = collectionCount(clips);
+      for (j = 0; j < clipCount; j += 1) {
+        clip = itemAt(clips, j);
+        projectItem = safeValue(function () { return clip && clip.projectItem ? clip.projectItem : null; }, null);
+        projectItemId = safeValue(function () { return projectItem && projectItem.nodeId ? String(projectItem.nodeId) : ""; }, "");
+        start = timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN);
+        end = timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN);
+        if (!projectItemId || !isFinite(start) || !isFinite(end) || start < 0 || end < start) {
+          continue;
+        }
+        usages = context.index["node:" + projectItemId] || [];
+        usages.push({
+          sequenceKey: context.identity.sequenceKey,
+          sequenceID: context.identity.sequenceID,
+          sequenceName: context.identity.sequenceName,
+          trackType: context.trackType,
+          trackIndex: i,
+          trackName: safeValue(function () { return String(track.name || ""); }, ""),
+          clipIndex: j,
+          timelineStart: start,
+          timelineEnd: end
+        });
+        context.index["node:" + projectItemId] = usages;
+      }
+    }
+  }
+
+  function projectMediaUsageIndex(project) {
+    var index = {};
+    var sequences = safeValue(function () { return project && project.sequences ? project.sequences : null; }, null);
+    var count = sequenceCollectionCount(sequences);
+    var sequence;
+    var identity;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      sequence = itemAt(sequences, i);
+      if (!sequence) {
+        continue;
+      }
+      identity = sequenceIdentity(sequence);
+      collectProjectMediaTrackUsages({ index: index, identity: identity, trackType: "video", tracks: safeValue(function () { return sequence.videoTracks; }, null) });
+      collectProjectMediaTrackUsages({ index: index, identity: identity, trackType: "audio", tracks: safeValue(function () { return sequence.audioTracks; }, null) });
+    }
+    return index;
+  }
+
   function projectMediaCandidate(item, index, binPath) {
     var identity;
     var mediaPath;
@@ -4531,6 +4593,8 @@
     var excludedCount = 0;
     var candidate;
     var signatureItems = [];
+    var usageIndex;
+    var usages;
     var i;
     if (!project) {
       return {
@@ -4562,12 +4626,16 @@
       };
     }
     scanned = safeValue(function () { return projectMediaItems(root, limit + 1); }, []);
+    usageIndex = safeValue(function () { return projectMediaUsageIndex(project); }, {});
     scanCount = Math.min(scanned.length, limit);
     for (i = 0; i < scanCount; i += 1) {
       candidate = safeValue(function () {
         return projectMediaCandidate(scanned[i].item, i, scanned[i].binPath);
       }, null);
       if (candidate) {
+        usages = usageIndex["node:" + candidate.projectItemId] || [];
+        candidate.usages = usages;
+        candidate.usageCount = usages.length;
         items.push(candidate);
       } else {
         excludedCount += 1;
@@ -5142,149 +5210,7 @@
     return utilityOrganizationPlan(payload || {}, true);
   }
 
-  function scanUtilityCaptionMarkers(payload) {
-    var result = readSequenceCaptions(payload || {});
-    result.type = "scanUtilityCaptionMarkers";
-    result.source = "timelineCaptions";
-    if (result.supported === false) {
-      result.status = "captionApiUnavailable";
-    } else {
-      result.status = result.captionCount ? "captionsReady" : "noCaptions";
-    }
-    return result;
-  }
-
-  function utilityChapterMarkerColor(payload) {
-    return integerNumber(firstValue(payload || {}, ["markerColor", "colorIndex"], 0), 0, 0, 15);
-  }
-
-  function normalizeUtilityChapterMarkers(payload) {
-    var chapters = payload && isArray(payload.reviewedChapters) ? payload.reviewedChapters : [];
-    var result = [];
-    var chapter;
-    var start;
-    var end;
-    var title;
-    var description;
-    var refs;
-    var i;
-    if (!chapters.length) {
-      throw new Error("Chapter marker payload requires reviewedChapters.");
-    }
-    for (i = 0; i < chapters.length; i += 1) {
-      chapter = chapters[i] || {};
-      start = numeric(firstValue(chapter, ["start", "time", "seconds"], NaN), NaN);
-      end = numeric(firstValue(chapter, ["end", "out"], start), start);
-      title = trimText(firstValue(chapter, ["title", "name"], ""));
-      description = trimText(firstValue(chapter, ["description", "comment", "comments"], ""));
-      refs = isArray(chapter.captionRefs) ? chapter.captionRefs : [];
-      if (isNaN(start) || start < 0) {
-        throw new Error("Chapter marker " + (i + 1) + " has invalid start time.");
-      }
-      if (isNaN(end) || end <= start) {
-        end = start + 0.1;
-      }
-      if (!title) {
-        throw new Error("Chapter marker " + (i + 1) + " requires a title.");
-      }
-      result.push({
-        index: i,
-        start: Math.round(start * 1000) / 1000,
-        end: Math.round(end * 1000) / 1000,
-        duration: Math.max(0.05, Math.round((end - start) * 1000) / 1000),
-        title: title.slice(0, 120),
-        description: description.slice(0, 700),
-        captionRefs: refs,
-        confidence: numeric(firstValue(chapter, ["confidence"], 0), 0)
-      });
-    }
-    return result;
-  }
-
-  function previewUtilityChapterMarkers(payload) {
-    var sequence = requireActiveSequence();
-    var identity = sequenceIdentity(sequence);
-    var reviewedChapters = normalizeUtilityChapterMarkers(payload || {});
-    return {
-      type: "previewUtilityChapterMarkers",
-      previewOnly: true,
-      sequenceKey: identity.sequenceKey,
-      sequenceID: identity.sequenceID,
-      sequenceName: identity.sequenceName,
-      analysisRange: firstValue(payload || {}, ["analysisRange"], {}),
-      markerColor: utilityChapterMarkerColor(payload || {}),
-      includeDescription: booleanValue(firstValue(payload || {}, ["includeDescription"], true), true),
-      reviewedChapters: reviewedChapters,
-      sourceAnalysisMetadata: firstValue(payload || {}, ["sourceAnalysisMetadata"], {})
-    };
-  }
-
-  function applyUtilityChapterMarkers(payload) {
-    var sequence = requireActiveSequence();
-    var identity = sequenceIdentity(sequence);
-    var targetSequenceKey = String(firstValue(payload || {}, ["sequenceKey"], ""));
-    var markers = safeValue(function () { return sequence.markers; }, null);
-    var reviewedChapters = normalizeUtilityChapterMarkers(payload || {});
-    var includeDescription = booleanValue(firstValue(payload || {}, ["includeDescription"], true), true);
-    var markerColor = utilityChapterMarkerColor(payload || {});
-    var created = 0;
-    var failed = 0;
-    var failures = [];
-    var marker;
-    var chapter;
-    var comments;
-    var createResult;
-    var i;
-    if (targetSequenceKey && identity.sequenceKey && targetSequenceKey !== identity.sequenceKey) {
-      throw new Error("Active sequence changed. Scan captions and preview chapter markers again.");
-    }
-    if (!markers || !markers.createMarker) {
-      throw new Error("Active sequence does not support marker creation.");
-    }
-    for (i = 0; i < reviewedChapters.length; i += 1) {
-      chapter = reviewedChapters[i];
-      try {
-        marker = markers.createMarker(chapter.start);
-        marker.name = chapter.title.slice(0, 120);
-        comments = "TF_AGENT_CHAPTER\n" +
-          "Start: " + chapter.start + "\n" +
-          "End: " + chapter.end + "\n" +
-          "CaptionRefs: " + chapter.captionRefs.join(", ");
-        if (includeDescription && chapter.description) {
-          comments += "\nDescription: " + chapter.description;
-        }
-        marker.comments = comments.slice(0, 1000);
-        setMarkerDuration(marker, chapter.start, chapter.duration);
-        if (markerColor && marker.setColorByIndex) {
-          safeValue(function () { marker.setColorByIndex(markerColor); return true; }, false);
-        }
-        created += 1;
-      } catch (error) {
-        failed += 1;
-        failures.push({
-          index: chapter.index,
-          title: chapter.title,
-          start: chapter.start,
-          error: String(error)
-        });
-      }
-    }
-    createResult = {
-      type: "applyUtilityChapterMarkers",
-      sequenceKey: identity.sequenceKey,
-      sequenceID: identity.sequenceID,
-      sequenceName: identity.sequenceName,
-      created: created,
-      failed: failed,
-      total: reviewedChapters.length,
-      failures: failures,
-      markerColor: markerColor
-    };
-    if (!created && failed) {
-      throw new Error("Chapter marker application failed for every reviewed chapter.");
-    }
-    return createResult;
-  }
+  // Disabled utility host implementations are stored in host/utility-chapter.disabled.jsx and host/utility-subtitle-removal.disabled.jsx; they are intentionally not evaluated.
 
   function importPaths(paths, importAsStills) {
     var project = activeProject();
@@ -5309,142 +5235,7 @@
     return { ok: okImport, bin: bin, items: imported, before: before, after: after };
   }
 
-  function utilitySubtitleRemovalClipId(trackIndex, clipIndex, start, end) {
-    return "v" + trackIndex + "-c" + clipIndex + "-s" + Math.round(start * 1000) + "-e" + Math.round(end * 1000);
-  }
 
-  function isUtilitySubtitleRemovalVideoPath(path) {
-    var ext = extensionFromPath(path);
-    return ext === "mp4" || ext === "mov" || ext === "m4v" || ext === "avi" || ext === "mxf" ||
-      ext === "mkv" || ext === "webm" || ext === "mpg" || ext === "mpeg" || ext === "wmv" || ext === "ogv" || ext === "ogm";
-  }
-
-  function utilitySubtitleRemovalClipInfo(sequence, clip, track, trackIndex, clipIndex, identity, dimensions) {
-    var mediaPath = mediaPathFromClip(clip);
-    var projectItem = safeValue(function () { return clip.projectItem; }, null);
-    var start = timeSeconds(safeValue(function () { return clip.start; }, null), NaN);
-    var end = timeSeconds(safeValue(function () { return clip.end; }, null), NaN);
-    var sourceIn = timeSeconds(safeValue(function () { return clip.inPoint; }, null), 0);
-    var sourceOut = timeSeconds(safeValue(function () { return clip.outPoint; }, null), 0);
-    var duration = !isNaN(start) && !isNaN(end) && end > start ? end - start : 0;
-    var sourceDuration = sourceOut > sourceIn ? sourceOut - sourceIn : duration;
-    if (!mediaPath || !isUtilitySubtitleRemovalVideoPath(mediaPath) || isNaN(start) || isNaN(end) || end <= start) {
-      return null;
-    }
-    return {
-      id: utilitySubtitleRemovalClipId(trackIndex, clipIndex, start, end),
-      clipId: utilitySubtitleRemovalClipId(trackIndex, clipIndex, start, end),
-      sequenceKey: identity.sequenceKey,
-      sequenceID: identity.sequenceID,
-      sequenceName: identity.sequenceName,
-      sequenceFrameDuration: sequenceFrameDurationSeconds(sequence),
-      videoTrackIndex: trackIndex,
-      videoTrackName: safeValue(function () { return String(track.name || "V" + (trackIndex + 1)); }, "V" + (trackIndex + 1)),
-      clipIndex: clipIndex,
-      clipName: safeValue(function () { return String(clip.name || ""); }, ""),
-      name: safeValue(function () { return String(clip.name || fileNameFromPath(mediaPath)); }, fileNameFromPath(mediaPath)),
-      nodeId: safeValue(function () { return String(clip.nodeId || (projectItem && projectItem.nodeId) || ""); }, ""),
-      mediaPath: mediaPath,
-      fileName: fileNameFromPath(mediaPath),
-      selected: clipIsSelected(clip),
-      timelineStart: Math.round(start * 1000) / 1000,
-      timelineEnd: Math.round(end * 1000) / 1000,
-      duration: Math.round(duration * 1000) / 1000,
-      sourceIn: Math.round(sourceIn * 1000) / 1000,
-      sourceOut: Math.round(sourceOut * 1000) / 1000,
-      sourceDuration: Math.round(sourceDuration * 1000) / 1000,
-      speedRatio: duration > 0 && sourceDuration > 0 ? Math.round((sourceDuration / duration) * 1000) / 1000 : 1,
-      resolution: {
-        width: dimensions.width,
-        height: dimensions.height
-      }
-    };
-  }
-
-  function scanUtilitySubtitleRemovalClips(payload) {
-    var sequence = requireActiveSequence();
-    var identity = sequenceIdentity(sequence);
-    var dimensions = sequenceDimensions(sequence);
-    var tracks = safeValue(function () { return sequence.videoTracks; }, null);
-    var trackCount = collectionCount(tracks);
-    var scope = lowerText(firstValue(payload || {}, ["scope"], "selectedOrAll"));
-    var clips = [];
-    var selectedIds = [];
-    var defaultClipIds = [];
-    var track;
-    var trackClips;
-    var clipCount;
-    var clip;
-    var info;
-    var selectedClips;
-    var i;
-    var j;
-    for (i = 0; i < trackCount; i += 1) {
-      track = itemAt(tracks, i);
-      trackClips = safeValue(function () { return track && track.clips ? track.clips : null; }, null);
-      clipCount = collectionCount(trackClips);
-      for (j = 0; j < clipCount; j += 1) {
-        clip = itemAt(trackClips, j);
-        info = utilitySubtitleRemovalClipInfo(sequence, clip, track, i, j, identity, dimensions);
-        if (!info) {
-          continue;
-        }
-        if (info.selected) {
-          selectedIds.push(info.id);
-        }
-        clips.push(info);
-      }
-    }
-    if (scope === "selectedonly") {
-      selectedClips = [];
-      for (i = 0; i < clips.length; i += 1) {
-        if (clips[i] && clips[i].selected) {
-          selectedClips.push(clips[i]);
-        }
-      }
-      clips = selectedClips;
-      if (!clips.length) {
-        throw new Error("No selected video clips with readable media paths were found.");
-      }
-    }
-    defaultClipIds = selectedIds.length ? selectedIds : (clips.length ? [clips[0].id] : []);
-    return {
-      type: "scanUtilitySubtitleRemovalClips",
-      sequenceKey: identity.sequenceKey,
-      sequenceID: identity.sequenceID,
-      sequenceName: identity.sequenceName,
-      resolution: dimensions,
-      scope: scope,
-      clipCount: clips.length,
-      selectedClipCount: selectedIds.length,
-      defaultClipIds: defaultClipIds,
-      ffmpegRequired: true,
-      method: "ffmpeg-delogo",
-      clips: clips
-    };
-  }
-
-  function utilitySubtitleRemovalLibraryPayload(jsonString) {
-    var payload = parseJson(jsonString || "{}");
-    if (!payload || !payload.path) {
-      throw new Error("Subtitle removal result requires a path.");
-    }
-    payload.assetType = "video";
-    payload.mediaType = "video";
-    payload.extension = payload.extension || extensionFromPath(payload.path);
-    payload.importAsStills = false;
-    return payload;
-  }
-
-  function importUtilitySubtitleRemovalAsset(jsonString) {
-    return importLibraryAsset(stringify(utilitySubtitleRemovalLibraryPayload(jsonString)));
-  }
-
-  function addUtilitySubtitleRemovalAssetToTimeline(jsonString) {
-    var payload = utilitySubtitleRemovalLibraryPayload(jsonString);
-    payload.preferEmptyVideoTrack = payload.preferEmptyVideoTrack !== false;
-    return addLibraryAssetToTimeline(stringify(payload));
-  }
 
   function importOrFindPath(path, importAsStills) {
     var existing = projectItemByMediaPath(path);
@@ -8051,7 +7842,7 @@
           continue;
         }
         try {
-          target = clipTarget(sequence, clip, i, j, false);
+          target = clipTarget(sequence, clip, i, j, true);
           target.clip = clip;
           target.mediaType = "audio";
           target.trackIndex = i;
@@ -8066,15 +7857,31 @@
     var sequence = requireActiveSequence();
     var targets = selectedAudioClipTargets(sequence);
     var clips = [];
+    var speedState;
+    var pitchComponents;
+    var pitchParameter;
+    var rawPitchValue;
+    var pitchRatio;
     var i;
     for (i = 0; i < targets.length; i += 1) {
+      speedState = autoEditSnapshotSpeed(targets[i].clip, NaN, targets[i].duration);
+      pitchComponents = findExistingPitchComponents(targets[i].clip);
+      pitchParameter = pitchComponents.length ? findPitchParameter(pitchComponents[0]) : null;
+      rawPitchValue = pitchParameter && pitchParameter.property && typeof pitchParameter.property.getValue === "function"
+        ? numeric(pitchParameter.property.getValue(), NaN)
+        : NaN;
+      pitchRatio = isFinite(rawPitchValue) ? pitchParameterValueToRatio(rawPitchValue) : NaN;
       clips.push({
         clipName: targets[i].clipName,
         audioTrackIndex: targets[i].audioTrackIndex,
         clipIndex: targets[i].clipIndex,
         timelineStart: targets[i].timelineStart,
         timelineEnd: targets[i].timelineEnd,
-        duration: targets[i].duration
+        duration: targets[i].duration,
+        speedPercent: Math.round(speedState.ratio * 10000) / 100,
+        pitchApplied: isFinite(pitchRatio),
+        pitchRatio: isFinite(pitchRatio) ? Math.round(pitchRatio * 10000) / 10000 : null,
+        pitchEffectCount: pitchComponents.length
       });
     }
     return {
@@ -8100,30 +7907,33 @@
     return itemAt(safeValue(function () { return clip.components; }, null), index);
   }
 
-  function findExistingPitchComponent(clip) {
+  function findExistingPitchComponents(clip) {
     var components = safeValue(function () { return clip.components; }, null);
     var count = collectionCount(components);
+    var matches = [];
     var component;
-    var fallback = null;
     var text;
     var i;
     for (i = 0; i < count; i += 1) {
       component = itemAt(components, i);
       text = lowerText(componentDisplayText(component));
-      if (text.indexOf("pitch") >= 0 || text.indexOf("??깊뒄") >= 0 || text.indexOf("transpose") >= 0) {
-        return component;
-      }
-      if (!fallback && findPitchParameter(component)) {
-        fallback = component;
+      if (text.indexOf("pitch") >= 0 || text.indexOf("피치") >= 0 || text.indexOf("??깊뒄") >= 0 || text.indexOf("transpose") >= 0) {
+        matches.push(component);
+      } else if (findPitchParameter(component)) {
+        matches.push(component);
       }
     }
-    return fallback;
+    return matches;
+  }
+
+  function findExistingPitchComponent(clip) {
+    var components = findExistingPitchComponents(clip);
+    return components.length ? components[0] : null;
   }
 
   function findPitchParameter(component) {
     var properties = safeValue(function () { return component.properties; }, null);
     var count = collectionCount(properties);
-    var fallback = null;
     var property;
     var text;
     var i;
@@ -8133,17 +7943,11 @@
       if (text.indexOf("bypass") >= 0 || text.indexOf("mix") >= 0) {
         continue;
       }
-      if (text.indexOf("semitone") >= 0 || text.indexOf("semi-tone") >= 0 || text.indexOf("semi tone") >= 0 || text.indexOf("transpose") >= 0) {
-        return { property: property, units: "semitones", name: propertyDisplayText(property) };
-      }
-      if (text.indexOf("cent") >= 0) {
-        return { property: property, units: "cents", name: propertyDisplayText(property) };
-      }
-      if (!fallback && (text.indexOf("pitch") >= 0 || text.indexOf("shift") >= 0 || text.indexOf("??깊뒄") >= 0)) {
-        fallback = { property: property, units: "semitones", name: propertyDisplayText(property) };
+      if (text.indexOf("ratio") >= 0 || text.indexOf("비율") >= 0) {
+        return { property: property, units: "ratio", name: propertyDisplayText(property) };
       }
     }
-    return fallback;
+    return null;
   }
 
   function qeTrackItemMatchesTarget(qeClip, target) {
@@ -8152,24 +7956,19 @@
     var qeEnd = timeSeconds(safeValue(function () { return qeClip.end; }, null), NaN);
     var targetStart = numeric(target && target.timelineStart, NaN);
     var targetEnd = numeric(target && target.timelineEnd, NaN);
-    var qeName = lowerText(safeValue(function () { return String(qeClip.name || ""); }, ""));
-    var targetName = lowerText(target && target.clipName ? target.clipName : "");
     if (!qeClip) {
       return false;
     }
     if (typeText && typeText !== "clip") {
       return false;
     }
-    if (!isNaN(qeStart) && !isNaN(qeEnd) && !isNaN(targetStart) && !isNaN(targetEnd)) {
-      if (Math.abs(qeStart - targetStart) <= 0.08 && Math.abs(qeEnd - targetEnd) <= 0.08) {
-        return true;
-      }
-      if (qeStart < targetEnd && qeEnd > targetStart &&
-          Math.abs((qeEnd - qeStart) - (targetEnd - targetStart)) <= 0.08) {
-        return true;
-      }
+    if (!isNaN(qeStart) && !isNaN(targetStart)) {
+      return Math.abs(qeStart - targetStart) <= 0.08;
     }
-    return !!(qeName && targetName && qeName === targetName);
+    if (!isNaN(qeEnd) && !isNaN(targetEnd)) {
+      return Math.abs(qeEnd - targetEnd) <= 0.08;
+    }
+    return false;
   }
 
   function audioClipMatchesTarget(clip, target) {
@@ -8233,7 +8032,7 @@
     return null;
   }
 
-  function qeAudioClipForTarget(target) {
+  function qeAudioClipForTarget(target, requireExactMatch) {
     var qeSequence;
     var qeTrack;
     var qeClip;
@@ -8262,7 +8061,7 @@
     if (qeTrackItemMatchesTarget(qeClip, target)) {
       return { ok: true, clip: qeClip, qeItemIndex: target.clipIndex, matchedBy: "direct" };
     }
-    if (qeClip && lowerText(safeValue(function () { return String(qeClip.type || ""); }, "")) === "clip") {
+    if (!requireExactMatch && qeClip && lowerText(safeValue(function () { return String(qeClip.type || ""); }, "")) === "clip") {
       fallbackClip = qeClip;
     }
     count = Number(safeValue(function () { return qeTrack.numItems; }, 0));
@@ -8273,14 +8072,83 @@
       if (qeTrackItemMatchesTarget(qeClip, target)) {
         return { ok: true, clip: qeClip, qeItemIndex: i, matchedBy: "scan" };
       }
-      if (!fallbackClip && qeClip && lowerText(safeValue(function () { return String(qeClip.type || ""); }, "")) === "clip") {
+      if (!requireExactMatch && !fallbackClip && qeClip && lowerText(safeValue(function () { return String(qeClip.type || ""); }, "")) === "clip") {
         fallbackClip = qeClip;
       }
     }
-    if (fallbackClip && typeof fallbackClip.setSpeed === "function") {
+    if (!requireExactMatch && fallbackClip && typeof fallbackClip.setSpeed === "function") {
       return { ok: true, clip: fallbackClip, qeItemIndex: -1, matchedBy: "fallback" };
     }
     return { ok: false, error: "QE ??삳탵???????筌≪뼚? 筌륁궢六??щ빍?? ?紐껋삌 ?????? " + count };
+  }
+
+  function qePitchParameterNames(qeComponent) {
+    var raw = safeValue(function () { return qeComponent.getParamList(); }, null);
+    var names = [];
+    var seen = {};
+    var count;
+    var item;
+    var parts;
+    var name;
+    var i;
+
+    function addName(value) {
+      var cleaned = trimText(value === null || typeof value === "undefined" ? "" : String(value));
+      var key = lowerText(cleaned);
+      if (cleaned && !seen[key]) {
+        seen[key] = true;
+        names.push(cleaned);
+      }
+    }
+
+    if (typeof raw === "string") {
+      parts = raw.replace(/[\r\n;|]+/g, ",").split(",");
+      for (i = 0; i < parts.length; i += 1) {
+        addName(parts[i]);
+      }
+    } else if (raw) {
+      count = collectionCount(raw);
+      for (i = 0; i < count; i += 1) {
+        item = itemAt(raw, i);
+        name = typeof item === "string" ? item : firstValue(item, ["name", "displayName", "matchName", "parameterName"], "");
+        addName(name);
+      }
+    }
+
+    return { names: names, rawText: raw === null || typeof raw === "undefined" ? "" : String(raw) };
+  }
+
+  function qePitchComponentForTarget(target) {
+    var qeTarget = qeAudioClipForTarget(target, true);
+    var fallback = null;
+    var componentNames = [];
+    var qeComponent;
+    var parameters;
+    var componentText;
+    var parameterText;
+    var count;
+    var i;
+    if (!qeTarget.ok) {
+      return qeTarget;
+    }
+    count = Number(safeValue(function () { return qeTarget.clip.numComponents; }, 0));
+    for (i = 0; i < count; i += 1) {
+      qeComponent = safeValue(function () { return qeTarget.clip.getComponentAt(i); }, null);
+      if (!qeComponent) {
+        continue;
+      }
+      componentText = lowerText(firstValue(qeComponent, ["name", "displayName", "matchName"], ""));
+      componentNames.push(componentText || "component " + i);
+      parameters = qePitchParameterNames(qeComponent);
+      parameterText = lowerText(parameters.names.join(" ") + " " + parameters.rawText);
+      if (componentText.indexOf("pitch") >= 0 || componentText.indexOf("피치") >= 0 || componentText.indexOf("transpose") >= 0) {
+        return { ok: true, component: qeComponent, qeTarget: qeTarget, componentIndex: i, parameterInfo: parameters };
+      }
+      if (!fallback && (parameterText.indexOf("ratio") >= 0 || parameterText.indexOf("비율") >= 0 || parameterText.indexOf("semitone") >= 0 || parameterText.indexOf("semi-tone") >= 0 || parameterText.indexOf("transpose") >= 0 || parameterText.indexOf("반음") >= 0)) {
+        fallback = { ok: true, component: qeComponent, qeTarget: qeTarget, componentIndex: i, parameterInfo: parameters };
+      }
+    }
+    return fallback || { ok: false, error: "Pitch Shifter QE component was not found. Components: " + componentNames.join(", ") };
   }
 
   function applySpeedWithQe(target, speedPercent) {
@@ -8299,14 +8167,13 @@
     }
     if (typeof qeTarget.clip.setSpeed === "function") {
       try {
-        qeTarget.clip.setSpeed(factor, "", false, true, true);
+        qeTarget.clip.setSpeed(factor, "", false, false, true);
         return { ok: true, method: "qe.setSpeed", speedFactor: factor, qeItemIndex: qeTarget.qeItemIndex, matchedBy: qeTarget.matchedBy };
       } catch (firstError) {
         lastError = String(firstError);
       }
       variants = [
         [factor, "", false, false, true],
-        [factor, "", false, true, false],
         [factor, "", false, false, false],
         [factor]
       ];
@@ -8325,10 +8192,103 @@
     };
   }
 
+  function qeVideoClipForAudioTarget(target, videoTrackIndex) {
+    var qeSequence;
+    var qeTrack;
+    var qeClip;
+    var count;
+    var i;
+    if (app && app.enableQE) {
+      app.enableQE();
+    }
+    if (typeof qe === "undefined" || !qe || !qe.project || !qe.project.getActiveSequence) {
+      return { ok: false, error: "Premiere QE DOM is unavailable." };
+    }
+    qeSequence = safeValue(function () { return qe.project.getActiveSequence(); }, null);
+    qeTrack = safeValue(function () {
+      return qeSequence && qeSequence.getVideoTrackAt ? qeSequence.getVideoTrackAt(videoTrackIndex) : null;
+    }, null);
+    if (!qeTrack) {
+      return { ok: false, error: "Linked QE video track was not found: V" + (videoTrackIndex + 1) };
+    }
+    count = Number(safeValue(function () { return qeTrack.numItems; }, 0));
+    for (i = 0; i < count; i += 1) {
+      qeClip = safeValue(function () { return qeTrack.getItemAt ? qeTrack.getItemAt(i) : null; }, null);
+      if (qeTrackItemMatchesTarget(qeClip, target)) {
+        return { ok: true, clip: qeClip, videoTrackIndex: videoTrackIndex, qeItemIndex: i };
+      }
+    }
+    return { ok: false, error: "Linked QE video clip was not found on V" + (videoTrackIndex + 1) };
+  }
+
+  function applyLinkedVideoSpeedWithQe(sequence, target, speedPercent, seenVideoItems) {
+    var normalized = numeric(speedPercent, 100);
+    var factor = Math.round((normalized / 100) * 10000) / 10000;
+    var trackIndices = target && target.linkedVideoTrackIndices && target.linkedVideoTrackIndices.length
+      ? target.linkedVideoTrackIndices
+      : linkedVideoTrackIndicesForAudioTarget(sequence, target);
+    var variants;
+    var qeTarget;
+    var key;
+    var lastError = "";
+    var applied = 0;
+    var i;
+    var j;
+    if (Math.abs(normalized - 100) < 0.0001 || !trackIndices.length) {
+      return { ok: true, method: "unchanged", applied: 0 };
+    }
+    for (i = 0; i < trackIndices.length; i += 1) {
+      qeTarget = qeVideoClipForAudioTarget(target, trackIndices[i]);
+      if (!qeTarget.ok) {
+        return qeTarget;
+      }
+      key = qeTarget.videoTrackIndex + ":" + qeTarget.qeItemIndex;
+      if (seenVideoItems[key]) {
+        continue;
+      }
+      if (typeof qeTarget.clip.setSpeed !== "function") {
+        return { ok: false, error: "Linked QE video clip does not expose setSpeed()." };
+      }
+      try {
+        qeTarget.clip.setSpeed(factor, "", false, false, true);
+        seenVideoItems[key] = true;
+        applied += 1;
+        continue;
+      } catch (firstError) {
+        lastError = String(firstError);
+      }
+      variants = [
+        [factor, "", false, false, true],
+        [factor, "", false, false, false],
+        [factor]
+      ];
+      for (j = 0; j < variants.length; j += 1) {
+        try {
+          qeTarget.clip.setSpeed.apply(qeTarget.clip, variants[j]);
+          seenVideoItems[key] = true;
+          applied += 1;
+          lastError = "";
+          break;
+        } catch (error) {
+          lastError = String(error);
+        }
+      }
+      if (lastError) {
+        return { ok: false, error: "Linked video speed could not be applied. " + lastError };
+      }
+    }
+    return { ok: true, method: "qe.video.setSpeed", applied: applied };
+  }
+
   function addAudioPitchEffectWithQe(target, effectName) {
-    var qeTarget = qeAudioClipForTarget(target);
+    var qeTarget = qeAudioClipForTarget(target, true);
     var effect = null;
-    var names = [effectName || "Pitch Shifter", "Pitch Shifter", "PitchShifter"];
+    var names = ["피치 변환", effectName || "Pitch Shifter", "Pitch Shifter", "PitchShifter"];
+    var beforeCount;
+    var afterCount;
+    var addResult;
+    var resolved;
+    var audioAddError = "";
     var i;
     if (!qeTarget.ok) {
       return qeTarget;
@@ -8345,1819 +8305,190 @@
     if (!effect) {
       return { ok: false, error: "Pitch Shifter ??삳탵????ｋ궢??Premiere?癒?퐣 筌≪뼚? 筌륁궢六??щ빍??" };
     }
+    beforeCount = Number(safeValue(function () { return qeTarget.clip.numComponents; }, 0));
     if (typeof qeTarget.clip.addAudioEffect === "function") {
       try {
-        qeTarget.clip.addAudioEffect(effect);
-        return { ok: true, method: "qe.addAudioEffect" };
+        addResult = qeTarget.clip.addAudioEffect(effect);
+        if (addResult === false) {
+          audioAddError = "Premiere rejected addAudioEffect.";
+        } else {
+          afterCount = Number(safeValue(function () { return qeTarget.clip.numComponents; }, 0));
+          resolved = qePitchComponentForTarget(target);
+          if (resolved.ok || afterCount > beforeCount) {
+            return { ok: true, method: "qe.addAudioEffect", qeComponent: resolved.ok ? resolved.component : null, beforeCount: beforeCount, afterCount: afterCount };
+          }
+          audioAddError = "addAudioEffect did not create a Pitch Shifter component.";
+        }
       } catch (error) {
-        return { ok: false, error: "Pitch Shifter ??ｋ궢 ?곕떽? ??쎈솭: " + String(error) };
+        audioAddError = "addAudioEffect failed: " + String(error);
       }
     }
     if (typeof qeTarget.clip.addEffect === "function") {
       try {
-        qeTarget.clip.addEffect(effect);
-        return { ok: true, method: "qe.addEffect" };
+        addResult = qeTarget.clip.addEffect(effect);
+        if (addResult === false) {
+          return { ok: false, error: "Premiere rejected both Pitch Shifter effect requests. " + audioAddError };
+        }
+        afterCount = Number(safeValue(function () { return qeTarget.clip.numComponents; }, 0));
+        resolved = qePitchComponentForTarget(target);
+        if (!resolved.ok && afterCount <= beforeCount) {
+          return { ok: false, error: "Pitch Shifter was not added to the selected clip." };
+        }
+        return { ok: true, method: "qe.addEffect", qeComponent: resolved.ok ? resolved.component : null, beforeCount: beforeCount, afterCount: afterCount };
       } catch (error2) {
         return { ok: false, error: "Pitch Shifter ??ｋ궢 ?곕떽? ??쎈솭: " + String(error2) };
       }
     }
-    return { ok: false, error: "QE ???????삳탵????ｋ궢 ?곕떽? 筌롫뗄苑??? ??곷뮸??덈뼄." };
+    return { ok: false, error: audioAddError || "The selected QE clip does not expose an effect-add method." };
   }
 
-  function premiereEffectNoSelectionMessage() {
-    return "타임라인에서 클립을 선택한 뒤 효과를 적용하세요.";
-  }
+  var PREMIERE_EFFECTS_ENABLED = false;
+  var premiereEffectsModuleCache = null;
 
-  function knownPremiereEffects() {
-    return [
-      { name: "Gaussian Blur", category: "Blur & Sharpen", effectType: "video" },
-      { name: "Fast Blur (Gaussian)", category: "Blur & Sharpen", effectType: "video" },
-      { name: "Directional Blur", category: "Blur & Sharpen", effectType: "video" },
-      { name: "Camera Blur", category: "Blur & Sharpen", effectType: "video" },
-      { name: "Sharpen", category: "Blur & Sharpen", effectType: "video" },
-      { name: "Lumetri Color", category: "Color Correction", effectType: "video" },
-      { name: "Crop", category: "Transform", effectType: "video" },
-      { name: "Transform", category: "Distort", effectType: "video" },
-      { name: "Mosaic", category: "Stylize", effectType: "video" },
-      { name: "VR Digital Glitch", category: "Immersive Video", effectType: "video" },
-      { name: "Pitch Shifter", category: "Audio Effects", effectType: "audio" }
-    ];
-  }
-
-  function normalizePremiereEffectItem(source, fallbackIndex, fallbackType) {
-    var name = trimText(firstValue(source || {}, ["name", "displayName", "label"], ""));
-    var itemType = lowerText(firstValue(source || {}, ["itemType", "entryType"], "")) === "preset" ? "preset" : "effect";
-    var category = trimText(firstValue(source || {}, ["category", "group", "folder"], "")) || (itemType === "preset" ? "Presets" : "Effect");
-    var effectType = lowerText(firstValue(source || {}, ["effectType", "mediaType"], fallbackType || "video"));
-    var applySupportedValue = firstValue(source || {}, ["applySupported"], itemType === "effect");
-    var presetPath = trimText(firstValue(source || {}, ["presetPath", "filePath", "path"], ""));
-    var presetName = trimText(firstValue(source || {}, ["presetName"], "")) || (itemType === "preset" ? name : "");
-    var id;
-    var rawId;
-    var hostRef;
-    if (!name) {
-      name = "Effect " + String(fallbackIndex + 1);
+  function loadPremiereEffectsModule() {
+    var moduleFile;
+    if (!PREMIERE_EFFECTS_ENABLED) {
+      throw new Error("Effects feature is disabled.");
     }
-    effectType = effectType === "audio" ? "audio" : "video";
-    hostRef = trimText(firstValue(source || {}, ["hostRef", "matchName"], ""));
-    rawId = trimText(firstValue(source || {}, ["id", "hostRef", "matchName"], ""));
-    id = rawId || effectType + ":" + lowerText(category + ":" + name);
-    if (lowerText(id).indexOf(itemType + ":") !== 0) {
-      id = itemType + ":" + id;
+    if (premiereEffectsModuleCache) {
+      return premiereEffectsModuleCache;
     }
-    return {
-      id: id,
-      hostRef: hostRef,
-      name: name,
-      category: category,
-      effectType: effectType,
-      itemType: itemType,
-      applySupported: booleanValue(applySupportedValue, itemType === "effect"),
-      presetPath: presetPath,
-      presetName: presetName,
-      source: trimText(firstValue(source || {}, ["source"], "")),
-      matchText: lowerText(name + " " + category + " " + effectType + " " + itemType + " " + presetName + " " + hostRef + " " + trimText(firstValue(source || {}, ["source"], "")))
+    if (typeof $ === "undefined" || !$ || typeof $.evalFile !== "function" || !$.fileName) {
+      throw new Error("Effects module loader is unavailable.");
+    }
+    moduleFile = new File(new File($.fileName).parent.fsName + "/effects.jsx");
+    if (!moduleFile.exists) {
+      throw new Error("Effects module file is missing.");
+    }
+    global.TFAgentPremiereEffectsDependencies = {
+      isArray: isArray,
+      ok: ok,
+      fail: fail,
+      safeValue: safeValue,
+      collectionCount: collectionCount,
+      itemAt: itemAt,
+      trimText: trimText,
+      lowerText: lowerText,
+      booleanValue: booleanValue,
+      firstValue: firstValue,
+      timeSeconds: timeSeconds,
+      fileNameFromPath: fileNameFromPath,
+      requireActiveSequence: requireActiveSequence,
+      selectedTimelineClips: selectedTimelineClips,
+      sameTimelineClip: sameTimelineClip,
+      selectedAudioClipTargets: selectedAudioClipTargets,
+      qeTrackItemMatchesTarget: qeTrackItemMatchesTarget,
+      refreshAudioTargetClip: refreshAudioTargetClip,
+      qeAudioClipForTarget: qeAudioClipForTarget
     };
-  }
-
-  function addPremiereEffectItem(result, seen, item, fallbackIndex, fallbackType, sourceName, itemType) {
-    var source = copyPremiereEffectSource(item || {});
-    var normalized;
-    var key;
-    if (itemType && !source.itemType) {
-      source.itemType = itemType;
-    }
-    normalized = normalizePremiereEffectItem(source, fallbackIndex, fallbackType);
-    key = lowerText(normalized.itemType + ":" + normalized.effectType + ":" + normalized.category + ":" + normalized.name);
-    if (!normalized.name || seen[key]) {
-      return;
-    }
-    normalized.source = normalized.source || sourceName || "";
-    seen[key] = true;
-    result.push(normalized);
-  }
-
-  function copyPremiereEffectSource(source) {
-    var copy = {};
-    var key;
-    if (!source || typeof source !== "object") {
-      return copy;
-    }
-    for (key in source) {
-      if (source.hasOwnProperty(key) && typeof source[key] !== "function") {
-        copy[key] = source[key];
-      }
-    }
-    return copy;
-  }
-
-  function premiereEffectChildCollection(source) {
-    var names = ["children", "effects", "items", "subItems", "subEffects", "videoEffects", "audioEffects"];
-    var value;
-    var i;
-    for (i = 0; i < names.length; i += 1) {
-      value = safeValue(function () { return source && source[names[i]]; }, null);
-      if (value) {
-        return value;
-      }
-    }
-    return null;
-  }
-
-  function premiereEffectCategoryLabel(source, inheritedCategory) {
-    return trimText(firstValue(source || {}, ["category", "group", "folder", "name", "displayName", "label"], "")) ||
-      trimText(inheritedCategory || "");
-  }
-
-  function addPremiereEffectPath(result, seen, text, fallbackIndex, fallbackType, sourceName, inheritedCategory, itemType) {
-    var cleaned = trimText(text);
-    var parts;
-    var name;
-    var category;
-    if (!cleaned) {
-      return;
-    }
-    cleaned = cleaned.replace(/\\/g, "/").replace(/\s*>\s*/g, "/");
-    parts = cleaned.split("/");
-    name = trimText(parts[parts.length - 1]);
-    category = trimText(inheritedCategory || "");
-    if (parts.length > 1) {
-      category = trimText(parts[parts.length - 2]) || category;
-    }
-    addPremiereEffectItem(result, seen, {
-      name: name,
-      category: category || "Effect",
-      effectType: fallbackType,
-      itemType: itemType || "effect"
-    }, fallbackIndex, fallbackType, sourceName, itemType);
-  }
-
-  function premiereEffectListHostRef(sourceName, index, itemType) {
-    if ((itemType || "effect") !== "effect") {
-      return "";
-    }
-    if (sourceName === "qe.getVideoEffectList" || sourceName === "qe.getAudioEffectList") {
-      return sourceName + "#" + String(index);
-    }
-    return "";
-  }
-
-  function collectPremiereEffectTextList(text, fallbackType, sourceName, result, seen, inheritedCategory, itemType) {
-    var lines = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split(/\n|;/);
-    var i;
-    for (i = 0; i < lines.length; i += 1) {
-      addPremiereEffectPath(result, seen, lines[i], i, fallbackType, sourceName, inheritedCategory, itemType);
-    }
-  }
-
-  function collectPremiereEffectCollection(collection, fallbackType, sourceName, result, seen, inheritedCategory, itemType) {
-    var count = collectionCount(collection);
-    var item;
-    var childCollection;
-    var childCategory;
-    var effectItem;
-    var i;
-    if (typeof collection === "string") {
-      collectPremiereEffectTextList(collection, fallbackType, sourceName, result, seen, inheritedCategory, itemType);
-      return;
-    }
-    for (i = 0; i < count; i += 1) {
-      item = itemAt(collection, i);
-      if (!item) {
-        continue;
-      }
-      if (typeof item === "string") {
-        collectPremiereEffectTextList(item, fallbackType, sourceName, result, seen, inheritedCategory, itemType);
-        continue;
-      }
-      childCollection = premiereEffectChildCollection(item);
-      if (childCollection) {
-        childCategory = premiereEffectCategoryLabel(item, inheritedCategory);
-        collectPremiereEffectCollection(childCollection, fallbackType, sourceName, result, seen, childCategory, itemType);
-        continue;
-      }
-      effectItem = copyPremiereEffectSource(item);
-      if (!trimText(firstValue(effectItem, ["category", "group", "folder"], "")) && trimText(inheritedCategory || "")) {
-        effectItem.category = trimText(inheritedCategory);
-      }
-      if (!trimText(firstValue(effectItem, ["hostRef", "matchName"], ""))) {
-        effectItem.hostRef = premiereEffectListHostRef(sourceName, i, itemType);
-      }
-      addPremiereEffectItem(result, seen, effectItem, i, fallbackType, sourceName, itemType);
-    }
-  }
-
-  function collectKnownPremiereEffects(result, seen) {
-    var known = knownPremiereEffects();
-    var effect = null;
-    var candidate;
-    var i;
-    if (app && app.enableQE) {
-      app.enableQE();
-    }
-    for (i = 0; i < known.length; i += 1) {
-      candidate = known[i];
-      effect = null;
-      if (typeof qe !== "undefined" && qe && qe.project) {
-        if (candidate.effectType === "audio" && qe.project.getAudioEffectByName) {
-          effect = safeValue(function () { return qe.project.getAudioEffectByName(candidate.name); }, null);
-        } else if (qe.project.getVideoEffectByName) {
-          effect = safeValue(function () { return qe.project.getVideoEffectByName(candidate.name); }, null);
-        }
-      }
-      if (effect || !(typeof qe !== "undefined" && qe && qe.project)) {
-        addPremiereEffectItem(result, seen, candidate, i, candidate.effectType, "known-effects");
-      }
-    }
-  }
-
-  function premiereEffectDiagnostics() {
-    return {
-      qeAvailable: typeof qe !== "undefined" && !!(qe && qe.project),
-      fallbackUsed: false,
-      effectSources: [],
-      presetSources: [],
-      presetRoots: [],
-      presetFiles: {
-        scanned: 0,
-        found: 0,
-        parsedNames: 0,
-        errors: []
-      }
-    };
-  }
-
-  function premiereCollectionRawCount(collection) {
-    var lines;
-    if (!collection) {
-      return 0;
-    }
-    if (typeof collection === "string") {
-      lines = trimText(collection).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split(/\n|;/);
-      return trimText(collection) ? lines.length : 0;
-    }
-    return collectionCount(collection);
-  }
-
-  function collectPremiereCollectionSource(project, methodName, fallbackType, sourceName, result, seen, inheritedCategory, itemType, diagnosticsList) {
-    var source = {
-      method: "qe.project." + methodName,
-      source: sourceName,
-      itemType: itemType || "effect",
-      available: !!(project && typeof project[methodName] === "function"),
-      status: "missing",
-      rawCount: 0,
-      added: 0,
-      error: ""
-    };
-    var list;
-    var before;
-    if (!source.available) {
-      if (diagnosticsList) {
-        diagnosticsList.push(source);
-      }
-      return 0;
-    }
-    try {
-      list = project[methodName]();
-    } catch (error) {
-      source.status = "error";
-      source.error = String(error);
-      if (diagnosticsList) {
-        diagnosticsList.push(source);
-      }
-      return 0;
-    }
-    source.rawCount = premiereCollectionRawCount(list);
-    if (!list || !source.rawCount) {
-      source.status = "empty";
-      if (diagnosticsList) {
-        diagnosticsList.push(source);
-      }
-      return 0;
-    }
-    before = result.length;
-    collectPremiereEffectCollection(list, fallbackType, sourceName, result, seen, inheritedCategory, itemType);
-    source.added = result.length - before;
-    source.status = source.added ? "ok" : "parsed-empty";
-    if (diagnosticsList) {
-      diagnosticsList.push(source);
-    }
-    return source.added;
-  }
-
-  function collectPremierePresetApiList(project, methodName, fallbackType, sourceName, result, seen, diagnostics) {
-    return collectPremiereCollectionSource(
-      project,
-      methodName,
-      fallbackType,
-      sourceName,
-      result,
-      seen,
-      "Presets",
-      "preset",
-      diagnostics ? diagnostics.presetSources : null
-    );
-  }
-
-  function addPremierePresetSearchRoot(roots, seen, value, sourceName, diagnostics) {
-    var folder = null;
-    var key;
-    var exists = false;
-    if (!value) {
-      if (diagnostics) {
-        diagnostics.presetRoots.push({ source: sourceName, path: "", exists: false, status: "empty" });
-      }
-      return;
-    }
-    folder = safeValue(function () {
-      return typeof value === "string" ? new Folder(value) : value;
-    }, null);
-    if (!folder) {
-      if (diagnostics) {
-        diagnostics.presetRoots.push({ source: sourceName, path: "", exists: false, status: "unavailable" });
-      }
-      return;
-    }
-    key = trimText(safeValue(function () { return String(folder.fsName || folder.fullName || folder.name || ""); }, ""));
-    if (!key || seen[key]) {
-      return;
-    }
-    exists = !!safeValue(function () { return folder.exists; }, true);
-    if (diagnostics) {
-      diagnostics.presetRoots.push({ source: sourceName, path: key, exists: exists, status: exists ? "ok" : "missing" });
-    }
-    seen[key] = true;
-    roots.push(folder);
-  }
-
-  function premierePresetSearchRoots(diagnostics) {
-    var roots = [];
-    var seen = {};
-    if (typeof Folder === "undefined") {
-      return roots;
-    }
-    addPremierePresetSearchRoot(roots, seen, safeValue(function () {
-      return app && app.getPProPrefPath ? app.getPProPrefPath() : null;
-    }, null), "app.getPProPrefPath", diagnostics);
-    addPremierePresetSearchRoot(roots, seen, safeValue(function () {
-      return app && app.getPProSystemPrefPath ? app.getPProSystemPrefPath() : null;
-    }, null), "app.getPProSystemPrefPath", diagnostics);
-    addPremierePresetSearchRoot(roots, seen, safeValue(function () { return Folder.myDocuments; }, null), "Folder.myDocuments", diagnostics);
-    addPremierePresetSearchRoot(roots, seen, safeValue(function () { return Folder.userData; }, null), "Folder.userData", diagnostics);
-    addPremierePresetSearchRoot(roots, seen, safeValue(function () { return Folder.appData; }, null), "Folder.appData", diagnostics);
-    return roots;
-  }
-
-  function premierePresetFolderLooksRelevant(folder, depth) {
-    var text = lowerText(safeValue(function () {
-      return String(folder.fsName || folder.fullName || folder.name || "");
-    }, ""));
-    if (depth === 0) {
-      return true;
-    }
-    return /adobe|premiere|profile|settings|preset/.test(text);
-  }
-
-  function decodePremiereXmlText(text) {
-    return String(text || "")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, "\"")
-      .replace(/&apos;/g, "'")
-      .replace(/&amp;/g, "&");
-  }
-
-  function premierePresetNamesFromXml(text) {
-    var items = premierePresetItemsFromXml(text);
-    var names = [];
-    var i;
-    for (i = 0; i < items.length; i += 1) {
-      names.push(items[i].name);
-    }
-    return names;
-  }
-
-  function premierePresetItemsFromXml(text) {
-    var componentTypes = {};
-    var filterTypes = {};
-    var presetRefs = {};
-    var items = [];
-    var componentRegex = /<(AudioFilterComponent|VideoFilterComponent)\b[^>]*\bObjectID="([^"]+)"/g;
-    var filterRegex = /<FilterPreset\b(?=[^>]*\bObjectID="([^"]+)")[^>]*>[\s\S]*?<\/FilterPreset>/g;
-    var presetRegex = /<FilterPresetItem\b[^>]*\bObjectID="([^"]+)"[\s\S]*?<\/FilterPresetItem>/g;
-    var treeRegex = /<TreeItem\b[\s\S]*?<\/TreeItem>/g;
-    var refRegex = /<FilterPreset\b[^>]*\bObjectRef="([^"]+)"/g;
-    var match;
-    var block;
-    var refMatch;
-    var refs;
-    var componentMatch;
-    var presetRef;
-    var dataMatch;
-    var nameMatch;
-    var media;
-    var i;
-    while ((match = componentRegex.exec(text)) !== null) {
-      componentTypes[String(match[2])] = match[1] === "AudioFilterComponent" ? "audio" : "video";
-    }
-    while ((match = filterRegex.exec(text)) !== null) {
-      block = match[0];
-      componentMatch = block.match(/<Component\b[^>]*\bObjectRef="([^"]+)"/);
-      filterTypes[String(match[1])] = componentMatch ? componentTypes[String(componentMatch[1])] || "" : "";
-    }
-    while ((match = presetRegex.exec(text)) !== null) {
-      block = match[0];
-      refs = [];
-      refRegex.lastIndex = 0;
-      while ((refMatch = refRegex.exec(block)) !== null) {
-        refs.push(String(refMatch[1]));
-      }
-      presetRefs[String(match[1])] = {
-        refs: refs,
-        audioCount: 0,
-        videoCount: 0
-      };
-      for (i = 0; i < refs.length; i += 1) {
-        media = filterTypes[refs[i]];
-        if (media === "audio") {
-          presetRefs[String(match[1])].audioCount += 1;
-        } else if (media === "video") {
-          presetRefs[String(match[1])].videoCount += 1;
-        }
-      }
-    }
-    while ((match = treeRegex.exec(text)) !== null && items.length < 120) {
-      block = match[0];
-      dataMatch = block.match(/<Data\b[^>]*\bObjectRef="([^"]+)"/);
-      nameMatch = block.match(/<Name>([\s\S]*?)<\/Name>/);
-      presetRef = dataMatch ? presetRefs[String(dataMatch[1])] : null;
-      if (dataMatch && nameMatch && presetRef) {
-        items.push({
-          name: decodePremiereXmlText(nameMatch[1]).replace(/^\s+|\s+$/g, ""),
-          effectType: presetRef.audioCount > 0 && presetRef.videoCount === 0 ? "audio" : "video",
-          filterCount: presetRef.refs.length,
-          audioFilterCount: presetRef.audioCount,
-          videoFilterCount: presetRef.videoCount
-        });
-      }
-    }
-    return items;
-  }
-
-  function readPremierePresetFileText(file) {
-    var text = "";
-    var opened = false;
-    try {
-      file.encoding = "UTF-8";
-    } catch (_) {}
-    try {
-      opened = file.open ? file.open("r") : false;
-      if (opened && file.read) {
-        text = String(file.read() || "");
-      }
-    } catch (_) {
-      text = "";
-    }
-    try {
-      if (opened && file.close) {
-        file.close();
-      }
-    } catch (_) {}
-    return text;
-  }
-
-  function addPremierePresetFileItem(result, seen, file, index, sourceName, stats) {
-    var filePath = trimText(safeValue(function () { return String(file.fsName || file.fullName || ""); }, ""));
-    var fileName = trimText(safeValue(function () { return String(file.name || fileNameFromPath(filePath)); }, ""));
-    var text = readPremierePresetFileText(file);
-    var presetItems = text ? premierePresetItemsFromXml(text) : [];
-    var name = fileName.replace(/\.(prfpset|prpreset)$/i, "");
-    var i;
-    if (stats) {
-      stats.found += 1;
-      stats.parsedNames += presetItems.length;
-    }
-    if (presetItems.length) {
-      for (i = 0; i < presetItems.length; i += 1) {
-        addPremiereEffectItem(result, seen, {
-          id: "preset-file:" + lowerText(presetItems[i].name),
-          name: presetItems[i].name,
-          category: "Presets",
-          effectType: presetItems[i].effectType,
-          itemType: "preset",
-          applySupported: false,
-          presetPath: filePath,
-          presetName: presetItems[i].name,
-          hostRef: filePath + "#" + presetItems[i].name,
-          source: sourceName || "preset-file",
-          presetFilterCount: presetItems[i].filterCount,
-          presetAudioFilterCount: presetItems[i].audioFilterCount,
-          presetVideoFilterCount: presetItems[i].videoFilterCount
-        }, index + i, "video", sourceName || "preset-file", "preset");
-      }
-      return;
-    }
-    if (!name) {
-      name = "Preset " + String(index + 1);
-    }
-    addPremiereEffectItem(result, seen, {
-      id: "preset-file:" + lowerText(name),
-      name: name,
-      category: "Preset Files",
-      effectType: "video",
-      itemType: "preset",
-      applySupported: false,
-      presetPath: filePath,
-      presetName: name,
-      hostRef: filePath,
-      source: sourceName || "preset-file"
-    }, index, "video", sourceName || "preset-file", "preset");
-  }
-
-  function collectPremierePresetFilesFromFolder(folder, depth, result, seen, stats) {
-    var entries;
-    var entry;
-    var name;
-    var isPresetFile;
-    var isFolderLike;
-    var i;
-    if (!folder || depth > 6 || stats.files >= 80 || stats.folders >= 320) {
-      return;
-    }
-    if (!premierePresetFolderLooksRelevant(folder, depth)) {
-      return;
-    }
-    stats.folders += 1;
-    try {
-      entries = folder.getFiles ? folder.getFiles() : [];
-    } catch (error) {
-      stats.errors.push(String(error));
-      return;
-    }
-    if (!isArray(entries)) {
-      return;
-    }
-    for (i = 0; i < entries.length && stats.files < 80 && stats.folders < 240; i += 1) {
-      entry = entries[i];
-      name = trimText(safeValue(function () { return String(entry.name || entry.fsName || entry.fullName || ""); }, ""));
-      isPresetFile = /\.(prfpset|prpreset)$/i.test(name);
-      isFolderLike = !!safeValue(function () { return entry && entry.getFiles; }, false);
-      if (isPresetFile) {
-        addPremierePresetFileItem(result, seen, entry, stats.files, "preset-file", stats);
-        stats.files += 1;
-      } else if (isFolderLike) {
-        collectPremierePresetFilesFromFolder(entry, depth + 1, result, seen, stats);
-      }
-    }
-  }
-
-  function collectPremierePresetFiles(result, seen, diagnostics) {
-    var roots = premierePresetSearchRoots(diagnostics);
-    var before = result.length;
-    var stats = diagnostics ? diagnostics.presetFiles : { scanned: 0, found: 0, parsedNames: 0, errors: [] };
-    stats.files = 0;
-    stats.folders = 0;
-    var i;
-    for (i = 0; i < roots.length && stats.files < 80 && stats.folders < 240; i += 1) {
-      collectPremierePresetFilesFromFolder(roots[i], 0, result, seen, stats);
-    }
-    stats.scanned = stats.files;
-    return result.length - before;
-  }
-
-  function collectPremiereEffectPresets(result, seen, diagnostics) {
-    var before = result.length;
-    var project = (typeof qe !== "undefined" && qe && qe.project) ? qe.project : null;
-    var qePresetCount = 0;
-    var filePresetCount = 0;
-    qePresetCount += collectPremierePresetApiList(project, "getEffectPresetList", "video", "qe.getEffectPresetList", result, seen, diagnostics);
-    qePresetCount += collectPremierePresetApiList(project, "getPresetList", "video", "qe.getPresetList", result, seen, diagnostics);
-    qePresetCount += collectPremierePresetApiList(project, "getVideoEffectPresetList", "video", "qe.getVideoEffectPresetList", result, seen, diagnostics);
-    qePresetCount += collectPremierePresetApiList(project, "getAudioEffectPresetList", "audio", "qe.getAudioEffectPresetList", result, seen, diagnostics);
-    if (!qePresetCount) {
-      filePresetCount = collectPremierePresetFiles(result, seen, diagnostics);
-    }
-    return {
-      count: result.length - before,
-      qePresetCount: qePresetCount,
-      filePresetCount: filePresetCount,
-      parsedCount: diagnostics && diagnostics.presetFiles ? diagnostics.presetFiles.parsedNames : 0,
-      apiLimited: !qePresetCount
-    };
-  }
-
-  function premiereEffectSourceHasRows(sources) {
-    var i;
-    for (i = 0; sources && i < sources.length; i += 1) {
-      if (Number(sources[i] && sources[i].added) > 0) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function premiereEffectCatalogCapabilities(apiLimited, presetStats, diagnostics) {
-    var hasQeEffects = premiereEffectSourceHasRows(diagnostics && diagnostics.effectSources);
-    var presetCatalog = "unavailable";
-    var presetApply = "unsupported";
-    if (presetStats && presetStats.qePresetCount) {
-      presetCatalog = "qe-dom-preset-list";
-      presetApply = "qe-dom-preset-method-if-exposed";
-    } else if (presetStats && presetStats.filePresetCount) {
-      presetCatalog = "prfpset-file-scan";
-    }
-    return {
-      extensionRuntime: "CEP/ExtendScript",
-      shortcutApi: "CEP keydown when panel has focus; optional Windows low-level helper for Premiere foreground",
-      selectionApi: "Sequence.getSelection with timeline track scan fallback",
-      effectCatalogApi: hasQeEffects ? "qe.project.getVideoEffectList/getAudioEffectList" : (apiLimited ? "known-effects-fallback" : "empty"),
-      effectApplyApi: "QE DOM addVideoEffect/addAudioEffect",
-      presetCatalogApi: presetCatalog,
-      presetApplyApi: presetApply,
-      officialEffectCatalogAvailableHere: false,
-      officialEffectApplyAvailableHere: false,
-      requiresUnsupportedQeDom: true,
-      uxpMigrationTarget: "VideoFilterFactory/AudioFilterFactory plus component-chain actions"
-    };
-  }
-
-  function premiereEffectCatalogLimitations(apiLimited, presetStats, diagnostics) {
-    var limitations = [];
-    limitations.push("This CEP panel cannot use Premiere UXP VideoFilterFactory or AudioFilterFactory APIs.");
-    limitations.push("Effect listing and effect application in this runtime require unsupported QE DOM calls.");
-    if (apiLimited || (diagnostics && diagnostics.fallbackUsed)) {
-      limitations.push("Effect catalog fell back to a small known-effects list because QE returned no usable effect rows.");
-    }
-    if (presetStats && presetStats.apiLimited) {
-      limitations.push("Preset file scan can expose preset names, but file-scanned presets cannot be applied directly from CEP.");
-    }
-    return limitations;
-  }
-
-  function listPremiereEffects(payload) {
-    var result = [];
-    var seen = {};
-    var message = "";
-    var apiLimited = false;
-    var diagnostics = premiereEffectDiagnostics();
-    var presetStats;
-    var capabilities;
-    var limitations;
-    if (app && app.enableQE) {
-      app.enableQE();
-    }
-    if (typeof qe !== "undefined" && qe && qe.project) {
-      collectPremiereCollectionSource(qe.project, "getVideoEffectList", "video", "qe.getVideoEffectList", result, seen, "", "effect", diagnostics.effectSources);
-      collectPremiereCollectionSource(qe.project, "getAudioEffectList", "audio", "qe.getAudioEffectList", result, seen, "", "effect", diagnostics.effectSources);
-    }
-    presetStats = collectPremiereEffectPresets(result, seen, diagnostics);
-    if (!result.length) {
-      collectKnownPremiereEffects(result, seen);
-      apiLimited = true;
-      diagnostics.fallbackUsed = true;
-      message = "Premiere effect enumeration is limited here, so common verified effects are shown.";
-    }
-    if (!message && presetStats.count && presetStats.apiLimited) {
-      message = "Preset files are searchable, but direct preset apply depends on Premiere exposing a preset API.";
-    }
-    if (!result.length) {
-      message = "Premiere effect list is unavailable in this host session.";
-    }
-    capabilities = premiereEffectCatalogCapabilities(apiLimited, presetStats, diagnostics);
-    limitations = premiereEffectCatalogLimitations(apiLimited, presetStats, diagnostics);
-    return {
-      type: "listPremiereEffects",
-      effects: result,
-      count: result.length,
-      apiLimited: apiLimited,
-      fallbackOnly: diagnostics.fallbackUsed,
-      presetCount: presetStats.count,
-      presetApiLimited: presetStats.apiLimited,
-      presetFileCount: presetStats.filePresetCount,
-      presetParsedCount: presetStats.parsedCount,
-      capabilities: capabilities,
-      limitations: limitations,
-      diagnostics: diagnostics,
-      message: message
-    };
-  }
-
-  function premiereEffectVideoTarget(target) {
-    var clip = target && target.clip ? target.clip : null;
-    return {
-      mediaType: "video",
-      trackIndex: Number(target && target.trackIndex !== undefined ? target.trackIndex : -1),
-      videoTrackIndex: Number(target && target.trackIndex !== undefined ? target.trackIndex : -1),
-      clipIndex: Number(target && target.clipIndex !== undefined ? target.clipIndex : -1),
-      clipName: safeValue(function () { return String(clip.name || ""); }, ""),
-      nodeId: safeValue(function () { return String(clip.nodeId || ""); }, ""),
-      timelineStart: timeSeconds(safeValue(function () { return clip.start; }, null), NaN),
-      timelineEnd: timeSeconds(safeValue(function () { return clip.end; }, null), NaN),
-      clip: clip
-    };
-  }
-
-  function selectedPremiereEffectTargets(sequence, effectType) {
-    var source = effectType === "audio" ? selectedAudioClipTargets(sequence) : selectedTimelineClips(sequence);
-    var result = [];
-    var i;
-    for (i = 0; i < source.length; i += 1) {
-      result.push(effectType === "audio" ? source[i] : premiereEffectVideoTarget(source[i]));
-    }
-    return result;
-  }
-
-  function premiereEffectTargetInfo(target, fallbackMediaType) {
-    return {
-      mediaType: String(target && target.mediaType ? target.mediaType : fallbackMediaType || ""),
-      trackIndex: Number(target && target.trackIndex !== undefined ? target.trackIndex : (target && target.audioTrackIndex !== undefined ? target.audioTrackIndex : -1)),
-      videoTrackIndex: Number(target && target.videoTrackIndex !== undefined ? target.videoTrackIndex : -1),
-      audioTrackIndex: Number(target && target.audioTrackIndex !== undefined ? target.audioTrackIndex : -1),
-      clipIndex: Number(target && target.clipIndex !== undefined ? target.clipIndex : -1),
-      clipName: String(target && (target.clipName || target.name) ? (target.clipName || target.name) : ""),
-      nodeId: String(target && target.nodeId ? target.nodeId : ""),
-      timelineStart: Number(target && target.timelineStart !== undefined ? target.timelineStart : NaN),
-      timelineEnd: Number(target && target.timelineEnd !== undefined ? target.timelineEnd : NaN)
-    };
-  }
-
-  function previewPremiereEffectTargets(payload) {
-    var sequence = requireActiveSequence();
-    var normalized = normalizePremiereEffectItem(payload && payload.effect ? payload.effect : payload || {}, 0, "video");
-    var targets = selectedPremiereEffectTargets(sequence, normalized.effectType);
-    var result = [];
-    var i;
-    for (i = 0; i < targets.length; i += 1) {
-      result.push(premiereEffectTargetInfo(targets[i], normalized.effectType));
-    }
-    return {
-      type: "previewPremiereEffectTargets",
-      sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
-      effectName: normalized.name,
-      category: normalized.category,
-      effectType: normalized.effectType,
-      itemType: normalized.itemType,
-      selectedCount: result.length,
-      targets: result,
-      canApply: normalized.applySupported !== false,
-      engine: "selection-preview"
-    };
-  }
-
-  function qeVideoTrackAt(qeSequence, index) {
-    return safeValue(function () {
-      if (qeSequence && qeSequence.getVideoTrackAt) {
-        return qeSequence.getVideoTrackAt(index);
-      }
-      if (qeSequence && qeSequence.videoTracks) {
-        return itemAt(qeSequence.videoTracks, index);
-      }
-      return null;
-    }, null);
-  }
-
-  function qeVideoTrackCount(qeSequence) {
-    var count = Number(safeValue(function () { return qeSequence.numVideoTracks; }, NaN));
-    if (!isNaN(count) && count > 0) {
-      return count;
-    }
-    count = Number(safeValue(function () { return qeSequence.videoTracks ? collectionCount(qeSequence.videoTracks) : 0; }, 0));
-    if (!isNaN(count) && count > 0) {
-      return count;
-    }
-    return 64;
-  }
-
-  function scanQeVideoTrackForTarget(qeTrack, target, trackIndex, matchedBy) {
-    var count = Number(safeValue(function () { return qeTrack.numItems; }, 0));
-    var qeClip;
-    var i;
-    for (i = 0; i < count; i += 1) {
-      qeClip = safeValue(function () {
-        return qeTrack.getItemAt ? qeTrack.getItemAt(i) : itemAt(qeTrack.items || qeTrack.clips, i);
-      }, null);
-      if (qeTrackItemMatchesTarget(qeClip, target)) {
-        return {
-          ok: true,
-          clip: qeClip,
-          qeTrackIndex: trackIndex,
-          qeItemIndex: i,
-          matchedBy: matchedBy
-        };
-      }
-    }
-    return null;
-  }
-
-  function scanQeVideoSequenceForTarget(qeSequence, target) {
-    var count = qeVideoTrackCount(qeSequence);
-    var qeTrack;
-    var match;
-    var i;
-    for (i = 0; i < count; i += 1) {
-      qeTrack = qeVideoTrackAt(qeSequence, i);
-      if (!qeTrack) {
-        if (i > 0 && count === 64) {
-          break;
-        }
-        continue;
-      }
-      match = scanQeVideoTrackForTarget(qeTrack, target, i, "sequence-scan");
-      if (match) {
-        return match;
-      }
-    }
-    return { ok: false, error: "Selected video clip could not be matched to a QE video clip in the active sequence." };
-  }
-
-  function qeVideoClipForTarget(target) {
-    var qeSequence;
-    var qeTrack;
-    var qeClip;
-    var fallbackClip = null;
-    var trackIndex = Number(target && target.videoTrackIndex !== undefined ? target.videoTrackIndex : target && target.trackIndex);
-    var count;
-    var i;
-    if (app && app.enableQE) {
-      app.enableQE();
-    }
-    if (typeof qe === "undefined" || !qe || !qe.project || !qe.project.getActiveSequence) {
-      return { ok: false, error: "Premiere QE DOM is unavailable." };
-    }
-    qeSequence = safeValue(function () { return qe.project.getActiveSequence(); }, null);
-    if (!qeSequence) {
-      return { ok: false, error: "QE active sequence was not found." };
-    }
-    if (isNaN(trackIndex) || trackIndex < 0) {
-      return scanQeVideoSequenceForTarget(qeSequence, target);
-    }
-    qeTrack = qeVideoTrackAt(qeSequence, trackIndex);
-    if (!qeTrack) {
-      return { ok: false, error: "QE video track was not found." };
-    }
-    qeClip = safeValue(function () {
-      return qeTrack.getItemAt ? qeTrack.getItemAt(target.clipIndex) : null;
-    }, null);
-    if (qeTrackItemMatchesTarget(qeClip, target) || (qeClip && lowerText(safeValue(function () { return String(qeClip.type || ""); }, "")) === "clip")) {
-      return { ok: true, clip: qeClip, qeTrackIndex: trackIndex, qeItemIndex: target.clipIndex, matchedBy: "direct" };
-    }
-    count = Number(safeValue(function () { return qeTrack.numItems; }, 0));
-    for (i = 0; i < count; i += 1) {
-      qeClip = safeValue(function () {
-        return qeTrack.getItemAt ? qeTrack.getItemAt(i) : null;
-      }, null);
-      if (qeTrackItemMatchesTarget(qeClip, target)) {
-        return { ok: true, clip: qeClip, qeTrackIndex: trackIndex, qeItemIndex: i, matchedBy: "scan" };
-      }
-      if (!fallbackClip && qeClip && lowerText(safeValue(function () { return String(qeClip.type || ""); }, "")) === "clip") {
-        fallbackClip = qeClip;
-      }
-    }
-    if (fallbackClip) {
-      return { ok: true, clip: fallbackClip, qeTrackIndex: trackIndex, qeItemIndex: -1, matchedBy: "fallback" };
-    }
-    return { ok: false, error: "Matching QE video clip was not found." };
-  }
-
-  function resolvePremiereEffectObjectFromHostRef(effectType, hostRef) {
-    var match = trimText(hostRef).match(/^qe\.get(Video|Audio)EffectList#(\d+)$/);
-    var methodName;
-    var index;
-    var list;
-    var resolved;
-    if (!match) {
-      return null;
-    }
-    methodName = match[1] === "Audio" ? "getAudioEffectList" : "getVideoEffectList";
-    if ((match[1] === "Audio" ? "audio" : "video") !== effectType) {
-      return null;
-    }
-    if (typeof qe === "undefined" || !qe || !qe.project || typeof qe.project[methodName] !== "function") {
-      return null;
-    }
-    index = Number(match[2]);
-    list = safeValue(function () { return qe.project[methodName](); }, null);
-    resolved = itemAt(list, index);
-    if (!resolved) {
-      return null;
-    }
-    return { effect: resolved, method: hostRef };
-  }
-
-  function resolvePremiereEffectObject(effect) {
-    var name = trimText(effect && effect.name);
-    var effectType = lowerText(effect && effect.effectType) === "audio" ? "audio" : "video";
-    var hostRef = trimText(effect && effect.hostRef);
-    var resolved = null;
-    var resolvedMethod = "";
-    var hostRefResult = null;
-    if (!name) {
-      throw new Error("Effect name is required.");
-    }
-    if (app && app.enableQE) {
-      app.enableQE();
-    }
-    if (typeof qe === "undefined" || !qe || !qe.project) {
-      throw new Error("Premiere QE effect API is unavailable.");
-    }
-    hostRefResult = resolvePremiereEffectObjectFromHostRef(effectType, hostRef);
-    if (hostRefResult) {
-      resolved = hostRefResult.effect;
-      resolvedMethod = hostRefResult.method;
-    } else if (effectType === "audio" && qe.project.getAudioEffectByName) {
-      resolved = safeValue(function () { return qe.project.getAudioEffectByName(name); }, null);
-      resolvedMethod = "qe.getAudioEffectByName";
-    } else if (qe.project.getVideoEffectByName) {
-      resolved = safeValue(function () { return qe.project.getVideoEffectByName(name); }, null);
-      resolvedMethod = "qe.getVideoEffectByName";
-    }
-    if (!resolved) {
-      throw new Error("Premiere effect not found: " + name);
-    }
-    return { name: name, effectType: effectType, effect: resolved, resolvedMethod: resolvedMethod };
-  }
-
-  function refreshVideoEffectTargetClip(target) {
-    var sequence = safeValue(function () { return requireActiveSequence(); }, null);
-    var tracks;
-    var track;
-    var clips;
-    var clip;
-    var count;
-    var i;
-    if (!sequence || !target) {
-      return target && target.clip ? target.clip : null;
-    }
-    tracks = safeValue(function () { return sequence.videoTracks; }, null);
-    track = itemAt(tracks, target.videoTrackIndex !== undefined ? target.videoTrackIndex : target.trackIndex);
-    clips = safeValue(function () { return track.clips; }, null);
-    clip = itemAt(clips, target.clipIndex);
-    if (sameTimelineClip(clip, target.clip)) {
-      target.clip = clip;
-      return clip;
-    }
-    count = collectionCount(clips);
-    for (i = 0; i < count; i += 1) {
-      clip = itemAt(clips, i);
-      if (sameTimelineClip(clip, target.clip)) {
-        target.clip = clip;
-        target.clipIndex = i;
-        return clip;
-      }
-    }
-    return target.clip || null;
-  }
-
-  function premiereEffectComponentCountFromClip(clip, source) {
-    var components;
-    var value;
-    if (!clip) {
-      return null;
-    }
-    components = safeValue(function () { return clip.components; }, null);
-    if (components) {
-      return {
-        available: true,
-        value: collectionCount(components),
-        source: source + ".components"
-      };
-    }
-    value = safeValue(function () {
-      if (typeof clip.getComponentCount === "function") {
-        return Number(clip.getComponentCount());
-      }
-      if (clip.numComponents !== undefined) {
-        return Number(clip.numComponents);
-      }
-      return NaN;
-    }, NaN);
-    if (!isNaN(value)) {
-      return {
-        available: true,
-        value: value,
-        source: source + ".componentCount"
-      };
-    }
-    return null;
-  }
-
-  function premiereEffectComponentSnapshot(target, qeTarget, effectType) {
-    var refreshedClip = effectType === "audio" ? safeValue(function () { return refreshAudioTargetClip(target); }, null) : refreshVideoEffectTargetClip(target);
-    var targetCount = premiereEffectComponentCountFromClip(refreshedClip || (target && target.clip), "timelineClip");
-    var qeCount;
-    if (targetCount) {
-      return targetCount;
-    }
-    qeCount = premiereEffectComponentCountFromClip(qeTarget && qeTarget.clip, "qeClip");
-    if (qeCount) {
-      return qeCount;
-    }
-    return {
-      available: false,
-      value: null,
-      source: "unavailable"
-    };
-  }
-
-  function premiereEffectReturnValueLabel(value) {
-    if (value === undefined) {
-      return "undefined";
-    }
-    if (value === null) {
-      return "null";
-    }
-    return String(value);
-  }
-
-  function addPremiereEffectWithMethod(qeTarget, resolved, target, method) {
-    var before = premiereEffectComponentSnapshot(target, qeTarget, resolved.effectType);
-    var after;
-    var returnValue;
-    var diagnostics;
-    var delta = null;
-    try {
-      returnValue = qeTarget.clip[method](resolved.effect);
-    } catch (error) {
-      return { ok: false, error: resolved.name + " apply failed: " + String(error) };
-    }
-    after = premiereEffectComponentSnapshot(target, qeTarget, resolved.effectType);
-    if (before.available && after.available) {
-      delta = Number(after.value) - Number(before.value);
-    }
-    diagnostics = {
-      requestedEffectName: resolved.name,
-      effectType: resolved.effectType,
-      resolvedMethod: resolved.resolvedMethod || "",
-      returnValue: returnValue,
-      returnValueText: premiereEffectReturnValueLabel(returnValue),
-      componentCountBefore: before.value,
-      componentCountAfter: after.value,
-      componentCountDelta: delta,
-      componentCountSource: after.source || before.source,
-      verificationAvailable: !!(before.available && after.available)
-    };
-    if (returnValue === false && !(delta > 0)) {
-      return {
-        ok: false,
-        method: "qe." + method,
-        qeTrackIndex: qeTarget.qeTrackIndex !== undefined ? qeTarget.qeTrackIndex : -1,
-        qeItemIndex: qeTarget.qeItemIndex,
-        matchedBy: qeTarget.matchedBy,
-        diagnostics: diagnostics,
-        error: resolved.name + " apply command returned false and no effect was added to the selected clip."
-      };
-    }
-    if (before.available && after.available && !(delta > 0)) {
-      return {
-        ok: false,
-        method: "qe." + method,
-        qeTrackIndex: qeTarget.qeTrackIndex !== undefined ? qeTarget.qeTrackIndex : -1,
-        qeItemIndex: qeTarget.qeItemIndex,
-        matchedBy: qeTarget.matchedBy,
-        diagnostics: diagnostics,
-        error: resolved.name + " apply command ran, but Premiere did not add an effect component to the selected clip."
-      };
-    }
-    return {
-      ok: true,
-      method: "qe." + method,
-      qeTrackIndex: qeTarget.qeTrackIndex !== undefined ? qeTarget.qeTrackIndex : -1,
-      qeItemIndex: qeTarget.qeItemIndex,
-      matchedBy: qeTarget.matchedBy,
-      diagnostics: diagnostics
-    };
-  }
-
-  function addPremiereEffectToQeClip(qeTarget, resolved, target) {
-    var method = resolved.effectType === "audio" ? "addAudioEffect" : "addVideoEffect";
-    if (!qeTarget || !qeTarget.ok) {
-      return qeTarget || { ok: false, error: "QE clip was not resolved." };
-    }
-    if (typeof qeTarget.clip[method] === "function") {
-      return addPremiereEffectWithMethod(qeTarget, resolved, target, method);
-    }
-    if (typeof qeTarget.clip.addEffect === "function") {
-      return addPremiereEffectWithMethod(qeTarget, resolved, target, "addEffect");
-    }
-    return { ok: false, error: "QE clip does not support effect application." };
-  }
-
-  function premierePresetApplyUnsupportedMessage(name) {
-    return "Premiere preset apply is unavailable for \"" + name + "\". This CEP/QE host session does not expose a supported preset apply API; apply it manually from Effects > Presets.";
-  }
-
-  function premierePresetPathFromHostRef(hostRef) {
-    var text = String(hostRef || "");
-    var index = text.indexOf("#");
-    if (index > 0) {
-      return text.substring(0, index);
-    }
-    if (/\.(prfpset|prpreset)$/i.test(text)) {
-      return text;
-    }
-    return "";
-  }
-
-  function premierePresetPathFromPreset(preset) {
-    var explicit = trimText(firstValue(preset || {}, ["presetPath", "filePath", "path"], ""));
-    if (explicit && /\.(prfpset|prpreset)$/i.test(explicit)) {
-      return explicit;
-    }
-    return premierePresetPathFromHostRef(trimText(preset && preset.hostRef));
-  }
-
-  function premierePresetPathExists(presetPath) {
-    var file;
-    if (!presetPath || typeof File === "undefined") {
-      return false;
-    }
-    file = safeValue(function () { return new File(presetPath); }, null);
-    return !!safeValue(function () { return file && file.exists; }, false);
-  }
-
-  function premierePresetFileContainsName(file, name) {
-    var filePath = trimText(safeValue(function () { return String(file.fsName || file.fullName || ""); }, ""));
-    var fileName = trimText(safeValue(function () { return String(file.name || fileNameFromPath(filePath)); }, "")).replace(/\.(prfpset|prpreset)$/i, "");
-    var presetNames;
-    var text;
-    var i;
-    if (!name) {
-      return false;
-    }
-    if (lowerText(fileName) === lowerText(name)) {
-      return true;
-    }
-    text = readPremierePresetFileText(file);
-    presetNames = text ? premierePresetNamesFromXml(text) : [];
-    for (i = 0; i < presetNames.length; i += 1) {
-      if (lowerText(presetNames[i]) === lowerText(name)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function findPremierePresetFileByNameInFolder(folder, name, depth, stats) {
-    var entries;
-    var entry;
-    var entryName;
-    var isPresetFile;
-    var isFolderLike;
-    var found;
-    var i;
-    if (!folder || !name || depth > 6 || stats.files >= 100 || stats.folders >= 360) {
-      return "";
-    }
-    if (!premierePresetFolderLooksRelevant(folder, depth)) {
-      return "";
-    }
-    stats.folders += 1;
-    try {
-      entries = folder.getFiles ? folder.getFiles() : [];
-    } catch (_) {
-      return "";
-    }
-    if (!isArray(entries)) {
-      return "";
-    }
-    for (i = 0; i < entries.length && stats.files < 100 && stats.folders < 360; i += 1) {
-      entry = entries[i];
-      entryName = trimText(safeValue(function () { return String(entry.name || entry.fsName || entry.fullName || ""); }, ""));
-      isPresetFile = /\.(prfpset|prpreset)$/i.test(entryName);
-      isFolderLike = !!safeValue(function () { return entry && entry.getFiles; }, false);
-      if (isPresetFile) {
-        stats.files += 1;
-        if (premierePresetFileContainsName(entry, name)) {
-          return trimText(safeValue(function () { return String(entry.fsName || entry.fullName || ""); }, ""));
-        }
-      } else if (isFolderLike) {
-        found = findPremierePresetFileByNameInFolder(entry, name, depth + 1, stats);
-        if (found) {
-          return found;
-        }
-      }
-    }
-    return "";
-  }
-
-  function findPremierePresetFileByName(name) {
-    var roots = premierePresetSearchRoots(null);
-    var stats = { files: 0, folders: 0 };
-    var found;
-    var i;
-    for (i = 0; i < roots.length && stats.files < 100 && stats.folders < 360; i += 1) {
-      found = findPremierePresetFileByNameInFolder(roots[i], name, 0, stats);
-      if (found) {
-        return found;
-      }
-    }
-    return "";
-  }
-
-  function premierePresetFileFromPath(presetPath) {
-    if (!presetPath || typeof File === "undefined") {
-      return null;
-    }
-    return safeValue(function () { return new File(presetPath); }, null);
-  }
-
-  function premierePresetObjectText(source, names) {
-    var value;
-    var i;
-    if (!source) {
-      return "";
-    }
-    for (i = 0; i < names.length; i += 1) {
-      value = safeValue(function () { return source[names[i]]; }, "");
-      if (typeof value === "function") {
-        value = safeValue(function () { return source[names[i]](); }, "");
-      }
-      value = trimText(value);
-      if (value) {
-        return value;
-      }
-    }
-    return "";
-  }
-
-  function premierePresetObjectMatches(source, name, effectType) {
-    var objectName = premierePresetObjectText(source, ["name", "displayName", "label"]);
-    var objectType = lowerText(premierePresetObjectText(source, ["effectType", "mediaType", "type"]));
-    if (!objectName || lowerText(objectName) !== lowerText(name)) {
-      return false;
+    $.evalFile(moduleFile);
+    premiereEffectsModuleCache = global.TFAgentPremiereEffectsModule || null;
+    if (!premiereEffectsModuleCache) {
+      throw new Error("Effects module failed to initialize.");
     }
-    if (!objectType || objectType === "preset") {
-      return true;
-    }
-    return objectType === lowerText(effectType);
-  }
-
-  function findPremierePresetObjectInCollection(collection, name, effectType, depth) {
-    var count;
-    var item;
-    var childCollection;
-    var found;
-    var i;
-    if (!collection || depth > 5) {
-      return null;
-    }
-    if (premierePresetObjectMatches(collection, name, effectType)) {
-      return collection;
-    }
-    childCollection = premiereEffectChildCollection(collection);
-    if (childCollection) {
-      found = findPremierePresetObjectInCollection(childCollection, name, effectType, depth + 1);
-      if (found) {
-        return found;
-      }
-    }
-    count = collectionCount(collection);
-    for (i = 0; i < count; i += 1) {
-      item = itemAt(collection, i);
-      if (!item || typeof item === "string") {
-        continue;
-      }
-      if (premierePresetObjectMatches(item, name, effectType)) {
-        return item;
-      }
-      childCollection = premiereEffectChildCollection(item);
-      if (childCollection) {
-        found = findPremierePresetObjectInCollection(childCollection, name, effectType, depth + 1);
-        if (found) {
-          return found;
-        }
-      }
-    }
-    return null;
-  }
-
-  function findPremierePresetObjectFromLists(name, effectType, attempted, phase) {
-    var methods = effectType === "audio"
-      ? ["getAudioEffectPresetList", "getEffectPresetList", "getPresetList"]
-      : ["getVideoEffectPresetList", "getEffectPresetList", "getPresetList"];
-    var list;
-    var resolved;
-    var i;
-    if (typeof qe === "undefined" || !qe || !qe.project) {
-      return null;
-    }
-    for (i = 0; i < methods.length; i += 1) {
-      if (typeof qe.project[methods[i]] === "function") {
-        attempted.push("qe.project." + methods[i] + "() search" + (phase ? " " + phase : ""));
-        list = safeValue(function () { return qe.project[methods[i]](); }, null);
-        resolved = findPremierePresetObjectInCollection(list, name, effectType, 0);
-        if (resolved) {
-          return resolved;
-        }
-      }
-    }
-    return null;
-  }
-
-  function importPremierePresetPath(presetPath, attempted) {
-    var importMethods = ["importPreset", "importPresets", "importEffectPreset", "importEffectPresets", "loadPreset", "loadPresets"];
-    var file = premierePresetFileFromPath(presetPath);
-    var imported = false;
-    var i;
-    if (typeof qe === "undefined" || !qe || !qe.project || !presetPath) {
-      return false;
-    }
-    for (i = 0; i < importMethods.length; i += 1) {
-      if (typeof qe.project[importMethods[i]] === "function") {
-        attempted.push("qe.project." + importMethods[i] + "(path)");
-        imported = safeValue(function () {
-          qe.project[importMethods[i]](presetPath);
-          return true;
-        }, imported);
-        if (file) {
-          attempted.push("qe.project." + importMethods[i] + "(File)");
-          imported = safeValue(function () {
-            qe.project[importMethods[i]](file);
-            return true;
-          }, imported);
-        }
-      }
-    }
-    return imported;
-  }
-
-  function resolvePremierePresetObject(preset) {
-    var name = trimText(preset && preset.name);
-    var effectType = lowerText(preset && preset.effectType) === "audio" ? "audio" : "video";
-    var presetPath = premierePresetPathFromPreset(preset);
-    var methods = effectType === "audio"
-      ? ["getAudioEffectPresetByName", "getEffectPresetByName", "getPresetByName"]
-      : ["getVideoEffectPresetByName", "getEffectPresetByName", "getPresetByName"];
-    var attempted = [];
-    var resolved = null;
-    var relocatedPath = "";
-    var i;
-    if (!name) {
-      throw new Error("Preset name is required.");
-    }
-    if (app && app.enableQE) {
-      app.enableQE();
-    }
-    if (typeof qe === "undefined" || !qe || !qe.project) {
-      throw new Error(premierePresetApplyUnsupportedMessage(name));
-    }
-    for (i = 0; i < methods.length; i += 1) {
-      if (typeof qe.project[methods[i]] === "function") {
-        attempted.push("qe.project." + methods[i] + "(name)");
-        resolved = safeValue(function () { return qe.project[methods[i]](name); }, null);
-        if (resolved) {
-          break;
-        }
-      }
-    }
-    if (!resolved) {
-      resolved = findPremierePresetObjectFromLists(name, effectType, attempted, "before import");
-    }
-    if (presetPath && !premierePresetPathExists(presetPath)) {
-      relocatedPath = findPremierePresetFileByName(trimText(preset && preset.presetName) || name);
-      if (relocatedPath) {
-        attempted.push("preset-file-search(name) relocated path");
-        presetPath = relocatedPath;
-      }
-    } else if (!presetPath) {
-      relocatedPath = findPremierePresetFileByName(trimText(preset && preset.presetName) || name);
-      if (relocatedPath) {
-        attempted.push("preset-file-search(name)");
-        presetPath = relocatedPath;
-      }
-    }
-    if (!resolved && presetPath) {
-      importPremierePresetPath(presetPath, attempted);
-      for (i = 0; i < methods.length; i += 1) {
-        if (typeof qe.project[methods[i]] === "function") {
-          attempted.push("qe.project." + methods[i] + "(name after path import)");
-          resolved = safeValue(function () { return qe.project[methods[i]](name); }, null);
-          if (resolved) {
-            break;
-          }
-        }
-      }
-      if (!resolved) {
-        resolved = findPremierePresetObjectFromLists(name, effectType, attempted, "after import");
-      }
-    }
-    if (!resolved && !presetPath) {
-      throw new Error(premierePresetApplyUnsupportedMessage(name) + (attempted.length ? " Tried: " + attempted.join(", ") + "." : ""));
-    }
-    return {
-      name: name,
-      effectType: effectType,
-      preset: resolved,
-      presetPath: presetPath,
-      presetFile: premierePresetFileFromPath(presetPath),
-      attempted: attempted
-    };
-  }
-
-  function premierePresetBaseArgVariants(resolved) {
-    var variants = [];
-    if (resolved && resolved.preset) {
-      variants.push({ label: "preset object", args: [resolved.preset] });
-    }
-    if (resolved && resolved.presetPath) {
-      variants.push({ label: "preset path", args: [resolved.presetPath] });
-    }
-    if (resolved && resolved.presetFile) {
-      variants.push({ label: "preset File", args: [resolved.presetFile] });
-    }
-    if (resolved && resolved.name) {
-      variants.push({ label: "preset name", args: [resolved.name] });
-    }
-    return variants;
-  }
-
-  function premierePresetClipArgVariants(qeTarget, target, resolved) {
-    var base = premierePresetBaseArgVariants(resolved);
-    var clips = [];
-    var variants = [];
-    var i;
-    var j;
-    if (qeTarget && qeTarget.clip) {
-      clips.push({ label: "qe clip", value: qeTarget.clip });
-    }
-    if (target && target.clip) {
-      clips.push({ label: "timeline clip", value: target.clip });
-    }
-    for (i = 0; i < clips.length; i += 1) {
-      for (j = 0; j < base.length; j += 1) {
-        variants.push({ label: clips[i].label + ", " + base[j].label, args: [clips[i].value].concat(base[j].args) });
-        variants.push({ label: base[j].label + ", " + clips[i].label, args: base[j].args.concat([clips[i].value]) });
-      }
-    }
-    return variants;
+    return premiereEffectsModuleCache;
   }
 
-  function callPremierePresetApplyMethod(owner, ownerLabel, method, variant, qeTarget, resolved, target) {
-    var before;
-    var after;
-    var returnValue;
-    var delta = null;
-    var diagnostics;
-    if (!owner || typeof owner[method] !== "function") {
-      return null;
+  function callPremiereEffectsModule(methodName, payload) {
+    var module = loadPremiereEffectsModule();
+    if (!module || typeof module[methodName] !== "function") {
+      throw new Error("Effects module method is unavailable: " + methodName);
     }
-    before = premiereEffectComponentSnapshot(target, qeTarget, resolved.effectType);
-    try {
-      returnValue = owner[method].apply(owner, variant.args);
-    } catch (error) {
-      return { ok: false, attempted: ownerLabel + "." + method + "(" + variant.label + ")", error: String(error) };
-    }
-    after = premiereEffectComponentSnapshot(target, qeTarget, resolved.effectType);
-    if (before.available && after.available) {
-      delta = Number(after.value) - Number(before.value);
-    }
-    diagnostics = {
-      requestedPresetName: resolved.name,
-      effectType: resolved.effectType,
-      returnValue: returnValue,
-      returnValueText: premiereEffectReturnValueLabel(returnValue),
-      componentCountBefore: before.value,
-      componentCountAfter: after.value,
-      componentCountDelta: delta,
-      componentCountSource: after.source || before.source,
-      verificationAvailable: !!(before.available && after.available),
-      argumentVariant: variant.label
-    };
-    if (returnValue === false) {
-      return {
-        ok: false,
-        method: ownerLabel + "." + method,
-        attempted: ownerLabel + "." + method + "(" + variant.label + ")",
-        diagnostics: diagnostics,
-        error: resolved.name + " preset apply command returned false."
-      };
-    }
-    return {
-      ok: true,
-      method: ownerLabel + "." + method,
-      attempted: ownerLabel + "." + method + "(" + variant.label + ")",
-      qeTrackIndex: qeTarget.qeTrackIndex !== undefined ? qeTarget.qeTrackIndex : -1,
-      qeItemIndex: qeTarget.qeItemIndex,
-      matchedBy: qeTarget.matchedBy,
-      diagnostics: diagnostics
-    };
-  }
-
-  function tryPremierePresetApplyMethods(owner, ownerLabel, methods, variants, qeTarget, resolved, target, attempts, errors) {
-    var result;
-    var i;
-    var j;
-    for (i = 0; i < methods.length; i += 1) {
-      if (!owner || typeof owner[methods[i]] !== "function") {
-        continue;
-      }
-      for (j = 0; j < variants.length; j += 1) {
-        result = callPremierePresetApplyMethod(owner, ownerLabel, methods[i], variants[j], qeTarget, resolved, target);
-        if (!result) {
-          continue;
-        }
-        attempts.push(result.attempted || (ownerLabel + "." + methods[i]));
-        if (result.ok) {
-          return result;
-        }
-        errors.push(result.error || "preset apply failed");
-      }
-    }
-    return null;
-  }
-
-  function uniquePremierePresetMethodNames(groups) {
-    var seen = {};
-    var names = [];
-    var group;
-    var i;
-    var j;
-    for (i = 0; i < groups.length; i += 1) {
-      group = groups[i] || [];
-      for (j = 0; j < group.length; j += 1) {
-        if (!seen[group[j]]) {
-          seen[group[j]] = true;
-          names.push(group[j]);
-        }
-      }
-    }
-    return names;
-  }
-
-  function collectPremierePresetApplyAvailability(owner, ownerLabel, methods, available, checkedOwners) {
-    var hasOwner = !!owner;
-    var i;
-    if (!checkedOwners[ownerLabel]) {
-      checkedOwners[ownerLabel] = hasOwner ? "present" : "missing";
-    }
-    if (!hasOwner) {
-      return;
-    }
-    for (i = 0; i < methods.length; i += 1) {
-      if (typeof owner[methods[i]] === "function") {
-        available.push(ownerLabel + "." + methods[i]);
-      }
-    }
-  }
-
-  function premierePresetSourceDiagnostic(resolved) {
-    var parts = [];
-    var fileStatus = "";
-    if (resolved && resolved.preset) {
-      parts.push("QE preset object resolved");
-    } else {
-      parts.push("QE preset object not resolved");
-    }
-    if (resolved && resolved.presetPath) {
-      fileStatus = premierePresetPathExists(resolved.presetPath) ? "found" : "missing";
-      parts.push("preset file " + fileStatus + ": " + fileNameFromPath(resolved.presetPath));
-    } else {
-      parts.push("no preset file path");
-    }
-    return parts.join("; ");
+    return module[methodName](payload || {});
   }
 
-  function premierePresetApplyDiagnostics(qeTarget, target, resolved, clipMethods, ownerClipMethods, selectionMethods) {
-    var available = [];
-    var checkedOwners = {};
-    var ownerNames = [];
-    var methodNames = uniquePremierePresetMethodNames([clipMethods, ownerClipMethods, selectionMethods]);
-    var qeSequence = safeValue(function () {
-      return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
-    }, null);
-    var owner;
-    collectPremierePresetApplyAvailability(qeTarget && qeTarget.clip, "qe.clip", clipMethods, available, checkedOwners);
-    collectPremierePresetApplyAvailability(target && target.clip, "timeline.clip", clipMethods, available, checkedOwners);
-    collectPremierePresetApplyAvailability(qeSequence, "qe.sequence", ownerClipMethods.concat(selectionMethods), available, checkedOwners);
-    collectPremierePresetApplyAvailability(typeof qe !== "undefined" && qe && qe.project ? qe.project : null, "qe.project", ownerClipMethods.concat(selectionMethods), available, checkedOwners);
-    for (owner in checkedOwners) {
-      if (Object.prototype.hasOwnProperty.call(checkedOwners, owner)) {
-        ownerNames.push(owner + "=" + checkedOwners[owner]);
-      }
-    }
-    return "Preset source: " + premierePresetSourceDiagnostic(resolved) + ". " +
-      "Available preset apply methods: " + (available.length ? available.join(", ") : "none") + ". " +
-      "Checked owners: " + ownerNames.join(", ") + ". " +
-      "Checked method names: " + methodNames.join("/");
-  }
-
-  function addPremierePresetToQeClip(qeTarget, resolved, target) {
-    var clipMethods = ["applyPreset", "applyEffectPreset", "addPreset", "addEffectPreset", "applyPresetByName", "applyEffectPresetByName", "addPresetByName", "addEffectPresetByName", "applyVideoPreset", "applyAudioPreset", "addVideoPreset", "addAudioPreset"];
-    var ownerClipMethods = ["applyPresetToClip", "applyEffectPresetToClip", "addPresetToClip", "addEffectPresetToClip"];
-    var selectionMethods = ["applyPresetToSelection", "applyEffectPresetToSelection", "addPresetToSelection", "addEffectPresetToSelection"];
-    var attempts = resolved && resolved.attempted ? resolved.attempted.slice(0) : [];
-    var errors = [];
-    var baseVariants = premierePresetBaseArgVariants(resolved);
-    var clipVariants;
-    var qeSequence;
-    var result;
-    var i;
-    if (!qeTarget || !qeTarget.ok) {
-      return qeTarget || { ok: false, error: "QE clip was not resolved." };
-    }
-    result = tryPremierePresetApplyMethods(qeTarget.clip, "qe.clip", clipMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
-    if (result) {
-      return result;
-    }
-    if (target && target.clip) {
-      result = tryPremierePresetApplyMethods(target.clip, "timeline.clip", clipMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
-      if (result) {
-        return result;
-      }
-    }
-    clipVariants = premierePresetClipArgVariants(qeTarget, target, resolved);
-    qeSequence = safeValue(function () { return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null; }, null);
-    result = tryPremierePresetApplyMethods(qeSequence, "qe.sequence", ownerClipMethods, clipVariants, qeTarget, resolved, target, attempts, errors);
-    if (result) {
-      return result;
-    }
-    result = tryPremierePresetApplyMethods(qe.project, "qe.project", ownerClipMethods, clipVariants, qeTarget, resolved, target, attempts, errors);
-    if (result) {
-      return result;
-    }
-    result = tryPremierePresetApplyMethods(qeSequence, "qe.sequence", selectionMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
-    if (result) {
-      return result;
-    }
-    result = tryPremierePresetApplyMethods(qe.project, "qe.project", selectionMethods, baseVariants, qeTarget, resolved, target, attempts, errors);
-    if (result) {
-      return result;
-    }
-    return {
-      ok: false,
-      error: premierePresetApplyUnsupportedMessage(resolved.name) + " " +
-        premierePresetApplyDiagnostics(qeTarget, target, resolved, clipMethods, ownerClipMethods, selectionMethods) +
-        (attempts.length ? " Tried: " + attempts.join(", ") + "." : "") +
-        (errors.length ? " Errors: " + errors.join(" / ") : "")
-    };
-  }
-
-  function applyPremierePresetToSelection(sequence, normalized) {
-    var targets = selectedPremiereEffectTargets(sequence, normalized.effectType);
-    var resolved;
-    var results = [];
-    var warnings = [];
-    var applied = 0;
-    var skipped = 0;
-    var qeTarget;
-    var appliedResult;
-    var target;
-    var i;
-    if (!targets.length) {
-      throw new Error(premiereEffectNoSelectionMessage());
-    }
-    resolved = resolvePremierePresetObject(normalized);
-    for (i = 0; i < targets.length; i += 1) {
-      target = targets[i];
-      qeTarget = resolved.effectType === "audio" ? qeAudioClipForTarget(target) : qeVideoClipForTarget(target);
-      appliedResult = addPremierePresetToQeClip(qeTarget, resolved, target);
-      if (appliedResult.ok) {
-        applied += 1;
-      } else {
-        skipped += 1;
-        warnings.push((target.clipName || target.name || "Selected clip") + ": " + (appliedResult.error || "preset apply failed"));
-      }
-      results.push({
-        ok: !!appliedResult.ok,
-        clipName: target.clipName || target.name || "",
-        trackIndex: target.trackIndex !== undefined ? target.trackIndex : target.audioTrackIndex,
-        clipIndex: target.clipIndex,
-        method: appliedResult.method || "",
-        qeTrackIndex: appliedResult.qeTrackIndex !== undefined ? appliedResult.qeTrackIndex : -1,
-        error: appliedResult.ok ? "" : (appliedResult.error || "preset apply failed")
-      });
-    }
-    if (!applied) {
-      throw new Error(warnings.length ? warnings.join(" / ") : premierePresetApplyUnsupportedMessage(resolved.name));
-    }
-    return {
-      type: "applyPremiereEffectToSelection",
-      effectName: resolved.name,
-      category: normalized.category,
-      effectType: resolved.effectType,
-      itemType: "preset",
-      engine: "qe-dom",
-      selectedCount: targets.length,
-      applied: applied,
-      skipped: skipped,
-      warnings: warnings,
-      results: results
-    };
+  function pitchRatioToParameterValue(pitchRatio) {
+    var value = Number(pitchRatio);
+    return (value - 0.5) / 1.5;
   }
 
-  function applyPremiereEffectToSelection(payload) {
-    var sequence = requireActiveSequence();
-    var normalized = normalizePremiereEffectItem(payload && payload.effect ? payload.effect : payload || {}, 0, "video");
-    var resolved;
-    var targets;
-    var results = [];
-    var warnings = [];
-    var applied = 0;
-    var skipped = 0;
-    var qeTarget;
-    var appliedResult;
-    var target;
-    var i;
-    if (normalized.itemType === "preset") {
-      return applyPremierePresetToSelection(sequence, normalized);
-    }
-    resolved = resolvePremiereEffectObject(normalized);
-    targets = selectedPremiereEffectTargets(sequence, resolved.effectType);
-    if (!targets.length) {
-      throw new Error(premiereEffectNoSelectionMessage());
-    }
-    for (i = 0; i < targets.length; i += 1) {
-      target = targets[i];
-      qeTarget = resolved.effectType === "audio" ? qeAudioClipForTarget(target) : qeVideoClipForTarget(target);
-      appliedResult = addPremiereEffectToQeClip(qeTarget, resolved, target);
-      if (appliedResult.ok) {
-        applied += 1;
-      } else {
-        skipped += 1;
-        warnings.push((target.clipName || target.name || "Selected clip") + ": " + (appliedResult.error || "apply failed"));
-      }
-      results.push({
-        ok: !!appliedResult.ok,
-        clipName: target.clipName || target.name || "",
-        trackIndex: target.trackIndex !== undefined ? target.trackIndex : target.audioTrackIndex,
-        clipIndex: target.clipIndex,
-        method: appliedResult.method || "",
-        qeTrackIndex: appliedResult.qeTrackIndex !== undefined ? appliedResult.qeTrackIndex : -1,
-        qeItemIndex: appliedResult.qeItemIndex !== undefined ? appliedResult.qeItemIndex : -1,
-        matchedBy: appliedResult.matchedBy || "",
-        diagnostics: appliedResult.diagnostics || null,
-        error: appliedResult.ok ? "" : (appliedResult.error || "apply failed")
-      });
-    }
-    if (!applied) {
-      throw new Error(warnings.length ? warnings.join(" / ") : resolved.name + " apply failed.");
-    }
-    return {
-      type: "applyPremiereEffectToSelection",
-      effectName: resolved.name,
-      category: normalized.category,
-      effectType: resolved.effectType,
-      itemType: "effect",
-      engine: "qe-dom",
-      selectedCount: targets.length,
-      applied: applied,
-      skipped: skipped,
-      warnings: warnings,
-      results: results
-    };
+  function pitchParameterValueToRatio(parameterValue) {
+    return 0.5 + Number(parameterValue) * 1.5;
   }
 
   function ensurePitchEffect(target) {
-    var component = findExistingPitchComponent(target.clip);
+    var components = findExistingPitchComponents(target.clip);
+    var component;
     var beforeCount = componentCountForClip(target.clip);
+    var qePitch;
     var added;
-    if (component) {
-      return { ok: true, component: component, added: false };
+    if (components.length) {
+      return { ok: true, components: components, added: false };
+    }
+    qePitch = qePitchComponentForTarget(target);
+    if (qePitch.ok) {
+      refreshAudioTargetClip(target);
+      components = findExistingPitchComponents(target.clip);
+      if (components.length) {
+        return { ok: true, components: components, added: false, method: "standard.existing" };
+      }
+      return { ok: false, error: "Pitch Shifter exists, but Premiere did not expose its standard Ratio control. No pitch value was changed." };
     }
     added = addAudioPitchEffectWithQe(target, "Pitch Shifter");
     if (!added.ok) {
       return added;
     }
     component = findPitchComponentAfterAdd(target, beforeCount);
-    if (!component) {
-      return { ok: false, error: "Pitch Shifter???곕떽????筌?component 筌뤴뫖以?癒?퐣 ?類ㅼ뵥??? 筌륁궢六??щ빍??" };
+    if (component) {
+      components = findExistingPitchComponents(target.clip);
+      return { ok: true, components: components.length ? components : [component], added: true, method: added.method };
     }
-    return { ok: true, component: component, added: true, method: added.method };
+    return { ok: false, error: "Pitch Shifter was added, but Premiere did not expose its standard Ratio control. No pitch value was changed." };
   }
 
   function setPitchComponentValue(component, pitchParamValue) {
     var parameter = findPitchParameter(component);
     var value;
+    var parameterValue;
+    var rawReadBack;
+    var readBack;
+    var lastError = "";
     if (!parameter || !parameter.property || typeof parameter.property.setValue !== "function") {
-      return { ok: false, error: "Pitch Shifter?癒?퐣 ??륁젟 揶쎛?館釉???깊뒄 ???뵬沃섎챸苑ｇ몴?筌≪뼚? 筌륁궢六??щ빍??" };
+      return { ok: false, error: "Pitch Shifter Ratio parameter is not writable." };
     }
-    value = Math.round(Number(pitchParamValue || 1) * 100) / 100;
+    value = Number(pitchParamValue || 1);
+    if (!isFinite(value) || value <= 0) {
+      return { ok: false, error: "Pitch Shifter Ratio must be greater than zero." };
+    }
+    value = Math.round(value * 100) / 100;
+    parameterValue = pitchRatioToParameterValue(value);
     try {
-      parameter.property.setValue(value, true);
-      return { ok: true, parameterName: parameter.name, value: value, units: parameter.units };
-    } catch (error) {
-      try {
-        parameter.property.setValue(value);
-        return { ok: true, parameterName: parameter.name, value: value, units: parameter.units };
-      } catch (error2) {
-        return { ok: false, error: "??깊뒄 ???뵬沃섎챸苑???륁젟 ??쎈솭: " + String(error2 || error) };
+      parameter.property.setValue(parameterValue, 1);
+      if (typeof parameter.property.getValue === "function") {
+        rawReadBack = parameter.property.getValue();
+        readBack = numeric(firstValue(rawReadBack, ["value", "currentValue", "paramValue"], rawReadBack), NaN);
+        if (!isNaN(readBack) && Math.abs(readBack - parameterValue) <= 0.005) {
+          return { ok: true, parameterName: parameter.name, value: value, parameterValue: parameterValue, readBack: readBack, units: parameter.units };
+        }
       }
+    } catch (error) {
+      lastError = String(error);
     }
+    return { ok: false, error: "Pitch Shifter Ratio write was not confirmed by Premiere read-back." + (lastError ? " " + lastError : "") };
   }
 
   function applyPitchToTarget(target, pitchParamValue) {
     var ensured = ensurePitchEffect(target);
     var setResult;
+    var component;
+    var i;
     if (!ensured.ok) {
       return ensured;
     }
-    setResult = setPitchComponentValue(ensured.component, pitchParamValue);
-    if (!setResult.ok) {
-      return setResult;
+    if (ensured.components && ensured.components.length) {
+      for (i = 0; i < ensured.components.length; i += 1) {
+        component = ensured.components[i];
+        setResult = setPitchComponentValue(component, pitchParamValue);
+        if (!setResult.ok) {
+          return { ok: false, error: "Pitch Shifter effect " + (i + 1) + " Ratio could not be set. " + (setResult.error || "") };
+        }
+      }
+      setResult.componentCount = ensured.components.length;
+    } else {
+      return { ok: false, error: "Pitch Shifter Ratio control was not resolved. No pitch value was changed." };
     }
     setResult.addedEffect = !!ensured.added;
-    setResult.effectName = componentDisplayText(ensured.component);
+    setResult.effectName = component ? componentDisplayText(component) : "Pitch Shifter";
     return setResult;
   }
 
@@ -10171,7 +8502,9 @@
     var applied = 0;
     var skipped = 0;
     var warnings = [];
+    var seenVideoItems = {};
     var speedResult;
+    var videoSpeedResult;
     var pitchResult;
     var target;
     var ok;
@@ -10186,14 +8519,15 @@
     }
     for (i = 0; i < targets.length; i += 1) {
       target = targets[i];
-      speedResult = applySpeedWithQe(target, speedPercent);
-      pitchResult = speedResult.ok ? applyPitchToTarget(target, pitchParamValue) : { ok: false, error: speedResult.error };
-      ok = !!(speedResult.ok && pitchResult.ok);
+      pitchResult = applyPitchToTarget(target, pitchParamValue);
+      speedResult = pitchResult.ok ? applySpeedWithQe(target, speedPercent) : { ok: false, error: pitchResult.error };
+      videoSpeedResult = speedResult.ok ? applyLinkedVideoSpeedWithQe(sequence, target, speedPercent, seenVideoItems) : { ok: false, error: speedResult.error };
+      ok = !!(speedResult.ok && videoSpeedResult.ok && pitchResult.ok);
       if (ok) {
         applied += 1;
       } else {
         skipped += 1;
-        warnings.push((target.clipName || "Audio clip") + ": " + (pitchResult.error || speedResult.error || "Apply failed"));
+        warnings.push((target.clipName || "Audio clip") + ": " + (pitchResult.error || speedResult.error || videoSpeedResult.error || "Apply failed"));
       }
       results.push({
         ok: ok,
@@ -10202,10 +8536,12 @@
         clipIndex: target.clipIndex,
         speedApplied: !!speedResult.ok,
         speedMethod: speedResult.method || "",
+        videoSpeedApplied: !!videoSpeedResult.ok,
+        videoSpeedMethod: videoSpeedResult.method || "",
         pitchApplied: !!pitchResult.ok,
         pitchParameter: pitchResult.parameterName || "",
         addedPitchEffect: !!pitchResult.addedEffect,
-        error: ok ? "" : (pitchResult.error || speedResult.error || "?怨몄뒠 ??쎈솭")
+        error: ok ? "" : (pitchResult.error || speedResult.error || videoSpeedResult.error || "?怨몄뒠 ??쎈솭")
       });
     }
     return {
@@ -14481,7 +12817,7 @@
 
     listPremiereEffects: function (jsonString) {
       try {
-        return ok(listPremiereEffects(parseJson(jsonString || "{}")));
+        return ok(callPremiereEffectsModule("listPremiereEffects", parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }
@@ -14489,7 +12825,7 @@
 
     previewPremiereEffectTargets: function (jsonString) {
       try {
-        return ok(previewPremiereEffectTargets(parseJson(jsonString || "{}")));
+        return ok(callPremiereEffectsModule("previewPremiereEffectTargets", parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }
@@ -14497,7 +12833,7 @@
 
     applyPremiereEffectToSelection: function (jsonString) {
       try {
-        return ok(applyPremiereEffectToSelection(parseJson(jsonString || "{}")));
+        return ok(callPremiereEffectsModule("applyPremiereEffectToSelection", parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }
@@ -14806,54 +13142,6 @@
     applyUtilityFolderOrganization: function (jsonString) {
       try {
         return ok(applyUtilityFolderOrganization(parseJson(jsonString || "{}")));
-      } catch (error) {
-        return fail(error);
-      }
-    },
-
-    scanUtilityCaptionMarkers: function (jsonString) {
-      try {
-        return ok(scanUtilityCaptionMarkers(parseJson(jsonString || "{}")));
-      } catch (error) {
-        return fail(error);
-      }
-    },
-
-    scanUtilitySubtitleRemovalClips: function (jsonString) {
-      try {
-        return ok(scanUtilitySubtitleRemovalClips(parseJson(jsonString || "{}")));
-      } catch (error) {
-        return fail(error);
-      }
-    },
-
-    importUtilitySubtitleRemovalAsset: function (jsonString) {
-      try {
-        return ok(importUtilitySubtitleRemovalAsset(jsonString));
-      } catch (error) {
-        return fail(error);
-      }
-    },
-
-    addUtilitySubtitleRemovalAssetToTimeline: function (jsonString) {
-      try {
-        return ok(addUtilitySubtitleRemovalAssetToTimeline(jsonString));
-      } catch (error) {
-        return fail(error);
-      }
-    },
-
-    previewUtilityChapterMarkers: function (jsonString) {
-      try {
-        return ok(previewUtilityChapterMarkers(parseJson(jsonString || "{}")));
-      } catch (error) {
-        return fail(error);
-      }
-    },
-
-    applyUtilityChapterMarkers: function (jsonString) {
-      try {
-        return ok(applyUtilityChapterMarkers(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

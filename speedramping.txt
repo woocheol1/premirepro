@@ -1,0 +1,536 @@
+## 구현 대상
+
+운영 중인 플러그인에 다음 두 가지 적용 모드를 추가하면 됩니다.
+
+1. **선택한 클립 기준**
+
+   * 선택 클립의 `속도 다시 매핑 > 속도` 파라미터를 찾음
+   * 기존 키프레임을 제거하거나 유지
+   * 지정 위치에 속도 키프레임과 속도값 적용
+
+2. **첫 번째 클립 마커 기준**
+
+   * 선택 클립이 참조하는 원본 `ProjectItem`의 마커를 읽음
+   * 현재 잘려서 사용 중인 구간 안에 존재하는 첫 번째 마커를 선택
+   * 그 마커 위치를 클립 내부 시간으로 변환
+   * 마커를 중심으로 속도 다시 매핑 적용
+
+---
+
+# 1. 선택 클립에서 속도 다시 매핑 파라미터 찾기
+
+선택한 클립은 활성 시퀀스의 `getSelection()`으로 가져오거나 각 `VideoClipTrackItem.getIsSelected()`로 확인할 수 있습니다. `VideoClipTrackItem`에서는 컴포넌트 체인, 시작 시간, 인·아웃점, 원본 ProjectItem 등을 읽을 수 있습니다. ([Adobe Developer][1])
+
+```ts
+const ppro = require("premierepro");
+
+async function getSelectedVideoClips(sequence: any) {
+  const selection = await sequence.getSelection();
+
+  // 실제 반환 구조는 현재 프로젝트의 타입 정의에 맞게 조정
+  return selection.getTrackItems
+    ? await selection.getTrackItems()
+    : [];
+}
+```
+
+각 클립의 컴포넌트 체인을 순회하면서 `Time Remapping` 컴포넌트와 `Speed` 파라미터를 찾아야 합니다.
+
+```ts
+async function findTimeRemapSpeedParam(clip: any) {
+  const chain = await clip.getComponentChain();
+  const count = chain.getComponentCount();
+
+  for (let i = 0; i < count; i++) {
+    const component = chain.getComponentAtIndex(i);
+
+    console.log("COMPONENT", {
+      displayName: component.displayName,
+      matchName: component.matchName,
+    });
+
+    const paramCount = component.getParamCount
+      ? component.getParamCount()
+      : 0;
+
+    for (let p = 0; p < paramCount; p++) {
+      const param = component.getParamAtIndex(p);
+
+      console.log("PARAM", {
+        displayName: param.displayName,
+        keyframes: await param.areKeyframesSupported(),
+      });
+
+      const componentName =
+        `${component.matchName ?? ""} ${component.displayName ?? ""}`
+          .toLowerCase();
+
+      const paramName =
+        `${param.matchName ?? ""} ${param.displayName ?? ""}`
+          .toLowerCase();
+
+      const isTimeRemapping =
+        componentName.includes("time") &&
+        componentName.includes("remap");
+
+      const isSpeed =
+        paramName.includes("speed") ||
+        paramName.includes("속도");
+
+      if (
+        isTimeRemapping &&
+        isSpeed &&
+        await param.areKeyframesSupported()
+      ) {
+        return param;
+      }
+    }
+  }
+
+  return null;
+}
+```
+
+### 중요한 점
+
+`displayName`은 Premiere 언어 설정에 따라 달라질 수 있으므로 최종 구현에서는 가능한 경우 **내부 match name을 기준으로 찾아야 합니다.**
+
+먼저 개발 환경에서 모든 컴포넌트와 파라미터의 다음 값을 로그로 뽑아 정확한 내부 이름을 확인하는 게 좋습니다.
+
+```ts
+component.displayName
+component.matchName
+param.displayName
+param.matchName
+await param.areKeyframesSupported()
+```
+
+Adobe 공식 UXP 문서는 컴포넌트 파라미터에 시간 변화 활성화, 키프레임 생성·추가·삭제, 값 설정 및 보간 설정 기능을 제공합니다. 다만 Time Remapping의 내부 match name은 공개 API 문서에 명확히 열거되어 있지 않으므로 실제 Premiere 버전에서 한 번 검사해야 합니다. ([Adobe Developer][2])
+
+---
+
+# 2. 속도 키프레임 적용
+
+`ComponentParam`은 다음 작업을 지원합니다.
+
+* `createSetTimeVaryingAction(true)`
+* `createKeyframe(value)`
+* `createAddKeyframeAction(keyframe)`
+* `createRemoveKeyframeRangeAction()`
+* `createSetInterpolationAtKeyframeAction()` ([Adobe Developer][2])
+
+기본적인 속도 램프 구조는 다음과 같이 잡을 수 있습니다.
+
+```text
+K1: 100%
+K2: 목표 속도
+K3: 목표 속도
+K4: 100%
+```
+
+예를 들어 기준점이 클립 내부 2초이고:
+
+* 진입 램프: 6프레임
+* 고속 유지: 10프레임
+* 이탈 램프: 6프레임
+* 속도: 400%
+
+라면:
+
+```text
+K1 = 기준점 - 11프레임 : 100%
+K2 = 기준점 - 5프레임  : 400%
+K3 = 기준점 + 5프레임  : 400%
+K4 = 기준점 + 11프레임 : 100%
+```
+
+```ts
+interface RampSettings {
+  speedPercent: number;
+  rampInFrames: number;
+  holdFrames: number;
+  rampOutFrames: number;
+  replaceExisting: boolean;
+}
+```
+
+```ts
+function calculateRampPoints(
+  anchorSeconds: number,
+  fps: number,
+  settings: RampSettings,
+  clipDurationSeconds: number,
+) {
+  const frame = 1 / fps;
+
+  const halfHold = settings.holdFrames * frame / 2;
+  const rampIn = settings.rampInFrames * frame;
+  const rampOut = settings.rampOutFrames * frame;
+
+  const points = [
+    {
+      time: anchorSeconds - halfHold - rampIn,
+      speed: 100,
+    },
+    {
+      time: anchorSeconds - halfHold,
+      speed: settings.speedPercent,
+    },
+    {
+      time: anchorSeconds + halfHold,
+      speed: settings.speedPercent,
+    },
+    {
+      time: anchorSeconds + halfHold + rampOut,
+      speed: 100,
+    },
+  ];
+
+  return points.map(point => ({
+    ...point,
+    time: Math.max(
+      0,
+      Math.min(clipDurationSeconds, point.time),
+    ),
+  }));
+}
+```
+
+키프레임 객체는 값을 넣어 생성한 뒤 `position`에 `TickTime`을 지정합니다. Adobe UXP의 `Keyframe.position`은 쓰기 가능한 `TickTime` 속성입니다. ([Adobe Developer][3])
+
+```ts
+function buildAddKeyframeActions(
+  speedParam: any,
+  points: Array<{ time: number; speed: number }>,
+  secondsToTickTime: (seconds: number) => any,
+) {
+  const actions = [];
+
+  actions.push(
+    speedParam.createSetTimeVaryingAction(true),
+  );
+
+  for (const point of points) {
+    /*
+     * 실제 Time Remapping Speed 파라미터가
+     * 400 또는 4.0 중 어떤 값을 요구하는지는
+     * getStartValue()/getValueAtTime()으로 확인해야 함.
+     */
+    const keyframe = speedParam.createKeyframe(point.speed);
+    keyframe.position = secondsToTickTime(point.time);
+
+    actions.push(
+      speedParam.createAddKeyframeAction(keyframe),
+    );
+  }
+
+  return actions;
+}
+```
+
+## 속도값 단위 확인
+
+Time Remapping Speed 파라미터가 내부적으로 다음 중 무엇을 쓰는지 반드시 검사해야 합니다.
+
+```text
+100% = 100
+```
+
+또는
+
+```text
+100% = 1.0
+```
+
+다음 값을 로그로 출력하면 확인할 수 있습니다.
+
+```ts
+const startKeyframe = await speedParam.getStartValue();
+
+console.log("Time Remap start value:", startKeyframe.value);
+```
+
+`ComponentParam`은 시작값과 특정 시간의 값을 읽는 API를 제공합니다. ([Adobe Developer][2])
+
+---
+
+# 3. 첫 번째 클립 마커 가져오기
+
+Premiere UXP에서 클립 마커는 타임라인의 `TrackItem` 자체가 아니라, 해당 클립이 참조하는 **`ClipProjectItem`에 연결된 마커**로 읽습니다.
+
+`Markers.getMarkers()`는 `Sequence` 또는 `ClipProjectItem`을 소유자로 받습니다. ([Adobe Developer][4])
+
+```ts
+async function getFirstVisibleClipMarker(clip: any) {
+  const ppro = require("premierepro");
+
+  const projectItem = await clip.getProjectItem();
+  const markersObject = await ppro.Markers.getMarkers(projectItem);
+  const markers = await markersObject.getMarkers([]);
+
+  const inPoint = await clip.getInPoint();
+  const outPoint = await clip.getOutPoint();
+
+  const inTicks = tickValue(inPoint);
+  const outTicks = tickValue(outPoint);
+
+  return markers
+    .filter((marker: any) => {
+      const markerTicks = tickValue(marker.startTime);
+
+      return (
+        markerTicks >= inTicks &&
+        markerTicks < outTicks
+      );
+    })
+    .sort((a: any, b: any) => {
+      return (
+        tickValue(a.startTime) -
+        tickValue(b.startTime)
+      );
+    })[0] ?? null;
+}
+```
+
+여기서 중요한 것은 **원본에 존재하는 첫 번째 마커가 아니라 현재 타임라인에서 실제 사용 중인 인·아웃 범위 안의 첫 번째 마커**를 선택하는 것입니다.
+
+예를 들어 원본 클립에 다음 마커가 있다고 가정합니다.
+
+```text
+원본 마커: 1초, 4초, 8초
+타임라인 사용 구간: 원본 3초~10초
+```
+
+이 클립에서 사용할 첫 번째 마커는 `1초`가 아니라 `4초`입니다.
+
+---
+
+# 4. 마커 시간을 클립 내부 시간으로 변환
+
+클립 마커 시간은 원본 미디어 기준이고, Time Remapping 키프레임 위치는 선택한 클립 내부 기준으로 계산해야 합니다.
+
+일반 정방향 100% 클립에서는:
+
+```text
+클립 내부 마커 위치
+= 원본 마커 위치 - 클립 인점
+```
+
+```ts
+async function markerToClipLocalSeconds(
+  clip: any,
+  marker: any,
+) {
+  const inPoint = await clip.getInPoint();
+
+  const markerSeconds = tickToSeconds(marker.startTime);
+  const inPointSeconds = tickToSeconds(inPoint);
+
+  return markerSeconds - inPointSeconds;
+}
+```
+
+타임라인 절대 위치가 필요한 경우에는:
+
+```text
+타임라인 위치
+= 타임라인 클립 시작점
++ 클립 내부 마커 위치
+```
+
+```ts
+async function markerToSequenceSeconds(
+  clip: any,
+  marker: any,
+) {
+  const clipStart = await clip.getStartTime();
+  const localMarker =
+    await markerToClipLocalSeconds(clip, marker);
+
+  return tickToSeconds(clipStart) + localMarker;
+}
+```
+
+Adobe API에서 `getInPoint()`는 원본 ProjectItem 기준 인점이고, `getStartTime()`은 시퀀스 기준 클립 시작점입니다. ([Adobe Developer][5])
+
+---
+
+# 5. 첫 번째 마커 중심으로 램프 적용
+
+전체 흐름은 다음과 같습니다.
+
+```ts
+async function applyRampAtFirstClipMarker(
+  clip: any,
+  fps: number,
+  settings: RampSettings,
+) {
+  const marker =
+    await getFirstVisibleClipMarker(clip);
+
+  if (!marker) {
+    throw new Error(
+      "선택한 클립의 사용 범위 안에 마커가 없습니다.",
+    );
+  }
+
+  const speedParam =
+    await findTimeRemapSpeedParam(clip);
+
+  if (!speedParam) {
+    throw new Error(
+      "속도 다시 매핑의 Speed 파라미터를 찾지 못했습니다.",
+    );
+  }
+
+  const anchorSeconds =
+    await markerToClipLocalSeconds(clip, marker);
+
+  const duration =
+    await clip.getDuration();
+
+  const points = calculateRampPoints(
+    anchorSeconds,
+    fps,
+    settings,
+    tickToSeconds(duration),
+  );
+
+  return buildAddKeyframeActions(
+    speedParam,
+    points,
+    secondsToTickTime,
+  );
+}
+```
+
+여러 클립을 선택했다면 각 클립에서 각각 첫 번째 유효 마커를 찾습니다.
+
+```ts
+for (const clip of selectedClips) {
+  try {
+    const actions =
+      await applyRampAtFirstClipMarker(
+        clip,
+        fps,
+        settings,
+      );
+
+    for (const action of actions) {
+      compoundAction.addAction(action);
+    }
+  } catch (error) {
+    results.push({
+      clip: await clip.getName(),
+      success: false,
+      reason: String(error),
+    });
+  }
+}
+```
+
+---
+
+# 6. 기존 키프레임 처리
+
+적용 옵션은 반드시 두 가지로 나누는 것이 좋습니다.
+
+```text
+기존 속도 키프레임 교체
+기존 속도 키프레임에 추가
+```
+
+교체 모드에서는 클립 전체 키프레임 범위를 삭제하고 새 키프레임을 넣습니다.
+
+```ts
+const removeAction =
+  speedParam.createRemoveKeyframeRangeAction(
+    secondsToTickTime(0),
+    clipDuration,
+    false,
+  );
+```
+
+추가 모드에서는 새 램프가 들어가는 구간만 지웁니다.
+
+```ts
+const rangeStart = points[0].time;
+const rangeEnd = points[points.length - 1].time;
+
+const removeAction =
+  speedParam.createRemoveKeyframeRangeAction(
+    secondsToTickTime(rangeStart),
+    secondsToTickTime(rangeEnd),
+    false,
+  );
+```
+
+키프레임 범위 삭제는 UXP `ComponentParam`에서 공식 지원됩니다. ([Adobe Developer][2])
+
+---
+
+# 7. 반드시 처리해야 하는 예외
+
+다음 클립은 초기 버전에서 적용을 막는 것이 안전합니다.
+
+```ts
+const speed = await clip.getSpeed();
+const reversed = await clip.isSpeedReversed();
+
+if (speed !== 1 || reversed) {
+  throw new Error(
+    "이미 속도가 변경되었거나 역재생된 클립입니다.",
+  );
+}
+```
+
+이유는 기존 속도가 100%가 아니거나 역재생이면:
+
+```text
+마커 위치 - 인점
+```
+
+만으로는 실제 타임라인상의 마커 위치를 정확히 계산할 수 없기 때문입니다.
+
+또한 다음 경우도 걸러야 합니다.
+
+* 사용 범위 안에 마커 없음
+* 마커가 클립 시작 또는 끝에 너무 가까움
+* 이미지·조정 레이어
+* 오프라인 미디어
+* 속도 다시 매핑 파라미터가 API에 노출되지 않는 클립
+* 동일 원본을 사용하지만 인·아웃점이 서로 다른 클립
+
+---
+
+# 핵심 데이터 구조
+
+```ts
+interface SpeedRemapCommand {
+  applyMode: "clip-center" | "first-clip-marker";
+
+  speedPercent: number;
+
+  rampInFrames: number;
+  holdFrames: number;
+  rampOutFrames: number;
+
+  existingKeyframes: "replace" | "merge";
+
+  missingMarkerBehavior:
+    | "skip"
+    | "use-clip-center";
+}
+```
+
+`first-clip-marker` 모드의 정확한 정의는 다음으로 고정하는 것이 좋습니다.
+
+> 선택한 각 타임라인 클립이 참조하는 ClipProjectItem의 마커 중, 해당 클립의 인점 이상이고 아웃점 미만인 마커를 원본 시간순으로 정렬하여 첫 번째 마커를 사용한다.
+
+마지막으로 실제 구현 전에는 현재 Premiere 버전에서 **Time Remapping의 Speed 파라미터가 UXP 컴포넌트 체인에 쓰기 가능한 형태로 노출되는지**부터 로그로 확인해야 합니다. 일반 `ComponentParam` 키프레임 API는 충분하지만, Time Remapping은 일반 효과와 달리 특수 내장 속성이므로 Adobe 문서가 그 내부 이름과 램프 핸들 제어까지 보장하지는 않습니다. 따라서 첫 검증 항목은 `Speed` 값·키프레임 추가와 Premiere 타임라인 표시가 일치하는지입니다.
+
+[1]: https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/sequence?utm_source=chatgpt.com "Sequence"
+[2]: https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/componentparam "ComponentParam"
+[3]: https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/keyframe "Keyframe"
+[4]: https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/markers "Markers"
+[5]: https://developer.adobe.com/premiere-pro/uxp/ppro-reference/classes/videocliptrackitem "VideoClipTrackItem"

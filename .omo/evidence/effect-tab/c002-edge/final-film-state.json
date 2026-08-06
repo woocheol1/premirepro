@@ -1,0 +1,9 @@
+{
+  "text": "P\nFilm Look\nPresets / video\nPreset\n수동",
+  "disabled": true,
+  "label": "수동",
+  "title": "프리셋 \"Film Look\"은 공식 CEP/ExtendScript 적용 API가 없습니다. TF agent는 현재 Premiere 세션에 QE preset apply/import 메서드가 노출된 경우에만 적용을 시도합니다.",
+  "aria": "Film Look manual apply required",
+  "searchValue": "",
+  "rows": 4
+}

@@ -1,0 +1,20 @@
+Effects iframe visibility contract RED evidence
+Invocation: node --test tests/effect-tab-contract.test.js
+
+Result:
+✔ Effects navigation is immediately above Paste (1.2752ms)
+✔ Effects detail iframe loads lazily once and refreshes on reopen (5.5011ms)
+✔ Effects navigation wires the active button and detail shell (9.0041ms)
+✖ Effects iframe compositor visibility follows the active tool without unloading (5.9676ms)
+✔ Effects navigation copy exists in every supported locale (2.0503ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100.7338ms
+
+Failure: AssertionError [ERR_ASSERTION]: Effects iframe must start hidden
+Scenario: the new contract requires the parent iframe to render with the hidden attribute before any Effects tab activation.

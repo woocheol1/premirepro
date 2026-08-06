@@ -8,6 +8,7 @@ const vm = require("node:vm");
 
 const repoRoot = path.join(__dirname, "..");
 const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+const disabledUtilityJs = fs.readFileSync(path.join(repoRoot, "client", "utility-subtitle-removal.disabled.js"), "utf8");
 
 function sourceBetween(startText, endText) {
   const start = js.indexOf(startText);
@@ -26,15 +27,22 @@ function assertLockBeforeAwait(source, lockText, awaitText) {
 }
 
 function functionSource(name) {
-  const marker = `  function ${name}(`;
-  const start = js.indexOf(marker);
+  return functionSourceFrom(js, name);
+}
+
+function functionSourceFrom(source, name) {
+  const regularMarker = `  function ${name}(`;
+  const asyncMarker = `  async function ${name}(`;
+  const regularStart = source.indexOf(regularMarker);
+  const asyncStart = source.indexOf(asyncMarker);
+  const start = regularStart >= 0 ? regularStart : asyncStart;
   assert.ok(start >= 0, `missing function: ${name}`);
-  const bodyStart = js.indexOf("{", start);
+  const bodyStart = source.indexOf("{", start);
   let depth = 0;
-  for (let index = bodyStart; index < js.length; index += 1) {
-    if (js[index] === "{") depth += 1;
-    if (js[index] === "}") depth -= 1;
-    if (depth === 0) return js.slice(start, index + 1);
+  for (let index = bodyStart; index < source.length; index += 1) {
+    if (source[index] === "{") depth += 1;
+    if (source[index] === "}") depth -= 1;
+    if (depth === 0) return source.slice(start, index + 1);
   }
   throw new Error(`unterminated function: ${name}`);
 }
@@ -129,18 +137,9 @@ test("TTS generation locks before workspace awaits and all mutating result actio
 
 test("utility subtitle-removal result actions and dynamic controls participate in utilityBusy", () => {
   const busy = sourceBetween("  function setUtilityBusy(isBusy) {", "\n  function refreshUtilityActionAvailability");
-  const importResult = sourceBetween(
-    "  async function importUtilitySubtitleRemovalResult(result) {",
-    "\n  async function addUtilitySubtitleRemovalResultToTimeline"
-  );
-  const addResult = sourceBetween(
-    "  async function addUtilitySubtitleRemovalResultToTimeline(result) {",
-    "\n  function renderUtilitySubtitleRemovalClips"
-  );
-  const resultRow = sourceBetween(
-    "  function renderUtilitySubtitleRemovalResultRow(result) {",
-    "\n  function renderUtilityChapterMarkers"
-  );
+  const importResult = functionSourceFrom(disabledUtilityJs, "importUtilitySubtitleRemovalResult");
+  const addResult = functionSourceFrom(disabledUtilityJs, "addUtilitySubtitleRemovalResultToTimeline");
+  const resultRow = functionSourceFrom(disabledUtilityJs, "renderUtilitySubtitleRemovalResultRow");
 
   assert.match(busy, /\[data-utility-busy-control\]/);
   [importResult, addResult].forEach((source) => {

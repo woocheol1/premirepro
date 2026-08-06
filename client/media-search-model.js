@@ -322,6 +322,7 @@
       width: numberValue(hit.imageWidth || hit.webformatWidth || hit.previewWidth),
       height: numberValue(hit.imageHeight || hit.webformatHeight || hit.previewHeight),
       thumbnailUrl: hit.webformatURL || hit.previewURL || hit.largeImageURL || download,
+      thumbnailFallbackUrl: hit.previewURL || "",
       previewUrl: hit.largeImageURL || hit.webformatURL || hit.previewURL || download,
       downloadUrl: download,
       sourceUrl: hit.pageURL || "",
@@ -387,6 +388,20 @@
   function numberValue(value) {
     var number = Number(value);
     return Number.isFinite(number) && number > 0 ? Math.round(number) : 0;
+  }
+
+  function mediaThumbnailUrls(result) {
+    var item = result || {};
+    var seen = {};
+    return [item.thumbnailUrl, item.thumbnailFallbackUrl, item.previewUrl]
+      .map(function (url) { return String(url || "").trim(); })
+      .filter(function (url) {
+        if (!url || seen[url]) {
+          return false;
+        }
+        seen[url] = true;
+        return true;
+      });
   }
 
   function extensionFromUrl(url, fallback) {
@@ -576,6 +591,11 @@
     if (type === "gif") {
       results = sourceResults.filter(mediaResultHasSeekablePreview);
       refreshRequired = refreshRequired || results.length !== sourceResults.length;
+    }
+    if (type === "sticker") {
+      refreshRequired = refreshRequired || sourceResults.some(function (result) {
+        return normalizeProvider(result && result.provider) === "pixabay" && !String(result.thumbnailFallbackUrl || "").trim();
+      });
     }
     normalized = {
       mediaType: type,
@@ -806,6 +826,7 @@
     normalizeUnsplashPhoto: normalizeUnsplashPhoto,
     normalizePixabayImage: normalizePixabayImage,
     normalizePixabayVideo: normalizePixabayVideo,
+    mediaThumbnailUrls: mediaThumbnailUrls,
     extensionFromUrl: extensionFromUrl,
     sanitizeMediaFileName: sanitizeMediaFileName,
     mediaAssetIdentity: mediaAssetIdentity,

@@ -1,0 +1,23 @@
+[
+  {
+    "step": "effects-active",
+    "effectPressed": "true",
+    "rows": 4,
+    "mode": "tab"
+  },
+  {
+    "step": "paste-open",
+    "visible": true
+  },
+  {
+    "step": "paste-closed",
+    "hidden": true
+  },
+  {
+    "step": "silence-active-effects-inactive",
+    "effectDisplay": "none",
+    "effectPressed": "false",
+    "silenceDisplay": "block",
+    "silencePressed": "true"
+  }
+]

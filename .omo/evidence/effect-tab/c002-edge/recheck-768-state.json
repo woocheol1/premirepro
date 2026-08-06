@@ -1,0 +1,35 @@
+{
+  "effect": {
+    "display": "flex",
+    "hidden": false,
+    "rect": {
+      "height": 900,
+      "width": 640,
+      "x": 128,
+      "y": 0
+    }
+  },
+  "frame": {
+    "display": "block",
+    "rect": {
+      "height": 874,
+      "width": 614,
+      "x": 141,
+      "y": 13
+    }
+  },
+  "pressed": {
+    "effect": "true",
+    "silence": "false"
+  },
+  "silence": {
+    "display": "none",
+    "hidden": false,
+    "rect": {
+      "height": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    }
+  }
+}

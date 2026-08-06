@@ -5,20 +5,26 @@
   "calls": [
     "ping",
     "listProjectSequences",
-    "listPremiereEffects",
     "listProjectMedia",
+    "openProjectSequence",
+    "seekTimeline",
     "selectProjectMediaItem",
     "listProjectMedia"
   ],
   "scripts": [
     "PremiereAgent.ping()",
     "PremiereAgent.listProjectSequences(\"{}\")",
-    "PremiereAgent.listPremiereEffects(\"{}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
+    "PremiereAgent.openProjectSequence(\"{\\\"sequenceKey\\\":\\\"id:sequence-main\\\",\\\"sequenceID\\\":\\\"sequence-main\\\"}\")",
+    "PremiereAgent.seekTimeline(\"{\\\"sequenceKey\\\":\\\"id:sequence-main\\\",\\\"time\\\":12.25}\")",
     "PremiereAgent.selectProjectMediaItem(\"{\\\"projectItemId\\\":\\\"int-mp4-short\\\"}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")"
   ],
   "listProjectMediaCalls": 2,
   "selectProjectMediaCalls": 1,
-  "selectedProjectItemId": "int-mp4-short"
+  "openProjectSequenceCalls": 1,
+  "seekTimelineCalls": 1,
+  "selectedProjectItemId": "int-mp4-short",
+  "lastOpenedSequenceKey": "id:sequence-main",
+  "lastSeekTime": 12.25
 }

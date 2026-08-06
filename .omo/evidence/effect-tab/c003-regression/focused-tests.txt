@@ -1,0 +1,12 @@
+﻿✔ development preview validates a safe browser-only CEP launch surface (326.3282ms)
+✔ development preview injects the read-only mock before CSInterface without changing production HTML (1.3526ms)
+✔ Paste host works when ExtendScript has no JSON global (3.5064ms)
+✔ Frame AI host works when ExtendScript has no JSON global (5.3342ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 386.9201

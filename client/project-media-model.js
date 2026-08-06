@@ -60,14 +60,50 @@
     return result;
   }
 
+  function usageList(value) {
+    var source = Array.isArray(value) ? value : [], result = [], raw, trackType, start, end, trackIndex, clipIndex, i;
+    for (i = 0; i < source.length; i += 1) {
+      raw = source[i] && typeof source[i] === "object" && !Array.isArray(source[i]) ? source[i] : {};
+      trackType = text(raw.trackType).toLowerCase();
+      start = finiteNonNegative(raw.timelineStart);
+      end = finiteNonNegative(raw.timelineEnd);
+      trackIndex = finiteNonNegative(raw.trackIndex);
+      clipIndex = finiteNonNegative(raw.clipIndex);
+      if ((trackType !== "video" && trackType !== "audio") || start === null || end === null || end < start || trackIndex === null || clipIndex === null) continue;
+      result.push({
+        sequenceKey: text(raw.sequenceKey), sequenceID: text(raw.sequenceID), sequenceName: text(raw.sequenceName),
+        trackType: trackType, trackIndex: Math.floor(trackIndex), trackName: text(raw.trackName), clipIndex: Math.floor(clipIndex),
+        timelineStart: start, timelineEnd: end
+      });
+    }
+    return result;
+  }
+
+  function usageSequenceList(usages) {
+    var groups = [], lookup = {}, usage, identity, group, i;
+    for (i = 0; i < usages.length; i += 1) {
+      usage = usages[i];
+      identity = usage.sequenceKey || usage.sequenceID || "name:" + usage.sequenceName;
+      group = lookup[identity];
+      if (!group) {
+        group = { sequenceKey: usage.sequenceKey, sequenceID: usage.sequenceID, sequenceName: usage.sequenceName, usages: [] };
+        lookup[identity] = group;
+        groups.push(group);
+      }
+      group.usages.push(usage);
+    }
+    return groups;
+  }
+
   function normalizeItem(raw) {
-    var source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, name = text(source.name), mediaPath = text(source.mediaPath) || text(source.path), extension = extensionText(source.extension);
+    var source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, name = text(source.name), mediaPath = text(source.mediaPath) || text(source.path), extension = extensionText(source.extension), usages = usageList(source.usages), usageSequences = usageSequenceList(usages);
     return {
       projectItemId: text(source.projectItemId) || text(source.nodeId) || text(source.id), name: name,
       binPath: text(source.binPath) || text(source.treePath), mediaPath: mediaPath,
       extension: extension || extensionFromPath(mediaPath) || extensionFromPath(name), mediaClass: mediaClass(source.mediaClass),
       classificationEvidence: evidenceList(source.classificationEvidence), status: mediaStatus(source),
       durationSeconds: finiteNonNegative(source.durationSeconds), durationSource: text(source.durationSource),
+      usageCount: usageSequences.length, occurrenceCount: usages.length, usages: usages, usageSequences: usageSequences,
       isSequence: source.isSequence === true, isMulticam: source.isMulticam === true, isMerged: source.isMerged === true
     };
   }

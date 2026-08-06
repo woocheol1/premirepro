@@ -259,12 +259,19 @@
       referenceThumbnailUrl: String(options && options.referenceThumbnailUrl ? options.referenceThumbnailUrl : ""),
       referenceThumbnailPath: String(options && options.referenceThumbnailPath ? options.referenceThumbnailPath : ""),
       referenceThumbnailCandidates: cleanStringArray(options && options.referenceThumbnailCandidates),
-      referenceThumbnailDownloadError: String(options && options.referenceThumbnailDownloadError ? options.referenceThumbnailDownloadError : "")
+      referenceThumbnailDownloadError: String(options && options.referenceThumbnailDownloadError ? options.referenceThumbnailDownloadError : ""),
+      referenceImages: cleanReferenceImages(options && options.referenceImages),
+      variantIndex: Number(options && options.variantIndex ? options.variantIndex : 1),
+      variantCount: Number(options && options.variantCount ? options.variantCount : 1)
     };
     return [
       "You are running in Codex CLI for the Premiere Pro CEP extension TF agent.",
       "Use imagegen2 to edit the provided source frame image. Do not create a placeholder, copy, or empty file.",
       "If payload.referenceThumbnailPath or payload.referenceThumbnailUrl is present, inspect that thumbnail image as the visual reference before editing the current frame.",
+      "Treat the source frame as the edit target. Treat payload.referenceImages only as identity references, bound by each entry name and path.",
+      "Preserve each referenced person's recognizable face, hair, body proportions, age, and signature styling unless payload.userRequest explicitly asks to change one of those traits.",
+      "Keep every intended person unique and present only once. Do not clone, mirror, merge, or duplicate a person, and do not add extra people unless payload.userRequest explicitly requests them.",
+      "Use the references as strong guidance without freezing pose, camera, lighting, expression, or scene changes requested by the user.",
       "Extract the reference thumbnail structure: composition, subject scale, crop, text placement, typography weight, color contrast, background separation, emotional hook, and visual hierarchy.",
       "Analyze the reference text treatment as style only: font shape, weight, size hierarchy, color, stroke, shadow, spacing, rotation, position, and any floating text or callout blocks.",
       "Do not copy the exact words from the reference thumbnail. Replace all thumbnail text with copy derived from payload.userRequest and the latest subtitle insight.",
@@ -290,7 +297,10 @@
       referenceThumbnailUrl: String(options && options.referenceThumbnailUrl ? options.referenceThumbnailUrl : ""),
       referenceThumbnailPath: String(options && options.referenceThumbnailPath ? options.referenceThumbnailPath : ""),
       referenceThumbnailCandidates: cleanStringArray(options && options.referenceThumbnailCandidates),
-      referenceThumbnailDownloadError: String(options && options.referenceThumbnailDownloadError ? options.referenceThumbnailDownloadError : "")
+      referenceThumbnailDownloadError: String(options && options.referenceThumbnailDownloadError ? options.referenceThumbnailDownloadError : ""),
+      referenceImages: cleanReferenceImages(options && options.referenceImages),
+      variantIndex: Number(options && options.variantIndex ? options.variantIndex : 1),
+      variantCount: Number(options && options.variantCount ? options.variantCount : 1)
     };
   }
 
@@ -301,6 +311,11 @@
       "Use the built-in image_generation capability to create exactly one edited 16:9 PNG from the attached local source frame.",
       "Do not use shell commands, direct OpenAI APIs, provider credentials, placeholder files, copied files, or empty files.",
       "If payload.referenceThumbnailPath or payload.referenceThumbnailUrl is present, inspect that thumbnail as a visual reference before editing the current frame.",
+      "Input image 1 is the edit target. Any later attached images listed in payload.referenceImages are identity references, each bound to the person named by that entry.",
+      "Base the result on the edit target and preserve each referenced person's recognizable identity, face, hair, body proportions, age, and signature styling unless the user's request explicitly changes a trait.",
+      "Render each intended person exactly once. Never clone, mirror, merge, or duplicate a person, and do not introduce extra people unless the user explicitly asks for them.",
+      "Identity consistency is a strong invariant, but pose, framing, expression, lighting, background, and artistic treatment remain flexible wherever the user's request calls for change.",
+      "When payload.variantCount is greater than 1, make this one result a distinct but faithful variation identified by payload.variantIndex while keeping the same identities and request.",
       "Operationalize the style contract into rendering medium, line quality, texture, color palette, lighting, composition, camera/framing, typography hierarchy, subject scale, crop, and realism level while preserving the scene content.",
       "Use reference text treatment as style only. Do not copy exact wording; derive any thumbnail text from payload.userRequest and subtitle insight content.",
       "Prefer saving the generated image under payload.outputDirectory with the requested output filename when the app-server supports savedPath.",
@@ -327,6 +342,25 @@
     }
     return value.map(function (item) {
       return String(item || "").trim();
+    }).filter(function (item) {
+      return !!item;
+    });
+  }
+
+  function cleanReferenceImages(value) {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+    return value.map(function (item, index) {
+      var path = String(item && item.path ? item.path : "").trim();
+      if (!path) {
+        return null;
+      }
+      return {
+        path: path,
+        name: String(item && item.name ? item.name : "reference-" + (index + 1)).trim(),
+        role: String(item && item.role ? item.role : "identity reference").trim()
+      };
     }).filter(function (item) {
       return !!item;
     });
@@ -850,6 +884,7 @@
       var outputPath = payloadOptions.outputPath || options.outputPath || "";
       var outputDirectory = payloadOptions.outputDirectory || options.outputDirectory || "";
       var sourceFramePath = payloadOptions.sourceFramePath || options.sourceFramePath || "";
+      var referenceImages = cleanReferenceImages(payloadOptions.referenceImages);
       var prompt = buildImagegenAppServerPrompt(payloadOptions);
       var spawnResult;
       var child;
@@ -904,15 +939,29 @@
       }
 
       function writeTurnStart() {
+        var input = [{ type: "localImage", path: sourceFramePath }];
+        var seenPaths = {};
+        var i;
+        var referencePath;
+        seenPaths[String(sourceFramePath || "").toLowerCase()] = true;
+        for (i = 0; i < referenceImages.length; i += 1) {
+          referencePath = String(referenceImages[i].path || "");
+          if (referencePath && !seenPaths[referencePath.toLowerCase()]) {
+            seenPaths[referencePath.toLowerCase()] = true;
+            input.push({ type: "localImage", path: referencePath });
+          }
+        }
+        referencePath = String(payloadOptions.referenceThumbnailPath || "");
+        if (referencePath && !seenPaths[referencePath.toLowerCase()]) {
+          input.push({ type: "localImage", path: referencePath });
+        }
+        input.push({ type: "text", text: prompt, text_elements: [] });
         appServerWriteMessage(child, {
           id: requestIds.turnStart,
           method: "turn/start",
           params: {
             threadId: threadId,
-            input: [
-              { type: "localImage", path: sourceFramePath },
-              { type: "text", text: prompt, text_elements: [] }
-            ],
+            input: input,
             cwd: cwd || null,
             runtimeWorkspaceRoots: cwd ? [cwd] : null,
             approvalPolicy: "never",

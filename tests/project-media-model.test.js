@@ -95,6 +95,17 @@ test("Given raw candidates with explicit and fallback fields, When normalized, T
     status: "offline",
     durationSeconds: "12.5",
     durationSource: "in-out",
+    usages: [{
+      sequenceKey: "id:sequence-1",
+      sequenceID: "sequence-1",
+      sequenceName: "메인 편집",
+      trackType: "video",
+      trackIndex: 0,
+      trackName: "V1",
+      clipIndex: 2,
+      timelineStart: 12.25,
+      timelineEnd: 17.75
+    }, { sequenceName: "broken", trackType: "data", timelineStart: -1 }],
     isSequence: true,
     isMulticam: true,
     isMerged: true
@@ -121,6 +132,35 @@ test("Given raw candidates with explicit and fallback fields, When normalized, T
     status: "offline",
     durationSeconds: 12.5,
     durationSource: "in-out",
+    usageCount: 1,
+    occurrenceCount: 1,
+    usages: [{
+      sequenceKey: "id:sequence-1",
+      sequenceID: "sequence-1",
+      sequenceName: "메인 편집",
+      trackType: "video",
+      trackIndex: 0,
+      trackName: "V1",
+      clipIndex: 2,
+      timelineStart: 12.25,
+      timelineEnd: 17.75
+    }],
+    usageSequences: [{
+      sequenceKey: "id:sequence-1",
+      sequenceID: "sequence-1",
+      sequenceName: "메인 편집",
+      usages: [{
+        sequenceKey: "id:sequence-1",
+        sequenceID: "sequence-1",
+        sequenceName: "메인 편집",
+        trackType: "video",
+        trackIndex: 0,
+        trackName: "V1",
+        clipIndex: 2,
+        timelineStart: 12.25,
+        timelineEnd: 17.75
+      }]
+    }],
     isSequence: true,
     isMulticam: true,
     isMerged: true
@@ -130,7 +170,38 @@ test("Given raw candidates with explicit and fallback fields, When normalized, T
   assert.equal(result[1].mediaClass, "unknown");
   assert.equal(result[1].status, "unknown");
   assert.equal(result[1].name, longName);
+  assert.equal(result[1].usageCount, 0);
+  assert.equal(result[1].occurrenceCount, 0);
+  assert.deepEqual(result[1].usages, []);
+  assert.deepEqual(result[1].usageSequences, []);
   assert.deepEqual(raw, before);
+});
+
+test("Given split clip usages across sequences, When normalized, Then usage counts and groups represent distinct sequences", () => {
+  // Given: two split occurrences in one sequence and one occurrence in another.
+  const result = model().normalizeProjectMediaResponse([item({
+    usages: [
+      { sequenceKey: "id:main", sequenceID: "main", sequenceName: "메인", trackType: "video", trackIndex: 0, trackName: "V1", clipIndex: 0, timelineStart: 1, timelineEnd: 2 },
+      { sequenceKey: "id:main", sequenceID: "main", sequenceName: "메인", trackType: "video", trackIndex: 0, trackName: "V1", clipIndex: 1, timelineStart: 4, timelineEnd: 5 },
+      { sequenceKey: "id:short", sequenceID: "short", sequenceName: "숏폼", trackType: "audio", trackIndex: 1, trackName: "A2", clipIndex: 0, timelineStart: 8, timelineEnd: 9 }
+    ]
+  })]);
+
+  // When: the item crosses the Project Media model boundary.
+  const normalized = result[0];
+
+  // Then: the displayed usage count is two sequences while all three positions remain available.
+  assert.equal(normalized.usageCount, 2);
+  assert.equal(normalized.occurrenceCount, 3);
+  assert.deepEqual(normalized.usageSequences.map((group) => ({
+    sequenceKey: group.sequenceKey,
+    sequenceName: group.sequenceName,
+    positionCount: group.usages.length,
+    starts: group.usages.map((usage) => usage.timelineStart)
+  })), [
+    { sequenceKey: "id:main", sequenceName: "메인", positionCount: 2, starts: [1, 4] },
+    { sequenceKey: "id:short", sequenceName: "숏폼", positionCount: 1, starts: [8] }
+  ]);
 });
 
 test("Given malformed and unknown candidates, When normalized, Then unknown candidates are retained with safe nullable fields", () => {

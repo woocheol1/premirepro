@@ -1,0 +1,15 @@
+warning: in the working copy of '.omo/ulw-notepads/ulw-20260804-234626.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/effect-palette.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/effect-palette.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/effect-palette.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/i18n.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/index.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/styles.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'host/index.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/ai-edit-panel.test.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/effect-host-catalog.test.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/effect-palette-safety.test.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/effect-tab-contract.test.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/fixtures/dev-preview-cep-mock.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/panel-regressions.test.js', LF will be replaced by CRLF the next time Git touches it

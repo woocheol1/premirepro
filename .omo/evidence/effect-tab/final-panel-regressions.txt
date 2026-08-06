@@ -1,0 +1,503 @@
+✔ Premiere host script is saved without a UTF-8 BOM (3.498ms)
+✔ Premiere host script has valid JavaScript syntax (7.522ms)
+✔ tool sidebar labels can ellipsize inside the tab width (1.3524ms)
+✔ tool sidebar tabs stack icon above text and use the wider default rail (1.0048ms)
+✔ short panels reduce left tool tabs to compact text-only rows (1.731ms)
+✔ left tool tabs expose unclipped hover and keyboard tooltips (5.9317ms)
+✔ left tool tooltip shows a titled two-line message and closes when a tab is selected (5.9859ms)
+✔ audio tool is moved into utility subtabs and exposes speed pitch controls (7.4769ms)
+✔ utility tab does not expose the removed anchor point subtab (10.189ms)
+✔ subtitle Codex runner uses the shared portable CLI discovery policy (7.478ms)
+✔ legacy bridge Codex batch runners avoid injectable cmd command strings (1.2885ms)
+✔ multicam tool tab exposes speaker mapping, analysis review, and apply workflow (9.1136ms)
+✔ multicam track refresh uses active sequence tracks for speaker mapping (6.9413ms)
+✔ multicam renders non-empty cut candidates without leaking segment metadata scope (7.0052ms)
+✔ multicam starts with an explicit sequence recognition stage (5.3195ms)
+✔ multicam requires an explicitly applied project sequence before showing workflow controls (5.5946ms)
+✔ multicam rechecks a late audio model and shares the subtitle stepper treatment (8.2768ms)
+✔ multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata (3.7303ms)
+✔ multicam workflow compares mapped microphone loudness and keeps diarization unavailable (8.906ms)
+✔ multicam track and speaker mapping rows stay readable in narrow panels (1.9539ms)
+✔ utility tool tab exposes folder organization preview before apply (12.7616ms)
+✔ paste sidebar action opens image selection modal before timeline insert (12.5025ms)
+✔ library timeline add moves to the next empty placement instead of failing at the playhead (7.5518ms)
+✔ paste image selection modal collects recent screenshots only and inserts selected candidate (8.5634ms)
+✔ paste images do not register the paste cache as a library source folder (5.7756ms)
+✔ utility folder organization host plans non-destructive Project panel moves (4.3736ms)
+✔ utility folder apply does not re-disable the panel with an immediate rescan (5.1882ms)
+✔ utility chapter marker tab is removed while its internal workflow remains unavailable from navigation (9.4976ms)
+✔ utility chapter marker host validates reviewed marker plans without fake success (2.588ms)
+✔ utility Codex and subtitle removal jobs use soft timeout before hard process caps (5.0903ms)
+✔ audio speed pitch utility remains display-only in the panel (7.5616ms)
+✔ audio utility starts with a collapsed pitch guide and synchronized speed presets (6.6522ms)
+✔ audio pitch value guide renders with speed controls on the same utility audio screen (11.0365ms)
+✔ Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects (3.2095ms)
+✔ Premiere host exposes multicam sequence, seek, and safe cut application functions (3.2699ms)
+✔ Premiere host rejects out-of-range multicam mappings instead of clamping phantom rows (2.3217ms)
+✔ panel removes generic Codex chat and local bridge workspace UI (1.989ms)
+✔ panel startup no longer connects to Codex bridge or chat APIs (11.3018ms)
+✔ subtitle tab exposes compact Codex correction and translation controls (7.4776ms)
+✔ subtitle correction language selection drives Codex prompt and corrected metadata (5.8812ms)
+✔ subtitle review actions and delivery controls live in separate stage panels (10.9732ms)
+✔ subtitle Codex adapter is scoped to subtitles and runs prompts through stdin (8.157ms)
+✔ subtitle Codex controls use grouped layout and expose actionable failure messages (7.1001ms)
+✔ subtitle tab groups creation preview postprocessing and history in workflow order (1.84ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (6.2305ms)
+✔ subtitle review provides a direct move to the delivery caption action (4.3268ms)
+✔ subtitle delivery caption controls use a compact responsive command row (1.1264ms)
+✔ subtitle insights analyze the current result and Frame AI has no nested tabs (10.2231ms)
+✔ subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable (5.5442ms)
+✔ subtitle insight panel exposes platform-ready social copy sections (9.1537ms)
+✔ subtitle result workbench integrates preview and actions with a responsive rail (4.4041ms)
+✔ subtitle correction and translation keep original, corrected, and translated states separated (8.022ms)
+✔ subtitle preview exposes version tabs and correction diff modal controls (7.5437ms)
+✔ subtitle status details live in the status modal instead of the persistent sequence controller (10.3847ms)
+✔ subtitle history persists Codex variants and correction diff metadata (6.1896ms)
+✔ subtitle import payload supports Korean, translated, bilingual, and split-track modes (8.5574ms)
+✔ translated preview keeps quick caption apply bilingual and preserves the original (5.795ms)
+✔ chat and bridge CSS is removed from the feature-only panel (2.8223ms)
+✔ library tab keeps the catalog command bar without a bottom detail panel (8.5008ms)
+✔ library status shares the path row and command buttons never wrap (2.2837ms)
+✔ library selection stays in the catalog without opening a short-viewport detail area (6.9263ms)
+✔ library selection stays in the catalog without restoring the removed project import toolbar action (6.3195ms)
+✔ library toolbar pins the current folder as a reusable source folder (5.3758ms)
+✔ library sidebar omits favorites and project organize controls (9.0573ms)
+✔ library source sidebar switches between source folders and filesystem drives (9.3637ms)
+✔ library toolbar dropdown controls are not clipped in narrow panels (1.6ms)
+✔ library preview media plays with audio enabled after user playback (7.0634ms)
+✔ library video cards preview immediately on hover without a play control (5.5783ms)
+✔ library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source (4.6153ms)
+✔ library files without previews use extension-specific document icons (5.7866ms)
+✔ library audio cards use a waveform icon without striped thumbnail backgrounds (4.4271ms)
+✔ library asset hover actions add to the timeline or reveal the source file without a bottom detail panel (6.6915ms)
+✔ library location action passes the exact source path as a separate Windows Explorer select argument (7.4621ms)
+✔ library project imports preserve source bins while timeline adds use TFagent extension bins (7.0088ms)
+✔ library browse mode is fixed to a hidden folder view (4.995ms)
+✔ library compact catalog never reserves space for a selection dock (5.2277ms)
+✔ library size control and bottom view switch support card and list views (8.9272ms)
+✔ library catalog keeps the asset browser usable in narrow and short windows (0.7632ms)
+✔ library folder cards connect as sources when dropped on the source list (7.5463ms)
+✔ library source folders can be reordered by drag and persist their order (6.0753ms)
+✔ library GIF video and MOGRT assets expose AEVIEWER-style hover previews (7.1626ms)
+✔ library source folders activate before scanning and refresh after chooser busy state clears (4.9723ms)
+✔ library design asset previews use safe SVG inspection and metadata fallbacks (5.1446ms)
+✔ library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically (5.6909ms)
+✔ library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only (9.8884ms)
+✔ library timeline availability gates the card hover action without a bottom status panel (6.9783ms)
+✔ library timeline add targets empty tracks instead of existing clips (5.7969ms)
+✔ library search state survives tool tab switches during the Premiere session (3.8574ms)
+✔ library asset selection does not rerender the whole asset page (4.8605ms)
+✔ silence workflow combines settings and scan into three guided stages (10.011ms)
+✔ silence settings stay compact and command dock uses buttons above progress (1.4426ms)
+✔ silence workflow refreshes timeline ranges inside the analysis panel and clears stale sequence state (8.8722ms)
+✔ silence tab uses the subtitle-style sequence controller without retired work-mode cards (14.3258ms)
+✔ silence review panels can be resized horizontally (6.477ms)
+✔ silence review exposes expanded list controls and subtitle context toggles (5.406ms)
+✔ detected silence review starts collapsed after sequence or clip selection (10.105ms)
+✔ silence threshold settings reset closed for each sequence or linked clip selection (4.0269ms)
+✔ completed silence scan expands review and clicked rows keep arrow-key navigation (5.7222ms)
+✔ silence review keeps context defaults hidden and uses compact three-column details (6.5473ms)
+✔ silence range rows use processed subtitle entries for previous and next context (5.3529ms)
+✔ silence subtitle context rendering follows before and after display options (5.2538ms)
+✔ silence range and target lists keep content-sized height (1.9013ms)
+✔ silence removal shows every scanned clip group and applies all checked ranges (16.108ms)
+✔ silence target row click toggles its checkbox before a scan (3.9847ms)
+✔ silence target list collapses split source fragments and scans each original source once (9.9743ms)
+✔ silence target list syncs once on tab activation and then only by manual refresh (9.4578ms)
+✔ silence removal keeps the legacy A1 workflow even when other audio tracks exist (1.9897ms)
+✔ silence scan skips missing-path split clips and shows progress (9.9906ms)
+✔ silence scan timeouts allow multi-hour source media (5.7271ms)
+✔ silence scan exposes cancel button and stops ffmpeg process (6.1619ms)
+✔ silence cancellation invalidates late scan callbacks and returns the UI to idle (5.7726ms)
+✔ silence undo host fallback remains available but is no longer exposed in the panel (7.1098ms)
+✔ silence scan seeks bounded source ranges for split clips (4.2798ms)
+✔ silence scan merges close fragments using the configured edit padding (6.4065ms)
+✔ silence scan keeps long-video ranges instead of truncating to the first 180 detections (5.4038ms)
+✔ silence host sorts all ranges before applying limits and fails closed on overflow (1.7286ms)
+✔ leading silence removal skips the unnecessary start razor cut (2.138ms)
+✔ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (2.8009ms)
+✔ silence apply rejects stale sequence targets before deleting timeline items (5.9565ms)
+✔ silence seek and apply preserve checked target identity (4.8445ms)
+✔ silence apply validates target intersection and frame duration before cutting (6.5397ms)
+✔ silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences (2.1127ms)
+✔ silence range navigation supports timeline focus and arrow-key range stepping (7.2159ms)
+✔ silence settings changes immediately invalidate scanned ranges and show padding (5.5391ms)
+✔ subtitle tool is presented as subtitle under silence removal (0.8733ms)
+✔ subtitle models are limited to large-v3-turbo and medium (4.5066ms)
+✔ subtitle engine is wired to WhisperX (4.8109ms)
+✔ WhisperX installer exposes staged progress and a usable cancel action (6.1414ms)
+✔ WhisperX installer output maps to deterministic user-facing stages (5.7332ms)
+✔ WhisperX installer unlocks after exit even when close never arrives (268.1939ms)
+✔ WhisperX transcription is GPU-only (5.9861ms)
+✔ subtitle engine status uses async GPU probing to avoid blocking tab switches (6.7739ms)
+✔ subtitle generation exposes WhisperX language selection and defaults to Korean (7.3035ms)
+✔ subtitle workflow removes the NG candidate finder (6.6831ms)
+✔ subtitle workflow keeps NG analysis internal without exposing an NG tab (25.2686ms)
+✖ subtitle controls keep source refresh usable while engine status is checked (7.3486ms)
+✖ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (13.3447ms)
+✔ subtitle generation stays gated while sequence sources are refreshing (8.0924ms)
+✔ subtitle generation accepts the selected refreshed range instead of requiring In Out (6.2938ms)
+✔ subtitle current clip control stays in the range rows and guidance lives in the status modal (3.812ms)
+✔ subtitle command dock hides the redundant caption delivery action after SRT generation (6.6019ms)
+✔ subtitle source keeps range choices in rows with a live current clip action (9.5078ms)
+✔ subtitle target refresh fails closed before generation or caption recognition (5.5201ms)
+✔ subtitle split settings are available before generation and can reflow existing results (7.0146ms)
+✔ subtitle split UI conditionally reveals settings and supports gap filling (10.2674ms)
+✔ subtitle max character input does not overwrite direct typing before change (6.1063ms)
+✔ subtitle workflow no longer exposes NG detection helpers in the panel (12.0309ms)
+✔ subtitle NG candidates recalculate after preview edits without automatic timeline changes (7.3102ms)
+✔ caption payload uses processed subtitle entries without NG filtering (7.044ms)
+✔ subtitle backups can be exported as JSON and imported back into the caption workflow (7.4001ms)
+✔ subtitle tab exposes project subtitle history controls (9.4047ms)
+✔ subtitle history rows show sequence identity, duration, and a read-only preview action (10.6641ms)
+✔ subtitle history preview modal opens without import or filesystem side effects (7.7863ms)
+✔ subtitle NG candidate rows wrap content instead of clipping fixed-height rows (6.2274ms)
+✔ subtitle history is keyed by saved Premiere project path and isolated per project (5.8952ms)
+✔ subtitle generation prepares a unique run while sequence storage keeps one successful slot (5.1132ms)
+✖ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (6.5053ms)
+✔ explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence (8.033ms)
+✔ restored subtitle history is immediately usable for preview, caption import, and SRT export (9.9875ms)
+✔ unsaved Premiere projects show that project subtitle history is limited until the project is saved (6.1117ms)
+✔ subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder (6.647ms)
+✔ subtitle backup import validates JSON shape and reports Korean errors (7.0546ms)
+✔ subtitle tab exposes a compact word list subtab (8.391ms)
+✔ subtitle preview renders scrollable timecode and caption rows instead of plain text (12.3857ms)
+✔ subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions (10.2523ms)
+✔ subtitle preview applies normal, text-edit, and split-merge as one global mode (7.344ms)
+✔ subtitle preview persistence fails closed and requires caption reapply after an edit (4.1648ms)
+✔ subtitle preview edits are the caption import source of truth (6.7177ms)
+✔ subtitle preview row click seeks the timeline using range offset (6.4293ms)
+✔ subtitle noun chips seek the first occurrence on the active timeline (5.6231ms)
+✔ subtitle range resolution refreshes live selected clip bounds after a trim (8.1406ms)
+✔ delivery caption apply exposes the supported delivery modes (6.0354ms)
+✔ caption action builder executes Korean, translated, and bilingual outputs (9.4074ms)
+✔ subtitle preview split keeps focus on the split row and merge avoids unconditional spacing (4.9615ms)
+✔ subtitle preview arrow keys move editing focus between caption rows (6.5355ms)
+✔ subtitle preview and NG candidate lists allocate readable vertical space without clipping (2.5433ms)
+✔ subtitle word list can be filtered by repeated word count (7.0891ms)
+✔ subtitle generation uses timeline ranges instead of individual audio clips (11.4459ms)
+✔ subtitle range resolve uses the selected payload range without relisting the sequence (13.0326ms)
+✔ subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh (15.4098ms)
+✔ subtitle creation and sequence-caption recognition require a validated selected sequence (10.7433ms)
+✔ subtitle resolve and caption import reject sequence-mismatched timing targets (13.5634ms)
+✔ subtitle sequence ranges normalize Premiere tick-string times before building targets (3.2293ms)
+✔ subtitle caption import keeps SRT times relative and offsets the track by timeline start (15.5259ms)
+✔ subtitle tab can recognize captions already present on the active sequence (11.9783ms)
+✔ WhisperX worker keeps ASR and CPU alignment models warm between short clips (7.4234ms)
+✔ subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes (9.4756ms)
+✔ subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices (9.6194ms)
+✔ subtitle generation uses the managed WhisperX runner instead of global Python PATH installs (9.5491ms)
+✔ subtitle WhisperX child process forces UTF-8 output for Japanese transcription (7.9164ms)
+✔ subtitle generation reads WhisperX JSON word timings for preview and captions (13.1479ms)
+✔ subtitle generation exposes progress feedback while WhisperX is running (20.4414ms)
+✔ subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing (9.8079ms)
+✔ subtitle Codex busy state does not block default generation controls (7.0512ms)
+✔ subtitle generation enters busy state before async preparation and always clears it (10.2762ms)
+✔ subtitle generation fails closed for missing or unparsable WhisperX output (8.3412ms)
+✔ subtitle process progress uses a simple sequential bar and cleans up stale child processes (9.3317ms)
+✔ subtitle generation exposes a cancel action that stops active process trees and restores the UI (11.1309ms)
+✔ design template tab and save/apply workflow are removed from the panel (12.4029ms)
+✔ panel search fields preserve Korean IME composition (6.0251ms)
+✔ Premiere CEP panel uses the IMM32 input path for Korean IME composition (1.0857ms)
+✔ photo media tool is present with search types and provider controls (7.0363ms)
+✔ photo media type buttons stay compact so results have vertical space (2.1192ms)
+✔ photo media results persist card and list layouts with a shared size slider (6.8349ms)
+✔ photo media video and GIF cards play seekable previews on hover and keyboard focus (5.5154ms)
+✔ media search keeps per-project tab snapshots and exposes a global archive (7.9788ms)
+✔ settings panel omits silence defaults and exposes masked provider API key controls (6.2324ms)
+✔ media search code does not hard-code provider API keys and reuses Premiere library flow (12.6827ms)
+✔ photo media imports use a dedicated bin and empty-track playhead insertion (8.079ms)
+✖ TTS tool exposes GPU voice controls and generated result list (8.9037ms)
+✔ TTS workflow exposes progress, auto breath normalization without a duplicate preview, scrollable script input, and subtabs (11.4098ms)
+✔ TTS restores existing generated results into the visible results tab on first open (6.4856ms)
+✔ panel boot error handler does not reference scan-local cancel tokens (4.4494ms)
+✔ TTS voice tab uses card selection with compact independent preview controls (9.5857ms)
+✔ TTS voices use Korean labels separated from engine voice ids (5.6724ms)
+✔ TTS voice preview samples use one fixed Korean sample sentence (6.7221ms)
+✔ TTS generation is GPU-only and does not provide a CPU fallback path (6.0619ms)
+✔ TTS generation separates soft timeout from hard cap and recovers completed wav output (6.8773ms)
+✔ TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes (8.9506ms)
+✔ TTS engine status uses async probing instead of blocking tab entry (8.6837ms)
+✔ TTS speed and quality are adjustable with inline values in UI, payload, and adapter (8.8046ms)
+✔ TTS result list action buttons keep readable widths in narrow panels (2.022ms)
+✖ TTS generated results can be deleted without removing unmanaged files (10.8639ms)
+✔ TTS voice samples use fixed generated files at natural phrase length and do not enter the result list (10.5636ms)
+✔ TTS timeline payload inserts each result at the playhead into an empty audio track (7.2622ms)
+✔ TTS result list presents clearer file identity and primary actions (7.6223ms)
+✔ subtitle and TTS use one shared managed Python venv (5.8765ms)
+✔ subtitle and TTS generation auto-provision missing engines on first use (8.2448ms)
+✔ TTS host functions import into a dedicated Premiere Bin (3.3419ms)
+✔ text highlight feature is removed from panel and host surfaces (10.4613ms)
+✔ sequence-scoped subtitle history loads its model and writes a version 2 atomic index (6.3832ms)
+✔ subtitle replacement publishes only after sequence history persistence succeeds (10.9047ms)
+✔ loaded subtitle downstream actions require exact selected and active sequence ownership (7.383ms)
+✔ shared primary actions use a dark high-contrast surface across tabs (1.4043ms)
+✔ project media explorer exposes an ordered accessible host-backed inventory (14.3791ms)
+ℹ tests 235
+ℹ suites 0
+ℹ pass 230
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2116.3071
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:3766:1
+✖ subtitle controls keep source refresh usable while engine status is checked (7.3486ms)
+  AssertionError [ERR_ASSERTION]: openSubtitleWorkflow is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3777:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3790:1
+✖ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (13.3447ms)
+  AssertionError [ERR_ASSERTION]: openSubtitleWorkflow is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3817:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:4207:1
+✖ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (6.5053ms)
+  AssertionError [ERR_ASSERTION]: openSubtitleWorkflow is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:4214:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:5431:1
+✖ TTS tool exposes GPU voice controls and generated result list (8.9037ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /function renderTtsResults\(\)/. Input:
+
+  '(function () {\r\n' +
+    '  "use strict";\r\n' +
+    '\r\n' +
+    '  var FEATURE_DEFAULTS_STORAGE_KEY = "premiereAgent.featureDefaults";\r\n' +
+    '  var LIBRARY_FOLDERS_STORAGE_KEY = "premiereAgent.libraryFolders";\n' +
+    '  var LIBRARY_VIEW_STORAGE_KEY = "premiereAgent.libraryView";\n' +
+    '  var LIBRARY_FAVORITES_STORAGE_KEY = "premiereAgent.libraryFavorites";\n' +
+    '  var LIBRARY_SESSION_STORAGE_KEY = "premiereAgent.librarySession";\n' +
+    '  var LIBRARY_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-folder";\n' +
+    '  var LIBRARY_SOURCE_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-source-folder";\n' +
+    '  var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";\n' +
+    '  var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";\n' +
+    '  var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";\n' +
+    '  var MEDIA_DISPLAY_STORAGE_KEY = "premiereAgent.mediaDisplay";\n' +
+    '  var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";\n' +
+    '  var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";\n' +
+    '  var MEDIA_CACHE_DIR_NAME = "media-cache";\n' +
+    '  var MEDIA_ARCHIVE_DIR_NAME = "media-archive";\n' +
+    '  var MEDIA_ARCHIVE_FILE_NAME = "archive.json";\n' +
+    '  var PASTE_IMAGE_DIR_NAME = "paste-images";\n' +
+    '  var LIBRARY_SVG_PROXY_DIR_NAME = "library-proxies/svg";\n' +
+    '  var LIBRARY_VIDEO_PROXY_DIR_NAME = "library-proxies/video";\n' +
+    '  var LIBRARY_DESIGN_PROXY_DIR_NAME = "library-proxies/design";\n' +
+    '  var LIBRARY_DESIGN_MAX_BYTES = 256 * 1024 * 1024;\n' +
+    '  var LIBRARY_SVG_MAX_TEXT_BYTES = 2 * 1024 * 1024;\n' +
+    '  var LIBRARY_AEPX_MAX_TEXT_BYTES = 512 * 1024;\n' +
+    '  var PASTE_PROJECT_BIN_NAME = "TF agent Paste";\n' +
+    '  var PASTE_IMAGE_DURATION_SECONDS = 5;\n' +
+    '  var SCREENSHOT_CANDIDATE_LIMIT = 6;\n' +
+    '  var SCREENSHOT_REFRESH_SETTLE_MS = 180;\n' +
+    '  var TOOLS_SIDEBAR_STORAGE_KEY = "premiereAgent.toolsSidebarCollapsed";\n' +
+    '  var LIBRARY_STATE_FILE_NAME = "library-state.json";\r\n' +
+    '  var HOST_ACTION_TIMEOUT_MS = 12 * 60 * 1000;\r\n' +
+    '  var LIBRARY_TIMELINE_TIMEOUT_MS = 60 * 1000;\r\n' +
+    '  var MEDIA_SEARCH_TIMEOUT_MS = 25000;\r\n' +
+    '  var MEDIA_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;\r\n' +
+    '  var MEDIA_SEARCH_PER_PAGE = 18;\r\n' +
+    '  var HOST_SEEK_TIMEOUT_MS = 8000;\n' +
+    '  var SILENCE_TARGET_TIMEOUT_MS = 5 * 60 * 1000;\n' +
+    '  var SILENCE_POST_COMMIT_REFRESH_TIMEOUT_MS = HOST_SEEK_TIMEOUT_MS;\n' +
+    '  var SILENCE_RESOLVE_TIMEOUT_MS = 10 * 60 * 1000;\n' +
+    '  var SILENCE_SCAN_TIMEOUT_MS = 24 * 60 * 60 * 1000;\n' +
+    '  var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;\r\n' +
+    '  var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;\r\n' +
+    '  var silenceUiModel = window.PremiereSilenceUiModel || {\r\n' +
+    '    DEFAULTS: { silenceDb: -30, minSilence: 0.5, silencePadding: 0.3 },\n' +
+    '    summarizeRanges: null,\n' +
+    '    groupRangesByTarget: null,\n' +
+    '    groupSilenceTargetsBySource: null,\n' +
+    '    silenceTargetSourceKey: null,\n' +
+    '    silenceTargetRevision: null\n' +
+    '  };\r\n' +
+    '  var mediaSearchModel = window.TFAgentMediaSearchModel || {};\n' +
+    '  var subtitleNgModel = window.TFAgentSubtitleNgModel || requireOptionalSubtitleNgModel();\n' +
+    '  var subtitleCodexModel = window.TFAgentSubtitleCodexModel || requireOptionalSubtitleCodexModel();\n' +
+    '  var subtitleHistoryModel = window.TFAgentSubtitleHistoryModel || requireOptionalSubtitleHistoryModel();\n' +
+    '  var ttsTextModel = window.TFAgentTtsTextModel || requireOptionalTtsTextModel();\n' +
+    '  var ttsProjectModel = window.TFAgentTtsProjectModel || requireOptionalTtsProjectModel();\n' +
+    '  var ttsCatalogModel = window.TFAgentTtsVoiceCatalogModel || {};\n' +
+    '  var ttsProviderApi = window.TFAgentTtsProviderApi || {};\n' +
+    '  var audioToolModel = ensureAudioToolModel(window.TFAgentAudioToolModel || requireOptionalAudioToolModel());\n' +
+    '  var multicamModel = window.TFAgentMulticamModel || requireOptionalMulticamModel();\n' +
+    '  var multicamAudioModel = resolveMulticamAudioModel();\n' +
+    '  var projectMediaModel = window.TFAgentProjectMediaModel;\n' +
+    '  var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();\n' +
+    '  var pdfjsLib = window.pdfjsLib || null;\n' +
+    '  var codexAdapter = window.TFAgentCodexAdapter || requireOptionalCodexAdapter();\n' +
+    '  var utilitySubtitleRemovalModel = window.TFAgentUtilitySubtitleRemovalModel || requireOptionalUtilitySubtitleRemovalModel();\n' +
+    '  var autoEditModel = window.TFAutoEditModel || {};\n' +
+    '  var autoEditPlanner = window.TFAutoEditPlanner || {};\n' +
+    '  var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;\r\n' +
+    '  var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;\r\n' +
+    '  var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;\n' +
+    '  var SILENCE_RANGE_MERGE_GAP_SECONDS = 0.6;\n' +
+    '  var SILENCE_MAX_APPLY_RANGES = 5000;\n' +
+    '  var SILENCE_APPLY_BATCH_SIZE = 1;\n' +
+    '  var SILENCE_DOM_REFRESH_DELAY_MS = 1000;\n' +
+    '  var SUBTITLE_ALLOWED_MODELS = ["large-v3-turbo", "medium"];\r\n' +
+    '  var SUBTITLE_DEFAULT_MODEL = "large-v3-turbo";\n' +
+    '  var SUBTITLE_ENGINE_PYTHON_PACKAGE = "whisperx";\n' +
+    '  var SUBTITLE_HISTORY_TAB_REFRESH_TTL_MS = 5000;\n' +
+    '  var SUBTITLE_CODEX_TIMEOUT_MS = 8 * 60 * 1000;\n' +
+    '  var SUBTITLE_CODEX_HARD_TIMEOUT_MS = Math.max(SUBTITLE_CODEX_TIMEOUT_MS, 30 * 60 * 1000);\n' +
+    '  var CODEX_MODEL = "gpt-5.6-terra";\n' +
+    '  var CODEX_REASONING_EFFORT = "medium";\n' +
+    '  var AUTO_EDIT_MAX_ACTIONS = 20;\n' +
+    '  var SUBTITLE_AUDIO_EXTRACT_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);\n' +
+    '  var SUBTITLE_TRANSCRIBE_HARD_TIMEOUT_MS = Math.max(SUBTITLE_TRANSCRIBE_TIMEOUT_MS, 3 * 60 * 60 * 1000);\n' +
+    '  var FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS = 10 * 60 * 1000;\n' +
+    '  var FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS = 45 * 60 * 1000;\n' +
+    '  var FRAME_AI_IMAGE_DURATION_SECONDS = 5;\n' +
+    '  var FRAME_AI_OUTPUT_POLL_INTERVAL_MS = 5000;\n' +
+    '  var FRAME_AI_OUTPUT_STABLE_DELAY_MS = 1200;\n' +
+    '  var FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS = 45 * 1000;\n' +
+    '  var EFFECT_QUICK_PALETTE_EXTENSION_ID = "com.dnal.premiereagent.effectPalette";\n' +
+    '  var EFFECT_QUICK_PALETTE_WINDOW_WIDTH = 520;\n' +
+    '  var EFFECT_QUICK_PALETTE_WINDOW_HEIGHT = 640;\n' +
+    '  var EFFECT_QUICK_OPEN_REQUEST_FILE_NAME = "effect-palette-open-request.json";\n' +
+    '  var EFFECT_QUICK_NATIVE_STATE_FILE_NAME = "effect-palette-native-state.json";\n' +
+    '  var EFFECT_QUICK_NATIVE_ACTION_FILE_NAME = "effect-palette-native-action.json";\n' +
+    '  var EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME = "effect-palette-native-diagnostics.json";\n' +
+    '  var EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT = "client/effect-palette-overlay.ps1";\n' +
+    '  var EFFECT_QUICK_NATIVE_ACTION_POLL_INTERVAL_MS = 150;\n' +
+    '  var EFFECT_QUICK_NATIVE_VISIBILITY_ACK_TIMEOUT_MS = 1200;\n' +
+    '  var EFFECT_QUICK_FAVORITES_STORAGE_KEY = "premiereAgent.effectFavorites";\n' +
+    '  var EFFECT_QUICK_CLOSE_AFTER_APPLY_STORAGE_KEY = "premiereAgent.effectCloseAfterApply";\n' +
+    '  var EFFECT_QUICK_OPEN_RETRY_DELAYS_MS = [120, 360];\n' +
+    '  var EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS = 180;\n' +
+    '  var EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS = 8000;\n' +
+    '  var FRAME_AI_PROGRESS_META = {\n' +
+    '    idle: { percent: 0, label: "프레임 없음", text: "먼저 현재 프레임을 가져오세요." },\n' +
+    '    captureFrame: { percent: 18, label: "프레임 준비됨", text: "원본 프레임이 준비되었습니다." },\n' +
+    '    codexImagegen2: { percent: 48, label: "생성 중", text: "imagegen2가 새 이미지를 만들고 있습니다." },\n' +
+    '    verifyOutput: { percent: 68, label: "생성 마무리", text: "생성된 파일을 검증하고 있습니다." },\n' +
+    '    import: { percent: 82, label: "추가 중", text: "Premiere 프로젝트에 이미지를 추가하고 있습니다." },\n' +
+    '    timelineAdd: { percent: 94, label: "타임라인 추가", text: "현재 playhead 위치에 이미지를 추가하고 있습니다." },\n' +
+    '    done: { percent: 100, label: "타임라인 추가 완료", text: "Frame AI 작업이 완료되었습니다." },\n' +
+    '    failed: { percent: 100, label: "실패", text: "상태 메시지를 확인하세요." }\n' +
+    '  };\n' +
+    '  var TTS_GPU_ONLY = true;\n' +
+    '  var TTS_BIN_NAME = "TF agent TTS";\r\n' +
+    '  var TTS_ENGINE_DIR_NAME = "tts";\r\n' +
+    '  var TTS_OUTPUT_DIR_NAME = "tts";\r\n' +
+    '  var TTS_RESULTS_FILE_NAME = "tts-results.json";\n' +
+    '  var TTS_SAMPLE_DIR_NAME = "samples";\n' +
+    '  var TTS_INSTALL_TIMEOUT_MS = 90 * 60 * 1000;\n' +
+    '  var TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS = 90 * 1000;\n' +
+    '  var TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS = 12 * 1000;\n' +
+    '  var TTS_GENERATE_TIMEOUT_MS = 30 * 60 * 1000;\n' +
+    '  var TTS_GENERATE_HARD_TIMEOUT_MS = Math.max(TTS_GENERATE_TIMEOUT_MS, 60 * 60 * 1000);\n' +
+    '  var TTS_FIXED_SPEED = 1.0;\n' +
+    '  var TTS_DEFAULT_QUALITY_STEPS = 8;\n' +
+    '  var TTS_DEFAULT_SPLIT_MAX_CHARS = 32;\n' +
+    '  var TTS_DEFAULT_PAUSE_DURATION = 0.3;\n' +
+    '  var TTS_RESULT_SENTENCE_PAGE_SIZE = 20;\n' +
+    '  var AUDIO_SPEED_DEFAULT_PERCENT = 100;\n' +
+    '  var AUDIO_SPEED_MIN_PERCENT = 50;\n' +
+    '  var AUDIO_SPEED_MAX_PERCENT = 200;\n' +
+    '  var AUDIO_PITCH_REFERENCE_SPEEDS = [50, 75, 100, 125, 150, 200];\n' +
+    '  var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";\n' +
+    '  var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = false;\n' +
+    '  var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;\n' +
+    '  var UTILITY_SKIP_SEQUENCES_DEFAULT = true;\n' +
+    '  var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;\n' +
+    '  var UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT = true;\n' +
+    '  var UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT = false;\n' +
+    '  var UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);\n' +
+    '  var TTS_VOICES = [\n' +
+    '    { voiceId: "F1", label: "서윤", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "F2", label: "민서", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "F3", label: "지아", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "F4", label: "하린", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "F5", label: "나은", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "M1", label: "지훈", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "M2", label: "도현", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "M3", label: "민준", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "M4", label: "서준", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n' +
+    '    { voiceId: "M5", label: "현우", sampleText: TTS_DEFAULT_SAMPLE_TEXT }\r\n' +
+    '  ];\r\n' +
+    '  var MAX_LIBRARY_ASSETS = 1200;\r\n' +
+    '  var LIBRARY_EXTENSIONS = {\n' +
+    '    video: ["mp4", "mov", "m4v", "avi", "mxf", "mkv", "webm", "3gp", "3g2", "mpg", "mpeg", "mpe", "m1v", "m2v", "m2p", "m2t", "m2ts", "mts", "ts", "wmv", "asf", "dv", "vob", "mod", "tod", "ogv", "ogm", "r3d", "braw", "crm", "ari", "arx", "insv", "360", "lrv"],\n' +
+    '    image: ["png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp", "psd", "ai", "eps", "svg", "exr", "dpx", "apng"],\r\n' +
+    '    audio: ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "wma", "ac3", "mp2", "mpa"],\r\n' +
+    '    project: ["prproj", "aep", "aepx", "aet", "mogrt", "ffx", "prfpset", "prpreset", "sqpreset"],\r\n' +
+    '    other: ["jsx", "jsxbin", "json", "mgjson", "csv", "tsv", "txt", "srt", "vtt", "c4d", "pdf", "'... 1238584 more characters
+
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:5454:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '(function () {\r\n  "use strict";\r\n\r\n  var FEATURE_DEFAULTS_STORAGE_KEY = "premiereAgent.featureDefaults";\r\n  var LIBRARY_FOLDERS_STORAGE_KEY = "premiereAgent.libraryFolders";\n  var LIBRARY_VIEW_STORAGE_KEY = "premiereAgent.libraryView";\n  var LIBRARY_FAVORITES_STORAGE_KEY = "premiereAgent.libraryFavorites";\n  var LIBRARY_SESSION_STORAGE_KEY = "premiereAgent.librarySession";\n  var LIBRARY_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-folder";\n  var LIBRARY_SOURCE_FOLDER_DRAG_TYPE = "application/x-tf-agent-library-source-folder";\n  var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";\n  var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";\n  var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";\n  var MEDIA_DISPLAY_STORAGE_KEY = "premiereAgent.mediaDisplay";\n  var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";\n  var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";\n  var MEDIA_CACHE_DIR_NAME = "media-cache";\n  var MEDIA_ARCHIVE_DIR_NAME = "media-archive";\n  var MEDIA_ARCHIVE_FILE_NAME = "archive.json";\n  var PASTE_IMAGE_DIR_NAME = "paste-images";\n  var LIBRARY_SVG_PROXY_DIR_NAME = "library-proxies/svg";\n  var LIBRARY_VIDEO_PROXY_DIR_NAME = "library-proxies/video";\n  var LIBRARY_DESIGN_PROXY_DIR_NAME = "library-proxies/design";\n  var LIBRARY_DESIGN_MAX_BYTES = 256 * 1024 * 1024;\n  var LIBRARY_SVG_MAX_TEXT_BYTES = 2 * 1024 * 1024;\n  var LIBRARY_AEPX_MAX_TEXT_BYTES = 512 * 1024;\n  var PASTE_PROJECT_BIN_NAME = "TF agent Paste";\n  var PASTE_IMAGE_DURATION_SECONDS = 5;\n  var SCREENSHOT_CANDIDATE_LIMIT = 6;\n  var SCREENSHOT_REFRESH_SETTLE_MS = 180;\n  var TOOLS_SIDEBAR_STORAGE_KEY = "premiereAgent.toolsSidebarCollapsed";\n  var LIBRARY_STATE_FILE_NAME = "library-state.json";\r\n  var HOST_ACTION_TIMEOUT_MS = 12 * 60 * 1000;\r\n  var LIBRARY_TIMELINE_TIMEOUT_MS = 60 * 1000;\r\n  var MEDIA_SEARCH_TIMEOUT_MS = 25000;\r\n  var MEDIA_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;\r\n  var MEDIA_SEARCH_PER_PAGE = 18;\r\n  var HOST_SEEK_TIMEOUT_MS = 8000;\n  var SILENCE_TARGET_TIMEOUT_MS = 5 * 60 * 1000;\n  var SILENCE_POST_COMMIT_REFRESH_TIMEOUT_MS = HOST_SEEK_TIMEOUT_MS;\n  var SILENCE_RESOLVE_TIMEOUT_MS = 10 * 60 * 1000;\n  var SILENCE_SCAN_TIMEOUT_MS = 24 * 60 * 60 * 1000;\n  var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;\r\n  var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;\r\n  var silenceUiModel = window.PremiereSilenceUiModel || {\r\n    DEFAULTS: { silenceDb: -30, minSilence: 0.5, silencePadding: 0.3 },\n    summarizeRanges: null,\n    groupRangesByTarget: null,\n    groupSilenceTargetsBySource: null,\n    silenceTargetSourceKey: null,\n    silenceTargetRevision: null\n  };\r\n  var mediaSearchModel = window.TFAgentMediaSearchModel || {};\n  var subtitleNgModel = window.TFAgentSubtitleNgModel || requireOptionalSubtitleNgModel();\n  var subtitleCodexModel = window.TFAgentSubtitleCodexModel || requireOptionalSubtitleCodexModel();\n  var subtitleHistoryModel = window.TFAgentSubtitleHistoryModel || requireOptionalSubtitleHistoryModel();\n  var ttsTextModel = window.TFAgentTtsTextModel || requireOptionalTtsTextModel();\n  var ttsProjectModel = window.TFAgentTtsProjectModel || requireOptionalTtsProjectModel();\n  var ttsCatalogModel = window.TFAgentTtsVoiceCatalogModel || {};\n  var ttsProviderApi = window.TFAgentTtsProviderApi || {};\n  var audioToolModel = ensureAudioToolModel(window.TFAgentAudioToolModel || requireOptionalAudioToolModel());\n  var multicamModel = window.TFAgentMulticamModel || requireOptionalMulticamModel();\n  var multicamAudioModel = resolveMulticamAudioModel();\n  var projectMediaModel = window.TFAgentProjectMediaModel;\n  var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();\n  var pdfjsLib = window.pdfjsLib || null;\n  var codexAdapter = window.TFAgentCodexAdapter || requireOptionalCodexAdapter();\n  var utilitySubtitleRemovalModel = window.TFAgentUtilitySubtitleRemovalModel || requireOptionalUtilitySubtitleRemovalModel();\n  var autoEditModel = window.TFAutoEditModel || {};\n  var autoEditPlanner = window.TFAutoEditPlanner || {};\n  var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;\r\n  var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;\r\n  var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;\n  var SILENCE_RANGE_MERGE_GAP_SECONDS = 0.6;\n  var SILENCE_MAX_APPLY_RANGES = 5000;\n  var SILENCE_APPLY_BATCH_SIZE = 1;\n  var SILENCE_DOM_REFRESH_DELAY_MS = 1000;\n  var SUBTITLE_ALLOWED_MODELS = ["large-v3-turbo", "medium"];\r\n  var SUBTITLE_DEFAULT_MODEL = "large-v3-turbo";\n  var SUBTITLE_ENGINE_PYTHON_PACKAGE = "whisperx";\n  var SUBTITLE_HISTORY_TAB_REFRESH_TTL_MS = 5000;\n  var SUBTITLE_CODEX_TIMEOUT_MS = 8 * 60 * 1000;\n  var SUBTITLE_CODEX_HARD_TIMEOUT_MS = Math.max(SUBTITLE_CODEX_TIMEOUT_MS, 30 * 60 * 1000);\n  var CODEX_MODEL = "gpt-5.6-terra";\n  var CODEX_REASONING_EFFORT = "medium";\n  var AUTO_EDIT_MAX_ACTIONS = 20;\n  var SUBTITLE_AUDIO_EXTRACT_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);\n  var SUBTITLE_TRANSCRIBE_HARD_TIMEOUT_MS = Math.max(SUBTITLE_TRANSCRIBE_TIMEOUT_MS, 3 * 60 * 60 * 1000);\n  var FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS = 10 * 60 * 1000;\n  var FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS = 45 * 60 * 1000;\n  var FRAME_AI_IMAGE_DURATION_SECONDS = 5;\n  var FRAME_AI_OUTPUT_POLL_INTERVAL_MS = 5000;\n  var FRAME_AI_OUTPUT_STABLE_DELAY_MS = 1200;\n  var FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS = 45 * 1000;\n  var EFFECT_QUICK_PALETTE_EXTENSION_ID = "com.dnal.premiereagent.effectPalette";\n  var EFFECT_QUICK_PALETTE_WINDOW_WIDTH = 520;\n  var EFFECT_QUICK_PALETTE_WINDOW_HEIGHT = 640;\n  var EFFECT_QUICK_OPEN_REQUEST_FILE_NAME = "effect-palette-open-request.json";\n  var EFFECT_QUICK_NATIVE_STATE_FILE_NAME = "effect-palette-native-state.json";\n  var EFFECT_QUICK_NATIVE_ACTION_FILE_NAME = "effect-palette-native-action.json";\n  var EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME = "effect-palette-native-diagnostics.json";\n  var EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT = "client/effect-palette-overlay.ps1";\n  var EFFECT_QUICK_NATIVE_ACTION_POLL_INTERVAL_MS = 150;\n  var EFFECT_QUICK_NATIVE_VISIBILITY_ACK_TIMEOUT_MS = 1200;\n  var EFFECT_QUICK_FAVORITES_STORAGE_KEY = "premiereAgent.effectFavorites";\n  var EFFECT_QUICK_CLOSE_AFTER_APPLY_STORAGE_KEY = "premiereAgent.effectCloseAfterApply";\n  var EFFECT_QUICK_OPEN_RETRY_DELAYS_MS = [120, 360];\n  var EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS = 180;\n  var EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS = 8000;\n  var FRAME_AI_PROGRESS_META = {\n    idle: { percent: 0, label: "프레임 없음", text: "먼저 현재 프레임을 가져오세요." },\n    captureFrame: { percent: 18, label: "프레임 준비됨", text: "원본 프레임이 준비되었습니다." },\n    codexImagegen2: { percent: 48, label: "생성 중", text: "imagegen2가 새 이미지를 만들고 있습니다." },\n    verifyOutput: { percent: 68, label: "생성 마무리", text: "생성된 파일을 검증하고 있습니다." },\n    import: { percent: 82, label: "추가 중", text: "Premiere 프로젝트에 이미지를 추가하고 있습니다." },\n    timelineAdd: { percent: 94, label: "타임라인 추가", text: "현재 playhead 위치에 이미지를 추가하고 있습니다." },\n    done: { percent: 100, label: "타임라인 추가 완료", text: "Frame AI 작업이 완료되었습니다." },\n    failed: { percent: 100, label: "실패", text: "상태 메시지를 확인하세요." }\n  };\n  var TTS_GPU_ONLY = true;\n  var TTS_BIN_NAME = "TF agent TTS";\r\n  var TTS_ENGINE_DIR_NAME = "tts";\r\n  var TTS_OUTPUT_DIR_NAME = "tts";\r\n  var TTS_RESULTS_FILE_NAME = "tts-results.json";\n  var TTS_SAMPLE_DIR_NAME = "samples";\n  var TTS_INSTALL_TIMEOUT_MS = 90 * 60 * 1000;\n  var TTS_MANAGED_RUNTIME_PROBE_TIMEOUT_MS = 90 * 1000;\n  var TTS_FALLBACK_RUNTIME_PROBE_TIMEOUT_MS = 12 * 1000;\n  var TTS_GENERATE_TIMEOUT_MS = 30 * 60 * 1000;\n  var TTS_GENERATE_HARD_TIMEOUT_MS = Math.max(TTS_GENERATE_TIMEOUT_MS, 60 * 60 * 1000);\n  var TTS_FIXED_SPEED = 1.0;\n  var TTS_DEFAULT_QUALITY_STEPS = 8;\n  var TTS_DEFAULT_SPLIT_MAX_CHARS = 32;\n  var TTS_DEFAULT_PAUSE_DURATION = 0.3;\n  var TTS_RESULT_SENTENCE_PAGE_SIZE = 20;\n  var AUDIO_SPEED_DEFAULT_PERCENT = 100;\n  var AUDIO_SPEED_MIN_PERCENT = 50;\n  var AUDIO_SPEED_MAX_PERCENT = 200;\n  var AUDIO_PITCH_REFERENCE_SPEEDS = [50, 75, 100, 125, 150, 200];\n  var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";\n  var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = false;\n  var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;\n  var UTILITY_SKIP_SEQUENCES_DEFAULT = true;\n  var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;\n  var UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT = true;\n  var UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT = false;\n  var UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);\n  var TTS_VOICES = [\n    { voiceId: "F1", label: "서윤", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F2", label: "민서", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F3", label: "지아", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F4", label: "하린", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "F5", label: "나은", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M1", label: "지훈", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M2", label: "도현", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M3", label: "민준", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M4", label: "서준", sampleText: TTS_DEFAULT_SAMPLE_TEXT },\r\n    { voiceId: "M5", label: "현우", sampleText: TTS_DEFAULT_SAMPLE_TEXT }\r\n  ];\r\n  var MAX_LIBRARY_ASSETS = 1200;\r\n  var LIBRARY_EXTENSIONS = {\n    video: ["mp4", "mov", "m4v", "avi", "mxf", "mkv", "webm", "3gp", "3g2", "mpg", "mpeg", "mpe", "m1v", "m2v", "m2p", "m2t", "m2ts", "mts", "ts", "wmv", "asf", "dv", "vob", "mod", "tod", "ogv", "ogm", "r3d", "braw", "crm", "ari", "arx", "insv", "360", "lrv"],\n    image: ["png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp", "psd", "ai", "eps", "svg", "exr", "dpx", "apng"],\r\n    audio: ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "wma", "ac3", "mp2", "mpa"],\r\n    project: ["prproj", "aep", "aepx", "aet", "mogrt", "ffx", "prfpset", "prpreset", "sqpreset"],\r\n    other: ["jsx", "jsxbin", "json", "mgjson", "csv", "tsv", "txt", "srt", "vtt", "c4d", "pdf", "'... 1238584 more characters,
+    expected: /function renderTtsResults\(\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:5731:1
+✖ TTS generated results can be deleted without removing unmanaged files (10.8639ms)
+  AssertionError [ERR_ASSERTION]: renderTtsResults is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:5738:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

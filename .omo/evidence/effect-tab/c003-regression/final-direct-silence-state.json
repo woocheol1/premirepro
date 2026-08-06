@@ -1,0 +1,36 @@
+{
+  "effect": {
+    "display": "none",
+    "hidden": false,
+    "rect": {
+      "height": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "iframe": {
+    "display": "block",
+    "hidden": true,
+    "rect": {
+      "height": 0,
+      "width": 0,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "pressed": {
+    "effect": "false",
+    "silence": "true"
+  },
+  "silence": {
+    "display": "block",
+    "hidden": false,
+    "rect": {
+      "height": 820,
+      "width": 275,
+      "x": 100,
+      "y": 0
+    }
+  }
+}

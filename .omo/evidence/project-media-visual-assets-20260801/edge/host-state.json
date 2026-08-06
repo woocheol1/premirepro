@@ -5,7 +5,6 @@
   "calls": [
     "ping",
     "listProjectSequences",
-    "listPremiereEffects",
     "listProjectMedia",
     "listProjectMedia",
     "listProjectMedia",
@@ -16,7 +15,6 @@
   "scripts": [
     "PremiereAgent.ping()",
     "PremiereAgent.listProjectSequences(\"{}\")",
-    "PremiereAgent.listPremiereEffects(\"{}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
@@ -26,5 +24,9 @@
   ],
   "listProjectMediaCalls": 5,
   "selectProjectMediaCalls": 1,
-  "selectedProjectItemId": "int-mp4-short"
+  "openProjectSequenceCalls": 0,
+  "seekTimelineCalls": 0,
+  "selectedProjectItemId": "int-mp4-short",
+  "lastOpenedSequenceKey": "",
+  "lastSeekTime": null
 }

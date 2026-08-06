@@ -1,0 +1,165 @@
+[
+  {
+    "step": "effect-open-375-final",
+    "state": {
+      "effect": {
+        "display": "flex",
+        "rect": {
+          "height": 820,
+          "width": 275,
+          "x": 100,
+          "y": 0
+        }
+      },
+      "iframe": {
+        "display": "block",
+        "rect": {
+          "height": 790,
+          "width": 245,
+          "x": 115,
+          "y": 15
+        }
+      },
+      "outer": {
+        "bodyWidth": 375,
+        "docWidth": 375,
+        "viewport": 375
+      },
+      "silence": {
+        "display": "none",
+        "rect": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    "iframe": {
+      "clientHeight": 790,
+      "clientWidth": 245,
+      "mode": "tab",
+      "scrollHeight": 790,
+      "scrollWidth": 245,
+      "tab": "1"
+    },
+    "rows": 4,
+    "rowText": [
+      "CCropTransform / video Effect적용즐겨찾기",
+      "LLumetri ColorColor Correction / video Effect적용즐겨찾기",
+      "PPitch ShifterAudio Effects / audio Effect적용즐겨찾기",
+      "PFilm LookPresets / video Preset수동즐겨찾기"
+    ]
+  },
+  {
+    "step": "search-crop-375-final",
+    "rows": 1,
+    "rowText": [
+      "CCropTransform / video Effect적용즐겨찾기"
+    ],
+    "filmRows": 0
+  },
+  {
+    "step": "film-look-manual-375-final",
+    "text": "P\nFilm Look\nPresets / video\nPreset\n수동",
+    "disabled": true,
+    "label": "수동",
+    "title": "프리셋 \"Film Look\"은 공식 CEP/ExtendScript 적용 API가 없습니다. TF agent는 현재 Premiere 세션에 QE preset apply/import 메서드가 노출된 경우에만 적용을 시도합니다.",
+    "aria": "Film Look manual apply required",
+    "searchValue": "",
+    "rows": 4
+  },
+  {
+    "step": "crop-apply-error-375-final",
+    "visible": true,
+    "text": "Crop apply failed: No selected Premiere timeline clip is available for effect application in the development preview."
+  },
+  {
+    "step": "effect-open-768-final",
+    "outer": {
+      "effect": {
+        "display": "flex",
+        "rect": {
+          "height": 900,
+          "width": 640,
+          "x": 128,
+          "y": 0
+        }
+      },
+      "iframe": {
+        "display": "block",
+        "rect": {
+          "height": 874,
+          "width": 614,
+          "x": 141,
+          "y": 13
+        }
+      },
+      "silence": {
+        "display": "none",
+        "rect": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "widths": {
+        "body": 768,
+        "doc": 768,
+        "viewport": 768
+      }
+    },
+    "inner": {
+      "clientHeight": 874,
+      "clientWidth": 614,
+      "scrollHeight": 874,
+      "scrollWidth": 614
+    },
+    "rows": 4
+  },
+  {
+    "step": "effect-open-1280-final",
+    "outer": {
+      "effect": {
+        "display": "flex",
+        "rect": {
+          "height": 900,
+          "width": 1152,
+          "x": 128,
+          "y": 0
+        }
+      },
+      "iframe": {
+        "display": "block",
+        "rect": {
+          "height": 874,
+          "width": 1126,
+          "x": 141,
+          "y": 13
+        }
+      },
+      "silence": {
+        "display": "none",
+        "rect": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "widths": {
+        "body": 1280,
+        "doc": 1280,
+        "viewport": 1280
+      }
+    },
+    "inner": {
+      "clientHeight": 874,
+      "clientWidth": 1126,
+      "scrollHeight": 874,
+      "scrollWidth": 1126
+    },
+    "rows": 4
+  }
+]

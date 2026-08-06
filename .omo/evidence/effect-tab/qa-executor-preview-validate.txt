@@ -1,0 +1,5 @@
+[TF agent dev preview] Validation: PASS
+[TF agent dev preview] Client: F:\CursorDevelopment\app\premirepro\client
+[TF agent dev preview] Browser: skipped by -NoBrowser
+[TF agent dev preview] Premiere status: NOT VERIFIED (this is a browser-only development preview).
+EXIT_CODE=0

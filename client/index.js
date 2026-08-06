@@ -12,6 +12,7 @@
   var MEDIA_SEARCH_STORAGE_KEY = "premiereAgent.mediaSearch";
   var MEDIA_ARCHIVE_STORAGE_KEY = "premiereAgent.mediaArchive";
   var MEDIA_DISPLAY_STORAGE_KEY = "premiereAgent.mediaDisplay";
+  var PASTE_SETTINGS_STORAGE_KEY = "premiereAgent.pasteSettings";
   var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";
   var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";
   var MEDIA_CACHE_DIR_NAME = "media-cache";
@@ -27,6 +28,7 @@
   var PASTE_PROJECT_BIN_NAME = "TF agent Paste";
   var PASTE_IMAGE_DURATION_SECONDS = 5;
   var SCREENSHOT_CANDIDATE_LIMIT = 6;
+  var SCREENSHOT_CANDIDATE_MAX_LIMIT = 10;
   var SCREENSHOT_REFRESH_SETTLE_MS = 180;
   var TOOLS_SIDEBAR_STORAGE_KEY = "premiereAgent.toolsSidebarCollapsed";
   var LIBRARY_STATE_FILE_NAME = "library-state.json";
@@ -65,7 +67,6 @@
   var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();
   var pdfjsLib = window.pdfjsLib || null;
   var codexAdapter = window.TFAgentCodexAdapter || requireOptionalCodexAdapter();
-  var utilitySubtitleRemovalModel = window.TFAgentUtilitySubtitleRemovalModel || requireOptionalUtilitySubtitleRemovalModel();
   var autoEditModel = window.TFAutoEditModel || {};
   var autoEditPlanner = window.TFAutoEditPlanner || {};
   var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;
@@ -92,21 +93,6 @@
   var FRAME_AI_OUTPUT_POLL_INTERVAL_MS = 5000;
   var FRAME_AI_OUTPUT_STABLE_DELAY_MS = 1200;
   var FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS = 45 * 1000;
-  var EFFECT_QUICK_PALETTE_EXTENSION_ID = "com.dnal.premiereagent.effectPalette";
-  var EFFECT_QUICK_PALETTE_WINDOW_WIDTH = 520;
-  var EFFECT_QUICK_PALETTE_WINDOW_HEIGHT = 640;
-  var EFFECT_QUICK_OPEN_REQUEST_FILE_NAME = "effect-palette-open-request.json";
-  var EFFECT_QUICK_NATIVE_STATE_FILE_NAME = "effect-palette-native-state.json";
-  var EFFECT_QUICK_NATIVE_ACTION_FILE_NAME = "effect-palette-native-action.json";
-  var EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME = "effect-palette-native-diagnostics.json";
-  var EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT = "client/effect-palette-overlay.ps1";
-  var EFFECT_QUICK_NATIVE_ACTION_POLL_INTERVAL_MS = 150;
-  var EFFECT_QUICK_NATIVE_VISIBILITY_ACK_TIMEOUT_MS = 1200;
-  var EFFECT_QUICK_FAVORITES_STORAGE_KEY = "premiereAgent.effectFavorites";
-  var EFFECT_QUICK_CLOSE_AFTER_APPLY_STORAGE_KEY = "premiereAgent.effectCloseAfterApply";
-  var EFFECT_QUICK_OPEN_RETRY_DELAYS_MS = [120, 360];
-  var EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS = 180;
-  var EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS = 8000;
   var FRAME_AI_PROGRESS_META = {
     idle: { percent: 0, label: "프레임 없음", text: "먼저 현재 프레임을 가져오세요." },
     captureFrame: { percent: 18, label: "프레임 준비됨", text: "원본 프레임이 준비되었습니다." },
@@ -136,6 +122,7 @@
   var AUDIO_SPEED_DEFAULT_PERCENT = 100;
   var AUDIO_SPEED_MIN_PERCENT = 50;
   var AUDIO_SPEED_MAX_PERCENT = 200;
+  var AUDIO_SELECTION_REFRESH_INTERVAL_MS = 900;
   var AUDIO_PITCH_REFERENCE_SPEEDS = [50, 75, 100, 125, 150, 200];
   var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";
   var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = false;
@@ -144,7 +131,6 @@
   var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;
   var UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT = true;
   var UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT = false;
-  var UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS = Math.max(HOST_ACTION_TIMEOUT_MS, 30 * 60 * 1000);
   var TTS_VOICES = [
     { voiceId: "F1", label: "서윤", sampleText: TTS_DEFAULT_SAMPLE_TEXT },
     { voiceId: "F2", label: "민서", sampleText: TTS_DEFAULT_SAMPLE_TEXT },
@@ -167,6 +153,7 @@
   };
   var cs = createCSInterface();
   var node = loadNode();
+  var frameAiFileSequence = 0;
   var state = {
     extensionRoot: normalizePath(extensionRootPath()),
     hostPremiere: null,
@@ -201,6 +188,8 @@
     frameAiStage: "idle",
     frameAiSource: null,
     frameAiGenerated: null,
+    frameAiGeneratedResults: [],
+    frameAiReferences: [],
     frameAiLastImport: null,
     frameAiPendingOutput: null,
     frameAiPollToken: 0,
@@ -208,18 +197,6 @@
     frameAiThumbnailSubtitleInsight: null,
     frameAiThumbnailStatusText: "",
     frameAiThumbnailStatusError: false,
-    effectQuickPointer: null,
-    effectQuickOpenSequence: 0,
-    effectQuickOpenRetryTimer: null,
-    effectQuickNativeRequestId: "",
-    effectQuickNativeEffects: [],
-    effectQuickNativeListMeta: null,
-    effectQuickNativeOverlayProcess: null,
-    effectQuickNativeVisibilityFallbackTimer: null,
-    effectQuickNativeActionPollTimer: null,
-    effectQuickNativeLastActionId: "",
-    effectQuickNativeLastStatus: "",
-    effectQuickNativeLastError: false,
     toolsSidebarCollapsed: false,
     libraryBusy: false,
     libraryFolders: [],
@@ -261,15 +238,6 @@
     utilityScan: null,
     utilityPreview: null,
     utilityLastResult: null,
-    utilityChapterScan: null,
-    utilityChapterReview: [],
-    utilityChapterPreview: null,
-    utilityChapterLastResult: null,
-    utilitySubtitleRemovalScan: null,
-    utilitySubtitleRemovalClips: [],
-    utilitySubtitleRemovalResults: [],
-    utilitySubtitleRemovalLastResult: null,
-    utilitySubtitleRemovalProgressStage: "idle",
     mediaBusy: false,
     mediaView: "search",
     mediaType: "photo",
@@ -290,6 +258,7 @@
     pasteBusy: false,
     pasteLastResult: null,
     pasteLastError: "",
+    pasteScreenshotLimit: SCREENSHOT_CANDIDATE_LIMIT,
     pasteImageCandidates: [],
     pasteSelectedCandidateId: "",
     silenceBusy: false,
@@ -420,6 +389,10 @@
     audioPitchRatio: 1,
     audioPitchGuideCollapsed: true,
     audioLastResult: null,
+    audioSelectionBusy: false,
+    audioSelectedClips: [],
+    audioSelectionError: "",
+    audioSelectionWatchTimer: null,
     multicamBusy: false,
     multicamProjectSequences: [],
     multicamSequenceListBusy: false,
@@ -448,6 +421,8 @@
     projectMediaError: "",
     projectMediaSelectingId: "",
     projectMediaSelectedId: "",
+    projectMediaExpandedId: "",
+    projectMediaOpeningUsageKey: "",
     projectMediaSelectionStatus: "",
     projectMediaSelectionError: false,
     projectMediaMetadata: { hasProject: false, projectName: "", projectPath: "", projectSignature: "", truncated: false }
@@ -467,16 +442,15 @@
     }
   };
   window.addEventListener("beforeunload", cleanupSubtitleRuntimeState);
-  window.addEventListener("beforeunload", cleanupEffectQuickPaletteRuntime);
 
   document.addEventListener("DOMContentLoaded", function () {
     try {
       setBootMessage("TF agent 로딩 중", "패널 UI를 초기화하고 있습니다.", false);
       cacheElements();
       wireEvents();
-      installEffectPaletteBridge();
       loadToolsSidebarState();
       loadFeatureDefaults();
+      loadPasteSettings();
       loadSubtitleSplitSettings();
       loadSilenceLayoutSettings();
       setSilenceAdvancedOpen(false);
@@ -507,7 +481,6 @@
       renderMulticamSequenceGate();
       setUtilitySubtab("folder");
       renderUtilityOrganizationPreview();
-      renderUtilityChapterMarkers();
       setUtilityBusy(false);
       setWorkspaceTab("tools");
       setToolDetail("silence");
@@ -942,31 +915,6 @@
     };
   }
 
-  function requireOptionalUtilitySubtitleRemovalModel() {
-    try {
-      if (typeof require === "function") {
-        return require("./utility-subtitle-removal-model.js");
-      }
-    } catch (_) {}
-    return {
-      buildDelogoFilter: function () {
-        throw new Error("Subtitle removal model is not loaded.");
-      },
-      buildFfmpegDelogoArgs: function () {
-        throw new Error("Subtitle removal model is not loaded.");
-      },
-      uniqueSubtitleRemovalOutputPath: function () {
-        throw new Error("Subtitle removal model is not loaded.");
-      },
-      resolvedDelogoConfigForClip: function () {
-        throw new Error("Subtitle removal model is not loaded.");
-      },
-      validateCodexAnalysis: function () {
-        throw new Error("Subtitle removal model is not loaded.");
-      }
-    };
-  }
-
   function requireOptionalSubtitleHistoryModel() {
     try {
       if (typeof require === "function") {
@@ -1108,8 +1056,6 @@
       "bootFallbackTitle",
       "bootFallbackMessage",
       "toolsView",
-      "effectPaletteHostOverlay",
-      "effectPaletteFrame",
       "toggleToolSidebarButton",
       "toolNavTooltip",
       "frameAiToolButton",
@@ -1118,13 +1064,13 @@
       "utilityToolButton",
       "libraryToolButton",
       "mediaToolButton",
-      "effectToolButton",
       "pasteToolButton",
       "pasteImageModal",
       "pasteImageModalTitle",
       "pasteImageModalLimitNotice",
       "pasteImageCandidateList",
       "pasteImageModalStatus",
+      "pasteImageCandidateLimitHelp",
       "refreshPasteImageCandidatesButton",
       "addSelectedPasteImageButton",
       "closePasteImageModalButton",
@@ -1143,8 +1089,6 @@
       "utilityDetail",
       "libraryDetail",
       "mediaDetail",
-      "effectDetail",
-      "effectTabFrame",
       "subtitleDetail",
       "multicamDetail",
       "projectMediaDetail",
@@ -1155,6 +1099,12 @@
       "addFrameAiImageButton",
       "frameAiAutoAddCheck",
       "frameAiPromptInput",
+      "addFrameAiReferenceButton",
+      "frameAiReferenceFileInput",
+      "frameAiReferenceList",
+      "frameAiConcurrentCheck",
+      "frameAiGenerationCountInput",
+      "frameAiGeneratedResults",
       "frameAiSourcePreview",
       "frameAiGeneratedPreview",
       "frameAiSourcePreviewButton",
@@ -1250,8 +1200,6 @@
       "utilityFolderTabButton",
       "utilityAudioTabButton",
       "utilityFolderPanel",
-      "utilityChapterPanel",
-      "utilitySubtitleRemovalPanel",
       "utilityAudioPanel",
       "utilityFolderCriteriaTabButton",
       "utilityFolderPreviewTabButton",
@@ -1275,50 +1223,6 @@
       "utilityPlannedMovesPreviewPanel",
       "utilityOrganizationMethodModal",
       "closeUtilityOrganizationMethodButton",
-      "scanUtilityCaptionMarkersButton",
-      "utilityChapterSequenceStatus",
-      "utilityChapterSourceStatus",
-      "utilityChapterCaptionCount",
-      "utilityChapterCodexStatus",
-      "utilityChapterLastResult",
-      "utilityChapterRangeInput",
-      "utilityChapterTargetCountInput",
-      "utilityChapterMinGapInput",
-      "utilityChapterMarkerColorInput",
-      "utilityChapterPrefixInput",
-      "utilityChapterDescriptionCheck",
-      "utilityChapterPreviewOnlyCheck",
-      "analyzeUtilityChapterMarkersButton",
-      "previewUtilityChapterMarkersButton",
-      "applyUtilityChapterMarkersButton",
-      "utilityChapterStatus",
-      "utilityChapterSummary",
-      "utilityChapterMarkerList",
-      "scanUtilitySubtitleRemovalClipsButton",
-      "analyzeUtilitySubtitleAreasButton",
-      "previewUtilitySubtitleRemovalButton",
-      "applyUtilitySubtitleRemovalButton",
-      "applyUtilitySubtitleManualAreaButton",
-      "utilitySubtitleSequenceStatus",
-      "utilitySubtitleClipCount",
-      "utilitySubtitleFfmpegStatus",
-      "utilitySubtitleCodexStatus",
-      "utilitySubtitleRemovalStatus",
-      "utilitySubtitleRemovalProgress",
-      "utilitySubtitleRemovalProgressBar",
-      "utilitySubtitleRemovalProgressStage",
-      "utilitySubtitleRemovalProgressText",
-      "utilitySubtitleRemovalProgressPercent",
-      "utilitySubtitleRemovalProgressSteps",
-      "utilitySubtitleRemovalSummary",
-      "utilitySubtitleRemovalClipList",
-      "utilitySubtitleRemovalResultList",
-      "utilitySubtitleXInput",
-      "utilitySubtitleYInput",
-      "utilitySubtitleWidthInput",
-      "utilitySubtitleHeightInput",
-      "utilitySubtitleShowAreaCheck",
-      "utilitySubtitlePreviewOnlyCheck",
       "librarySidebarResizer",
       "libraryFolderList",
       "libraryFolderSummary",
@@ -1574,9 +1478,13 @@
       "ttsElevenSpeakerBoostInput",
       "audioSpeedPanel",
       "audioPitchPanel",
+      "audioSelectionCount",
+      "audioSelectedClipList",
       "audioSpeedRange",
       "audioSpeedInput",
       "audioSpeedPresets",
+      "applyAudioSpeedPitchButton",
+      "audioApplyHint",
       "audioPitchValue",
       "audioPitchCurrentSpeed",
       "audioPitchRecommendedValue",
@@ -1632,6 +1540,7 @@
       "settingsButton",
       "closeSettingsButton",
       "settingsPanel",
+      "pasteScreenshotLimitSelect",
       "pexelsApiKeyInput",
       "unsplashApiKeyInput",
       "pixabayApiKeyInput",
@@ -1679,17 +1588,17 @@
   function wireEvents() {
     wireToolNavTooltips();
     on(els.toggleToolSidebarButton, "click", toggleToolsSidebar);
-    on(els.effectPaletteHostOverlay, "click", function (event) {
-      if (event.target === els.effectPaletteHostOverlay) {
-        closeEffectQuickEmbeddedPalette();
-      }
-    });
     on(els.frameAiToolButton, "click", openFrameAiWorkflow);
     on(els.autoEditToolButton, "click", openAutoEditWorkflow);
     wireAutoEditEvents();
     on(els.captureFrameAiSourceButton, "click", captureFrameAiSourceImage);
     on(els.generateFrameAiImageButton, "click", generateFrameAiImage);
     on(els.addFrameAiImageButton, "click", addFrameAiImageToTimeline);
+    on(els.addFrameAiReferenceButton, "click", openFrameAiReferencePicker);
+    on(els.frameAiReferenceFileInput, "change", handleFrameAiReferenceFilesSelected);
+    on(els.frameAiReferenceList, "click", handleFrameAiReferenceListClick);
+    on(els.frameAiConcurrentCheck, "change", refreshFrameAiActionAvailability);
+    on(els.frameAiGeneratedResults, "click", handleFrameAiGeneratedResultsClick);
     on(els.frameAiSourcePreviewButton, "click", function () { openFrameAiImagePreview("source"); });
     on(els.frameAiGeneratedPreviewButton, "click", function () { openFrameAiImagePreview("generated"); });
     on(els.frameAiThumbnailGeneratedPreviewButton, "click", function () { openFrameAiImagePreview("generated"); });
@@ -1704,7 +1613,6 @@
     on(els.utilityToolButton, "click", openUtilityWorkflow);
     on(els.libraryToolButton, "click", openLibraryWorkflow);
     on(els.mediaToolButton, "click", openMediaWorkflow);
-    on(els.effectToolButton, "click", openEffectWorkflow);
     on(els.pasteToolButton, "click", handlePasteSidebarAction);
     on(els.refreshPasteImageCandidatesButton, "click", refreshPasteImageCandidates);
     on(els.addSelectedPasteImageButton, "click", addSelectedPasteImageToTimeline);
@@ -1712,8 +1620,8 @@
     on(els.closePasteImagePreviewButton, "click", closePasteImagePreview);
     on(els.pasteImageCandidateList, "click", handlePasteCandidateListClick);
     on(els.pasteImageCandidateList, "keydown", handlePasteCandidateListKeydown);
-    on(document, "mousemove", rememberEffectQuickPointer);
-    on(document, "pointerdown", rememberEffectQuickPointer);
+    on(els.pasteScreenshotLimitSelect, "change", handlePasteScreenshotLimitChange);
+    window.addEventListener("tf-agent-locale-change", updatePasteScreenshotLimitControls);
     on(els.pasteImageModal, "click", function (event) {
       if (event.target === els.pasteImageModal) {
         closePasteImageModal();
@@ -1732,6 +1640,7 @@
     on(els.audioSpeedInput, "input", function () { syncAudioSpeedControls("input"); });
     on(els.audioSpeedInput, "change", function () { syncAudioSpeedControls("input"); });
     on(els.audioSpeedPresets, "click", handleAudioSpeedPresetClick);
+    on(els.applyAudioSpeedPitchButton, "click", applyAudioSpeedPitchToSelection);
     on(els.audioPitchCopyButton, "click", copyAudioPitchGuide);
     on(els.toggleAudioPitchGuideButton, "click", toggleAudioPitchGuide);
     on(els.refreshMulticamSequencesButton, "click", refreshMulticamSequencesFromButton);
@@ -1785,30 +1694,8 @@
     });
     document.addEventListener("keydown", handleUtilityOrganizationMethodKeydown);
     on(els.scanUtilityProjectButton, "click", scanUtilityProjectLibrary);
-    on(els.scanUtilityCaptionMarkersButton, "click", scanUtilityCaptionMarkers);
-    on(els.analyzeUtilityChapterMarkersButton, "click", analyzeUtilityChapterMarkers);
-    on(els.previewUtilityChapterMarkersButton, "click", previewUtilityChapterMarkers);
-    on(els.applyUtilityChapterMarkersButton, "click", applyUtilityChapterMarkers);
-    on(els.scanUtilitySubtitleRemovalClipsButton, "click", scanUtilitySubtitleRemovalClips);
-    on(els.analyzeUtilitySubtitleAreasButton, "click", analyzeUtilitySubtitleAreas);
-    on(els.previewUtilitySubtitleRemovalButton, "click", function () { runUtilitySubtitleRemoval(true); });
-    on(els.applyUtilitySubtitleRemovalButton, "click", function () { runUtilitySubtitleRemoval(false); });
-    on(els.applyUtilitySubtitleManualAreaButton, "click", applyUtilitySubtitleManualAreaToSelection);
     on(els.previewUtilityOrganizationButton, "click", previewUtilityFolderOrganization);
     on(els.applyUtilityOrganizationButton, "click", applyUtilityFolderOrganization);
-    on(els.utilityChapterRangeInput, "change", invalidateUtilityChapterPlan);
-    on(els.utilityChapterTargetCountInput, "change", invalidateUtilityChapterPlan);
-    on(els.utilityChapterMinGapInput, "change", invalidateUtilityChapterPlan);
-    on(els.utilityChapterMarkerColorInput, "change", invalidateUtilityChapterPreview);
-    on(els.utilityChapterPrefixInput, "input", invalidateUtilityChapterPreview);
-    on(els.utilityChapterDescriptionCheck, "change", invalidateUtilityChapterPreview);
-    on(els.utilityChapterPreviewOnlyCheck, "change", refreshUtilityActionAvailability);
-    on(els.utilitySubtitleXInput, "input", handleUtilitySubtitleDefaultAreaChange);
-    on(els.utilitySubtitleYInput, "input", handleUtilitySubtitleDefaultAreaChange);
-    on(els.utilitySubtitleWidthInput, "input", handleUtilitySubtitleDefaultAreaChange);
-    on(els.utilitySubtitleHeightInput, "input", handleUtilitySubtitleDefaultAreaChange);
-    on(els.utilitySubtitleShowAreaCheck, "change", handleUtilitySubtitleOptionChange);
-    on(els.utilitySubtitlePreviewOnlyCheck, "change", refreshUtilityActionAvailability);
     on(els.utilityRootBinNameInput, "input", function () {
       state.utilityPreview = null;
       renderUtilityOrganizationPreview();
@@ -2692,7 +2579,7 @@
 
   function restoreMediaSearchSnapshot() {
     var snapshot = mediaSearchSnapshot(state.mediaSearchStorage, state.mediaProjectKey, state.mediaType);
-    var refreshLegacyGif = snapshot.mediaType === "gif" && !!snapshot.refreshRequired && !!snapshot.query;
+    var refreshStoredResults = !!snapshot.refreshRequired && !!snapshot.query;
     state.mediaType = snapshot.mediaType || state.mediaType || "photo";
     state.mediaQuery = snapshot.query || "";
     state.mediaProviderFilter = snapshot.providerFilter || "all";
@@ -2711,10 +2598,12 @@
     renderMediaResults();
     setMediaSearchStatus(state.mediaSearchStatusText, state.mediaSearchStatusError);
     updateMediaLoadMoreButton();
-    if (refreshLegacyGif) {
-      setMediaSearchStatus("저장된 GIF 미리보기를 새 형식으로 갱신합니다.");
+    if (refreshStoredResults) {
+      setMediaSearchStatus(snapshot.mediaType === "gif"
+        ? "저장된 GIF 미리보기를 새 형식으로 갱신합니다."
+        : "저장된 스티커 썸네일을 갱신합니다.");
       window.setTimeout(function () {
-        if (state.mediaView === "search" && state.mediaType === "gif" && state.mediaQuery === snapshot.query && !state.mediaBusy) {
+        if (state.mediaView === "search" && state.mediaType === snapshot.mediaType && state.mediaQuery === snapshot.query && !state.mediaBusy) {
           searchMedia(true);
         }
       }, 0);
@@ -2878,6 +2767,10 @@
     var archiveRemoveButton = document.createElement("button");
     var editButton = document.createElement("button");
     var sourceButton = document.createElement("button");
+    var thumbnailUrls = mediaSearchModel.mediaThumbnailUrls
+      ? mediaSearchModel.mediaThumbnailUrls(result)
+      : [result.thumbnailUrl || result.previewUrl || ""];
+    var thumbnailIndex = 0;
     var dimensions = result && result.width && result.height ? result.width + "x" + result.height : "해상도 미상";
     var archived = mediaArchiveHasResult(result);
     var videoPreviewSource = mediaResultVideoPreviewSource(result);
@@ -2885,9 +2778,21 @@
     card.setAttribute("data-provider", result.provider || "");
     card.setAttribute("data-media-result-index", String(index));
     thumb.className = "media-card-thumb";
-    image.src = result.thumbnailUrl || result.previewUrl || "";
     image.alt = result.title || "media thumbnail";
     image.loading = "lazy";
+    image.addEventListener("error", function () {
+      thumbnailIndex += 1;
+      if (thumbnailIndex < thumbnailUrls.length) {
+        image.src = thumbnailUrls[thumbnailIndex];
+        return;
+      }
+      image.hidden = true;
+    });
+    if (thumbnailUrls.length) {
+      image.src = thumbnailUrls[0];
+    } else {
+      image.hidden = true;
+    }
     thumb.appendChild(image);
     typeBadge.className = "media-type-badge";
     typeBadge.textContent = mediaTypeLabel(result.mediaType);
@@ -4650,7 +4555,7 @@
 
   function collectRecentScreenshotCandidates(existingPaths, limit) {
     var folders = defaultScreenshotFolders();
-    var max = limit || SCREENSHOT_CANDIDATE_LIMIT;
+    var max = normalizePasteScreenshotLimit(limit);
     var seen = existingPaths || {};
     var entries = [];
     var recent = [];
@@ -4720,12 +4625,13 @@
   }
 
   async function collectScreenshotImageCandidates() {
-    var firstScan = collectRecentScreenshotCandidates({}, SCREENSHOT_CANDIDATE_LIMIT);
+    var limit = normalizePasteScreenshotLimit(state.pasteScreenshotLimit);
+    var firstScan = collectRecentScreenshotCandidates({}, limit);
     var secondScan;
     var candidates;
     await delay(SCREENSHOT_REFRESH_SETTLE_MS);
-    secondScan = collectRecentScreenshotCandidates({}, SCREENSHOT_CANDIDATE_LIMIT);
-    candidates = mergePasteImageCandidatesByPath(firstScan.concat(secondScan), SCREENSHOT_CANDIDATE_LIMIT);
+    secondScan = collectRecentScreenshotCandidates({}, limit);
+    candidates = mergePasteImageCandidatesByPath(firstScan.concat(secondScan), limit);
     return {
       candidates: candidates,
       method: "screenshot-folder",
@@ -5141,815 +5047,64 @@
   }
 
   function openSettingsPanel() {
+    updatePasteScreenshotLimitControls();
     if (els.settingsPanel) {
       els.settingsPanel.classList.add("open");
     }
   }
 
-  function rememberEffectQuickPointer(event) {
-    var x = Number(event && event.clientX);
-    var y = Number(event && event.clientY);
-    if (!isNaN(x) && !isNaN(y)) {
-      state.effectQuickPointer = {
-        x: x,
-        y: y,
-        screenX: Number(event && event.screenX),
-        screenY: Number(event && event.screenY)
-      };
+  function normalizePasteScreenshotLimit(value) {
+    var limit = Math.round(Number(value));
+    if (!isFinite(limit)) {
+      return SCREENSHOT_CANDIDATE_LIMIT;
+    }
+    return Math.max(1, Math.min(SCREENSHOT_CANDIDATE_MAX_LIMIT, limit));
+  }
+
+  function pasteScreenshotLimitHelpText() {
+    var count = normalizePasteScreenshotLimit(state.pasteScreenshotLimit);
+    if (window.TFAgentI18n && typeof window.TFAgentI18n.translate === "function") {
+      return window.TFAgentI18n.translate("paste.recent.help.dynamic", null, { count: count });
+    }
+    return "최신순 " + String(count) + "개 · 새 캡쳐 포함";
+  }
+
+  function updatePasteScreenshotLimitControls() {
+    state.pasteScreenshotLimit = normalizePasteScreenshotLimit(state.pasteScreenshotLimit);
+    if (els.pasteScreenshotLimitSelect) {
+      els.pasteScreenshotLimitSelect.value = String(state.pasteScreenshotLimit);
+    }
+    if (els.pasteImageCandidateLimitHelp) {
+      els.pasteImageCandidateLimitHelp.textContent = pasteScreenshotLimitHelpText();
     }
   }
 
-  function effectQuickOpenRequestPath() {
-    if (!node.available || !node.fs || !node.path) {
-      return "";
-    }
-    return node.path.join(agentLocalRoot(), EFFECT_QUICK_OPEN_REQUEST_FILE_NAME);
-  }
-
-  function readEffectQuickOpenRequest() {
-    var requestPath = effectQuickOpenRequestPath();
-    if (!requestPath || !node.available || !node.fs || !node.fs.existsSync(requestPath)) {
-      return null;
-    }
+  function loadPasteSettings() {
+    var stored = {};
     try {
-      return JSON.parse(node.fs.readFileSync(requestPath, "utf8"));
+      stored = JSON.parse(localStorage.getItem(PASTE_SETTINGS_STORAGE_KEY) || "{}");
     } catch (_) {
-      return null;
+      stored = {};
     }
+    state.pasteScreenshotLimit = normalizePasteScreenshotLimit(stored.screenshotLimit);
+    updatePasteScreenshotLimitControls();
   }
 
-  function effectQuickOpenRequestConsumed(request) {
-    var current = readEffectQuickOpenRequest();
-    return !!(request && current && current.requestId === request.requestId && current.consumedAt);
-  }
-
-  function markEffectQuickOpenRequestConsumed(request, readiness) {
-    var requestPath = effectQuickOpenRequestPath();
-    var current = readEffectQuickOpenRequest();
-    var next;
-    if (!request || !requestPath || !node.available || !node.fs) {
-      return false;
-    }
-    if (current && current.requestId && request.requestId && current.requestId !== request.requestId) {
-      return false;
-    }
-    next = {
-      requestId: request.requestId || (current && current.requestId) || "",
-      openSequence: request.openSequence !== undefined ? request.openSequence : current && current.openSequence,
-      requestedAt: request.requestedAt || (current && current.requestedAt) || "",
-      source: request.source || (current && current.source) || "",
-      screenX: request.screenX !== undefined ? request.screenX : current && current.screenX,
-      screenY: request.screenY !== undefined ? request.screenY : current && current.screenY,
-      prewarm: request.prewarm !== undefined ? !!request.prewarm : !!(current && current.prewarm),
-      consumedAt: new Date().toISOString(),
-      shellReadyAt: readiness && readiness.shellReadyAt ? readiness.shellReadyAt : new Date().toISOString(),
-      windowReadyAt: readiness && readiness.windowReadyAt ? readiness.windowReadyAt : new Date().toISOString(),
-      openMode: readiness && readiness.openMode ? readiness.openMode : "popup"
-    };
+  function savePasteSettings() {
+    state.pasteScreenshotLimit = normalizePasteScreenshotLimit(state.pasteScreenshotLimit);
     try {
-      node.fs.mkdirSync(node.path.dirname(requestPath), { recursive: true });
-      node.fs.writeFileSync(requestPath, JSON.stringify(next), "utf8");
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function installEffectPaletteBridge() {
-    window.TFAgentEffectPaletteBridge = {
-      hostJsonCall: hostJsonCall,
-      readOpenRequest: readEffectQuickOpenRequest,
-      markOpenRequestConsumed: markEffectQuickOpenRequestConsumed,
-      closeEmbeddedPalette: closeEffectQuickEmbeddedPalette,
-      focusEmbeddedPalette: focusEffectQuickEmbeddedPalette
-    };
-  }
-
-  function createEffectQuickOpenRequest(options) {
-    var pointer = state.effectQuickPointer || {};
-    var request;
-    state.effectQuickOpenSequence += 1;
-    request = {
-      requestId: String(Date.now()) + "-" + Math.round(Math.random() * 1000000),
-      openSequence: state.effectQuickOpenSequence,
-      requestedAt: new Date().toISOString(),
-      source: options && options.source ? String(options.source) : "panel",
-      screenX: Number(options && options.screenX !== undefined ? options.screenX : pointer.screenX),
-      screenY: Number(options && options.screenY !== undefined ? options.screenY : pointer.screenY)
-    };
-    if (options && options.prewarm) {
-      request.prewarm = true;
-    }
-    if (isNaN(request.screenX) || isNaN(request.screenY)) {
-      request.screenX = Number(window.screenX || window.screenLeft || 0) + Math.round((pointer.x || window.innerWidth / 2));
-      request.screenY = Number(window.screenY || window.screenTop || 0) + Math.round((pointer.y || window.innerHeight * 0.18));
-    }
-    return request;
-  }
-
-  function writeEffectQuickOpenRequest(options, existingRequest) {
-    var requestPath = effectQuickOpenRequestPath();
-    var request = existingRequest || createEffectQuickOpenRequest(options || {});
-    var pending;
-    if (!requestPath) {
-      return null;
-    }
-    pending = {
-      requestId: request.requestId,
-      openSequence: request.openSequence,
-      requestedAt: request.requestedAt,
-      source: request.source,
-      screenX: request.screenX,
-      screenY: request.screenY,
-      prewarm: !!request.prewarm
-    };
-    try {
-      node.fs.mkdirSync(node.path.dirname(requestPath), { recursive: true });
-      node.fs.writeFileSync(requestPath, JSON.stringify(pending), "utf8");
-      return pending;
-    } catch (_) {
-      return pending;
-    }
-  }
-
-  function effectQuickPaletteWindowFeatures(request) {
-    var gap = 14;
-    var width = EFFECT_QUICK_PALETTE_WINDOW_WIDTH;
-    var height = EFFECT_QUICK_PALETTE_WINDOW_HEIGHT;
-    var x = Number(request && request.screenX);
-    var y = Number(request && request.screenY);
-    var maxX = screen && screen.availWidth ? screen.availWidth - width - gap : x;
-    var maxY = screen && screen.availHeight ? screen.availHeight - height - gap : y;
-    if (isNaN(x) || isNaN(y)) {
-      x = Number(window.screenX || window.screenLeft || 0) + Math.round(window.innerWidth / 2);
-      y = Number(window.screenY || window.screenTop || 0) + Math.round(window.innerHeight * 0.18);
-    }
-    x += gap;
-    y += gap;
-    if (!isNaN(maxX)) {
-      x = Math.max(gap, Math.min(maxX, x));
-    }
-    if (!isNaN(maxY)) {
-      y = Math.max(gap, Math.min(maxY, y));
-    }
-    return "width=" + width + ",height=" + height + ",left=" + Math.round(x) + ",top=" + Math.round(y) + ",resizable=yes,scrollbars=no";
-  }
-
-  function openEffectQuickPalettePopup(request) {
-    var url;
-    var popup;
-    try {
-      if (!window.open) {
-        return false;
-      }
-      url = "./effect-palette.html?popup=1&requestId=" + encodeURIComponent(request && request.requestId ? request.requestId : "");
-      popup = window.open(url, "tf-agent-effect-palette", effectQuickPaletteWindowFeatures(request));
-      if (!popup) {
-        return false;
-      }
-      try {
-        popup.focus();
-      } catch (_) {}
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function requestEffectQuickPaletteExtension(request) {
-    var requested = false;
-    if (openEffectQuickPalettePopup(request)) {
-      return true;
-    }
-    try {
-      if (cs && typeof cs.requestOpenExtension === "function") {
-        cs.requestOpenExtension(EFFECT_QUICK_PALETTE_EXTENSION_ID, "");
-        requested = true;
-      }
-    } catch (_) {}
-    if (requested) {
-      return true;
-    }
-    try {
-      if (window.open) {
-        window.open("./effect-palette.html", "tf-agent-effect-palette", "width=" + EFFECT_QUICK_PALETTE_WINDOW_WIDTH + ",height=" + EFFECT_QUICK_PALETTE_WINDOW_HEIGHT);
-        return true;
-      }
-    } catch (_) {}
-    return false;
-  }
-
-  function focusEffectQuickEmbeddedPalette() {
-    var frame = els.effectPaletteFrame;
-    if (!frame) {
-      return false;
-    }
-    try {
-      frame.focus();
-    } catch (_) {}
-    try {
-      if (frame.contentWindow) {
-        frame.contentWindow.focus();
-      }
-    } catch (_) {}
-    try {
-      if (frame.contentWindow && frame.contentWindow.TFAgentEffectPaletteFrame &&
-          typeof frame.contentWindow.TFAgentEffectPaletteFrame.focusSearch === "function") {
-        frame.contentWindow.TFAgentEffectPaletteFrame.focusSearch();
-      }
-    } catch (_) {}
-    return true;
-  }
-
-  function openEffectQuickEmbeddedPalette(request) {
-    var frame = els.effectPaletteFrame;
-    var overlay = els.effectPaletteHostOverlay;
-    if (!frame || !overlay) {
-      return false;
-    }
-    try {
-      closePanel(els.settingsPanel);
-    } catch (_) {}
-    overlay.hidden = false;
-    overlay.classList.add("open");
-    if (!frame.getAttribute("src")) {
-      frame.setAttribute("src", "./effect-palette.html?embedded=1");
-    }
-    setTimeout(function () {
-      try {
-        if (frame.contentWindow && frame.contentWindow.TFAgentEffectPaletteFrame &&
-            typeof frame.contentWindow.TFAgentEffectPaletteFrame.applyOpenRequest === "function") {
-          frame.contentWindow.TFAgentEffectPaletteFrame.applyOpenRequest(request);
-        }
-      } catch (_) {}
-      focusEffectQuickEmbeddedPalette();
-    }, 40);
-    setTimeout(function () {
-      focusEffectQuickEmbeddedPalette();
-    }, 180);
-    return true;
-  }
-
-  function closeEffectQuickEmbeddedPalette() {
-    if (!els.effectPaletteHostOverlay) {
-      return false;
-    }
-    els.effectPaletteHostOverlay.classList.remove("open");
-    els.effectPaletteHostOverlay.hidden = true;
-    try {
-      window.focus();
-    } catch (_) {}
-    return true;
-  }
-
-  function effectQuickNativeStatePath() {
-    if (!node.available || !node.fs || !node.path) {
-      return "";
-    }
-    return node.path.join(agentLocalRoot(), EFFECT_QUICK_NATIVE_STATE_FILE_NAME);
-  }
-
-  function effectQuickNativeActionPath() {
-    if (!node.available || !node.fs || !node.path) {
-      return "";
-    }
-    return node.path.join(agentLocalRoot(), EFFECT_QUICK_NATIVE_ACTION_FILE_NAME);
-  }
-
-  function effectQuickNativeDiagnosticsPath() {
-    if (!node.available || !node.fs || !node.path) {
-      return "";
-    }
-    return node.path.join(agentLocalRoot(), EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME);
-  }
-
-  function effectQuickNativeOverlayScriptPath() {
-    if (!node.available || !node.path) {
-      return "";
-    }
-    return node.path.join(state.extensionRoot, EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT);
-  }
-
-  function effectQuickReadFavoriteIds() {
-    var ids = {};
-    var values;
-    var i;
-    try {
-      values = JSON.parse(localStorage.getItem(EFFECT_QUICK_FAVORITES_STORAGE_KEY) || "[]");
-    } catch (_) {
-      values = [];
-    }
-    if (!Array.isArray(values)) {
-      values = [];
-    }
-    for (i = 0; i < values.length; i += 1) {
-      ids[String(values[i])] = true;
-    }
-    return ids;
-  }
-
-  function effectQuickSaveFavoriteIds(ids) {
-    var values = [];
-    var key;
-    for (key in ids) {
-      if (ids.hasOwnProperty(key) && ids[key]) {
-        values.push(key);
-      }
-    }
-    values.sort();
-    try {
-      localStorage.setItem(EFFECT_QUICK_FAVORITES_STORAGE_KEY, JSON.stringify(values));
+      localStorage.setItem(PASTE_SETTINGS_STORAGE_KEY, JSON.stringify({
+        screenshotLimit: state.pasteScreenshotLimit
+      }));
     } catch (_) {}
   }
 
-  function effectQuickCloseAfterApplySetting() {
-    try {
-      return localStorage.getItem(EFFECT_QUICK_CLOSE_AFTER_APPLY_STORAGE_KEY) !== "false";
-    } catch (_) {
-      return true;
-    }
-  }
-
-  function saveEffectQuickCloseAfterApplySetting(value) {
-    try {
-      localStorage.setItem(EFFECT_QUICK_CLOSE_AFTER_APPLY_STORAGE_KEY, value ? "true" : "false");
-    } catch (_) {}
-  }
-
-  function effectQuickEffectKey(item) {
-    return lowerText((item && item.itemType || "effect") + ":" + (item && item.effectType || "video") + ":" + (item && item.category || "Effect") + ":" + (item && item.name || ""));
-  }
-
-  function normalizeEffectQuickItem(item, index, favoriteIds) {
-    var itemType = lowerText(item && item.itemType) === "preset" ? "preset" : "effect";
-    var effectType = lowerText(item && (item.effectType || item.mediaType)) === "audio" ? "audio" : "video";
-    var name = trimText(item && (item.name || item.displayName || item.label)) || "Effect " + String(index + 1);
-    var category = trimText(item && (item.category || item.group || item.type)) || (itemType === "preset" ? "Presets" : "Effect");
-    var normalized = {
-      id: trimText(item && (item.id || item.hostRef || item.matchName)) || itemType + ":" + effectType + ":" + lowerText(category + ":" + name),
-      hostRef: trimText(item && (item.hostRef || item.matchName)),
-      name: name,
-      category: category,
-      effectType: effectType,
-      itemType: itemType,
-      applySupported: item && item.applySupported !== undefined ? !!item.applySupported : itemType === "effect",
-      index: index,
-      source: trimText(item && item.source),
-      fallback: !!(item && item.fallback)
-    };
-    normalized.matchText = lowerText(item && item.matchText ? item.matchText : [name, category, effectType, itemType, normalized.source, normalized.hostRef].join(" "));
-    normalized.favoriteKey = effectQuickEffectKey(normalized);
-    normalized.favorite = !!(favoriteIds && favoriteIds[normalized.favoriteKey]);
-    return normalized;
-  }
-
-  function normalizeEffectQuickItems(items) {
-    var favoriteIds = effectQuickReadFavoriteIds();
-    var list = Array.isArray(items) ? items : [];
-    var result = [];
-    var i;
-    for (i = 0; i < list.length; i += 1) {
-      result.push(normalizeEffectQuickItem(list[i], i, favoriteIds));
-    }
-    return result;
-  }
-
-  function writeJsonFile(path, payload) {
-    if (!path || !node.available || !node.fs || !node.path) {
-      return false;
-    }
-    try {
-      node.fs.mkdirSync(node.path.dirname(path), { recursive: true });
-      node.fs.writeFileSync(path, JSON.stringify(payload), "utf8");
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function readJsonFile(path) {
-    if (!path || !node.available || !node.fs || !node.fs.existsSync(path)) {
-      return null;
-    }
-    try {
-      return JSON.parse(node.fs.readFileSync(path, "utf8"));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function readEffectQuickNativeDiagnostics() {
-    return readJsonFile(effectQuickNativeDiagnosticsPath());
-  }
-
-  function writeEffectQuickNativePaletteState(extra) {
-    var payload = extra || {};
-    var statePath = effectQuickNativeStatePath();
-    var effects = payload.effects || state.effectQuickNativeEffects || [];
-    var normalizedEffects = normalizeEffectQuickItems(effects);
-    var next = {
-      requestId: state.effectQuickNativeRequestId || payload.requestId || "",
-      updatedAt: new Date().toISOString(),
-      loading: !!payload.loading,
-      statusMessage: payload.statusMessage || state.effectQuickNativeLastStatus || "",
-      statusKind: payload.statusKind || (state.effectQuickNativeLastError ? "error" : "info"),
-      effects: normalizedEffects,
-      meta: payload.meta || state.effectQuickNativeListMeta || null,
-      closeAfterApply: effectQuickCloseAfterApplySetting(),
-      lastActionId: payload.lastActionId || "",
-      lastApplyResult: payload.lastApplyResult || null
-    };
-    writeJsonFile(statePath, next);
-  }
-
-  function clearEffectQuickNativeActionFile(requestId) {
-    writeJsonFile(effectQuickNativeActionPath(), {
-      actionId: "",
-      requestId: requestId || "",
-      action: "",
-      effect: null,
-      value: null,
-      clearedAt: new Date().toISOString()
-    });
-  }
-
-  function stopEffectQuickNativeOverlay() {
-    if (state.effectQuickNativeVisibilityFallbackTimer) {
-      clearTimeout(state.effectQuickNativeVisibilityFallbackTimer);
-      state.effectQuickNativeVisibilityFallbackTimer = null;
-    }
-    if (state.effectQuickNativeActionPollTimer) {
-      clearInterval(state.effectQuickNativeActionPollTimer);
-      state.effectQuickNativeActionPollTimer = null;
-    }
-    if (state.effectQuickNativeOverlayProcess && state.effectQuickNativeOverlayProcess.kill) {
-      try {
-        state.effectQuickNativeOverlayProcess.kill();
-      } catch (_) {}
-      state.effectQuickNativeOverlayProcess = null;
-    }
-    state.effectQuickNativeRequestId = "";
-  }
-
-  function startEffectQuickNativeActionPolling() {
-    if (state.effectQuickNativeActionPollTimer) {
-      return;
-    }
-    state.effectQuickNativeActionPollTimer = setInterval(pollEffectQuickNativeAction, EFFECT_QUICK_NATIVE_ACTION_POLL_INTERVAL_MS);
-  }
-
-  function pollEffectQuickNativeAction() {
-    var action = readJsonFile(effectQuickNativeActionPath());
-    if (!action || !action.actionId || action.actionId === state.effectQuickNativeLastActionId) {
-      return;
-    }
-    if (action.requestId && state.effectQuickNativeRequestId && action.requestId !== state.effectQuickNativeRequestId) {
-      state.effectQuickNativeLastActionId = action.actionId;
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: "Ignored stale effect palette action.",
-        statusKind: "info",
-        lastActionId: action.actionId
-      });
-      return;
-    }
-    state.effectQuickNativeLastActionId = action.actionId;
-    handleEffectQuickNativeAction(action);
-  }
-
-  function handleEffectQuickNativeAction(action) {
-    var ids;
-    var key;
-    if (!action || !action.action) {
-      return;
-    }
-    if (action.action === "setCloseAfterApply") {
-      saveEffectQuickCloseAfterApplySetting(!!action.value);
-      writeEffectQuickNativePaletteState({});
-      return;
-    }
-    if (action.action === "toggleFavorite" && action.effect) {
-      ids = effectQuickReadFavoriteIds();
-      key = action.effect.favoriteKey || effectQuickEffectKey(action.effect);
-      if (ids[key]) {
-        delete ids[key];
-      } else {
-        ids[key] = true;
-      }
-      effectQuickSaveFavoriteIds(ids);
-      writeEffectQuickNativePaletteState({ statusMessage: ids[key] ? "즐겨찾기에 추가했습니다." : "즐겨찾기를 해제했습니다." });
-      return;
-    }
-    if (action.action === "apply" && action.effect) {
-      if (action.effect.applySupported === false) {
-        state.effectQuickNativeLastStatus = "Manual apply required: open Effects > Presets in Premiere and apply this preset there.";
-        state.effectQuickNativeLastError = true;
-        writeEffectQuickNativePaletteState({
-          loading: false,
-          statusMessage: state.effectQuickNativeLastStatus,
-          statusKind: "error",
-          lastActionId: action.actionId,
-          lastApplyResult: {
-            ok: false,
-            actionId: action.actionId,
-            message: state.effectQuickNativeLastStatus,
-            applySupported: false
-          }
-        });
-        return;
-      }
-      applyEffectQuickNativeEffect(action.effect, action.actionId);
-    }
-  }
-
-  async function applyEffectQuickNativeEffect(effect, actionId) {
-    var raw;
-    var parsed;
-    state.effectQuickNativeLastStatus = "효과 적용 중: " + (effect && effect.name ? effect.name : "Effect");
-    state.effectQuickNativeLastError = false;
-    writeEffectQuickNativePaletteState({ loading: true, statusMessage: state.effectQuickNativeLastStatus, statusKind: "info" });
-    try {
-      raw = await hostJsonCall("applyPremiereEffectToSelection", { effect: effect }, HOST_ACTION_TIMEOUT_MS);
-      parsed = parseHostResult(raw);
-      if (!parsed || !parsed.ok) {
-        throw new Error(parsed && parsed.error ? parsed.error : "효과 적용에 실패했습니다.");
-      }
-      state.effectQuickNativeLastStatus = (effect && effect.name ? effect.name : "Effect") + " 적용 완료";
-      state.effectQuickNativeLastError = false;
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: state.effectQuickNativeLastStatus,
-        statusKind: "success",
-        lastActionId: actionId,
-        lastApplyResult: { ok: true, actionId: actionId, message: state.effectQuickNativeLastStatus, data: parsed.data || null }
-      });
-    } catch (error) {
-      state.effectQuickNativeLastStatus = errorMessage(error).indexOf("타임라인") >= 0
-        ? "타임라인에서 클립을 선택한 뒤 효과를 적용하세요."
-        : "효과 적용 실패: " + errorMessage(error);
-      state.effectQuickNativeLastError = true;
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: state.effectQuickNativeLastStatus,
-        statusKind: "error",
-        lastActionId: actionId,
-        lastApplyResult: { ok: false, actionId: actionId, message: state.effectQuickNativeLastStatus, error: errorMessage(error) }
-      });
-    }
-  }
-
-  function spawnEffectQuickNativeOverlay(request) {
-    var scriptPath = effectQuickNativeOverlayScriptPath();
-    var statePath = effectQuickNativeStatePath();
-    var actionPath = effectQuickNativeActionPath();
-    var diagnosticsPath = effectQuickNativeDiagnosticsPath();
-    var child;
-    if (!node.available || !node.childProcess || !node.fs || !scriptPath || !node.fs.existsSync(scriptPath) ||
-        typeof process === "undefined" || process.platform !== "win32") {
-      return false;
-    }
-    if (state.effectQuickNativeOverlayProcess && state.effectQuickNativeOverlayProcess.kill) {
-      try {
-        state.effectQuickNativeOverlayProcess.kill();
-      } catch (_) {}
-      state.effectQuickNativeOverlayProcess = null;
-    }
-    try {
-      clearEffectQuickNativeActionFile(request.requestId || "");
-      writeJsonFile(diagnosticsPath, {
-        requestId: request.requestId || "",
-        updatedAt: new Date().toISOString(),
-        stage: "spawning",
-        message: "",
-        processId: ""
-      });
-      child = node.childProcess.spawn("powershell.exe", [
-        "-NoProfile",
-        "-STA",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        scriptPath,
-        "-StatePath",
-        statePath,
-        "-ActionPath",
-        actionPath,
-        "-RequestId",
-        request.requestId || "",
-        "-DiagnosticsPath",
-        diagnosticsPath,
-        "-X",
-        String(Math.round(Number(request.screenX) || 0)),
-        "-Y",
-        String(Math.round(Number(request.screenY) || 0))
-      ], { windowsHide: false });
-      state.effectQuickNativeOverlayProcess = child;
-      writeJsonFile(diagnosticsPath, {
-        requestId: request.requestId || "",
-        updatedAt: new Date().toISOString(),
-        stage: "spawned",
-        message: "",
-        processId: child && child.pid ? child.pid : ""
-      });
-      if (child.stderr && child.stderr.setEncoding) {
-        child.stderr.setEncoding("utf8");
-      }
-      if (child.stderr && child.stderr.on) {
-        child.stderr.on("data", function (chunk) {
-          var previous = readEffectQuickNativeDiagnostics() || {};
-          writeJsonFile(diagnosticsPath, {
-            requestId: request.requestId || "",
-            updatedAt: new Date().toISOString(),
-            stage: "stderr",
-            message: String(chunk || ""),
-            processId: child && child.pid ? child.pid : "",
-            shownAt: previous.shownAt || ""
-          });
-        });
-      }
-      if (child.on) {
-        child.on("exit", function (code, signal) {
-          var previous = readEffectQuickNativeDiagnostics() || {};
-          writeJsonFile(diagnosticsPath, {
-            requestId: request.requestId || "",
-            updatedAt: new Date().toISOString(),
-            stage: "exited",
-            message: "",
-            processId: child && child.pid ? child.pid : "",
-            code: code,
-            signal: signal || "",
-            shownAt: previous.shownAt || ""
-          });
-          if (state.effectQuickNativeOverlayProcess === child) {
-            state.effectQuickNativeOverlayProcess = null;
-          }
-        });
-      }
-      return true;
-    } catch (error) {
-      state.effectQuickNativeOverlayProcess = null;
-      writeJsonFile(diagnosticsPath, {
-        requestId: request.requestId || "",
-        updatedAt: new Date().toISOString(),
-        stage: "spawn-error",
-        message: errorMessage(error),
-        processId: ""
-      });
-      return false;
-    }
-  }
-
-  function scheduleEffectQuickNativeVisibilityFallback(request) {
-    if (!request || !request.requestId) {
-      return;
-    }
-    if (state.effectQuickNativeVisibilityFallbackTimer) {
-      clearTimeout(state.effectQuickNativeVisibilityFallbackTimer);
-      state.effectQuickNativeVisibilityFallbackTimer = null;
-    }
-    state.effectQuickNativeVisibilityFallbackTimer = setTimeout(function () {
-      var diagnostics;
-      state.effectQuickNativeVisibilityFallbackTimer = null;
-      if (state.effectQuickNativeRequestId !== request.requestId) {
-        return;
-      }
-      diagnostics = readEffectQuickNativeDiagnostics();
-      if (diagnostics && diagnostics.requestId === request.requestId && (diagnostics.stage === "shown" || diagnostics.shownAt)) {
-        return;
-      }
-      if (state.effectQuickNativeOverlayProcess && state.effectQuickNativeOverlayProcess.kill) {
-        try {
-          state.effectQuickNativeOverlayProcess.kill();
-        } catch (_) {}
-        state.effectQuickNativeOverlayProcess = null;
-      }
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: "Native effect palette did not report a visible window. Opening CEP fallback.",
-        statusKind: "error"
-      });
-      writeEffectQuickOpenRequest({}, request);
-      requestEffectQuickPaletteExtension(request);
-      scheduleEffectQuickOpenRetry(request);
-    }, EFFECT_QUICK_NATIVE_VISIBILITY_ACK_TIMEOUT_MS);
-  }
-
-  function openEffectQuickNativePalette(options) {
-    var request = createEffectQuickOpenRequest(options || {});
-    var spawned;
-    state.effectQuickNativeRequestId = request.requestId;
-    state.effectQuickNativeLastStatus = "Premiere 효과 목록을 불러오는 중입니다.";
-    state.effectQuickNativeLastError = false;
-    startEffectQuickNativeActionPolling();
-    writeEffectQuickNativePaletteState({
-      requestId: request.requestId,
-      loading: true,
-      statusMessage: state.effectQuickNativeLastStatus,
-      statusKind: "info",
-      effects: state.effectQuickNativeEffects
-    });
-    spawned = spawnEffectQuickNativeOverlay(request);
-    if (!spawned) {
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: "네이티브 효과 팔레트를 열 수 없어 CEP fallback을 사용합니다.",
-        statusKind: "error"
-      });
-      return false;
-    }
-    scheduleEffectQuickNativeVisibilityFallback(request);
-    hostJsonCall("listPremiereEffects", {}, HOST_ACTION_TIMEOUT_MS).then(function (raw) {
-      var parsed = parseHostResult(raw);
-      var effects;
-      if (!parsed || !parsed.ok) {
-        throw new Error(parsed && parsed.error ? parsed.error : "효과 목록을 불러오지 못했습니다.");
-      }
-      effects = parsed.data && Array.isArray(parsed.data.effects) ? parsed.data.effects : [];
-      state.effectQuickNativeEffects = effects;
-      state.effectQuickNativeListMeta = parsed.data || null;
-      state.effectQuickNativeLastStatus = String(effects.length) + "개 효과 준비됨";
-      state.effectQuickNativeLastError = false;
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: state.effectQuickNativeLastStatus,
-        statusKind: "success",
-        effects: effects,
-        meta: parsed.data || null
-      });
-    }).catch(function (error) {
-      state.effectQuickNativeLastStatus = "효과 목록 로딩 실패: " + errorMessage(error);
-      state.effectQuickNativeLastError = true;
-      writeEffectQuickNativePaletteState({
-        loading: false,
-        statusMessage: state.effectQuickNativeLastStatus,
-        statusKind: "error",
-        effects: state.effectQuickNativeEffects
-      });
-    });
-    return true;
-  }
-
-  function scheduleEffectQuickOpenRetry(request) {
-    var startedAt = Date.now();
-    if (state.effectQuickOpenRetryTimer) {
-      clearTimeout(state.effectQuickOpenRetryTimer);
-      state.effectQuickOpenRetryTimer = null;
-    }
-    function retryUntilConsumed() {
-      if (effectQuickOpenRequestConsumed(request)) {
-        state.effectQuickOpenRetryTimer = null;
-        return;
-      }
-      if (Date.now() - startedAt > EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS) {
-        state.effectQuickOpenRetryTimer = null;
-        return;
-      }
-      writeEffectQuickOpenRequest({}, request);
-      requestEffectQuickPaletteExtension(request);
-      state.effectQuickOpenRetryTimer = setTimeout(retryUntilConsumed, EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS);
-    }
-    state.effectQuickOpenRetryTimer = setTimeout(retryUntilConsumed, EFFECT_QUICK_OPEN_RETRY_INTERVAL_MS);
-  }
-
-  function openEffectQuickPaletteWindow(options) {
-    var requestOptions = options || {};
-    var request;
-    stopEffectQuickNativeOverlay();
-    request = createEffectQuickOpenRequest(requestOptions);
-    request = writeEffectQuickOpenRequest(requestOptions, request) || request;
-    clearEffectQuickNativeActionFile(request && request.requestId || "");
-    if (openEffectQuickEmbeddedPalette(request)) {
-      return;
-    }
-    requestEffectQuickPaletteExtension(request);
-    if (request) {
-      scheduleEffectQuickOpenRetry(request);
-    }
-  }
-
-  function openEffectQuickPalette(options) {
-    openEffectQuickPaletteWindow(options || {});
-  }
-
-  function cleanupEffectQuickPaletteRuntime() {
-    if (state.effectQuickOpenRetryTimer) {
-      clearTimeout(state.effectQuickOpenRetryTimer);
-      state.effectQuickOpenRetryTimer = null;
-    }
-    if (state.effectQuickNativeVisibilityFallbackTimer) {
-      clearTimeout(state.effectQuickNativeVisibilityFallbackTimer);
-      state.effectQuickNativeVisibilityFallbackTimer = null;
-    }
-    if (state.effectQuickNativeActionPollTimer) {
-      clearInterval(state.effectQuickNativeActionPollTimer);
-      state.effectQuickNativeActionPollTimer = null;
-    }
-    if (state.effectQuickNativeOverlayProcess && state.effectQuickNativeOverlayProcess.kill) {
-      try {
-        state.effectQuickNativeOverlayProcess.kill();
-      } catch (_) {}
-      state.effectQuickNativeOverlayProcess = null;
-    }
+  function handlePasteScreenshotLimitChange() {
+    state.pasteScreenshotLimit = normalizePasteScreenshotLimit(
+      els.pasteScreenshotLimitSelect ? els.pasteScreenshotLimitSelect.value : state.pasteScreenshotLimit
+    );
+    savePasteSettings();
+    updatePasteScreenshotLimitControls();
   }
 
   function openSilenceWorkflow() {
@@ -5986,40 +5141,6 @@
     if (!state.utilityScan && !state.utilityBusy) {
       scanUtilityProjectLibrary();
     }
-  }
-
-  function refreshEffectTabFrame() {
-    var frame = els.effectTabFrame;
-    var paletteApi;
-    if (!frame) {
-      return false;
-    }
-    try {
-      paletteApi = frame.contentWindow && frame.contentWindow.TFAgentEffectPaletteFrame;
-      if (paletteApi && typeof paletteApi.refreshEffects === "function") {
-        paletteApi.refreshEffects();
-        return true;
-      }
-    } catch (_) {}
-    return false;
-  }
-
-  function openEffectWorkflow() {
-    var frame;
-    var src;
-    closePanel(els.settingsPanel);
-    setWorkspaceTab("tools");
-    setToolDetail("effect");
-    frame = els.effectTabFrame;
-    if (!frame) {
-      return;
-    }
-    src = frame.getAttribute("src");
-    if (!src) {
-      frame.setAttribute("src", "./effect-palette.html?embedded=1&tab=1");
-      return;
-    }
-    refreshEffectTabFrame();
   }
 
   function openMediaWorkflow() {
@@ -6911,6 +6032,13 @@
 
   function autoEditCodexOutputPath(runFileId) {
     return node.path.join(autoEditCodexWorkspacePath(), runFileId + ".output.json");
+  }
+
+  function readCodexOutputText(runResult, outputPath) {
+    if (outputPath && node.available && node.fs && node.fs.existsSync(outputPath)) {
+      return node.fs.readFileSync(outputPath, "utf8");
+    }
+    return (runResult && (runResult.stdout || runResult.stderr)) || "";
   }
 
   function removeAutoEditCodexFile(filePath) {
@@ -7897,8 +7025,166 @@
     return frameAiDir("reference");
   }
 
+  function frameAiReferenceIdentityName(fileName) {
+    var baseName = libraryBaseName(String(fileName || "reference"));
+    var extensionIndex = baseName.lastIndexOf(".");
+    return trimText(extensionIndex > 0 ? baseName.slice(0, extensionIndex) : baseName) || "reference";
+  }
+
+  function uniqueFrameAiReferenceUploadPath(fileName) {
+    var extension = String(node.path.extname(String(fileName || "")) || ".png").replace(/^\./, "").toLowerCase();
+    var identity = sanitizeFilePart(frameAiReferenceIdentityName(fileName)).slice(0, 64) || "person";
+    return uniqueFrameAiFilePath(frameAiReferenceDir(), "tf-frame-person-" + identity, extension);
+  }
+
+  function frameAiReferencePayload() {
+    return (state.frameAiReferences || []).map(function (reference) {
+      return {
+        path: normalizePath(reference.path),
+        name: String(reference.name || "reference"),
+        role: "identity reference"
+      };
+    }).filter(function (reference) {
+      return !!reference.path;
+    });
+  }
+
+  function frameAiGenerationCount() {
+    var concurrent = !!(els.frameAiConcurrentCheck && els.frameAiConcurrentCheck.checked);
+    var value;
+    if (!concurrent) {
+      return 1;
+    }
+    value = Number(els.frameAiGenerationCountInput ? els.frameAiGenerationCountInput.value : 2);
+    if (!isFinite(value)) {
+      return 2;
+    }
+    return Math.max(2, Math.min(3, Math.floor(value)));
+  }
+
+  function openFrameAiReferencePicker() {
+    if (state.frameAiBusy || state.frameAiGenerating || !els.frameAiReferenceFileInput) {
+      return;
+    }
+    els.frameAiReferenceFileInput.value = "";
+    els.frameAiReferenceFileInput.click();
+  }
+
+  function handleFrameAiReferenceFilesSelected(event) {
+    var input = event && event.target ? event.target : els.frameAiReferenceFileInput;
+    var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+    var added = 0;
+    var errors = [];
+    if (!files.length) {
+      return;
+    }
+    try {
+      ensureFrameAiNodeFs();
+      files.forEach(function (file) {
+        var sourcePath = normalizePath(file && file.path ? file.path : "");
+        var extension = String(node.path.extname(sourcePath || (file && file.name) || "") || "").toLowerCase();
+        var duplicate = (state.frameAiReferences || []).some(function (reference) {
+          return sourcePath && reference.sourcePath && sameFrameAiPath(reference.sourcePath, sourcePath);
+        });
+        var targetPath;
+        if (!sourcePath || !node.fs.existsSync(sourcePath)) {
+          errors.push(String(file && file.name ? file.name : "image") + ": 파일 경로를 읽을 수 없음");
+          return;
+        }
+        if ([".png", ".jpg", ".jpeg", ".webp"].indexOf(extension) < 0) {
+          errors.push(String(file && file.name ? file.name : sourcePath) + ": PNG/JPG/WebP만 지원");
+          return;
+        }
+        if (duplicate) {
+          return;
+        }
+        try {
+          targetPath = uniqueFrameAiReferenceUploadPath(file.name || sourcePath);
+          node.fs.copyFileSync(sourcePath, targetPath);
+          verifyExistingFrameAiFile(targetPath);
+          state.frameAiReferences.push({
+            path: targetPath,
+            sourcePath: sourcePath,
+            name: frameAiReferenceIdentityName(file.name || sourcePath)
+          });
+          added += 1;
+        } catch (error) {
+          errors.push(String(file && file.name ? file.name : sourcePath) + ": " + errorMessage(error));
+        }
+      });
+      renderFrameAiReferences();
+      if (added > 0) {
+        setFrameAiStatus("인물 참고 이미지 " + added + "장을 추가했습니다. 파일명 기준으로 인물 정체성을 유지합니다.", false);
+      }
+      if (errors.length) {
+        setFrameAiStatus((added ? "일부 참고 이미지만 추가했습니다. " : "참고 이미지 추가 실패: ") + errors.join(" / "), true);
+      }
+    } finally {
+      if (input) {
+        input.value = "";
+      }
+      refreshFrameAiActionAvailability();
+    }
+  }
+
+  function handleFrameAiReferenceListClick(event) {
+    var button = event && event.target && event.target.closest ? event.target.closest("[data-frame-ai-reference-remove]") : null;
+    var index;
+    if (!button || state.frameAiBusy || state.frameAiGenerating) {
+      return;
+    }
+    index = Number(button.getAttribute("data-frame-ai-reference-remove"));
+    if (!isFinite(index) || index < 0 || index >= state.frameAiReferences.length) {
+      return;
+    }
+    state.frameAiReferences.splice(index, 1);
+    renderFrameAiReferences();
+    setFrameAiStatus("선택한 참고 이미지를 생성 입력에서 제외했습니다.", false);
+  }
+
+  function renderFrameAiReferences() {
+    var references = state.frameAiReferences || [];
+    if (!els.frameAiReferenceList) {
+      return;
+    }
+    els.frameAiReferenceList.innerHTML = "";
+    if (!references.length) {
+      var empty = document.createElement("span");
+      empty.className = "frame-ai-reference-empty";
+      empty.textContent = "선택한 참고 이미지가 없습니다. 원본 프레임만으로도 생성할 수 있습니다.";
+      els.frameAiReferenceList.appendChild(empty);
+      return;
+    }
+    references.forEach(function (reference, index) {
+      var item = document.createElement("article");
+      var image = document.createElement("img");
+      var copy = document.createElement("div");
+      var title = document.createElement("strong");
+      var role = document.createElement("span");
+      var remove = document.createElement("button");
+      item.className = "frame-ai-reference-item";
+      image.src = localFileUrl(reference.path);
+      image.alt = String(reference.name || "인물") + " 참고 이미지";
+      copy.className = "frame-ai-reference-copy";
+      title.textContent = String(reference.name || "reference");
+      role.textContent = "identity reference";
+      copy.appendChild(title);
+      copy.appendChild(role);
+      remove.type = "button";
+      remove.className = "frame-ai-reference-remove";
+      remove.setAttribute("data-frame-ai-reference-remove", String(index));
+      remove.setAttribute("aria-label", String(reference.name || "참고 이미지") + " 제거");
+      remove.textContent = "×";
+      item.appendChild(image);
+      item.appendChild(copy);
+      item.appendChild(remove);
+      els.frameAiReferenceList.appendChild(item);
+    });
+  }
+
   function uniqueFrameAiFilePath(dir, prefix, extension) {
-    var name = prefix + "-" + pasteTimestamp(new Date()) + "." + extension;
+    frameAiFileSequence += 1;
+    var name = prefix + "-" + pasteTimestamp(new Date()) + "-" + frameAiFileSequence + "." + extension;
     var uniqueName = fallbackUniqueMediaFileName(name, function (candidate) {
       return node.fs.existsSync(node.path.join(dir, candidate));
     });
@@ -8113,6 +7399,56 @@
     }
   }
 
+  function selectFrameAiGeneratedResult(index) {
+    var results = state.frameAiGeneratedResults || [];
+    if (!isFinite(index) || index < 0 || index >= results.length) {
+      return;
+    }
+    state.frameAiGenerated = results[index];
+    renderFrameAiPanel();
+    setFrameAiStatus("생성 결과 " + (index + 1) + "번을 선택했습니다. 전체 이미지를 확인하거나 타임라인에 추가할 수 있습니다.", false);
+  }
+
+  function handleFrameAiGeneratedResultsClick(event) {
+    var button = event && event.target && event.target.closest ? event.target.closest("[data-frame-ai-result-index]") : null;
+    var index;
+    if (!button) {
+      return;
+    }
+    index = Number(button.getAttribute("data-frame-ai-result-index"));
+    selectFrameAiGeneratedResult(index);
+  }
+
+  function renderFrameAiGeneratedResults() {
+    var results = state.frameAiGeneratedResults || [];
+    var selectedPath = normalizePath(state.frameAiGenerated && state.frameAiGenerated.outputPath);
+    if (!els.frameAiGeneratedResults) {
+      return;
+    }
+    els.frameAiGeneratedResults.innerHTML = "";
+    els.frameAiGeneratedResults.hidden = results.length < 2;
+    if (results.length < 2) {
+      return;
+    }
+    results.forEach(function (result, index) {
+      var button = document.createElement("button");
+      var image = document.createElement("img");
+      var label = document.createElement("span");
+      var isSelected = sameFrameAiPath(selectedPath, result.outputPath);
+      button.type = "button";
+      button.className = "frame-ai-result-option" + (isSelected ? " is-selected" : "");
+      button.setAttribute("data-frame-ai-result-index", String(index));
+      button.setAttribute("aria-pressed", isSelected ? "true" : "false");
+      button.setAttribute("aria-label", "생성 결과 " + (index + 1) + " 선택");
+      image.src = localFileUrl(result.outputPath);
+      image.alt = "생성 결과 " + (index + 1) + " 미리보기";
+      label.textContent = "결과 " + (index + 1);
+      button.appendChild(image);
+      button.appendChild(label);
+      els.frameAiGeneratedResults.appendChild(button);
+    });
+  }
+
   function setFrameAiGeneratedFolderStatus(text, isError) {
     setFrameAiStatus(text, isError);
     setFrameAiThumbnailStatus(text, isError);
@@ -8163,6 +7499,8 @@
     renderFrameAiPreview(els.frameAiSourcePreview, source.sourceFramePath || source.path || "");
     renderFrameAiPreview(els.frameAiGeneratedPreview, generated.outputPath || generated.path || "");
     renderFrameAiPreview(els.frameAiThumbnailGeneratedPreview, generated.outputPath || generated.path || "");
+    renderFrameAiReferences();
+    renderFrameAiGeneratedResults();
     renderFrameAiThumbnailSummary();
     if (!source.sourceFramePath && !state.frameAiBusy && state.frameAiStage === "idle") {
     setFrameAiStatus("현재 프레임을 캡처하고 imagegen2 결과를 새 이미지 자산으로 추가합니다. 원본 클립은 덮어쓰지 않습니다.", false);
@@ -8309,6 +7647,15 @@
       els.captureFrameAiSourceButton.disabled = isBusy || isGenerating;
       els.captureFrameAiSourceButton.title = isGenerating ? "이미지 생성 중에는 새 프레임을 가져올 수 없습니다." : "현재 playhead 프레임을 가져옵니다.";
     }
+    if (els.addFrameAiReferenceButton) {
+      els.addFrameAiReferenceButton.disabled = isBusy || isGenerating;
+    }
+    if (els.frameAiConcurrentCheck) {
+      els.frameAiConcurrentCheck.disabled = isBusy || isGenerating;
+    }
+    if (els.frameAiGenerationCountInput) {
+      els.frameAiGenerationCountInput.disabled = isBusy || isGenerating || !els.frameAiConcurrentCheck || !els.frameAiConcurrentCheck.checked;
+    }
     if (els.generateFrameAiImageButton) {
       els.generateFrameAiImageButton.disabled = isBusy || isGenerating || pendingUnverified || !hasSourceFrame || !request;
       els.generateFrameAiImageButton.title = !hasSourceFrame
@@ -8408,6 +7755,7 @@
       }
       verified = await verifyFrameAiOutputFileReady(sourceFramePath, outputPath, pending);
       state.frameAiGenerated = verified;
+      state.frameAiGeneratedResults = [verified];
       setFrameAiStage("verifyOutput", "imagegen2 output 파일 확인 완료.");
       setFrameAiStatus("imagegen2 output 확인 완료" + (frameAiAutoAddEnabled() || opts.autoAdd ? ". 자동 추가를 진행합니다." : ". 타임라인에 추가할 수 있습니다."));
       renderFrameAiPanel();
@@ -8480,6 +7828,7 @@
         timecode: String(data.timecode || "")
       };
       state.frameAiGenerated = null;
+      state.frameAiGeneratedResults = [];
       state.frameAiLastImport = null;
       state.frameAiPendingOutput = null;
       state.frameAiAutoAddedOutputPath = "";
@@ -8490,6 +7839,7 @@
     } catch (error) {
       state.frameAiSource = null;
       state.frameAiGenerated = null;
+      state.frameAiGeneratedResults = [];
       state.frameAiPendingOutput = null;
       state.frameAiAutoAddedOutputPath = "";
       state.frameAiPollToken += 1;
@@ -8502,7 +7852,149 @@
   }
 
   async function generateFrameAiImage() {
-    return generateFrameAiImageWithRequest(els.frameAiPromptInput ? trimText(els.frameAiPromptInput.value) : "");
+    var request = els.frameAiPromptInput ? trimText(els.frameAiPromptInput.value) : "";
+    var count = frameAiGenerationCount();
+    if (count > 1) {
+      return generateFrameAiImageBatch(request, count);
+    }
+    return generateFrameAiImageWithRequest(request);
+  }
+
+  function updateFrameAiBatchProgress(completed, total) {
+    var percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+    setFrameAiStage("codexImagegen2", "동시 생성 진행 중: " + completed + "/" + total + " 완료");
+    if (els.frameAiProgress && els.frameAiProgress.style && els.frameAiProgress.style.setProperty) {
+      els.frameAiProgress.style.setProperty("--frame-ai-progress", percent + "%");
+      els.frameAiProgress.setAttribute("aria-valuenow", String(percent));
+    }
+    if (els.frameAiProgressStage) {
+      els.frameAiProgressStage.textContent = completed + "/" + total;
+    }
+  }
+
+  async function runFrameAiGenerationCandidate(runner, basePayload, variantIndex, variantCount) {
+    var outputPath = uniqueFrameAiOutputPath();
+    var responsePath = uniqueFrameAiResponsePath();
+    var payload = Object.assign({}, basePayload, {
+      outputPath: outputPath,
+      outputDirectory: frameAiGeneratedDir(),
+      variantIndex: variantIndex,
+      variantCount: variantCount
+    });
+    var runResult;
+    var prompt;
+    var json;
+    try {
+      if (typeof codexAdapter.runCodexImagegenAppServer !== "function") {
+        throw new Error("Codex app-server imageGeneration adapter unavailable.");
+      }
+      runResult = await codexAdapter.runCodexImagegenAppServer(runner, payload, {
+        cwd: agentLocalRoot(),
+        softTimeoutMs: FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS,
+        timeoutMs: FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS,
+        outputPath: outputPath,
+        outputDirectory: frameAiGeneratedDir()
+      }, codexAdapterDeps());
+    } catch (appServerError) {
+      prompt = codexAdapter.buildImagegen2Prompt(payload);
+      runResult = await codexAdapter.runCodexCli(runner, prompt, {
+        cwd: agentLocalRoot(),
+        sandbox: "workspace-write",
+        softTimeoutMs: FRAME_AI_IMAGEGEN_SOFT_TIMEOUT_MS,
+        timeoutMs: FRAME_AI_IMAGEGEN_HARD_TIMEOUT_MS,
+        outputFile: responsePath
+      }, codexAdapterDeps());
+    }
+    json = parseFrameAiImagegen2Response(runResult.stdout || "");
+    return Object.assign(
+      verifyFrameAiImagegen2Output(json, basePayload.sourceFramePath, outputPath),
+      { variantIndex: variantIndex }
+    );
+  }
+
+  async function generateFrameAiImageBatch(userRequest, generationCount) {
+    var sourceFramePath;
+    var runner;
+    var basePayload;
+    var tasks;
+    var completed = 0;
+    var settled;
+    var results;
+    var failures;
+    userRequest = trimText(userRequest || "");
+    generationCount = Math.max(2, Math.min(3, Math.floor(Number(generationCount) || 2)));
+    if (state.frameAiBusy || state.frameAiGenerating) {
+      return;
+    }
+    if (!state.frameAiSource || !state.frameAiSource.sourceFramePath) {
+      setFrameAiStage("failed", "먼저 현재 프레임을 가져오세요.", { error: true });
+      setFrameAiStatus("먼저 현재 프레임을 가져오세요.", true);
+      return;
+    }
+    if (!userRequest) {
+      setFrameAiStage("failed", "이미지 수정 요청을 입력하세요.", { error: true });
+      setFrameAiStatus("이미지 수정 요청을 입력하세요.", true);
+      return;
+    }
+    try {
+      setFrameAiGenerating(true);
+      sourceFramePath = state.frameAiSource.sourceFramePath;
+      verifyExistingFrameAiFile(sourceFramePath);
+      runner = detectCodexRunner();
+      if (!runner || !runner.command) {
+        throw new Error("Codex CLI is not installed or not reachable.");
+      }
+      state.frameAiPollToken += 1;
+      state.frameAiPendingOutput = null;
+      state.frameAiGenerated = null;
+      state.frameAiGeneratedResults = [];
+      state.frameAiLastImport = null;
+      state.frameAiAutoAddedOutputPath = "";
+      basePayload = {
+        sourceFramePath: sourceFramePath,
+        userRequest: userRequest,
+        sequenceName: state.frameAiSource.sequenceName || "",
+        playheadTime: state.frameAiSource.playheadTime,
+        referenceImages: frameAiReferencePayload()
+      };
+      setFrameAiStatus("Codex 이미지젠으로 " + generationCount + "개 결과를 동시에 생성합니다. 참고 이미지는 인물별 정체성 기준으로 적용됩니다.", false);
+      updateFrameAiBatchProgress(0, generationCount);
+      renderFrameAiPanel();
+      tasks = [];
+      Array.from({ length: generationCount }).forEach(function (_, index) {
+        tasks.push(runFrameAiGenerationCandidate(runner, basePayload, index + 1, generationCount).then(function (value) {
+          completed += 1;
+          updateFrameAiBatchProgress(completed, generationCount);
+          return { ok: true, value: value };
+        }).catch(function (error) {
+          completed += 1;
+          updateFrameAiBatchProgress(completed, generationCount);
+          return { ok: false, error: error };
+        }));
+      });
+      settled = await Promise.all(tasks);
+      results = settled.filter(function (item) { return item.ok; }).map(function (item) { return item.value; });
+      failures = settled.filter(function (item) { return !item.ok; });
+      if (!results.length) {
+        throw new Error(failures.map(function (item) { return errorMessage(item.error); }).join(" / ") || "동시 이미지 생성 결과가 없습니다.");
+      }
+      state.frameAiGeneratedResults = results;
+      state.frameAiGenerated = results[0];
+      setFrameAiStage("done", results.length + "개 생성 결과 준비 완료", { complete: true });
+      setFrameAiStatus(results.length + "개 결과를 생성했습니다" + (failures.length ? " (실패 " + failures.length + "개)" : "") + ". 아래 결과를 선택하면 전체 이미지가 현재 섹션에 표시됩니다.", failures.length > 0);
+      renderFrameAiPanel();
+      if (frameAiAutoAddEnabled() && !frameAiOutputAlreadyAutoAdded(state.frameAiGenerated.outputPath)) {
+        await addFrameAiImageToTimeline({ automatic: true });
+      }
+    } catch (error) {
+      state.frameAiGenerated = null;
+      state.frameAiGeneratedResults = [];
+      setFrameAiStage("failed", errorMessage(error), { error: true });
+      setFrameAiStatus("동시 이미지 생성 실패: " + errorMessage(error), true);
+      renderFrameAiPanel();
+    } finally {
+      setFrameAiGenerating(false);
+    }
   }
 
   async function generateFrameAiImageWithRequest(userRequest, requestMetadata) {
@@ -8538,6 +8030,7 @@
       outputPath = uniqueFrameAiOutputPath();
       responsePath = uniqueFrameAiResponsePath();
       state.frameAiGenerated = null;
+      state.frameAiGeneratedResults = [];
       state.frameAiLastImport = null;
       state.frameAiAutoAddedOutputPath = "";
       state.frameAiPendingOutput = {
@@ -8560,7 +8053,10 @@
         sequenceName: state.frameAiSource.sequenceName || "",
         playheadTime: state.frameAiSource.playheadTime,
         outputPath: outputPath,
-        outputDirectory: frameAiGeneratedDir()
+        outputDirectory: frameAiGeneratedDir(),
+        referenceImages: frameAiReferencePayload(),
+        variantIndex: 1,
+        variantCount: 1
       });
       setFrameAiStage("codexImagegen2", "Codex app-server imageGeneration 실행 중입니다.");
       setFrameAiStatus("Codex CLI app-server imageGeneration으로 수정 이미지를 생성하는 중입니다.");
@@ -8636,6 +8132,7 @@
         }
       }
       state.frameAiGenerated = verified;
+      state.frameAiGeneratedResults = [verified];
       setFrameAiStage("verifyOutput", "imagegen2 결과 파일 검증 완료.");
       setFrameAiStatus("imagegen2 결과 생성 완료" + (frameAiAutoAddEnabled() ? ". 자동으로 타임라인에 추가합니다." : ". 타임라인에 추가할 수 있습니다."));
       renderFrameAiPanel();
@@ -8647,6 +8144,7 @@
         try {
           verified = await verifyFrameAiOutputFileReady(sourceFramePath || (state.frameAiSource && state.frameAiSource.sourceFramePath), outputPath, state.frameAiPendingOutput || {});
           state.frameAiGenerated = verified;
+          state.frameAiGeneratedResults = [verified];
           setFrameAiStage("verifyOutput", "imagegen2 output 파일 확인 완료.");
           setFrameAiStatus("imagegen2 output은 확인됐습니다. Codex 종료 로그: " + errorMessage(error) +
             (frameAiAutoAddEnabled() ? ". 자동 추가를 진행합니다." : ". 타임라인에 추가할 수 있습니다."), false);
@@ -8834,6 +8332,9 @@
   function setToolDetail(tool) {
     var active = tool || "silence";
     state.activeTool = active;
+    if (active !== "utility") {
+      stopAudioSelectionWatcher();
+    }
     if (active !== "subtitle" && !state.subtitleBusy && whisperxWorkerProcess) {
       stopWhisperxWorker("자막 탭을 닫아 WhisperX 준비 프로세스를 종료했습니다.");
     }
@@ -8843,7 +8344,6 @@
     toggleToolButton(els.utilityToolButton, active === "utility");
     toggleToolButton(els.libraryToolButton, active === "library");
     toggleToolButton(els.mediaToolButton, active === "media");
-    toggleToolButton(els.effectToolButton, active === "effect");
     toggleToolButton(els.subtitleToolButton, active === "subtitle");
     toggleToolButton(els.multicamToolButton, active === "multicam");
     toggleToolButton(els.projectMediaToolButton, active === "projectMedia");
@@ -8854,7 +8354,6 @@
     toggleToolDetail(els.utilityDetail, active === "utility");
     toggleToolDetail(els.libraryDetail, active === "library");
     toggleToolDetail(els.mediaDetail, active === "media");
-    toggleToolDetail(els.effectDetail, active === "effect");
     toggleToolDetail(els.subtitleDetail, active === "subtitle");
     toggleToolDetail(els.multicamDetail, active === "multicam");
     toggleToolDetail(els.projectMediaDetail, active === "projectMedia");
@@ -13293,7 +12792,7 @@
     try {
       result = await collectScreenshotImageCandidates();
       candidates = result && result.candidates ? result.candidates : [];
-      state.pasteImageCandidates = sortPasteImageCandidatesByCaptureTime(candidates);
+      state.pasteImageCandidates = sortPasteImageCandidatesByCaptureTime(candidates).slice(0, normalizePasteScreenshotLimit(state.pasteScreenshotLimit));
       state.pasteSelectedCandidateId = state.pasteImageCandidates.length ? state.pasteImageCandidates[0].id : "";
       renderPasteImageCandidateList();
       if (state.pasteImageCandidates.length) {
@@ -13395,7 +12894,10 @@
     if (state.activeUtilitySubtab === "audio") {
       syncAudioSpeedControls("init");
       renderAudioResult(state.audioLastResult);
+      refreshAudioSelectionStatus();
+      startAudioSelectionWatcher();
     } else {
+      stopAudioSelectionWatcher();
       setUtilityFolderTab(state.activeUtilityFolderTab);
     }
   }
@@ -13486,29 +12988,7 @@
       els.utilityReuseBinsCheck,
       els.utilitySkipSequencesCheck,
       els.utilityGroupPathlessByFolderCheck,
-      els.utilityArchiveExistingFoldersCheck,
-      els.scanUtilityCaptionMarkersButton,
-      els.analyzeUtilityChapterMarkersButton,
-      els.previewUtilityChapterMarkersButton,
-      els.applyUtilityChapterMarkersButton,
-      els.utilityChapterRangeInput,
-      els.utilityChapterTargetCountInput,
-      els.utilityChapterMinGapInput,
-      els.utilityChapterMarkerColorInput,
-      els.utilityChapterPrefixInput,
-      els.utilityChapterDescriptionCheck,
-      els.utilityChapterPreviewOnlyCheck,
-      els.scanUtilitySubtitleRemovalClipsButton,
-      els.analyzeUtilitySubtitleAreasButton,
-      els.previewUtilitySubtitleRemovalButton,
-      els.applyUtilitySubtitleRemovalButton,
-      els.applyUtilitySubtitleManualAreaButton,
-      els.utilitySubtitleXInput,
-      els.utilitySubtitleYInput,
-      els.utilitySubtitleWidthInput,
-      els.utilitySubtitleHeightInput,
-      els.utilitySubtitleShowAreaCheck,
-      els.utilitySubtitlePreviewOnlyCheck
+      els.utilityArchiveExistingFoldersCheck
     ].forEach(function (element) {
       if (element) {
         element.disabled = state.utilityBusy;
@@ -13527,30 +13007,6 @@
     }
     if (els.previewUtilityOrganizationButton) {
       els.previewUtilityOrganizationButton.disabled = state.utilityBusy;
-    }
-    if (els.analyzeUtilityChapterMarkersButton) {
-      els.analyzeUtilityChapterMarkersButton.disabled = state.utilityBusy || !state.utilityChapterScan || !(state.utilityChapterScan.captions || []).length;
-    }
-    if (els.previewUtilityChapterMarkersButton) {
-      els.previewUtilityChapterMarkersButton.disabled = state.utilityBusy || !state.utilityChapterReview.length;
-    }
-    if (els.applyUtilityChapterMarkersButton) {
-      els.applyUtilityChapterMarkersButton.disabled = state.utilityBusy || !state.utilityChapterPreview;
-    }
-    if (els.scanUtilitySubtitleRemovalClipsButton) {
-      els.scanUtilitySubtitleRemovalClipsButton.disabled = state.utilityBusy;
-    }
-    if (els.analyzeUtilitySubtitleAreasButton) {
-      els.analyzeUtilitySubtitleAreasButton.disabled = state.utilityBusy || !utilitySubtitleRemovalSelectedClips().length;
-    }
-    if (els.previewUtilitySubtitleRemovalButton) {
-      els.previewUtilitySubtitleRemovalButton.disabled = state.utilityBusy || !utilitySubtitleRemovalSelectedClips().length;
-    }
-    if (els.applyUtilitySubtitleRemovalButton) {
-      els.applyUtilitySubtitleRemovalButton.disabled = state.utilityBusy || !utilitySubtitleRemovalSelectedClips().length;
-    }
-    if (els.applyUtilitySubtitleManualAreaButton) {
-      els.applyUtilitySubtitleManualAreaButton.disabled = state.utilityBusy || !utilitySubtitleRemovalSelectedClips().length;
     }
   }
 
@@ -13899,1439 +13355,7 @@
     refreshUtilityActionAvailability();
   }
 
-  function setUtilityChapterStatus(message, isError) {
-    if (els.utilityChapterStatus) {
-      els.utilityChapterStatus.textContent = message || "";
-      els.utilityChapterStatus.classList.toggle("error", !!isError);
-    }
-  }
-
-  function updateUtilityChapterStatusCards() {
-    var scan = state.utilityChapterScan;
-    var runner = findCodexRunner();
-    if (els.utilityChapterSequenceStatus) {
-      els.utilityChapterSequenceStatus.textContent = scan && scan.sequenceName ? scan.sequenceName : "대기 중";
-    }
-    if (els.utilityChapterSourceStatus) {
-      els.utilityChapterSourceStatus.textContent = scan && scan.sourceLabel ? scan.sourceLabel : "확인 전";
-    }
-    if (els.utilityChapterCaptionCount) {
-      els.utilityChapterCaptionCount.textContent = scan && scan.captionCount !== undefined ? String(scan.captionCount) : "-";
-    }
-    if (els.utilityChapterCodexStatus) {
-      els.utilityChapterCodexStatus.textContent = runner && runner.command ? runner.label || "codex" : "확인 필요";
-    }
-    if (els.utilityChapterLastResult) {
-      if (state.utilityChapterLastResult) {
-        els.utilityChapterLastResult.textContent = "적용 " + String(state.utilityChapterLastResult.created || 0) + "개";
-      } else if (state.utilityChapterPreview) {
-        els.utilityChapterLastResult.textContent = "미리보기 " + String((state.utilityChapterPreview.reviewedChapters || []).length) + "개";
-      } else if (state.utilityChapterReview.length) {
-        els.utilityChapterLastResult.textContent = "분석 " + String(state.utilityChapterReview.length) + "개";
-      } else {
-        els.utilityChapterLastResult.textContent = "분석 필요";
-      }
-    }
-    refreshUtilityActionAvailability();
-  }
-
-  function invalidateUtilityChapterPlan() {
-    state.utilityChapterReview = [];
-    state.utilityChapterPreview = null;
-    renderUtilityChapterMarkers();
-    updateUtilityChapterStatusCards();
-  }
-
-  function invalidateUtilityChapterPreview() {
-    state.utilityChapterPreview = null;
-    renderUtilityChapterMarkers();
-    updateUtilityChapterStatusCards();
-  }
-
-  function utilityChapterOptions() {
-    return {
-      rangeMode: els.utilityChapterRangeInput ? els.utilityChapterRangeInput.value : "full",
-      targetCount: els.utilityChapterTargetCountInput ? els.utilityChapterTargetCountInput.value : "auto",
-      minGapSeconds: Math.max(5, Number(els.utilityChapterMinGapInput && els.utilityChapterMinGapInput.value ? els.utilityChapterMinGapInput.value : 45) || 45),
-      markerColor: Number(els.utilityChapterMarkerColorInput && els.utilityChapterMarkerColorInput.value ? els.utilityChapterMarkerColorInput.value : 0) || 0,
-      titlePrefix: els.utilityChapterPrefixInput ? els.utilityChapterPrefixInput.value.trim() : "",
-      includeDescription: els.utilityChapterDescriptionCheck ? !!els.utilityChapterDescriptionCheck.checked : true,
-      previewOnly: els.utilityChapterPreviewOnlyCheck ? !!els.utilityChapterPreviewOnlyCheck.checked : true
-    };
-  }
-
-  async function utilityChapterScanFromSubtitleResult() {
-    var result = state.subtitleResult;
-    var entries;
-    var captions = [];
-    var target;
-    var context;
-    var sequenceName;
-    var i;
-    if (!result) {
-      return null;
-    }
-    entries = subtitleEntriesForVariant(result, state.subtitlePreviewVariant || state.subtitleCaptionVariant || "processed");
-    if (!entries || !entries.length) {
-      return null;
-    }
-    target = result.target || {};
-    if (subtitleSequenceKeyFromTarget(target)) {
-      context = await fetchSubtitleProjectContext();
-      if (!subtitleTargetMatchesCurrentSequence(target, context)) {
-        throw new Error("자막 탭 결과가 현재 활성 시퀀스와 다릅니다. 현재 시퀀스에서 자막을 다시 생성하거나 해당 시퀀스로 전환하세요.");
-      }
-    }
-    for (i = 0; i < entries.length; i += 1) {
-      if (entries[i] && !isNaN(Number(entries[i].start)) && !isNaN(Number(entries[i].end)) && Number(entries[i].end) > Number(entries[i].start) && trimText(entries[i].text || "")) {
-        captions.push({
-          index: captions.length + 1,
-          start: Math.round(Number(entries[i].start || 0) * 1000) / 1000,
-          end: Math.round(Number(entries[i].end || 0) * 1000) / 1000,
-          text: trimText(entries[i].text || ""),
-          trackIndex: -1,
-          itemIndex: i,
-          source: "subtitleResult"
-        });
-      }
-    }
-    if (!captions.length) {
-      return null;
-    }
-    sequenceName = trimText(target.sequenceName || target.name || (context && context.activeSequence && context.activeSequence.name) || "자막 탭 결과");
-    return {
-      type: "scanUtilityCaptionMarkers",
-      supported: true,
-      source: "subtitleResult",
-      sourceLabel: "자막 탭 결과",
-      captionTrackCount: 0,
-      captionCount: captions.length,
-      captions: captions,
-      errors: [],
-      sequenceKey: subtitleSequenceKeyFromTarget(target) || subtitleSequenceKeyFromContext(context),
-      sequenceID: target.sequenceID || target.id || "",
-      sequenceName: sequenceName,
-      sequenceTimebase: target.sequenceTimebase || target.timebase || (context && context.activeSequence && context.activeSequence.timebase) || "",
-      sequenceZeroPoint: target.sequenceZeroPoint !== undefined ? target.sequenceZeroPoint : (target.zeroPoint !== undefined ? target.zeroPoint : ""),
-      sequenceEnd: target.sequenceEnd !== undefined ? target.sequenceEnd : (target.end !== undefined ? target.end : "")
-    };
-  }
-
-  async function scanUtilityCaptionMarkers() {
-    var raw;
-    var result;
-    var subtitleScan;
-    if (state.utilityBusy) {
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilityChapterStatus("자막 탭 결과와 타임라인 캡션을 확인하는 중입니다.");
-    try {
-      subtitleScan = await utilityChapterScanFromSubtitleResult();
-      if (subtitleScan && subtitleScan.captionCount) {
-        state.utilityChapterScan = subtitleScan;
-        state.utilityChapterReview = [];
-        state.utilityChapterPreview = null;
-        setUtilityChapterStatus("자막 탭 결과 사용: Premiere 캡션 API가 막혀 있어도 " + String(subtitleScan.captionCount || 0) + "개 자막을 챕터 분석에 사용할 수 있습니다.");
-        return;
-      }
-      raw = await hostJsonCall("scanUtilityCaptionMarkers", { rangeMode: utilityChapterOptions().rangeMode }, HOST_ACTION_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      if (result && result.ok) {
-        state.utilityChapterScan = result.data || {};
-        state.utilityChapterScan.sourceLabel = state.utilityChapterScan.sourceLabel || "Premiere 캡션";
-        state.utilityChapterReview = [];
-        state.utilityChapterPreview = null;
-        if (state.utilityChapterScan.supported === false) {
-          setUtilityChapterStatus(((state.utilityChapterScan.errors || ["현재 Premiere host에서 캡션을 읽을 수 없습니다."])[0]) + " 자막 탭에 결과가 없으면 먼저 자막을 생성하세요.", true);
-        } else if (!state.utilityChapterScan.captionCount) {
-          setUtilityChapterStatus(((state.utilityChapterScan.errors || ["읽을 수 있는 캡션이 없습니다."])[0]) + " 자막 탭의 현재 결과가 있으면 자막/캡션 스캔에서 우선 사용됩니다.", true);
-        } else {
-          setUtilityChapterStatus("캡션 스캔 완료: " + String(state.utilityChapterScan.captionCount || 0) + "개");
-        }
-      } else {
-        setUtilityChapterStatus(result && result.error ? result.error : "캡션 스캔에 실패했습니다.", true);
-      }
-    } catch (error) {
-      setUtilityChapterStatus(error && error.message ? error.message : String(error), true);
-    } finally {
-      setUtilityBusy(false);
-      renderUtilityChapterMarkers();
-      updateUtilityChapterStatusCards();
-    }
-  }
-
-  function buildUtilityChapterCodexPrompt(captions, options) {
-    var payload = {
-      task: "timelineChapterMarkers",
-      rules: [
-        "Return JSON only.",
-        "Use only the supplied caption time ranges.",
-        "Title must be short and suitable for a Premiere marker.",
-        "Description must be one short sentence.",
-        "Avoid too many chapters, ads, chatter, and duplicate explanations."
-      ],
-      options: {
-        rangeMode: options.rangeMode,
-        targetCount: options.targetCount,
-        minGapSeconds: options.minGapSeconds
-      },
-      captions: (captions || []).map(function (caption, index) {
-        return {
-          index: caption.index || index + 1,
-          timeRange: { start: Number(caption.start || 0), end: Number(caption.end || 0) },
-          captionText: String(caption.text || "")
-        };
-      }),
-      outputSchema: {
-        chapters: [
-          {
-            start: 12.3,
-            end: 45.0,
-            title: "핵심 질문 제시",
-            description: "영상의 주요 문제를 설명하는 구간",
-            captionRefs: [1, 2, 3],
-            confidence: 0.86
-          }
-        ]
-      }
-    };
-    return "Analyze these Premiere timeline captions and propose chapter markers.\n" + JSON.stringify(payload, null, 2);
-  }
-
-  function extractUtilityChapterJson(text) {
-    var raw = String(text || "").trim();
-    var match;
-    if (!raw) {
-      throw new Error("Codex CLI가 빈 응답을 반환했습니다.");
-    }
-    try {
-      return JSON.parse(raw);
-    } catch (_) {}
-    match = raw.match(/\{[\s\S]*\}/);
-    if (match) {
-      return JSON.parse(match[0]);
-    }
-    throw new Error("Codex CLI 응답에서 JSON을 찾지 못했습니다.");
-  }
-
-  function validateUtilityChapterAnalysis(output, captions) {
-    var chapters = output && output.chapters && output.chapters.length ? output.chapters : [];
-    var captionCount = captions ? captions.length : 0;
-    var result = [];
-    var chapter;
-    var start;
-    var end;
-    var refs;
-    var i;
-    var j;
-    if (!chapters.length) {
-      throw new Error("Codex CLI가 챕터 후보를 반환하지 않았습니다.");
-    }
-    for (i = 0; i < chapters.length; i += 1) {
-      chapter = chapters[i] || {};
-      start = Number(chapter.start);
-      end = Number(chapter.end);
-      refs = Array.isArray(chapter.captionRefs) ? chapter.captionRefs : [];
-      if (isNaN(start) || start < 0 || isNaN(end) || end <= start) {
-        throw new Error("Codex CLI가 잘못된 챕터 시간을 반환했습니다.");
-      }
-      for (j = 0; j < refs.length; j += 1) {
-        if (Number(refs[j]) < 0 || Number(refs[j]) > captionCount + 1) {
-          throw new Error("Codex CLI가 존재하지 않는 captionRefs를 반환했습니다.");
-        }
-      }
-      result.push({
-        id: "chapter-" + i + "-" + Math.round(start * 1000),
-        keep: true,
-        start: Math.round(start * 1000) / 1000,
-        end: Math.round(end * 1000) / 1000,
-        title: String(chapter.title || "Chapter " + (i + 1)).slice(0, 80),
-        description: String(chapter.description || "").slice(0, 240),
-        captionRefs: refs,
-        confidence: Math.max(0, Math.min(1, Number(chapter.confidence || 0)))
-      });
-    }
-    return result;
-  }
-
-  async function analyzeUtilityChapterMarkers() {
-    var runner;
-    var captions;
-    var options;
-    var prompt;
-    var outputPath;
-    var runResult;
-    var output;
-    if (state.utilityBusy) {
-      return;
-    }
-    captions = state.utilityChapterScan && state.utilityChapterScan.captions ? state.utilityChapterScan.captions : [];
-    if (!captions.length) {
-      setUtilityChapterStatus("분석할 캡션이 없습니다. 먼저 캡션 스캔을 실행하세요.", true);
-      return;
-    }
-    runner = findCodexRunner();
-    if (!runner || !runner.command) {
-      setUtilityChapterStatus("Codex CLI 확인 필요: codex 명령을 찾지 못했습니다.", true);
-      return;
-    }
-    options = utilityChapterOptions();
-    prompt = buildUtilityChapterCodexPrompt(captions, options);
-    outputPath = subtitleCodexLastMessagePath();
-    setUtilityBusy(true);
-    setUtilityChapterStatus("Codex CLI로 캡션을 분석하는 중입니다.");
-    try {
-      runResult = await runCodexCli(runner, prompt, {
-        outputFile: outputPath,
-        softTimeoutMs: SUBTITLE_CODEX_TIMEOUT_MS,
-        timeoutMs: SUBTITLE_CODEX_HARD_TIMEOUT_MS,
-        onSoftTimeout: function () {
-          setUtilityChapterStatus("Codex 챕터 분석이 예상보다 오래 걸리고 있습니다. 프로세스를 유지한 채 결과 파일을 기다립니다.");
-        }
-      });
-      output = extractUtilityChapterJson(readCodexOutputText(runResult, outputPath));
-      state.utilityChapterReview = validateUtilityChapterAnalysis(output, captions);
-      state.utilityChapterPreview = null;
-      state.utilityChapterLastResult = null;
-      setUtilityChapterStatus("챕터 분석 완료: " + String(state.utilityChapterReview.length) + "개 후보");
-    } catch (error) {
-      state.utilityChapterReview = [];
-      state.utilityChapterPreview = null;
-      setUtilityChapterStatus(subtitleCodexErrorMessage ? subtitleCodexErrorMessage(error) : (error && error.message ? error.message : String(error)), true);
-    } finally {
-      setUtilityBusy(false);
-      renderUtilityChapterMarkers();
-      updateUtilityChapterStatusCards();
-    }
-  }
-
-  function readCodexOutputText(runResult, outputPath) {
-    if (outputPath && node.available && node.fs && node.fs.existsSync(outputPath)) {
-      return node.fs.readFileSync(outputPath, "utf8");
-    }
-    return (runResult && (runResult.stdout || runResult.stderr)) || "";
-  }
-
-  function filterUtilityReviewedChapters() {
-    return state.utilityChapterReview.filter(function (chapter) {
-      return chapter && chapter.keep !== false;
-    }).map(function (chapter, index) {
-      var prefix = utilityChapterOptions().titlePrefix;
-      return {
-        start: Number(chapter.start || 0),
-        end: Number(chapter.end || chapter.start || 0),
-        title: (prefix ? prefix + " " : "") + String(chapter.title || "Chapter " + (index + 1)),
-        description: String(chapter.description || ""),
-        captionRefs: chapter.captionRefs || [],
-        confidence: Number(chapter.confidence || 0)
-      };
-    });
-  }
-
-  function utilityChapterPayload(previewOnly) {
-    var options = utilityChapterOptions();
-    return {
-      sequenceKey: state.utilityChapterScan ? state.utilityChapterScan.sequenceKey : "",
-      sequenceID: state.utilityChapterScan ? state.utilityChapterScan.sequenceID : "",
-      sequenceName: state.utilityChapterScan ? state.utilityChapterScan.sequenceName : "",
-      analysisRange: { mode: options.rangeMode },
-      markerColor: options.markerColor,
-      includeDescription: options.includeDescription,
-      previewOnly: !!previewOnly,
-      sourceAnalysisMetadata: {
-        source: "codex-cli",
-        captionCount: state.utilityChapterScan ? state.utilityChapterScan.captionCount : 0
-      },
-      reviewedChapters: filterUtilityReviewedChapters()
-    };
-  }
-
-  async function previewUtilityChapterMarkers() {
-    var payload;
-    var raw;
-    var result;
-    if (state.utilityBusy || !state.utilityChapterReview.length) {
-      return;
-    }
-    payload = utilityChapterPayload(true);
-    setUtilityBusy(true);
-    setUtilityChapterStatus("챕터 마커 미리보기를 검증하는 중입니다.");
-    try {
-      raw = await hostJsonCall("previewUtilityChapterMarkers", payload, HOST_ACTION_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      if (result && result.ok) {
-        state.utilityChapterPreview = result.data || {};
-        setUtilityChapterStatus("마커 미리보기 완료: " + String((state.utilityChapterPreview.reviewedChapters || []).length) + "개 적용 예정");
-      } else {
-        state.utilityChapterPreview = null;
-        setUtilityChapterStatus(result && result.error ? result.error : "마커 미리보기에 실패했습니다.", true);
-      }
-    } catch (error) {
-      state.utilityChapterPreview = null;
-      setUtilityChapterStatus(error && error.message ? error.message : String(error), true);
-    } finally {
-      setUtilityBusy(false);
-      renderUtilityChapterMarkers();
-      updateUtilityChapterStatusCards();
-    }
-  }
-
-  async function applyUtilityChapterMarkers() {
-    var payload;
-    var reviewedChapters;
-    var raw;
-    var result;
-    if (state.utilityBusy || !state.utilityChapterPreview) {
-      return;
-    }
-    reviewedChapters = filterUtilityReviewedChapters();
-    payload = utilityChapterPayload(false);
-    payload.reviewedChapters = reviewedChapters;
-    if (!reviewedChapters.length) {
-      setUtilityChapterStatus("적용할 reviewedChapters가 없습니다.", true);
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilityChapterStatus("Premiere 시퀀스에 챕터 마커를 적용하는 중입니다.");
-    try {
-      raw = await hostJsonCall("applyUtilityChapterMarkers", payload, HOST_ACTION_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      if (result && result.ok) {
-        state.utilityChapterLastResult = result.data || {};
-        state.utilityChapterPreview = null;
-        setUtilityChapterStatus("챕터 마커 적용 완료: " + String(state.utilityChapterLastResult.created || 0) + "개 생성");
-      } else {
-        setUtilityChapterStatus(result && result.error ? result.error : "챕터 마커 적용에 실패했습니다.", true);
-      }
-    } catch (error) {
-      setUtilityChapterStatus(error && error.message ? error.message : String(error), true);
-    } finally {
-      setUtilityBusy(false);
-      renderUtilityChapterMarkers();
-      updateUtilityChapterStatusCards();
-    }
-  }
-
-  function seekUtilityChapterMarker(chapter) {
-    var time = chapter && !isNaN(Number(chapter.start)) ? Number(chapter.start) : 0;
-    hostJsonCall("seekTimeline", { time: time }, HOST_SEEK_TIMEOUT_MS).catch(function () {});
-  }
-
-  function setUtilitySubtitleRemovalStatus(message, isError) {
-    if (els.utilitySubtitleRemovalStatus) {
-      els.utilitySubtitleRemovalStatus.textContent = message || "";
-      els.utilitySubtitleRemovalStatus.classList.toggle("error", !!isError);
-    }
-  }
-
-  function utilitySubtitleRemovalProgressDefinitions() {
-    return [
-      { stage: "idle", label: "idle", percent: 0 },
-      { stage: "scan", label: "scan", percent: 10 },
-      { stage: "frameSamples", label: "frameSamples", percent: 25 },
-      { stage: "codex", label: "codex", percent: 45 },
-      { stage: "validate", label: "validate", percent: 60 },
-      { stage: "preview", label: "preview", percent: 75 },
-      { stage: "render", label: "render", percent: 85 },
-      { stage: "import", label: "import", percent: 90 },
-      { stage: "timelineAdd", label: "timelineAdd", percent: 90 },
-      { stage: "done", label: "done", percent: 100 },
-      { stage: "failed", label: "failed", percent: 100 }
-    ];
-  }
-
-  function utilitySubtitleRemovalProgressIndex(stage) {
-    var steps = utilitySubtitleRemovalProgressDefinitions();
-    var key = String(stage || "idle");
-    var i;
-    for (i = 0; i < steps.length; i += 1) {
-      if (steps[i].stage === key) {
-        return i;
-      }
-    }
-    return 0;
-  }
-
-  function setUtilitySubtitleRemovalProgress(stage, percent, message) {
-    var steps = utilitySubtitleRemovalProgressDefinitions();
-    var stageKey = String(stage || "idle");
-    var index = utilitySubtitleRemovalProgressIndex(stageKey);
-    var step = steps[index] || steps[0];
-    var value = Math.max(0, Math.min(100, Math.round(Number(percent !== undefined ? percent : step.percent) || 0)));
-    var isError = stageKey === "failed";
-    var isComplete = stageKey === "done";
-    var items;
-    var i;
-    state.utilitySubtitleRemovalProgressStage = stageKey;
-    if (els.utilitySubtitleRemovalProgress) {
-      els.utilitySubtitleRemovalProgress.hidden = stageKey === "idle" && !message;
-      els.utilitySubtitleRemovalProgress.setAttribute("aria-valuenow", String(value));
-      els.utilitySubtitleRemovalProgress.setAttribute("aria-valuetext", step.label + " " + String(value) + "%");
-      els.utilitySubtitleRemovalProgress.classList.toggle("utility-subtitle-progress-complete", isComplete && !isError);
-      els.utilitySubtitleRemovalProgress.classList.toggle("utility-subtitle-progress-error", isError);
-    }
-    if (els.utilitySubtitleRemovalProgressBar && els.utilitySubtitleRemovalProgressBar.style) {
-      els.utilitySubtitleRemovalProgressBar.style.width = String(value) + "%";
-    }
-    if (els.utilitySubtitleRemovalProgressStage) {
-      els.utilitySubtitleRemovalProgressStage.textContent = step.label;
-    }
-    if (els.utilitySubtitleRemovalProgressText) {
-      els.utilitySubtitleRemovalProgressText.textContent = message || (stageKey === "idle" ? "idle" : step.label);
-    }
-    if (els.utilitySubtitleRemovalProgressPercent) {
-      els.utilitySubtitleRemovalProgressPercent.textContent = String(value) + "%";
-    }
-    if (els.utilitySubtitleRemovalProgressSteps) {
-      items = els.utilitySubtitleRemovalProgressSteps.querySelectorAll("li[data-utility-subtitle-stage]");
-      for (i = 0; i < items.length; i += 1) {
-        var itemStage = items[i].getAttribute("data-utility-subtitle-stage") || "";
-        var itemIndex = utilitySubtitleRemovalProgressIndex(itemStage);
-        items[i].classList.toggle("active", itemStage === stageKey);
-        items[i].classList.toggle("done", isComplete || (itemIndex > 0 && itemIndex < index && !isError));
-        items[i].classList.toggle("error", isError && itemStage === stageKey);
-      }
-    }
-  }
-
-  function utilitySubtitleRemovalSequenceResolution() {
-    var scan = state.utilitySubtitleRemovalScan || {};
-    var resolution = scan.resolution || {};
-    return {
-      width: Math.max(16, Math.round(Number(resolution.width || 1920) || 1920)),
-      height: Math.max(16, Math.round(Number(resolution.height || 1080) || 1080))
-    };
-  }
-
-  function utilitySubtitleDefaultAreaForResolution(resolution) {
-    var size = resolution || utilitySubtitleRemovalSequenceResolution();
-    var width = Math.max(16, Math.round(Number(size.width || 1920) || 1920));
-    var height = Math.max(16, Math.round(Number(size.height || 1080) || 1080));
-    return {
-      x: Math.round(width * 0.1),
-      y: Math.round(height * 0.76),
-      width: Math.round(width * 0.8),
-      height: Math.round(height * 0.16)
-    };
-  }
-
-  function utilitySubtitleManualInputValue(input, label) {
-    var text = input && input.value !== undefined ? String(input.value).replace(/^\s+|\s+$/g, "") : "";
-    var value;
-    if (!text) {
-      throw new Error("Manual subtitle removal area requires " + label + ".");
-    }
-    value = Math.round(Number(text));
-    if (isNaN(value) || value === Infinity || value === -Infinity) {
-      throw new Error("Manual subtitle removal area " + label + " must be a number.");
-    }
-    return value;
-  }
-
-  function utilitySubtitleManualAreaFromInputs() {
-    return {
-      x: utilitySubtitleManualInputValue(els.utilitySubtitleXInput, "x"),
-      y: utilitySubtitleManualInputValue(els.utilitySubtitleYInput, "y"),
-      width: utilitySubtitleManualInputValue(els.utilitySubtitleWidthInput, "width"),
-      height: utilitySubtitleManualInputValue(els.utilitySubtitleHeightInput, "height")
-    };
-  }
-
-  function utilitySubtitleRemovalSelectedClips() {
-    return (state.utilitySubtitleRemovalClips || []).filter(function (clip) {
-      return clip && clip.enabled !== false;
-    });
-  }
-
-  function updateUtilitySubtitleRemovalStatusCards() {
-    var scan = state.utilitySubtitleRemovalScan;
-    var ffmpegStatus = "확인 전";
-    var runner = null;
-    try {
-      ffmpegStatus = findFfmpegBinary() ? "사용 가능" : "확인 필요";
-    } catch (_) {
-      ffmpegStatus = "확인 필요";
-    }
-    try {
-      runner = findCodexRunner();
-    } catch (_) {
-      runner = null;
-    }
-    if (els.utilitySubtitleSequenceStatus) {
-      els.utilitySubtitleSequenceStatus.textContent = scan && scan.sequenceName ? scan.sequenceName : "대기 중";
-    }
-    if (els.utilitySubtitleClipCount) {
-      els.utilitySubtitleClipCount.textContent = scan && scan.clipCount !== undefined ? String(scan.clipCount) : "-";
-    }
-    if (els.utilitySubtitleFfmpegStatus) {
-      els.utilitySubtitleFfmpegStatus.textContent = ffmpegStatus;
-    }
-    if (els.utilitySubtitleCodexStatus) {
-      els.utilitySubtitleCodexStatus.textContent = runner && runner.command ? runner.label || "codex" : "확인 필요";
-    }
-    refreshUtilityActionAvailability();
-  }
-
-  function normalizeUtilitySubtitleRemovalClip(rawClip, scan, defaults, defaultIds) {
-    var clip = rawClip || {};
-    var id = String(clip.id || clip.clipId || ("clip-" + (state.utilitySubtitleRemovalClips.length + 1)));
-    var resolution = clip.resolution || (scan && scan.resolution) || utilitySubtitleRemovalSequenceResolution();
-    var selectedByScan = defaultIds && defaultIds.indexOf(id) >= 0;
-    var segments = Array.isArray(clip.segments) ? clip.segments : [];
-    var hasArea = clip.x !== undefined &&
-      clip.y !== undefined &&
-      clip.width !== undefined &&
-      clip.height !== undefined;
-    var areaStatus = segments.length || hasArea ? "resolved" : "unresolved";
-    return {
-      id: id,
-      clipId: id,
-      enabled: selectedByScan || !!clip.selected,
-      mode: "delogo",
-      name: String(clip.clipName || clip.name || clip.fileName || id),
-      fileName: String(clip.fileName || libraryBaseName(clip.mediaPath || "")),
-      mediaPath: String(clip.mediaPath || ""),
-      sequenceName: String(clip.sequenceName || (scan && scan.sequenceName) || ""),
-      videoTrackIndex: Number(clip.videoTrackIndex || 0),
-      clipIndex: Number(clip.clipIndex || 0),
-      selected: !!clip.selected,
-      timelineStart: Number(clip.timelineStart || 0),
-      timelineEnd: Number(clip.timelineEnd || 0),
-      sourceIn: Number(clip.sourceIn || 0),
-      sourceOut: Number(clip.sourceOut || 0),
-      duration: Number(clip.duration || 0),
-      resolution: {
-        width: Math.round(Number(resolution && resolution.width ? resolution.width : 1920) || 1920),
-        height: Math.round(Number(resolution && resolution.height ? resolution.height : 1080) || 1080)
-      },
-      x: hasArea ? Number(clip.x) : undefined,
-      y: hasArea ? Number(clip.y) : undefined,
-      width: hasArea ? Number(clip.width) : undefined,
-      height: hasArea ? Number(clip.height) : undefined,
-      showArea: !!clip.showArea,
-      previewOnly: !!clip.previewOnly,
-      segments: segments,
-      areaStatus: clip.areaStatus || areaStatus,
-      areaSource: clip.areaSource || (areaStatus === "resolved" ? "manual" : "unresolved"),
-      analysisStatus: clip.analysisStatus || (areaStatus === "resolved" ? "" : "area unresolved")
-    };
-  }
-
-  async function scanUtilitySubtitleRemovalClips() {
-    var raw;
-    var result;
-    var scan;
-    var clips;
-    var defaultIds;
-    var i;
-    if (state.utilityBusy) {
-      return;
-    }
-    if (state.hostPremiere === false) {
-      setUtilitySubtitleRemovalStatus("Premiere Pro host가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.", true);
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilitySubtitleRemovalProgress("scan", 8, "scan: timeline clips");
-    setUtilitySubtitleRemovalStatus("활성 시퀀스의 비디오 클립을 스캔하는 중입니다.");
-    try {
-      raw = await hostJsonCall("scanUtilitySubtitleRemovalClips", { scope: "selectedOrAll" }, HOST_ACTION_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      if (!result || !result.ok) {
-        throw new Error(result && result.error ? result.error : "자막제거 클립 스캔에 실패했습니다.");
-      }
-      scan = result.data || {};
-      clips = scan.clips || [];
-      defaultIds = scan.defaultClipIds || [];
-      state.utilitySubtitleRemovalScan = scan;
-      state.utilitySubtitleRemovalResults = [];
-      state.utilitySubtitleRemovalLastResult = null;
-      setUtilitySubtitleRemovalProgress("scan", 50, "scan: normalizing clips");
-      state.utilitySubtitleRemovalClips = [];
-      for (i = 0; i < clips.length; i += 1) {
-        state.utilitySubtitleRemovalClips.push(normalizeUtilitySubtitleRemovalClip(clips[i], scan, null, defaultIds));
-      }
-      if (!state.utilitySubtitleRemovalClips.length) {
-        setUtilitySubtitleRemovalProgress("failed", 100, "scan failed: no media clips");
-        setUtilitySubtitleRemovalStatus("활성 시퀀스에서 미디어 경로가 있는 비디오 클립을 찾지 못했습니다.", true);
-      } else {
-        setUtilitySubtitleRemovalStatus("클립 스캔 완료: " + String(state.utilitySubtitleRemovalClips.length) + "개 후보. 체크한 클립만 처리합니다.");
-      }
-    } catch (error) {
-      state.utilitySubtitleRemovalScan = null;
-      state.utilitySubtitleRemovalClips = [];
-      state.utilitySubtitleRemovalResults = [];
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(errorMessage(error), true);
-    } finally {
-      if ((state.utilitySubtitleRemovalClips || []).length && state.utilitySubtitleRemovalProgressStage === "scan") {
-        setUtilitySubtitleRemovalProgress("done", 100, "scan done: " + String(state.utilitySubtitleRemovalClips.length) + " clips");
-      }
-      setUtilityBusy(false);
-      renderUtilitySubtitleRemovalClips();
-      renderUtilitySubtitleRemovalResults();
-      updateUtilitySubtitleRemovalStatusCards();
-    }
-  }
-
-  function handleUtilitySubtitleDefaultAreaChange() {
-    state.utilitySubtitleRemovalResults = [];
-    renderUtilitySubtitleRemovalClips();
-    renderUtilitySubtitleRemovalResults();
-    refreshUtilityActionAvailability();
-  }
-
-  function applyUtilitySubtitleManualAreaToSelection() {
-    var clips = utilitySubtitleRemovalSelectedClips();
-    var area;
-    var normalized;
-    var i;
-    if (!clips.length) {
-      setUtilitySubtitleRemovalProgress("failed", 100, "manual area failed: no selected clips");
-      setUtilitySubtitleRemovalStatus("Select clips before applying a manual subtitle removal area.", true);
-      return;
-    }
-    try {
-      area = utilitySubtitleManualAreaFromInputs();
-      for (i = 0; i < clips.length; i += 1) {
-        normalized = utilitySubtitleRemovalModel.normalizeArea(area, clips[i].resolution || utilitySubtitleRemovalSequenceResolution());
-        clips[i].x = normalized.x;
-        clips[i].y = normalized.y;
-        clips[i].width = normalized.width;
-        clips[i].height = normalized.height;
-        clips[i].segments = [];
-        clips[i].areaStatus = "resolved";
-        clips[i].areaSource = "manual";
-        clips[i].analysisStatus = "manual area";
-      }
-      state.utilitySubtitleRemovalResults = [];
-      setUtilitySubtitleRemovalProgress("validate", 60, "manual area validated: " + String(clips.length) + " clips");
-      setUtilitySubtitleRemovalStatus("Manual subtitle removal area applied to selected clips.");
-    } catch (error) {
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(errorMessage(error), true);
-    }
-    renderUtilitySubtitleRemovalClips();
-    renderUtilitySubtitleRemovalResults();
-    refreshUtilityActionAvailability();
-  }
-
-  function handleUtilitySubtitleOptionChange() {
-    var showArea = els.utilitySubtitleShowAreaCheck ? !!els.utilitySubtitleShowAreaCheck.checked : false;
-    (state.utilitySubtitleRemovalClips || []).forEach(function (clip) {
-      if (clip && clip.enabled !== false) {
-        clip.showArea = showArea;
-      }
-    });
-    state.utilitySubtitleRemovalResults = [];
-    renderUtilitySubtitleRemovalClips();
-    renderUtilitySubtitleRemovalResults();
-    refreshUtilityActionAvailability();
-  }
-
-  function buildUtilitySubtitleRemovalCodexPrompt(clips) {
-    var payload = {
-      task: "hardcodedSubtitleDelogoAreaAnalysis",
-      rules: [
-        "Return JSON only.",
-        "Use mode delogo only.",
-        "Do not invent fake subtitle areas.",
-        "If no frame samples or visual evidence are available for a clip, return enabled:false for that clip.",
-        "segments, when present, override the single x/y/width/height box.",
-        "Keep every x/y/width/height inside the supplied resolution."
-      ],
-      clips: (clips || []).map(function (clip) {
-        return {
-          clipId: clip.id,
-          name: clip.name,
-          fileName: clip.fileName,
-          mediaPath: clip.mediaPath,
-          timeline: {
-            start: clip.timelineStart,
-            end: clip.timelineEnd,
-            duration: clip.duration
-          },
-          source: {
-            in: clip.sourceIn,
-            out: clip.sourceOut
-          },
-          resolution: clip.resolution,
-          frameSamples: clip.frameSamples || [],
-          expectedSubtitleAreaCandidates: [
-            utilitySubtitleDefaultAreaForResolution(clip.resolution),
-            { x: Math.round((clip.resolution.width || 1920) * 0.08), y: Math.round((clip.resolution.height || 1080) * 0.72), width: Math.round((clip.resolution.width || 1920) * 0.84), height: Math.round((clip.resolution.height || 1080) * 0.2) }
-          ]
-        };
-      }),
-      outputSchema: {
-        clips: [
-          {
-            clipId: "clip-id",
-            enabled: true,
-            mode: "delogo",
-            x: 220,
-            y: 820,
-            width: 1480,
-            height: 160,
-            showArea: false,
-            previewOnly: false,
-            segments: []
-          }
-        ]
-      }
-    };
-    return "Analyze hardcoded subtitle regions for FFmpeg delogo. Return JSON only.\n" + JSON.stringify(payload, null, 2);
-  }
-
-  function utilitySubtitleSafeFilePart(value) {
-    return String(value || "clip").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/\s+/g, "-").slice(0, 80) || "clip";
-  }
-
-  function utilitySubtitleFrameSampleTimes(clip) {
-    var sourceIn = Math.max(0, Number(clip && clip.sourceIn ? clip.sourceIn : 0) || 0);
-    var duration = Math.max(0, Number(clip && clip.duration ? clip.duration : 0) || 0);
-    var first = sourceIn + (duration > 0.4 ? 0.2 : 0);
-    var second = duration > 2 ? sourceIn + Math.min(duration - 0.2, Math.max(1, duration * 0.5)) : first;
-    if (Math.abs(second - first) < 0.05) {
-      return [first];
-    }
-    return [first, second];
-  }
-
-  async function extractUtilitySubtitleRemovalFrameSamples(clips) {
-    var ffmpeg = findFfmpegBinary();
-    var dir;
-    var samples;
-    var clip;
-    var times;
-    var outputPath;
-    var args;
-    var i;
-    var j;
-    if (!ffmpeg) {
-      throw new Error("FFmpeg 실행 파일을 찾지 못해 프레임 샘플을 추출할 수 없습니다.");
-    }
-    dir = node.path.join(utilitySubtitleRemovalOutputDir(), "frame-samples", String(Date.now()));
-    node.fs.mkdirSync(dir, { recursive: true });
-    for (i = 0; i < clips.length; i += 1) {
-      clip = clips[i];
-      samples = [];
-      times = utilitySubtitleFrameSampleTimes(clip);
-      for (j = 0; j < times.length; j += 1) {
-        outputPath = node.path.join(dir, utilitySubtitleSafeFilePart(clip.id || clip.name) + "-" + (j + 1) + ".jpg");
-        args = [
-          "-hide_banner",
-          "-nostdin",
-          "-y",
-          "-ss",
-          String(Math.max(0, Math.round(Number(times[j] || 0) * 1000) / 1000)),
-          "-i",
-          clip.mediaPath,
-          "-frames:v",
-          "1",
-          "-q:v",
-          "3",
-          outputPath
-        ];
-        await runProcess(ffmpeg, args, {
-          softTimeoutMs: HOST_ACTION_TIMEOUT_MS,
-          timeoutMs: UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS,
-          onSoftTimeout: function () {
-            setUtilitySubtitleRemovalStatus("프레임 샘플 추출이 예상보다 오래 걸리고 있습니다. 원본 해상도와 저장장치 속도에 따라 계속 처리 중입니다.");
-          }
-        });
-        if (node.fs.existsSync(outputPath)) {
-          samples.push(outputPath);
-        }
-      }
-      if (!samples.length) {
-        throw new Error("프레임 샘플 추출 실패: " + (clip.name || clip.fileName || clip.id));
-      }
-      clip.frameSamples = samples;
-    }
-    return clips;
-  }
-
-  function extractUtilitySubtitleRemovalJson(text) {
-    return extractUtilityChapterJson(text);
-  }
-
-  async function analyzeUtilitySubtitleAreas() {
-    var clips;
-    var runner;
-    var prompt;
-    var outputPath;
-    var runResult;
-    var output;
-    var reviewed;
-    var byId = {};
-    var updated = 0;
-    var i;
-    if (state.utilityBusy) {
-      return;
-    }
-    clips = utilitySubtitleRemovalSelectedClips();
-    if (!clips.length) {
-      setUtilitySubtitleRemovalStatus("분석할 클립을 먼저 체크하세요.", true);
-      return;
-    }
-    runner = findCodexRunner();
-    if (!runner || !runner.command) {
-      setUtilitySubtitleRemovalStatus("Codex CLI 확인 필요: codex 명령을 찾지 못했습니다.", true);
-      return;
-    }
-    outputPath = subtitleCodexLastMessagePath();
-    setUtilityBusy(true);
-    setUtilitySubtitleRemovalProgress("frameSamples", 20, "frameSamples: extracting selected clips");
-    setUtilitySubtitleRemovalStatus("FFmpeg로 Codex 분석용 프레임 샘플을 추출하는 중입니다.");
-    try {
-      await extractUtilitySubtitleRemovalFrameSamples(clips);
-      prompt = buildUtilitySubtitleRemovalCodexPrompt(clips);
-      setUtilitySubtitleRemovalProgress("codex", 45, "codex: analyzing subtitle areas");
-      setUtilitySubtitleRemovalStatus("Codex CLI로 자막 영역을 분석하는 중입니다. 가짜 영역을 만들지 않도록 JSON schema로 제한합니다.");
-      runResult = await runCodexCli(runner, prompt, {
-        outputFile: outputPath,
-        softTimeoutMs: SUBTITLE_CODEX_TIMEOUT_MS,
-        timeoutMs: SUBTITLE_CODEX_HARD_TIMEOUT_MS,
-        onSoftTimeout: function () {
-          setUtilitySubtitleRemovalProgress("codex", 50, "codex: still analyzing on a slower machine");
-          setUtilitySubtitleRemovalStatus("Codex 자막 영역 분석이 예상보다 오래 걸리고 있습니다. 프로세스를 유지한 채 결과 파일을 기다립니다.");
-        }
-      });
-      output = extractUtilitySubtitleRemovalJson(readCodexOutputText(runResult, outputPath));
-      setUtilitySubtitleRemovalProgress("validate", 60, "validate: checking Codex JSON");
-      reviewed = utilitySubtitleRemovalModel.validateCodexAnalysis(output, clips);
-      for (i = 0; i < reviewed.length; i += 1) {
-        byId[String(reviewed[i].clipId)] = reviewed[i];
-      }
-      (state.utilitySubtitleRemovalClips || []).forEach(function (clip) {
-        var item = clip && byId[String(clip.id)];
-        if (!item) {
-          return;
-        }
-        if (item.enabled === false) {
-          clip.mode = "delogo";
-          clip.x = undefined;
-          clip.y = undefined;
-          clip.width = undefined;
-          clip.height = undefined;
-          clip.segments = [];
-          clip.areaStatus = "unresolved";
-          clip.areaSource = "codex";
-          clip.analysisStatus = "Codex가 확정 영역을 반환하지 않았습니다.";
-          return;
-        }
-        clip.enabled = true;
-        clip.mode = "delogo";
-        clip.x = item.x;
-        clip.y = item.y;
-        clip.width = item.width;
-        clip.height = item.height;
-        clip.showArea = !!item.showArea;
-        clip.previewOnly = !!item.previewOnly;
-        clip.segments = Array.isArray(item.segments) ? item.segments : [];
-        clip.areaStatus = "resolved";
-        clip.areaSource = "codex";
-        clip.analysisStatus = "Codex 영역 적용";
-        updated += 1;
-      });
-      state.utilitySubtitleRemovalResults = [];
-      setUtilitySubtitleRemovalProgress(updated ? "done" : "failed", 100, updated ? "codex done: " + String(updated) + " clips" : "codex unresolved: no valid areas");
-      setUtilitySubtitleRemovalStatus(updated ? "Codex 영역 분석 완료: " + String(updated) + "개 클립에 적용했습니다." : "Codex가 확정 가능한 자막 영역을 반환하지 않았습니다. 직접 영역을 입력하세요.", !updated);
-    } catch (error) {
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(subtitleCodexErrorMessage ? subtitleCodexErrorMessage(error) + ": " + errorMessage(error) : errorMessage(error), true);
-    } finally {
-      setUtilityBusy(false);
-      renderUtilitySubtitleRemovalClips();
-      renderUtilitySubtitleRemovalResults();
-      updateUtilitySubtitleRemovalStatusCards();
-    }
-  }
-
-  function utilitySubtitleRemovalConfigForClip(clip, previewOnly) {
-    return utilitySubtitleRemovalModel.resolvedDelogoConfigForClip(clip, {
-      previewOnly: !!previewOnly,
-      showArea: clip && clip.showArea !== undefined ? !!clip.showArea : !!(els.utilitySubtitleShowAreaCheck && els.utilitySubtitleShowAreaCheck.checked),
-      resolution: clip && clip.resolution ? clip.resolution : utilitySubtitleRemovalSequenceResolution()
-    });
-  }
-
-  function utilitySubtitleRemovalOutputDir() {
-    var root;
-    var dir;
-    if (!node.available || !node.fs || !node.path) {
-      throw new Error("CEP Node 연동을 사용할 수 없어 출력 폴더를 만들 수 없습니다.");
-    }
-    root = agentLocalRoot();
-    if (!root) {
-      throw new Error("TF agent 로컬 출력 폴더를 확인할 수 없습니다.");
-    }
-    dir = node.path.join(root, "subtitle-removal");
-    node.fs.mkdirSync(dir, { recursive: true });
-    return dir;
-  }
-
-  function utilitySubtitleExtension(filePath) {
-    var name = libraryBaseName(filePath);
-    var index = name.lastIndexOf(".");
-    return index >= 0 ? lowerText(name.slice(index + 1)) : "";
-  }
-
-  function buildUtilitySubtitleRemovalTasks(previewOnly) {
-    var clips = utilitySubtitleRemovalSelectedClips();
-    var outputDir = utilitySubtitleRemovalOutputDir();
-    var seen = {};
-    var tasks = [];
-    var i;
-    var clip;
-    var config;
-    var filter;
-    var outputPath;
-    var args;
-    if (!clips.length) {
-      throw new Error("처리할 클립을 먼저 체크하세요.");
-    }
-    for (i = 0; i < clips.length; i += 1) {
-      clip = clips[i];
-      if (!clip.mediaPath) {
-        throw new Error("클립에 원본 미디어 경로가 없습니다: " + (clip.name || clip.id));
-      }
-      config = utilitySubtitleRemovalConfigForClip(clip, previewOnly);
-      filter = utilitySubtitleRemovalModel.buildDelogoFilter(config, clip.resolution || utilitySubtitleRemovalSequenceResolution());
-      outputPath = utilitySubtitleRemovalModel.uniqueSubtitleRemovalOutputPath(clip.mediaPath, {
-        outputDir: outputDir,
-        previewOnly: !!previewOnly,
-        exists: function (candidate) {
-          var key = lowerText(candidate);
-          return !!seen[key] || (node.fs && node.fs.existsSync(candidate));
-        }
-      });
-      seen[lowerText(outputPath)] = true;
-      args = utilitySubtitleRemovalModel.buildFfmpegDelogoArgs({
-        inputPath: clip.mediaPath,
-        outputPath: outputPath,
-        previewOnly: !!previewOnly,
-        delogo: config,
-        resolution: clip.resolution || utilitySubtitleRemovalSequenceResolution()
-      });
-      tasks.push({
-        clip: clip,
-        config: config,
-        filter: filter,
-        outputPath: outputPath,
-        args: args,
-        previewOnly: !!previewOnly
-      });
-    }
-    return tasks;
-  }
-
-  async function runUtilitySubtitleRemovalFfmpeg(task) {
-    var ffmpeg = findFfmpegBinary();
-    var clip = task.clip || {};
-    if (!ffmpeg) {
-      throw new Error("FFmpeg 실행 파일을 찾지 못했습니다.");
-    }
-    if (node.fs && node.fs.existsSync && !node.fs.existsSync(clip.mediaPath)) {
-      throw new Error("원본 미디어 파일을 찾지 못했습니다: " + clip.mediaPath);
-    }
-    await runProcess(ffmpeg, task.args, {
-      softTimeoutMs: HOST_ACTION_TIMEOUT_MS,
-      timeoutMs: UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS,
-      onSoftTimeout: function () {
-        setUtilitySubtitleRemovalStatus("FFmpeg 자막 영역 처리가 예상보다 오래 걸리고 있습니다. 클립 길이와 PC 성능에 따라 계속 처리 중입니다: " + (clip.name || clip.fileName || clip.id));
-      }
-    });
-    if (!node.fs.existsSync(task.outputPath) || node.fs.statSync(task.outputPath).size <= 0) {
-      throw new Error("FFmpeg 처리는 끝났지만 결과 파일을 확인하지 못했습니다: " + task.outputPath);
-    }
-    return {
-      id: "subtitle-removal-" + clip.id + "-" + Date.now(),
-      clipId: clip.id,
-      clipName: clip.name,
-      sourcePath: clip.mediaPath,
-      path: task.outputPath,
-      name: libraryBaseName(task.outputPath),
-      extension: utilitySubtitleExtension(task.outputPath),
-      filter: task.filter,
-      previewOnly: !!task.previewOnly,
-      showArea: !!task.config.showArea,
-      timelineStart: Number(clip.timelineStart || 0),
-      duration: Number(clip.duration || 0),
-      assetType: "video",
-      mediaType: "video"
-    };
-  }
-
-  async function runUtilitySubtitleRemoval(previewOnly) {
-    var tasks;
-    var results = [];
-    var i;
-    if (state.utilityBusy) {
-      return;
-    }
-    setUtilitySubtitleRemovalProgress("validate", 60, "validate: selected clip areas");
-    try {
-      tasks = buildUtilitySubtitleRemovalTasks(!!previewOnly);
-    } catch (error) {
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(errorMessage(error), true);
-      refreshUtilityActionAvailability();
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilitySubtitleRemovalStatus((previewOnly ? "10초 미리보기" : "자막 영역 delogo 보간 처리") + " 실행 중: " + String(tasks.length) + "개 클립");
-    if (previewOnly) {
-      setUtilitySubtitleRemovalProgress("preview", 75, "preview: " + String(tasks.length) + " clips");
-    } else {
-      setUtilitySubtitleRemovalProgress("render", 85, "render: " + String(tasks.length) + " clips");
-    }
-    try {
-      for (i = 0; i < tasks.length; i += 1) {
-        setUtilitySubtitleRemovalStatus((previewOnly ? "미리보기" : "delogo 보간 처리") + " " + String(i + 1) + "/" + String(tasks.length) + ": " + (tasks[i].clip.name || tasks[i].clip.fileName || tasks[i].clip.id));
-        if (previewOnly) {
-          setUtilitySubtitleRemovalProgress("preview", Math.min(84, 75 + Math.round((i / Math.max(1, tasks.length)) * 8)), String(i + 1) + "/" + String(tasks.length));
-        } else {
-          setUtilitySubtitleRemovalProgress("render", Math.min(88, 85 + Math.round((i / Math.max(1, tasks.length)) * 3)), String(i + 1) + "/" + String(tasks.length));
-        }
-        results.push(await runUtilitySubtitleRemovalFfmpeg(tasks[i]));
-      }
-      state.utilitySubtitleRemovalResults = results;
-      state.utilitySubtitleRemovalLastResult = {
-        previewOnly: !!previewOnly,
-        count: results.length,
-        results: results
-      };
-      setUtilitySubtitleRemovalProgress("done", 100, "done");
-      setUtilitySubtitleRemovalStatus((previewOnly ? "10초 미리보기" : "자막 영역 delogo 보간 처리") + " 완료: " + String(results.length) + "개 결과 파일");
-    } catch (error) {
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(errorMessage(error), true);
-    } finally {
-      setUtilityBusy(false);
-      renderUtilitySubtitleRemovalResults();
-      updateUtilitySubtitleRemovalStatusCards();
-    }
-  }
-
-  function utilitySubtitleRemovalPremierePayload(result, includeTimeline) {
-    var payload = {
-      path: result && result.path ? result.path : "",
-      name: result && result.name ? result.name : libraryBaseName(result && result.path ? result.path : ""),
-      assetType: "video",
-      mediaType: "video",
-      extension: result && result.extension ? result.extension : utilitySubtitleExtension(result && result.path ? result.path : ""),
-      importAsStills: false
-    };
-    if (includeTimeline) {
-      payload.mode = "insert";
-      payload.time = Number(result && result.timelineStart ? result.timelineStart : 0);
-      payload.duration = Number(result && result.duration ? result.duration : 0.1);
-      payload.preferEmptyVideoTrack = true;
-    }
-    return payload;
-  }
-
-  async function importUtilitySubtitleRemovalResult(result) {
-    var raw;
-    var parsed;
-    if (state.utilityBusy || !result || !result.path) {
-      setUtilitySubtitleRemovalStatus("가져올 결과 파일이 없습니다.", true);
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilitySubtitleRemovalProgress("import", 90, "import: " + (result.name || result.path));
-    setUtilitySubtitleRemovalStatus("Premiere 프로젝트로 결과 파일을 가져오는 중입니다.");
-    try {
-      raw = await hostJsonCall("importUtilitySubtitleRemovalAsset", utilitySubtitleRemovalPremierePayload(result, false), HOST_ACTION_TIMEOUT_MS);
-      parsed = parseHostResult(raw);
-      if (!parsed || !parsed.ok) {
-        throw new Error(parsed && parsed.error ? parsed.error : "Premiere 가져오기에 실패했습니다.");
-      }
-      setUtilitySubtitleRemovalStatus("Premiere 프로젝트 가져오기 완료: " + (parsed.data && parsed.data.name ? parsed.data.name : result.name));
-    } catch (error) {
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(errorMessage(error), true);
-    } finally {
-      if (parsed && parsed.ok) {
-        setUtilitySubtitleRemovalProgress("done", 100, "import done");
-      }
-      setUtilityBusy(false);
-      updateUtilitySubtitleRemovalStatusCards();
-    }
-  }
-
-  async function addUtilitySubtitleRemovalResultToTimeline(result) {
-    var raw;
-    var parsed;
-    if (state.utilityBusy || !result || !result.path) {
-      setUtilitySubtitleRemovalStatus("타임라인에 추가할 결과 파일이 없습니다.", true);
-      return;
-    }
-    setUtilityBusy(true);
-    setUtilitySubtitleRemovalProgress("timelineAdd", 90, "timelineAdd: " + (result.name || result.path));
-    setUtilitySubtitleRemovalStatus("Premiere 타임라인에 결과 파일을 추가하는 중입니다.");
-    try {
-      raw = await hostJsonCall("addUtilitySubtitleRemovalAssetToTimeline", utilitySubtitleRemovalPremierePayload(result, true), LIBRARY_TIMELINE_TIMEOUT_MS);
-      parsed = parseHostResult(raw);
-      if (!parsed || !parsed.ok) {
-        throw new Error(parsed && parsed.error ? parsed.error : "타임라인 추가에 실패했습니다.");
-      }
-      setUtilitySubtitleRemovalStatus("타임라인 추가 완료: " + (parsed.data && parsed.data.name ? parsed.data.name : result.name));
-    } catch (error) {
-      setUtilitySubtitleRemovalProgress("failed", 100, errorMessage(error));
-      setUtilitySubtitleRemovalStatus(errorMessage(error), true);
-    } finally {
-      if (parsed && parsed.ok) {
-        setUtilitySubtitleRemovalProgress("done", 100, "timelineAdd done");
-      }
-      setUtilityBusy(false);
-      updateUtilitySubtitleRemovalStatusCards();
-    }
-  }
-
-  function renderUtilitySubtitleRemovalClips() {
-    var list = els.utilitySubtitleRemovalClipList;
-    var summary = els.utilitySubtitleRemovalSummary;
-    var clips = state.utilitySubtitleRemovalClips || [];
-    var selected = utilitySubtitleRemovalSelectedClips();
-    var i;
-    var row;
-    if (summary) {
-      summary.textContent = clips.length
-        ? "후보 " + String(clips.length) + "개 / 체크됨 " + String(selected.length) + "개. delogo는 주변 픽셀 보간이라 완전한 AI 복원은 아닙니다."
-        : "아직 스캔한 클립이 없습니다.";
-    }
-    if (!list) {
-      return;
-    }
-    while (list.firstChild) {
-      list.removeChild(list.firstChild);
-    }
-    list.classList.toggle("empty", !clips.length);
-    if (!clips.length) {
-      list.textContent = "활성 시퀀스의 비디오 클립을 불러오면 여기에 표시됩니다.";
-      refreshUtilityActionAvailability();
-      return;
-    }
-    for (i = 0; i < clips.length; i += 1) {
-      row = renderUtilitySubtitleRemovalClipRow(clips[i]);
-      list.appendChild(row);
-    }
-    refreshUtilityActionAvailability();
-  }
-
-  function utilitySubtitleRemovalAreaText(clip) {
-    if (clip && clip.segments && clip.segments.length) {
-      return "segments " + String(clip.segments.length);
-    }
-    if (clip && clip.areaStatus === "resolved" && clip.x !== undefined && clip.y !== undefined && clip.width !== undefined && clip.height !== undefined) {
-      return "x " + Math.round(Number(clip.x)) +
-        " / y " + Math.round(Number(clip.y)) +
-        " / w " + Math.round(Number(clip.width)) +
-        " / h " + Math.round(Number(clip.height));
-    }
-    return "area unresolved";
-  }
-
-  function utilitySubtitleRemovalAreaStatusLabel(clip) {
-    if (clip && clip.segments && clip.segments.length) {
-      return "segments " + String(clip.segments.length);
-    }
-    if (clip && clip.areaStatus === "resolved" && clip.areaSource === "codex") {
-      return "codex area";
-    }
-    if (clip && clip.areaStatus === "resolved" && clip.areaSource === "manual") {
-      return "manual area";
-    }
-    return "area unresolved";
-  }
-
-  function renderUtilitySubtitleRemovalClipRow(clip) {
-    var row = document.createElement("div");
-    var check = document.createElement("input");
-    var body = document.createElement("div");
-    var title = document.createElement("strong");
-    var meta = document.createElement("span");
-    var area = document.createElement("div");
-    var status = document.createElement("small");
-    row.className = "utility-subtitle-clip-row";
-    check.type = "checkbox";
-    check.setAttribute("data-utility-busy-control", "true");
-    check.disabled = state.utilityBusy;
-    check.checked = clip.enabled !== false;
-    check.addEventListener("change", function () {
-      clip.enabled = !!check.checked;
-      state.utilitySubtitleRemovalResults = [];
-      renderUtilitySubtitleRemovalClips();
-      renderUtilitySubtitleRemovalResults();
-    });
-    body.className = "utility-subtitle-clip-body";
-    title.textContent = clip.name || clip.fileName || clip.id;
-    meta.textContent = "V" + (Number(clip.videoTrackIndex || 0) + 1) +
-      " · " + formatTimeLabel(clip.timelineStart) + " - " + formatTimeLabel(clip.timelineEnd || (clip.timelineStart + clip.duration)) +
-      " · " + formatSeconds(clip.duration || 0) + "초 · " +
-      String((clip.resolution && clip.resolution.width) || 1920) + "x" + String((clip.resolution && clip.resolution.height) || 1080);
-    area.className = "utility-subtitle-area-inline";
-    area.textContent = clip.segments && clip.segments.length
-      ? "segments " + String(clip.segments.length) + "개 우선 적용"
-      : "x " + Math.round(Number(clip.x || 0)) + " / y " + Math.round(Number(clip.y || 0)) + " / w " + Math.round(Number(clip.width || 0)) + " / h " + Math.round(Number(clip.height || 0));
-    status.textContent = clip.analysisStatus || (clip.areaSource === "codex" ? "Codex 영역" : "기본/수동 영역");
-    area.classList.toggle("unresolved", clip.areaStatus !== "resolved" && !(clip.segments && clip.segments.length));
-    area.textContent = utilitySubtitleRemovalAreaText(clip);
-    status.textContent = clip.analysisStatus || utilitySubtitleRemovalAreaStatusLabel(clip);
-    body.appendChild(title);
-    body.appendChild(meta);
-    body.appendChild(area);
-    body.appendChild(status);
-    row.appendChild(check);
-    row.appendChild(body);
-    return row;
-  }
-
-  function renderUtilitySubtitleRemovalResults() {
-    var list = els.utilitySubtitleRemovalResultList;
-    var results = state.utilitySubtitleRemovalResults || [];
-    var i;
-    var row;
-    if (!list) {
-      return;
-    }
-    while (list.firstChild) {
-      list.removeChild(list.firstChild);
-    }
-    list.classList.toggle("empty", !results.length);
-    if (!results.length) {
-      list.textContent = "출력 결과가 아직 없습니다.";
-      refreshUtilityActionAvailability();
-      return;
-    }
-    for (i = 0; i < results.length; i += 1) {
-      row = renderUtilitySubtitleRemovalResultRow(results[i]);
-      list.appendChild(row);
-    }
-    refreshUtilityActionAvailability();
-  }
-
-  function renderUtilitySubtitleRemovalResultRow(result) {
-    var row = document.createElement("div");
-    var title = document.createElement("strong");
-    var meta = document.createElement("span");
-    var path = document.createElement("code");
-    var actions = document.createElement("div");
-    var importButton = document.createElement("button");
-    var addButton = document.createElement("button");
-    var preview;
-    row.className = "utility-subtitle-result-row";
-    title.textContent = result.name || libraryBaseName(result.path || "");
-    meta.textContent = (result.previewOnly ? "10초 미리보기" : "전체 처리") + (result.showArea ? " · show=1" : " · show=0") + " · " + (result.filter || "");
-    path.textContent = result.path || "";
-    row.appendChild(title);
-    row.appendChild(meta);
-    if (result.path && canPreviewVideo(result.extension || utilitySubtitleExtension(result.path))) {
-      preview = document.createElement("video");
-      preview.src = localFileUrl(result.path);
-      preview.playsInline = true;
-      configureLibraryPreviewMedia(preview);
-      row.appendChild(preview);
-    }
-    row.appendChild(path);
-    actions.className = "utility-subtitle-result-actions";
-    importButton.type = "button";
-    importButton.setAttribute("data-utility-busy-control", "true");
-    importButton.disabled = state.utilityBusy;
-    importButton.textContent = "Premiere 가져오기";
-    importButton.addEventListener("click", function () { importUtilitySubtitleRemovalResult(result); });
-    addButton.type = "button";
-    addButton.setAttribute("data-utility-busy-control", "true");
-    addButton.disabled = state.utilityBusy;
-    addButton.textContent = "타임라인 추가";
-    addButton.addEventListener("click", function () { addUtilitySubtitleRemovalResultToTimeline(result); });
-    actions.appendChild(importButton);
-    actions.appendChild(addButton);
-    row.appendChild(actions);
-    return row;
-  }
-
-  function renderUtilityChapterMarkers() {
-    var list = els.utilityChapterMarkerList;
-    var summary = els.utilityChapterSummary;
-    var chapters = state.utilityChapterReview || [];
-    var i;
-    var row;
-    var keep;
-    var title;
-    var desc;
-    var meta;
-    if (summary) {
-      summary.textContent = chapters.length
-        ? "리뷰 후보 " + String(chapters.length) + "개 · 유지 " + String(filterUtilityReviewedChapters().length) + "개"
-        : "아직 챕터 분석 결과가 없습니다.";
-    }
-    if (!list) {
-      return;
-    }
-    while (list.firstChild) {
-      list.removeChild(list.firstChild);
-    }
-    if (!chapters.length) {
-      row = document.createElement("div");
-      row.className = "utility-preview-empty";
-      row.textContent = "캡션 스캔 후 챕터 분석을 실행하면 여기에 리뷰 리스트가 표시됩니다.";
-      list.appendChild(row);
-      refreshUtilityActionAvailability();
-      return;
-    }
-    for (i = 0; i < chapters.length; i += 1) {
-      row = document.createElement("div");
-      row.className = "utility-chapter-row";
-      row.setAttribute("data-index", String(i));
-      keep = document.createElement("input");
-      keep.type = "checkbox";
-      keep.checked = chapters[i].keep !== false;
-      keep.addEventListener("change", (function (index, input) {
-        return function () {
-          state.utilityChapterReview[index].keep = input.checked;
-          state.utilityChapterPreview = null;
-          renderUtilityChapterMarkers();
-          updateUtilityChapterStatusCards();
-        };
-      })(i, keep));
-      title = document.createElement("input");
-      title.type = "text";
-      title.value = chapters[i].title || "";
-      title.addEventListener("input", (function (index, input) {
-        return function () {
-          state.utilityChapterReview[index].title = input.value;
-          state.utilityChapterPreview = null;
-        };
-      })(i, title));
-      desc = document.createElement("textarea");
-      desc.rows = 2;
-      desc.value = chapters[i].description || "";
-      desc.addEventListener("input", (function (index, input) {
-        return function () {
-          state.utilityChapterReview[index].description = input.value;
-          state.utilityChapterPreview = null;
-        };
-      })(i, desc));
-      meta = document.createElement("button");
-      meta.type = "button";
-      meta.className = "utility-chapter-meta";
-      meta.textContent = formatTimeLabel(chapters[i].start) + " · refs " + (chapters[i].captionRefs || []).join(", ") + " · " + Math.round((chapters[i].confidence || 0) * 100) + "%";
-      meta.addEventListener("click", (function (chapter) {
-        return function () { seekUtilityChapterMarker(chapter); };
-      })(chapters[i]));
-      row.appendChild(keep);
-      row.appendChild(meta);
-      row.appendChild(title);
-      row.appendChild(desc);
-      list.appendChild(row);
-    }
-    refreshUtilityActionAvailability();
-  }
+  // Disabled utility client implementations are stored in client/utility-chapter.disabled.js and client/utility-subtitle-removal.disabled.js; they are intentionally not loaded.
 
   async function organizeProjectLibrary() {
     var payload;
@@ -19832,6 +17856,165 @@
     els.audioStatus.classList.toggle("error-text", !!isError);
   }
 
+  function setAudioApplyHint(text, isError) {
+    if (!els.audioApplyHint) {
+      return;
+    }
+    els.audioApplyHint.textContent = text || "";
+    els.audioApplyHint.hidden = !text;
+    els.audioApplyHint.classList.toggle("error-text", !!isError);
+  }
+
+  function renderAudioSelectionStatus() {
+    var list = els.audioSelectedClipList;
+    var clips = state.audioSelectedClips || [];
+    var row;
+    var identity;
+    var trackBadge;
+    var copy;
+    var label;
+    var name;
+    var metrics;
+    var speed;
+    var pitch;
+    var value;
+    var i;
+    if (!list) {
+      return;
+    }
+    list.innerHTML = "";
+    if (els.audioSelectionCount) {
+      els.audioSelectionCount.textContent = state.audioSelectionBusy ? "확인 중" : (clips.length + "개 선택");
+      els.audioSelectionCount.classList.toggle("active", clips.length > 0 && !state.audioSelectionBusy);
+    }
+    if (state.audioSelectionBusy) {
+      list.className = "audio-selected-clip-list loading";
+      list.textContent = "선택된 클립 정보를 확인하는 중입니다.";
+      return;
+    }
+    if (state.audioSelectionError) {
+      list.className = "audio-selected-clip-list error";
+      list.textContent = state.audioSelectionError;
+      return;
+    }
+    if (!clips.length) {
+      list.className = "audio-selected-clip-list empty";
+      list.textContent = "선택된 오디오 클립이 없습니다. 타임라인에서 클립을 선택해 주세요.";
+      return;
+    }
+    list.className = "audio-selected-clip-list";
+    for (i = 0; i < clips.length; i += 1) {
+      row = document.createElement("div");
+      row.className = "audio-selected-clip-item";
+      identity = document.createElement("div");
+      identity.className = "audio-selected-clip-identity";
+      trackBadge = document.createElement("span");
+      trackBadge.className = "audio-selected-clip-track";
+      trackBadge.textContent = "A" + (Number(clips[i].audioTrackIndex || 0) + 1);
+      copy = document.createElement("div");
+      label = document.createElement("small");
+      label.textContent = "선택 클립";
+      name = document.createElement("strong");
+      name.textContent = clips[i].clipName || ("오디오 클립 " + (i + 1));
+      copy.appendChild(label);
+      copy.appendChild(name);
+      identity.appendChild(trackBadge);
+      identity.appendChild(copy);
+      metrics = document.createElement("div");
+      metrics.className = "audio-selected-clip-metrics";
+      speed = document.createElement("div");
+      speed.className = "audio-selected-clip-metric";
+      label = document.createElement("small");
+      label.textContent = "현재 속도";
+      value = document.createElement("strong");
+      value.className = "audio-selected-clip-value";
+      value.textContent = Number(clips[i].speedPercent || 100).toFixed(2).replace(/\.00$/, "") + "%";
+      speed.appendChild(label);
+      speed.appendChild(value);
+      pitch = document.createElement("div");
+      pitch.className = "audio-selected-clip-metric pitch " + (clips[i].pitchApplied ? "active" : "inactive");
+      label = document.createElement("small");
+      label.textContent = "Pitch Shifter";
+      value = document.createElement("strong");
+      value.className = "audio-selected-clip-value";
+      value.textContent = clips[i].pitchApplied
+        ? Number(clips[i].pitchRatio || 1).toFixed(4)
+        : "미적용";
+      pitch.appendChild(label);
+      pitch.appendChild(value);
+      metrics.appendChild(speed);
+      metrics.appendChild(pitch);
+      row.appendChild(identity);
+      row.appendChild(metrics);
+      list.appendChild(row);
+    }
+  }
+
+  function audioSelectionSnapshot(clips) {
+    return JSON.stringify(clips || []);
+  }
+
+  function audioSelectionWatcherIsActive() {
+    return state.activeTool === "utility" &&
+      state.activeUtilitySubtab === "audio" &&
+      document.visibilityState !== "hidden";
+  }
+
+  function startAudioSelectionWatcher() {
+    if (state.audioSelectionWatchTimer) {
+      return;
+    }
+    state.audioSelectionWatchTimer = setInterval(function () {
+      if (audioSelectionWatcherIsActive()) {
+        refreshAudioSelectionStatus({ silent: true });
+      }
+    }, AUDIO_SELECTION_REFRESH_INTERVAL_MS);
+  }
+
+  function stopAudioSelectionWatcher() {
+    if (!state.audioSelectionWatchTimer) {
+      return;
+    }
+    clearInterval(state.audioSelectionWatchTimer);
+    state.audioSelectionWatchTimer = null;
+  }
+
+  async function refreshAudioSelectionStatus(options) {
+    var raw;
+    var parsed;
+    var result;
+    var nextClips;
+    var silent = !!(options && options.silent);
+    var shouldRender = !silent;
+    if (state.audioSelectionBusy) {
+      return;
+    }
+    state.audioSelectionBusy = true;
+    if (!silent) {
+      state.audioSelectionError = "";
+      renderAudioSelectionStatus();
+    }
+    try {
+      raw = await hostJsonCall("applyActions", { actions: [{ type: "inspectSelectedAudioClips" }] }, HOST_ACTION_TIMEOUT_MS);
+      parsed = parseHostResult(raw);
+      result = audioApplyActionResult(parsed);
+      nextClips = result && result.clips ? result.clips : [];
+      shouldRender = shouldRender || audioSelectionSnapshot(nextClips) !== audioSelectionSnapshot(state.audioSelectedClips);
+      state.audioSelectedClips = nextClips;
+      state.audioSelectionError = "";
+    } catch (error) {
+      if (!silent) {
+        state.audioSelectedClips = [];
+        state.audioSelectionError = "선택 클립 확인 실패: " + errorMessage(error);
+      }
+    } finally {
+      state.audioSelectionBusy = false;
+      if (shouldRender) {
+        renderAudioSelectionStatus();
+      }
+    }
+  }
+
   function setAudioBusy(isBusy) {
     state.audioBusy = !!isBusy;
     if (els.audioSpeedRange) {
@@ -19844,6 +18027,10 @@
       Array.prototype.forEach.call(els.audioSpeedPresets.querySelectorAll("[data-audio-speed-preset]"), function (button) {
         button.disabled = !!isBusy;
       });
+    }
+    if (els.applyAudioSpeedPitchButton) {
+      els.applyAudioSpeedPitchButton.disabled = !!isBusy;
+      els.applyAudioSpeedPitchButton.textContent = isBusy ? "적용 중" : "선택 클립에 적용";
     }
   }
 
@@ -20054,6 +18241,54 @@
       throw new Error(firstError.error || "오디오 작업이 실패했습니다.");
     }
     return data.results && data.results.length ? data.results[0] : data;
+  }
+
+  async function applyAudioSpeedPitchToSelection() {
+    var speedPercent;
+    var pitchRatio;
+    var payload;
+    var raw;
+    var parsed;
+    var result;
+    var warning;
+    if (state.audioBusy) {
+      return;
+    }
+    speedPercent = audioToolModel.normalizeSpeedPercent(state.audioSpeedPercent || AUDIO_SPEED_DEFAULT_PERCENT);
+    pitchRatio = audioPitchRatioForSpeed(speedPercent);
+    payload = buildAudioSpeedPitchPayload({
+      speedPercent: speedPercent,
+      pitchRatio: pitchRatio
+    });
+    setAudioBusy(true);
+    setAudioApplyHint("", false);
+    setAudioStatus("선택한 오디오 클립에 속도와 피치를 적용하는 중입니다.", false);
+    try {
+      raw = await hostJsonCall("applyActions", { actions: [payload] }, HOST_ACTION_TIMEOUT_MS);
+      parsed = parseHostResult(raw);
+      result = audioApplyActionResult(parsed);
+      state.audioLastResult = result;
+      renderAudioResult(result);
+      if (!result || !result.applied) {
+        warning = result && result.warnings && result.warnings.length ? result.warnings[0] : "선택한 오디오 클립에 적용하지 못했습니다.";
+        throw new Error(warning);
+      }
+      setAudioStatus(
+        result.applied + "개 클립에 속도 " + speedPercent + "% · 피치 " + pitchRatio.toFixed(2) + " 적용을 완료했습니다." +
+          (result.skipped ? " " + result.skipped + "개 클립은 건너뛰었습니다." : ""),
+        !!result.skipped
+      );
+      await refreshAudioSelectionStatus();
+    } catch (error) {
+      warning = error && error.message ? error.message : String(error);
+      if (/선택된 오디오 클립|selected audio clip/i.test(warning)) {
+        warning = "클립을 선택해 주세요.";
+        setAudioApplyHint("클립을 선택해 주세요.", true);
+      }
+      setAudioStatus(warning, true);
+    } finally {
+      setAudioBusy(false);
+    }
   }
 
   function renderAudioResult(result) {
@@ -21278,6 +19513,8 @@
     state.projectMediaError = "";
     state.projectMediaSelectedId = "";
     state.projectMediaSelectingId = "";
+    state.projectMediaExpandedId = "";
+    state.projectMediaOpeningUsageKey = "";
     state.projectMediaSelectionStatus = "";
     state.projectMediaSelectionError = false;
     setProjectMediaBusy(true);
@@ -21321,7 +19558,7 @@
     ];
     var workspace = els.projectMediaDetail ? els.projectMediaDetail.querySelector(".project-media-workspace") : null;
     var extensionButtons = els.projectMediaExtensionFilters ? els.projectMediaExtensionFilters.querySelectorAll("button") : [];
-    var rowButtons = els.projectMediaList ? els.projectMediaList.querySelectorAll("[data-project-media-select], [data-project-media-reveal]") : [];
+    var rowButtons = els.projectMediaList ? els.projectMediaList.querySelectorAll("[data-project-media-select], [data-project-media-reveal], [data-project-media-usages], [data-project-media-usage-open]") : [];
     var i;
     state.projectMediaBusy = busy;
     for (i = 0; i < controls.length; i += 1) {
@@ -21362,8 +19599,6 @@
       statusText = "프로젝트 미디어를 불러오는 중입니다.";
     } else if (state.projectMediaError) {
       statusText = "프로젝트 미디어를 불러오지 못했습니다: " + state.projectMediaError;
-    } else if (state.projectMediaSelectingId) {
-      statusText = "Premiere 프로젝트 패널에서 미디어를 선택하는 중입니다.";
     } else if (state.projectMediaSelectionStatus) {
       statusText = state.projectMediaSelectionStatus;
     } else if (!state.projectMediaLoaded) {
@@ -21449,6 +19684,13 @@
     var row;
     var action;
     var revealButton;
+    var usageButton;
+    var usageList;
+    var usageSequence;
+    var usageSequenceRow;
+    var usageCopy;
+    var usageOpenButton;
+    var usage;
     var sourceDirectory;
     var statusLabel;
     var i;
@@ -21499,18 +19741,70 @@
       revealButton.setAttribute("aria-label", (item.name || "이름 없는 미디어") + " 파일 위치 열기");
       revealButton.disabled = !item.mediaPath || !!state.projectMediaBusy || !!state.projectMediaSelectingId;
       row.appendChild(revealButton);
+      usageButton = document.createElement("button");
+      usageButton.type = "button";
+      usageButton.className = "project-media-usage-button";
+      usageButton.setAttribute("data-project-media-usages", item.projectItemId || "");
+      usageButton.setAttribute("aria-expanded", state.projectMediaExpandedId === item.projectItemId ? "true" : "false");
+      usageButton.textContent = item.usageCount ? "사용위치 " + item.usageCount : "미사용";
+      usageButton.title = item.usageCount ? "사용된 시퀀스 보기" : "어떤 시퀀스에도 사용되지 않았습니다.";
+      usageButton.disabled = !item.usageCount || !!state.projectMediaBusy || !!state.projectMediaSelectingId || !!state.projectMediaOpeningUsageKey;
+      row.appendChild(usageButton);
+      if (state.projectMediaExpandedId === item.projectItemId && item.usageSequences.length) {
+        usageList = document.createElement("div");
+        usageList.className = "project-media-usage-list";
+        usageList.setAttribute("role", "list");
+        usageList.setAttribute("aria-label", (item.name || "미디어") + " 사용위치 시퀀스");
+        for (var sequenceIndex = 0; sequenceIndex < item.usageSequences.length; sequenceIndex += 1) {
+          usageSequence = item.usageSequences[sequenceIndex];
+          usage = usageSequence.usages[0];
+          var usageIndex = item.usages.indexOf(usage);
+          usageSequenceRow = document.createElement("div");
+          usageSequenceRow.className = "project-media-usage-sequence project-media-usage-row";
+          usageSequenceRow.setAttribute("role", "listitem");
+          usageCopy = document.createElement("span");
+          usageCopy.textContent = (usageSequence.sequenceName || "이름 없는 시퀀스") + " · " +
+            (usage.trackName || (usage.trackType === "video" ? "V" : "A") + (usage.trackIndex + 1)) + " · " +
+            formatTimeLabel(usage.timelineStart);
+          usageSequenceRow.appendChild(usageCopy);
+          usageOpenButton = document.createElement("button");
+          usageOpenButton.type = "button";
+          usageOpenButton.className = "project-media-usage-open";
+          usageOpenButton.setAttribute("data-project-media-usage-open", item.projectItemId || "");
+          usageOpenButton.setAttribute("data-project-media-usage-index", String(usageIndex));
+          usageOpenButton.textContent = state.projectMediaOpeningUsageKey === item.projectItemId + ":" + usageIndex ? "이동 중" : "열기";
+          usageOpenButton.disabled = !usage.sequenceID || !!state.projectMediaOpeningUsageKey;
+          usageSequenceRow.appendChild(usageOpenButton);
+          usageList.appendChild(usageSequenceRow);
+        }
+        row.appendChild(usageList);
+      }
       list.appendChild(row);
     }
   }
 
   function handleProjectMediaListClick(event) {
     var target = event && event.target;
+    var usageOpenButton = target && target.closest ? target.closest("[data-project-media-usage-open]") : null;
+    var usageOpenId = usageOpenButton && usageOpenButton.getAttribute ? usageOpenButton.getAttribute("data-project-media-usage-open") : "";
+    var usageOpenIndex = usageOpenButton && usageOpenButton.getAttribute ? Number(usageOpenButton.getAttribute("data-project-media-usage-index")) : -1;
+    var usageButton = target && target.closest ? target.closest("[data-project-media-usages]") : null;
+    var usageId = usageButton && usageButton.getAttribute ? usageButton.getAttribute("data-project-media-usages") : "";
     var revealButton = target && target.closest ? target.closest("[data-project-media-reveal]") : null;
     var revealId = revealButton && revealButton.getAttribute ? revealButton.getAttribute("data-project-media-reveal") : "";
     var item;
     var i;
     var button = target && target.closest ? target.closest("[data-project-media-select]") : null;
     var projectItemId = button && button.getAttribute ? button.getAttribute("data-project-media-select") : "";
+    if (usageOpenId && usageOpenIndex >= 0 && !usageOpenButton.disabled) {
+      openProjectMediaUsage(usageOpenId, usageOpenIndex);
+      return;
+    }
+    if (usageId && !usageButton.disabled) {
+      state.projectMediaExpandedId = state.projectMediaExpandedId === usageId ? "" : usageId;
+      renderProjectMedia();
+      return;
+    }
     if (revealId && !revealButton.disabled) {
       for (i = 0; i < state.projectMediaItems.length; i += 1) {
         if (state.projectMediaItems[i].projectItemId === revealId) {
@@ -21529,6 +19823,41 @@
     }
     if (projectItemId && !button.disabled) {
       selectProjectMediaInPremiere(projectItemId);
+    }
+  }
+
+  async function openProjectMediaUsage(projectItemId, usageIndex) {
+    var item;
+    var usage;
+    var raw;
+    var parsed;
+    var i;
+    for (i = 0; i < state.projectMediaItems.length; i += 1) {
+      if (state.projectMediaItems[i].projectItemId === projectItemId) {
+        item = state.projectMediaItems[i];
+        break;
+      }
+    }
+    usage = item && item.usages ? item.usages[usageIndex] : null;
+    if (!usage || state.projectMediaOpeningUsageKey) return;
+    state.projectMediaOpeningUsageKey = projectItemId + ":" + usageIndex;
+    state.projectMediaSelectionStatus = "";
+    state.projectMediaSelectionError = false;
+    renderProjectMedia();
+    try {
+      raw = await hostJsonCall("openProjectSequence", { sequenceKey: usage.sequenceKey, sequenceID: usage.sequenceID });
+      parsed = parseHostResult(raw);
+      if (!parsed || parsed.ok !== true) throw new Error(parsed && parsed.error ? parsed.error : "시퀀스를 열지 못했습니다.");
+      raw = await hostJsonCall("seekTimeline", { sequenceKey: usage.sequenceKey, time: usage.timelineStart });
+      parsed = parseHostResult(raw);
+      if (!parsed || parsed.ok !== true) throw new Error(parsed && parsed.error ? parsed.error : "타임라인 위치로 이동하지 못했습니다.");
+      state.projectMediaSelectionStatus = (usage.sequenceName || "시퀀스") + " · " + formatTimeLabel(usage.timelineStart) + " 위치로 이동했습니다.";
+    } catch (error) {
+      state.projectMediaSelectionError = true;
+      state.projectMediaSelectionStatus = "사용위치 이동 실패: " + errorMessage(error);
+    } finally {
+      state.projectMediaOpeningUsageKey = "";
+      renderProjectMedia();
     }
   }
 

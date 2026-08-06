@@ -1,0 +1,18 @@
+{
+    "plugin": {
+        "sessions": [
+            {
+                "app": {
+                    "id": "premierepro",
+                    "version": "25.6.3",
+                    "name": "Premiere Pro"
+                },
+                "pluginSessionId": "d02f5453-a0bb-43f9-ac15-24289d5635e9"
+            }
+        ],
+        "info": {
+            "id": "com.dnal.premiereagent.speedprobe",
+            "name": "Premiere Agent Speed Probe"
+        }
+    }
+}

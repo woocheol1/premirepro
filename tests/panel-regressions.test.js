@@ -68,7 +68,8 @@ test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   const toolButtons = html.match(/<button[^>]*class="[^"]*\btool-nav-button\b[^"]*"[^>]*>/g) || [];
   const tooltipRule = css.match(/(?:^|\n)\.tool-nav-tooltip\s*\{([\s\S]*?)\}/);
 
-  assert.equal(toolButtons.length, 12, "every left-panel tool button should be covered");
+  assert.equal(toolButtons.length, 12, "every visible left-panel tool button should be covered");
+  assert.doesNotMatch(html, /id="effectToolButton"/);
   toolButtons.forEach((button) => {
     assert.match(button, /data-tool-description="[^"]{12,}"/);
   });
@@ -124,7 +125,7 @@ test("audio tool is moved into utility subtabs and exposes speed pitch controls"
   assert.match(html, /id="audioSpeedRange"/);
   assert.match(html, /id="audioSpeedInput"/);
   assert.match(html, /id="audioPitchValue"/);
-  assert.doesNotMatch(html, /id="applyAudioSpeedPitchButton"/);
+  assert.match(html, /id="applyAudioSpeedPitchButton"/);
   assert.match(html, /id="audioPitchCopyButton"/);
   assert.match(html, /id="audioResultList"/);
   assert.match(js, /TFAgentAudioToolModel/);
@@ -488,7 +489,7 @@ test("utility tool tab exposes folder organization preview before apply", () => 
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const folderPanelStart = html.indexOf('<section id="utilityFolderPanel"');
-  const folderPanelEnd = html.indexOf('<section id="utilityChapterPanel"', folderPanelStart);
+  const folderPanelEnd = html.indexOf('<section id="utilityAudioPanel"', folderPanelStart);
   const folderPanel = html.slice(folderPanelStart, folderPanelEnd);
   const utilitySubtabIndex = html.indexOf('class="utility-subtab-strip"');
   const utilityStatusBlockIndex = html.indexOf('class="silence-block utility-status-block');
@@ -773,6 +774,7 @@ test("paste image selection modal collects recent screenshots only and inserts s
   assert.doesNotMatch(js, /function collectRecentPasteImageCandidates\(/);
   assert.doesNotMatch(js, /method:\s*"recent-paste-image"/);
   assert.match(js, /SCREENSHOT_CANDIDATE_LIMIT\s*=\s*6/);
+  assert.match(js, /SCREENSHOT_CANDIDATE_MAX_LIMIT\s*=\s*10/);
   assert.match(js, /SCREENSHOT_REFRESH_SETTLE_MS\s*=\s*180/);
   assert.match(js, /function openPasteImagePreview\(/);
   assert.match(js, /function closePasteImagePreview\(/);
@@ -786,9 +788,10 @@ test("paste image selection modal collects recent screenshots only and inserts s
   assert.match(js, /Screenshots/);
   assert.match(js, /OneDriveConsumer|OneDriveCommercial/);
   assert.ok(screenshotCollectMatch, "Screenshot-only candidate collector is missing");
-  assert.match(screenshotCollectMatch[0], /collectRecentScreenshotCandidates\(\{\},\s*SCREENSHOT_CANDIDATE_LIMIT\)/);
+  assert.match(screenshotCollectMatch[0], /limit\s*=\s*normalizePasteScreenshotLimit\(state\.pasteScreenshotLimit\)/);
+  assert.match(screenshotCollectMatch[0], /collectRecentScreenshotCandidates\(\{\},\s*limit\)/);
   assert.match(screenshotCollectMatch[0], /await delay\(SCREENSHOT_REFRESH_SETTLE_MS\)/);
-  assert.match(screenshotCollectMatch[0], /mergePasteImageCandidatesByPath\(firstScan\.concat\(secondScan\),\s*SCREENSHOT_CANDIDATE_LIMIT\)/);
+  assert.match(screenshotCollectMatch[0], /mergePasteImageCandidatesByPath\(firstScan\.concat\(secondScan\),\s*limit\)/);
   assert.ok(refreshMatch, "Paste candidate refresh handler is missing");
   assert.match(refreshMatch[0], /collectScreenshotImageCandidates\(\)/);
   assert.doesNotMatch(refreshMatch[0], /collectClipboardImageCandidates\(\)/);
@@ -883,72 +886,64 @@ test("utility folder apply does not re-disable the panel with an immediate resca
   assert.doesNotMatch(applyMatch[1], /scanUtilityProjectLibrary\(\)/);
 });
 
-test("utility chapter marker tab is removed while its internal workflow remains unavailable from navigation", () => {
+test("utility chapter marker stays disabled while its source remains archived", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
-  const folderIndex = html.indexOf('id="utilityFolderTabButton"');
-  const chapterIndex = html.indexOf('id="utilityChapterTabButton"');
-  const analyzeMatch = js.match(/async function analyzeUtilityChapterMarkers\(\) \{([\s\S]*?)\n  async function previewUtilityChapterMarkers/);
-  const applyMatch = js.match(/async function applyUtilityChapterMarkers\(\) \{([\s\S]*?)\n  function seekUtilityChapterMarker/);
-  const promptMatch = js.match(/function buildUtilityChapterCodexPrompt\(([\s\S]*?)\n  function extractUtilityChapterJson/);
+  const archivedHtml = fs.readFileSync(path.join(repoRoot, "client", "utility-chapter.disabled.html"), "utf8");
+  const archivedJs = fs.readFileSync(path.join(repoRoot, "client", "utility-chapter.disabled.js"), "utf8");
+  const archivedCss = fs.readFileSync(path.join(repoRoot, "client", "utility-chapter.disabled.css"), "utf8");
+  const analyzeMatch = archivedJs.match(/async function analyzeUtilityChapterMarkers\(\) \{([\s\S]*?)\n  async function previewUtilityChapterMarkers/);
+  const applyMatch = archivedJs.match(/async function applyUtilityChapterMarkers\(\) \{([\s\S]*?)\n  function seekUtilityChapterMarker/);
+  const promptMatch = archivedJs.match(/function buildUtilityChapterCodexPrompt\(([\s\S]*?)\n  function extractUtilityChapterJson/);
 
-  assert.ok(folderIndex >= 0, "folder organization tab should remain visible");
-  assert.equal(chapterIndex, -1, "chapter marker tab should be removed from utility navigation");
-  assert.match(html, /id="utilityChapterPanel"/);
-  assert.match(html, /id="scanUtilityCaptionMarkersButton"/);
-  assert.match(html, /자막\/캡션 스캔/);
-  assert.match(html, /자막 탭 현재 결과를 우선 사용/);
-  assert.match(html, /id="utilityChapterSourceStatus"/);
-  assert.match(html, /id="analyzeUtilityChapterMarkersButton"/);
-  assert.match(html, /id="previewUtilityChapterMarkersButton"/);
-  assert.match(html, /id="applyUtilityChapterMarkersButton"/);
-  assert.match(html, /id="utilityChapterMarkerList"/);
-  assert.match(html, /id="utilityChapterRangeInput"/);
-  assert.match(html, /id="utilityChapterTargetCountInput"/);
-  assert.match(html, /id="utilityChapterMinGapInput"/);
-  assert.match(html, /id="utilityChapterMarkerColorInput"/);
-  assert.doesNotMatch(js, /"utilityChapterTabButton"/);
-  assert.doesNotMatch(js, /on\(els\.utilityChapterTabButton,\s*"click"/);
-  assert.match(js, /function utilityChapterScanFromSubtitleResult\(\)/);
-  assert.match(js, /subtitleEntriesForVariant\(result,\s*state\.subtitlePreviewVariant/);
-  assert.match(js, /source:\s*"subtitleResult"/);
-  assert.match(js, /자막 탭 결과 사용/);
-  assert.match(js, /hostJsonCall\("scanUtilityCaptionMarkers"/);
-  assert.match(js, /자막 탭 결과 사용: Premiere 캡션 API가 막혀 있어도/);
-  assert.match(js, /hostJsonCall\("previewUtilityChapterMarkers"/);
-  assert.match(js, /hostJsonCall\("applyUtilityChapterMarkers"/);
-  assert.match(js, /hostJsonCall\("seekTimeline"/);
-  assert.ok(promptMatch, "Codex prompt builder is missing");
+  assert.match(html, /id="utilityFolderTabButton"/);
+  assert.doesNotMatch(html, /utilityChapterTabButton|utilityChapterPanel|scanUtilityCaptionMarkersButton/);
+  assert.doesNotMatch(js, /utilityChapter|UtilityChapter|scanUtilityCaptionMarkers/);
+  assert.doesNotMatch(css, /\.utility-chapter/);
+  assert.match(archivedHtml, /id="utilityChapterPanel"/);
+  assert.match(archivedHtml, /id="scanUtilityCaptionMarkersButton"/);
+  assert.match(archivedHtml, /id="analyzeUtilityChapterMarkersButton"/);
+  assert.match(archivedHtml, /id="previewUtilityChapterMarkersButton"/);
+  assert.match(archivedHtml, /id="applyUtilityChapterMarkersButton"/);
+  assert.match(archivedHtml, /id="utilityChapterMarkerList"/);
+  assert.match(archivedHtml, /id="utilityChapterRangeInput"/);
+  assert.match(archivedHtml, /id="utilityChapterTargetCountInput"/);
+  assert.match(archivedHtml, /id="utilityChapterMinGapInput"/);
+  assert.match(archivedHtml, /id="utilityChapterMarkerColorInput"/);
+  assert.match(archivedJs, /function utilityChapterScanFromSubtitleResult\(\)/);
+  assert.match(archivedJs, /hostJsonCall\("scanUtilityCaptionMarkers"/);
+  assert.match(archivedJs, /hostJsonCall\("previewUtilityChapterMarkers"/);
+  assert.match(archivedJs, /hostJsonCall\("applyUtilityChapterMarkers"/);
+  assert.match(archivedJs, /hostJsonCall\("seekTimeline"/);
+  assert.ok(promptMatch, "archived Codex prompt builder is missing");
   assert.match(promptMatch[0], /captionText/);
   assert.match(promptMatch[0], /timeRange/);
-  assert.ok(analyzeMatch, "chapter analysis function is missing");
+  assert.ok(analyzeMatch, "archived chapter analysis function is missing");
   assert.match(analyzeMatch[1], /runCodexCli/);
   assert.match(analyzeMatch[1], /validateUtilityChapterAnalysis/);
   assert.match(analyzeMatch[1], /state\.utilityChapterReview/);
   assert.doesNotMatch(analyzeMatch[1], /applyUtilityChapterMarkers/);
-  assert.ok(applyMatch, "chapter marker apply function is missing");
+  assert.ok(applyMatch, "archived chapter marker apply function is missing");
   assert.match(applyMatch[1], /reviewedChapters/);
   assert.match(applyMatch[1], /filterUtilityReviewedChapters/);
-  assert.match(css, /\.utility-chapter-panel/);
-  assert.match(css, /\.utility-chapter-source-card/);
-  assert.match(css, /\.utility-chapter-list/);
+  assert.match(archivedCss, /\.utility-chapter-panel/);
+  assert.match(archivedCss, /\.utility-chapter-source-card/);
+  assert.match(archivedCss, /\.utility-chapter-list/);
 });
 
-test("utility chapter marker host validates reviewed marker plans without fake success", () => {
+test("utility chapter marker host stays unevaluated while its implementation remains archived", () => {
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
-  const applyMatch = host.match(/function applyUtilityChapterMarkers\(payload\) \{([\s\S]*?)\n  function importPaths/);
-  const previewMatch = host.match(/function previewUtilityChapterMarkers\(payload\) \{([\s\S]*?)\n  function applyUtilityChapterMarkers/);
+  const archivedHost = fs.readFileSync(path.join(repoRoot, "host", "utility-chapter.disabled.jsx"), "utf8");
+  const applyMatch = archivedHost.match(/function applyUtilityChapterMarkers\(payload\) \{([\s\S]*)$/);
+  const previewMatch = archivedHost.match(/function previewUtilityChapterMarkers\(payload\) \{([\s\S]*?)\n  function applyUtilityChapterMarkers/);
 
-  assert.match(host, /function scanUtilityCaptionMarkers\(payload\)/);
-  assert.match(host, /function previewUtilityChapterMarkers\(payload\)/);
-  assert.match(host, /function applyUtilityChapterMarkers\(payload\)/);
-  assert.match(host, /scanUtilityCaptionMarkers:\s*function/);
-  assert.match(host, /previewUtilityChapterMarkers:\s*function/);
-  assert.match(host, /applyUtilityChapterMarkers:\s*function/);
-  assert.match(host, /apiProbe\s*\?\s*"활성 시퀀스에서 읽을 수 있는 캡션 트랙이 없습니다\."/);
-  assert.ok(previewMatch, "previewUtilityChapterMarkers body is missing");
-  assert.ok(applyMatch, "applyUtilityChapterMarkers body is missing");
+  assert.doesNotMatch(host, /scanUtilityCaptionMarkers|previewUtilityChapterMarkers|applyUtilityChapterMarkers/);
+  assert.match(archivedHost, /function scanUtilityCaptionMarkers\(payload\)/);
+  assert.match(archivedHost, /function previewUtilityChapterMarkers\(payload\)/);
+  assert.match(archivedHost, /function applyUtilityChapterMarkers\(payload\)/);
+  assert.ok(previewMatch, "archived previewUtilityChapterMarkers body is missing");
+  assert.ok(applyMatch, "archived applyUtilityChapterMarkers body is missing");
   assert.match(previewMatch[1], /reviewedChapters/);
   assert.match(applyMatch[1], /sequenceKey/);
   assert.match(applyMatch[1], /Active sequence changed/);
@@ -957,31 +952,34 @@ test("utility chapter marker host validates reviewed marker plans without fake s
   assert.doesNotMatch(applyMatch[1], /\.remove\s*\(/);
 });
 
-test("utility Codex and subtitle removal jobs use soft timeout before hard process caps", () => {
-  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const chapterMatch = js.match(/async function analyzeUtilityChapterMarkers\(\) \{([\s\S]*?)\n  function readCodexOutputText/);
-  const subtitleAreaMatch = js.match(/async function analyzeUtilitySubtitleAreas\(\) \{([\s\S]*?)\n  function utilitySubtitleRemovalConfigForClip/);
-  const sampleMatch = js.match(/async function extractUtilitySubtitleRemovalFrameSamples\(clips\) \{([\s\S]*?)\n  function extractUtilitySubtitleRemovalJson/);
-  const ffmpegMatch = js.match(/async function runUtilitySubtitleRemovalFfmpeg\(task\) \{([\s\S]*?)\n  async function runUtilitySubtitleRemoval/);
+test("archived utility Codex and subtitle removal jobs retain their process caps", () => {
+  const productionJs = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const chapterJs = fs.readFileSync(path.join(repoRoot, "client", "utility-chapter.disabled.js"), "utf8");
+  const subtitleRemovalJs = fs.readFileSync(path.join(repoRoot, "client", "utility-subtitle-removal.disabled.js"), "utf8");
+  const chapterMatch = chapterJs.match(/async function analyzeUtilityChapterMarkers\(\) \{([\s\S]*?)\n  function readCodexOutputText/);
+  const subtitleAreaMatch = subtitleRemovalJs.match(/async function analyzeUtilitySubtitleAreas\(\) \{([\s\S]*?)\n  function utilitySubtitleRemovalConfigForClip/);
+  const sampleMatch = subtitleRemovalJs.match(/async function extractUtilitySubtitleRemovalFrameSamples\(clips\) \{([\s\S]*?)\n  function extractUtilitySubtitleRemovalJson/);
+  const ffmpegMatch = subtitleRemovalJs.match(/async function runUtilitySubtitleRemovalFfmpeg\(task\) \{([\s\S]*?)\n  async function runUtilitySubtitleRemoval/);
 
-  assert.match(js, /UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS\s*=\s*Math\.max\(HOST_ACTION_TIMEOUT_MS,\s*30 \* 60 \* 1000\)/);
-  assert.ok(chapterMatch, "chapter Codex analysis is missing");
+  assert.doesNotMatch(productionJs, /UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS|analyzeUtilityChapterMarkers|analyzeUtilitySubtitleAreas/);
+  assert.match(subtitleRemovalJs, /UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS\s*=\s*Math\.max\(HOST_ACTION_TIMEOUT_MS,\s*30 \* 60 \* 1000\)/);
+  assert.ok(chapterMatch, "archived chapter Codex analysis is missing");
   assert.match(chapterMatch[1], /softTimeoutMs:\s*SUBTITLE_CODEX_TIMEOUT_MS/);
   assert.match(chapterMatch[1], /timeoutMs:\s*SUBTITLE_CODEX_HARD_TIMEOUT_MS/);
-  assert.ok(subtitleAreaMatch, "subtitle removal Codex analysis is missing");
+  assert.ok(subtitleAreaMatch, "archived subtitle removal Codex analysis is missing");
   assert.match(subtitleAreaMatch[1], /softTimeoutMs:\s*SUBTITLE_CODEX_TIMEOUT_MS/);
   assert.match(subtitleAreaMatch[1], /timeoutMs:\s*SUBTITLE_CODEX_HARD_TIMEOUT_MS/);
   assert.match(subtitleAreaMatch[1], /setUtilitySubtitleRemovalProgress\("codex"/);
-  assert.ok(sampleMatch, "subtitle removal frame sampling is missing");
+  assert.ok(sampleMatch, "archived subtitle removal frame sampling is missing");
   assert.match(sampleMatch[1], /softTimeoutMs:\s*HOST_ACTION_TIMEOUT_MS/);
   assert.match(sampleMatch[1], /timeoutMs:\s*UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS/);
-  assert.ok(ffmpegMatch, "subtitle removal ffmpeg runner is missing");
+  assert.ok(ffmpegMatch, "archived subtitle removal ffmpeg runner is missing");
   assert.match(ffmpegMatch[1], /softTimeoutMs:\s*HOST_ACTION_TIMEOUT_MS/);
   assert.match(ffmpegMatch[1], /timeoutMs:\s*UTILITY_SUBTITLE_REMOVAL_HARD_TIMEOUT_MS/);
   assert.match(ffmpegMatch[1], /existsSync\(task\.outputPath\)/);
 });
 
-test("audio speed pitch utility remains display-only in the panel", () => {
+test("audio speed pitch utility applies the calculated values to selected clips", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
 
@@ -992,9 +990,13 @@ test("audio speed pitch utility remains display-only in the panel", () => {
   assert.match(js, /function ensureAudioToolModel\(model\)/);
   assert.match(js, /typeof next\.buildAudioPitchDisplayGuide !== "function"/);
   assert.match(js, /function audioPitchRatioForSpeed\(speedPercent\)/);
-  assert.doesNotMatch(html, /id="applyAudioSpeedPitchButton"/);
-  assert.doesNotMatch(js, /on\(els\.applyAudioSpeedPitchButton/);
-  assert.doesNotMatch(js, /async function applyAudioSpeedPitchToSelection\(\)/);
+  assert.match(html, /id="applyAudioSpeedPitchButton"/);
+  assert.match(html, /id="audioApplyHint"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(js, /on\(els\.applyAudioSpeedPitchButton,\s*"click",\s*applyAudioSpeedPitchToSelection\)/);
+  assert.match(js, /async function applyAudioSpeedPitchToSelection\(\)/);
+  assert.match(js, /hostJsonCall\("applyActions",\s*\{[\s\S]*?actions:\s*\[payload\]/);
+  assert.match(js, /renderAudioResult\(result\)/);
+  assert.match(js, /setAudioApplyHint\("클립을 선택해 주세요\.",\s*true\)/);
   assert.match(html, /id="audioPitchCopyButton"/);
   assert.match(js, /function copyAudioPitchGuide\(\)/);
 });
@@ -1041,7 +1043,7 @@ test("audio pitch value guide renders with speed controls on the same utility au
   assert.doesNotMatch(html, /id="audioPitchTabButton"/);
   assert.match(html, /id="audioSpeedRange"/);
   assert.match(html, /id="audioSpeedInput"/);
-  assert.doesNotMatch(html, /id="applyAudioSpeedPitchButton"/);
+  assert.match(html, /id="applyAudioSpeedPitchButton"/);
   assert.match(html, /id="audioPitchCurrentSpeed"/);
   assert.match(html, /id="audioPitchRecommendedValue"/);
   assert.match(html, /id="audioPitchEffectName"/);
@@ -1050,8 +1052,8 @@ test("audio pitch value guide renders with speed controls on the same utility au
   assert.match(html, /id="audioPitchEnglishGuide"/);
   assert.match(html, /Pitch Shifter/);
   assert.match(html, /Effects &gt; Audio Effects &gt; Pitch Shifter/);
-  assert.match(html, /Premiere Pro에서 오디오 클립을 선택/);
-  assert.match(html, /Select the audio clip in Premiere Pro/);
+  assert.match(html, /Premiere Pro 타임라인에서 오디오 클립을 선택/);
+  assert.match(html, /Apply to selected clips/);
   assert.match(html, /id="audioPitchReferenceTable"/);
   assert.doesNotMatch(html, /id="audioPitchChart"/);
   assert.doesNotMatch(html, /id="audioPitchChartMarker"/);
@@ -1070,11 +1072,13 @@ test("audio pitch value guide renders with speed controls on the same utility au
   assert.ok(audioWorkspaceRule, "audio workspace CSS is missing");
   assert.match(audioWorkspaceRule[1], /grid-template-columns:\s*minmax\(0,\s*1\.35fr\)\s+minmax\(248px,\s*0\.65fr\);/);
   assert.match(audioWorkspaceRule[1], /grid-template-areas:[\s\S]*?"control result"[\s\S]*?"guide guide";/);
-  assert.match(audioWorkspaceRule[1], /grid-template-rows:\s*auto auto;/);
+  assert.match(audioWorkspaceRule[1], /grid-template-areas:\s*"selection selection"\s*"control result"\s*"guide guide";/);
+  assert.match(audioWorkspaceRule[1], /grid-template-rows:\s*auto auto auto;/);
   assert.doesNotMatch(html, /속도 조절 \+ 피치 자동 적용/);
   assert.doesNotMatch(html, /id="audioSelectionSummary"/);
   assert.doesNotMatch(html, /id="audioApiStatus"/);
   assert.doesNotMatch(html, /id="refreshAudioSelectionButton"/);
+  assert.match(html, /class="audio-selection-auto-status"[^>]*>자동 감지</);
   assert.match(audioWorkspaceRule[1], /align-content:\s*start;/);
   assert.match(audioWorkspaceRule[1], /overflow-x:\s*hidden;/);
   assert.match(audioWorkspaceRule[1], /overflow-y:\s*auto;/);
@@ -1099,25 +1103,90 @@ test("audio pitch value guide renders with speed controls on the same utility au
   assert.doesNotMatch(resultEmptyRule[1], /min-height:\s*120px;/);
 });
 
+test("audio tab reports the selected clip speed and applied Pitch Shifter ratio", () => {
+  // Given: the audio utility surface and Premiere host implementation.
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const inspectMatch = host.match(/function inspectSelectedAudioClips\(\) \{([\s\S]*?)\n  \}/);
+
+  // When: a user opens the audio tab and changes the timeline clip selection.
+  // Then: the panel exposes each selected clip's current speed and Pitch Shifter state.
+  assert.match(html, /id="audioSelectedClipList"[^>]*aria-live="polite"/);
+  assert.doesNotMatch(html, /id="refreshAudioSelectionButton"/);
+  assert.match(html, /class="audio-selection-auto-status"[^>]*>자동 감지</);
+  assert.match(html, /현재 선택 클립 정보/);
+  assert.match(html, /id="audioSelectionCount"/);
+  assert.match(js, /async function refreshAudioSelectionStatus\(options\)/);
+  assert.match(js, /function renderAudioSelectionStatus\(\)/);
+  assert.match(js, /function startAudioSelectionWatcher\(\)/);
+  assert.match(js, /function stopAudioSelectionWatcher\(\)/);
+  assert.match(js, /setInterval\([\s\S]*?refreshAudioSelectionStatus\(\{ silent: true \}\)/);
+  assert.match(js, /audio-selected-clip-identity/);
+  assert.match(js, /audio-selected-clip-value/);
+  assert.match(css, /\.audio-selection-panel\s*\{[^}]*padding:\s*7px 9px;/);
+  assert.match(css, /\.audio-selected-clip-item\s*\{[^}]*min-height:\s*35px;/);
+  assert.doesNotMatch(js, /on\(els\.refreshAudioSelectionButton/);
+  assert.match(js, /state\.activeUtilitySubtab === "audio"[\s\S]*?startAudioSelectionWatcher\(\)/);
+  assert.ok(inspectMatch, "selected audio clip inspection is missing");
+  assert.match(inspectMatch[1], /speedPercent:/);
+  assert.match(inspectMatch[1], /pitchApplied:/);
+  assert.match(inspectMatch[1], /pitchRatio:/);
+  assert.match(inspectMatch[1], /pitchEffectCount:/);
+});
+
 test("Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects", () => {
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const applyMatch = host.match(/function applyAudioSpeedPitch\(action\) \{([\s\S]*?)\n  function applyAction/);
   const ensureMatch = host.match(/function ensurePitchEffect\(target\) \{([\s\S]*?)\n  function setPitchComponentValue/);
+  const parameterMatch = host.match(/function findPitchParameter\(component\) \{([\s\S]*?)\n  function qeTrackItemMatchesTarget/);
+  const setValueMatch = host.match(/function setPitchComponentValue\(component, pitchParamValue\) \{([\s\S]*?)\n  function applyPitchToTarget/);
+  const applyPitchMatch = host.match(/function applyPitchToTarget\(target, pitchParamValue\) \{([\s\S]*?)\n  function applyAudioSpeedPitch/);
 
   assert.ok(applyMatch, "applyAudioSpeedPitch action is missing");
   assert.ok(ensureMatch, "ensurePitchEffect helper is missing");
+  assert.ok(parameterMatch, "pitch parameter resolver is missing");
+  assert.ok(setValueMatch, "pitch value setter is missing");
+  assert.ok(applyPitchMatch, "pitch apply helper is missing");
   assert.match(host, /type === "applyAudioSpeedPitch"/);
   assert.match(host, /function selectedAudioClipTargets\(sequence\)/);
   assert.match(host, /function applySpeedWithQe\(target,\s*speedPercent\)/);
   assert.match(host, /function qeTrackItemMatchesTarget\(qeClip,\s*target\)/);
+  assert.match(host, /return Math\.abs\(qeStart - targetStart\) <= 0\.08;/);
   assert.match(host, /function refreshAudioTargetClip\(target\)/);
   assert.match(host, /function findPitchComponentAfterAdd\(target,\s*beforeCount\)/);
   assert.match(host, /function componentCountForClip\(clip\)/);
+  assert.match(host, /function findExistingPitchComponents\(clip\)/);
   assert.match(host, /function findExistingPitchComponent\(clip\)/);
   assert.match(host, /function addAudioPitchEffectWithQe\(target,\s*effectName\)/);
+  assert.match(host, /var names = \["피치 변환",\s*effectName \|\| "Pitch Shifter"/);
+  assert.match(host, /componentText\.indexOf\("피치"\) >= 0/);
+  assert.doesNotMatch(host, /function pitchControlsForRatio\(pitchRatio\)/);
+  assert.match(host, /function qePitchComponentForTarget\(target\)/);
+  assert.doesNotMatch(host, /function qePitchRatioParameterNames\(qeComponent\)/);
+  assert.doesNotMatch(host, /function setPitchWithQeComponent\(qeComponent,\s*pitchParamValue\)/);
   assert.match(host, /app\.enableQE\(\)/);
   assert.match(host, /qeTrack\.numItems/);
-  assert.match(host, /qeTarget\.clip\.setSpeed\(factor,\s*""\s*,\s*false,\s*true,\s*true\)/);
+  assert.match(host, /qeTarget\.clip\.getComponentAt\(i\)/);
+  assert.match(host, /qeComponent\.getParamList\(\)/);
+  assert.doesNotMatch(host, /setQePitchControl\(qeComponent/);
+  assert.doesNotMatch(applyPitchMatch[1], /qeComponent\.setParamValue|setPitchWithQeComponent/);
+  assert.match(setValueMatch[1], /parameter\.property\.setValue\(parameterValue,\s*1\)/);
+  assert.match(setValueMatch[1], /typeof parameter\.property\.getValue === "function"/);
+  assert.match(host, /for \(i = 0; i < ensured\.components\.length; i \+= 1\)/);
+  assert.match(host, /setPitchComponentValue\(component,\s*pitchParamValue\)/);
+  assert.match(host, /Math\.abs\(readBack - parameterValue\) <= 0\.005/);
+  assert.doesNotMatch(host, /accepted\s*=\s*accepted \|\| returnValue !== false/);
+  assert.doesNotMatch(host, /setQePitchControl\(qeComponent,\s*\["반음"/);
+  assert.doesNotMatch(host, /setQePitchControl\(qeComponent,\s*\["센트"/);
+  assert.match(host, /beforeCount\s*=\s*Number\(safeValue[\s\S]*afterCount\s*=\s*Number\(safeValue/);
+  assert.match(host, /if \(!resolved\.ok && afterCount <= beforeCount\)/);
+  assert.match(host, /qeTarget\.clip\.setSpeed\(factor,\s*""\s*,\s*false,\s*false,\s*true\)/);
+  assert.doesNotMatch(host, /setSpeed(?:\.apply)?\([^\n]*false,\s*true,\s*(?:true|false)/);
+  assert.match(host, /function applyLinkedVideoSpeedWithQe\(sequence,\s*target,\s*speedPercent,\s*seenVideoItems\)/);
+  assert.match(host, /linkedVideoTrackIndicesForAudioTarget\(sequence,\s*target\)/);
+  assert.match(applyMatch[1], /applyLinkedVideoSpeedWithQe\(sequence,\s*target,\s*speedPercent,\s*seenVideoItems\)/);
   assert.ok(
     ensureMatch[1].indexOf("findExistingPitchComponent") < ensureMatch[1].indexOf("addAudioPitchEffectWithQe"),
     "host must look for an existing pitch component before adding a new one"
@@ -1131,6 +1200,28 @@ test("Premiere host exposes audio speed pitch action without fake success or dup
   assert.match(applyMatch[1], /선택된 오디오 클립이 필요합니다/);
   assert.match(applyMatch[1], /unsupported:\s*skipped > 0/);
   assert.doesNotMatch(applyMatch[1], /applied:\s*targets\.length/);
+  assert.ok(
+    applyMatch[1].indexOf("applyPitchToTarget") < applyMatch[1].indexOf("applySpeedWithQe"),
+    "host must add and configure Pitch Shifter before changing clip duration"
+  );
+  assert.match(parameterMatch[1], /text\.indexOf\("ratio"\)/);
+  assert.doesNotMatch(parameterMatch[1], /units:\s*"semitones"|units:\s*"cents"/);
+  assert.doesNotMatch(setValueMatch[1], /Math\.log\(value\) \/ Math\.LN2/);
+  assert.match(setValueMatch[1], /parameter\.property\.setValue\(parameterValue,\s*1\)/);
+  assert.doesNotMatch(setValueMatch[1], /parameter\.property\.setValue\(value,\s*true\)/);
+});
+
+test("Premiere host converts the requested Pitch Shifter display ratio to its normalized parameter value", () => {
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const conversionMatch = host.match(/function pitchRatioToParameterValue\(pitchRatio\) \{([\s\S]*?)\n  \}/);
+  const setterMatch = host.match(/function setPitchComponentValue\(component, pitchParamValue\) \{([\s\S]*?)\n  function applyPitchToTarget/);
+
+  assert.ok(conversionMatch, "Pitch Shifter ratio conversion is missing; writing 0.83 directly displays 1.7450 in Premiere");
+  assert.ok(setterMatch, "Pitch Shifter value setter is missing");
+  assert.match(conversionMatch[1], /\(value - 0\.5\) \/ 1\.5/);
+  assert.match(setterMatch[1], /parameterValue = pitchRatioToParameterValue\(value\)/);
+  assert.match(setterMatch[1], /parameter\.property\.setValue\(parameterValue,\s*1\)/);
+  assert.match(setterMatch[1], /Math\.abs\(readBack - parameterValue\) <= 0\.005/);
 });
 
 test("Premiere host exposes multicam sequence, seek, and safe cut application functions", () => {
@@ -6034,7 +6125,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(/class="section-heading project-media-heading"[\s\S]*?id="projectMediaTotalCount"[\s\S]*?id="projectMediaExtensionCount"[\s\S]*?id="projectMediaOfflineCount"[\s\S]*?id="projectMediaRefreshButton"/.test(detailHtml), "desktop overview keeps title metrics and refresh in one compact heading");
   requireContract(/class="project-media-primary-row"[\s\S]*?id="projectMediaSearchInput"[\s\S]*?id="projectMediaExtensionFilters"[\s\S]*?class="project-media-filter-row"/.test(detailHtml), "search and discovered extensions share the compact primary row");
   requireContract(/class="project-media-filter-row"[\s\S]*?id="projectMediaBinFilter"[\s\S]*?id="projectMediaStatusFilter"[\s\S]*?id="projectMediaSortKeyInput"[\s\S]*?id="projectMediaSortDirectionButton"[\s\S]*?id="projectMediaVisibleCount"[\s\S]*?id="projectMediaResetButton"[\s\S]*?<\/section>/.test(detailHtml), "filters count and reset share the compact secondary row");
-  requireContract(/<span>이름<\/span>[\s\S]*?<span>형식<\/span>[\s\S]*?<span>파일 경로<\/span>[\s\S]*?<span>소스 범위<\/span>[\s\S]*?<span>상태<\/span>[\s\S]*?<span>위치<\/span>/.test(listHeadHtml) && !/<span>프로젝트 위치<\/span>/.test(listHeadHtml), "six-column inventory adds a source-file location action without restoring the Project location column");
+  requireContract(/<span>이름<\/span>[\s\S]*?<span>형식<\/span>[\s\S]*?<span>파일 경로<\/span>[\s\S]*?<span>소스 범위<\/span>[\s\S]*?<span>상태<\/span>[\s\S]*?<span>위치<\/span>[\s\S]*?<span>사용위치<\/span>/.test(listHeadHtml) && !/<span>프로젝트 위치<\/span>/.test(listHeadHtml), "seven-column inventory adds source location and timeline usage actions without restoring the Project location column");
   requireContract(!!compactHeadingRule && /display:\s*grid/.test(compactHeadingRule[1]) && /grid-template-columns:/.test(compactHeadingRule[1]), "desktop overview grid styling");
   requireContract(!!compactPrimaryRule && /display:\s*grid/.test(compactPrimaryRule[1]) && /grid-template-columns:/.test(compactPrimaryRule[1]), "desktop search and extension grid styling");
   requireContract(!!compactFilterRule && /grid-template-columns:/.test(compactFilterRule[1]), "desktop compact filter grid styling");
@@ -6070,6 +6161,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(!!rowsMatch && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "full-row native selection button");
   requireContract(!!rowsMatch && /project-media-location-button/.test(rowsMatch[1]) && /data-project-media-reveal/.test(rowsMatch[1]) && /textContent = "위치"/.test(rowsMatch[1]), "every Project Media row exposes an accessible source-file location button");
   requireContract(/function handleProjectMediaListClick\(event\)[\s\S]*?data-project-media-reveal[\s\S]*?revealPathInExplorer\(item\.mediaPath/.test(js), "Project Media location click reuses the Library Explorer reveal helper before row selection");
+  requireContract(!js.includes("Premiere 프로젝트 패널에서 미디어를 선택하는 중입니다."), "Project Media selection does not replace the compact summary with transient progress copy");
   requireContract(/\.project-media-row-action:focus-visible[\s\S]*?var\(--cyan\)/.test(projectCss) && /\.project-media-name strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss) && /\.project-media-file strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss), "keyboard focus plus two-line name and source path treatment");
   requireContract(/setAttribute\("data-file-extension", lowerText\(item && item\.extension \? item\.extension : ""\)\)/.test(js), "extension identifier on each format badge");
   requireContract(/\.project-media-format\[data-file-extension="mp4"\][\s\S]*?var\(--file-video\)/.test(projectCss) && /\.project-media-format\[data-file-extension="mov"\][\s\S]*?var\(--file-pr\)/.test(projectCss) && /\.project-media-format\[data-file-extension="mxf"\][\s\S]*?var\(--file-ae\)/.test(projectCss) && /\.project-media-format\[data-file-theme="psd"\][\s\S]*?var\(--file-psd\)/.test(projectCss) && /\.project-media-format\[data-file-theme="vector"\][\s\S]*?var\(--file-vector\)/.test(projectCss) && /\.project-media-format\[data-file-theme="pdf"\][\s\S]*?var\(--file-pdf\)/.test(projectCss) && /\.project-media-format\[data-file-theme="font"\][\s\S]*?var\(--file-font\)/.test(projectCss), "extension-specific Library-token badge themes");
@@ -6086,4 +6178,32 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(!/linear-gradient|url\(/.test(projectCss), "no generated bitmap or gradient mock");
 
   assert.deepEqual(missing, [], `missing Project Media contract:\n- ${missing.join("\n- ")}`);
+});
+
+test("project media rows show one representative usage per sequence and navigate to it", () => {
+  // Given: the Project Media host, normalized client model, controller, and responsive styles.
+  const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+  const model = fs.readFileSync(path.join(repoRoot, "client", "project-media-model.js"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+
+  // When: the timeline-usage feature contract is inspected.
+  // Then: host collection, sequence grouping, one representative row, and open/seek navigation all exist.
+  assert.match(host, /function projectMediaUsageIndex\(project\)/);
+  assert.match(host, /projectItem\.nodeId/);
+  assert.match(host, /trackType:\s*context\.trackType/);
+  assert.match(host, /timelineStart:\s*start/);
+  assert.match(host, /candidate\.usageCount\s*=\s*usages\.length/);
+  assert.match(model, /usageCount:\s*usageSequences\.length/);
+  assert.match(model, /occurrenceCount:\s*usages\.length/);
+  assert.match(js, /data-project-media-usages/);
+  assert.match(js, /className = "project-media-usage-list"/);
+  assert.match(js, /usage = usageSequence\.usages\[0\]/);
+  assert.doesNotMatch(js, /for \(var positionIndex/);
+  assert.doesNotMatch(js, /data-project-media-usage-sequence/);
+  assert.match(js, /data-project-media-usage-open/);
+  assert.match(js, /hostJsonCall\("openProjectSequence"/);
+  assert.match(js, /hostJsonCall\("seekTimeline"/);
+  assert.match(css, /\.project-media-usage-list\s*\{/);
+  assert.match(css, /\.project-media-usage-open:focus-visible/);
 });

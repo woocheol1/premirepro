@@ -20,6 +20,8 @@
     selectedIndex: 0,
     busy: false,
     favoritesOnly: false,
+    expandedEffectRoots: {},
+    expandedEffectFolders: {},
     closeAfterApply: true,
     favoriteEffectIds: {},
     selectedEffectIds: {},
@@ -27,6 +29,7 @@
     targetPreviewKey: "",
     targetPreviewToken: 0,
     targetPreviewTimer: null,
+    lastTargetAutoRefreshAt: 0,
     applyLogEntries: [],
     searchComposing: false,
     lastCompositionEndAt: 0,
@@ -70,6 +73,9 @@
   window.TFAgentEffectPaletteFrame = {
     focusSearch: focusSearch,
     refreshEffects: loadEffects,
+    refreshTargets: function () {
+      refreshTargetPreview(true);
+    },
     applyOpenRequest: function (request) {
       applyOpenRequest(request, true);
     }
@@ -159,6 +165,8 @@
     on(els.effectPaletteList, "click", handleListClick);
     on(els.effectPaletteList, "dblclick", handleListDoubleClick);
     on(document, "keydown", handleKeydown);
+    on(window, "focus", refreshTargetAfterTimelineReturn);
+    on(document, "pointerenter", refreshTargetAfterTimelineReturn);
   }
 
   function on(element, eventName, handler) {
@@ -512,6 +520,61 @@
     return trimText(value).toLowerCase();
   }
 
+  var EFFECT_SEARCH_EQUIVALENTS = [
+    ["color", "색상", "컬러"],
+    ["blur", "흐림"],
+    ["crop", "자르기"],
+    ["noise", "노이즈"],
+    ["sharpen", "선명"],
+    ["transform", "변형"],
+    ["distort", "왜곡"],
+    ["transition", "전환"],
+    ["audio", "오디오"],
+    ["video", "비디오"],
+    ["effect", "효과"],
+    ["balance", "균형"],
+    ["brightness", "밝기"],
+    ["contrast", "대비"]
+  ];
+
+  function effectSearchTokenMatches(matchText, token) {
+    var group;
+    var alias;
+    var i;
+    var j;
+    if (matchText.indexOf(token) >= 0) {
+      return true;
+    }
+    for (i = 0; i < EFFECT_SEARCH_EQUIVALENTS.length; i += 1) {
+      group = EFFECT_SEARCH_EQUIVALENTS[i];
+      if (group.indexOf(token) < 0) {
+        continue;
+      }
+      for (j = 0; j < group.length; j += 1) {
+        alias = group[j];
+        if (matchText.indexOf(alias) >= 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function effectMatchesQuery(item, query) {
+    var tokens;
+    var i;
+    if (!query || item.matchText.indexOf(query) >= 0) {
+      return true;
+    }
+    tokens = query.split(/\s+/);
+    for (i = 0; i < tokens.length; i += 1) {
+      if (tokens[i] && !effectSearchTokenMatches(item.matchText, tokens[i])) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function errorMessage(error) {
     return error && error.message ? error.message : String(error);
   }
@@ -567,8 +630,24 @@
     return errorMessage(error);
   }
 
+  function effectIdentity(item) {
+    var stableId = trimText(item && item.id);
+    var hostRef = trimText(item && (item.hostRef || item.matchName));
+    var fallback = (item && item.itemType || "effect") + ":" +
+      (item && item.effectType || "video") + ":" +
+      (item && item.category || "Effect") + ":" +
+      (item && item.name || "");
+    if (stableId) {
+      return "id:" + lowerText(stableId);
+    }
+    if (hostRef) {
+      return "host:" + lowerText(hostRef);
+    }
+    return "fallback:" + lowerText(fallback);
+  }
+
   function effectKey(item) {
-    return lowerText((item.itemType || "effect") + ":" + (item.effectType || "video") + ":" + (item.category || "Effect") + ":" + (item.name || ""));
+    return trimText(item && item.identityKey) || effectIdentity(item);
   }
 
   function isEffectSelected(item) {
@@ -584,7 +663,7 @@
   }
 
   function effectCanAttemptApply(item) {
-    return effectCanApply(item) || lowerText(item && item.itemType) === "preset";
+    return effectCanApply(item);
   }
 
   function effectApplyUnsupportedMessage(item) {
@@ -609,15 +688,36 @@
     var effectType = lowerText(item && (item.effectType || item.mediaType)) === "audio" ? "audio" : "video";
     var presetPath = trimText(item && (item.presetPath || item.filePath || item.path));
     var presetName = trimText(item && item.presetName) || (itemType === "preset" ? name : "");
+    var rawCategoryPath = item && (item.categoryPath || item.folderPath);
+    var categoryPath = [];
+    var categoryParts;
+    var categoryPart;
     var normalized;
     if (!name) {
       name = "Effect " + String(index + 1);
+    }
+    if (Array.isArray(rawCategoryPath)) {
+      categoryParts = rawCategoryPath;
+    } else if (rawCategoryPath) {
+      categoryParts = String(rawCategoryPath).replace(/\\/g, "/").replace(/\s*>\s*/g, "/").split("/");
+    } else {
+      categoryParts = [];
+    }
+    for (var categoryIndex = 0; categoryIndex < categoryParts.length; categoryIndex += 1) {
+      categoryPart = trimText(categoryParts[categoryIndex]);
+      if (categoryPart && lowerText(categoryPart) !== "root" && lowerText(categoryPart) !== "presets") {
+        categoryPath.push(categoryPart);
+      }
+    }
+    if (!categoryPath.length && category && lowerText(category) !== "effect" && lowerText(category) !== "presets") {
+      categoryPath.push(category);
     }
     normalized = {
       id: trimText(item && (item.id || item.hostRef || item.matchName)) || itemType + ":" + effectType + ":" + lowerText(category + ":" + name),
       hostRef: trimText(item && (item.hostRef || item.matchName)),
       name: name,
       category: category,
+      categoryPath: categoryPath,
       effectType: effectType,
       itemType: itemType,
       applySupported: item && item.applySupported !== undefined ? !!item.applySupported : itemType === "effect",
@@ -627,7 +727,8 @@
       source: trimText(item && item.source),
       fallback: !!(item && item.fallback)
     };
-    normalized.matchText = lowerText(item && item.matchText ? item.matchText : [name, category, effectType, itemType, effectKindLabel(normalized), normalized.source, normalized.presetName, normalized.hostRef].join(" "));
+    normalized.identityKey = trimText(item && item.identityKey) || effectIdentity(item || normalized);
+    normalized.matchText = lowerText(item && item.matchText ? item.matchText : [name, category, categoryPath.join(" "), effectType, itemType, effectKindLabel(normalized), normalized.source, normalized.presetName, normalized.hostRef].join(" "));
     normalized.favorite = !!state.favoriteEffectIds[effectKey(normalized)];
     normalized.selectionKey = effectKey(normalized);
     normalized.selected = isEffectSelected(normalized);
@@ -681,8 +782,13 @@
   }
 
   function updateCloseAfterApplyControl() {
+    var control;
     if (els.effectPaletteCloseAfterApply) {
       els.effectPaletteCloseAfterApply.checked = !!state.closeAfterApply;
+      control = els.effectPaletteCloseAfterApply.parentNode;
+      if (control) {
+        control.hidden = isTabPaletteWindow();
+      }
     }
   }
 
@@ -768,6 +874,9 @@
     if (capabilities && capabilities.requiresUnsupportedQeDom) {
       text += " / QE required";
     }
+    if (capabilities && capabilities.presetApplyApi === "unsupported") {
+      text += " / presets: manual";
+    }
     if (els.effectPaletteApiStatus) {
       els.effectPaletteApiStatus.textContent = text;
       els.effectPaletteApiStatus.title = limitations && limitations.length ? limitations.join("\n") : text;
@@ -794,6 +903,28 @@
     return names.join(", ");
   }
 
+  function targetMediaLabel(effectType) {
+    return effectType === "audio" ? "오디오" : "비디오";
+  }
+
+  function refreshTargetAfterTimelineReturn() {
+    var now = Date.now ? Date.now() : new Date().getTime();
+    if (state.busy || !selectedPaletteItem() || now - state.lastTargetAutoRefreshAt < 500) {
+      return;
+    }
+    state.lastTargetAutoRefreshAt = now;
+    refreshTargetPreview(true);
+  }
+
+  async function requestTargetPreview(item) {
+    var raw = await hostJsonCall("previewPremiereEffectTargets", { effect: item }, 15000);
+    var result = parseHostResult(raw);
+    if (!result.ok) {
+      throw new Error(result.error || "Target check failed.");
+    }
+    return result.data || {};
+  }
+
   function scheduleTargetPreview() {
     var item = selectedPaletteItem();
     var key = item ? effectKey(item) : "";
@@ -816,7 +947,6 @@
     var item = selectedPaletteItem();
     var token;
     var raw;
-    var result;
     var data;
     var names;
     if (!item) {
@@ -831,23 +961,21 @@
     state.targetPreviewToken = token;
     setTargetStatus("Target: checking selected " + item.effectType + " clips...", false);
     try {
-      raw = await hostJsonCall("previewPremiereEffectTargets", { effect: item }, 15000);
+      raw = await requestTargetPreview(item);
       if (token !== state.targetPreviewToken) {
-        return;
+        return null;
       }
-      result = parseHostResult(raw);
-      if (!result.ok) {
-        throw new Error(result.error || "Target check failed.");
-      }
-      data = result.data || {};
+      data = raw;
       names = targetNames(data.targets || []);
       if (Number(data.selectedCount || 0) < 1) {
-        setTargetStatus("Target: no selected " + (data.effectType || item.effectType) + " clips.", true);
-        return;
+        setTargetStatus("Target: 선택된 " + targetMediaLabel(data.effectType || item.effectType) + " 클립이 없습니다. 타임라인 클립에 흰색 선택 테두리가 보이도록 클릭하세요.", true);
+        return data;
       }
-      setTargetStatus("Target: " + String(data.selectedCount) + " selected " + (data.effectType || item.effectType) + " clip" + (data.selectedCount === 1 ? "" : "s") + (names ? " / " + names : ""), false);
+      setTargetStatus("Target: " + targetMediaLabel(data.effectType || item.effectType) + " 클립 " + String(data.selectedCount) + "개 선택됨" + (names ? " / " + names : ""), false);
+      return data;
     } catch (error) {
       setTargetStatus("Target check failed: " + errorMessage(error), true);
+      return null;
     }
   }
 
@@ -906,6 +1034,8 @@
     var raw;
     var result;
     var effects;
+    state.targetPreviewKey = "";
+    state.targetPreviewToken += 1;
     state.busy = true;
     setStatus("Loading Premiere effects...", false);
     renderEffectPalette();
@@ -944,7 +1074,7 @@
       if (state.favoritesOnly && !item.favorite) {
         continue;
       }
-      if (!query || item.matchText.indexOf(query) >= 0) {
+      if (effectMatchesQuery(item, query)) {
         result.push(item);
       }
     }
@@ -955,6 +1085,170 @@
       return a.index - b.index;
     });
     return result;
+  }
+
+  function effectRootKey(item) {
+    if (isPresetItem(item)) {
+      return "presets";
+    }
+    return item && item.effectType === "audio" ? "audio-effects" : "video-effects";
+  }
+
+  function effectRootLabel(key) {
+    if (key === "audio-effects") {
+      return "오디오 효과";
+    }
+    if (key === "presets") {
+      return "프리셋";
+    }
+    return "비디오 효과";
+  }
+
+  function effectFolderLabel(item) {
+    var label = trimText(item && item.category);
+    var bracket;
+    var initial;
+    var code;
+    var consonant;
+    if (label && lowerText(label) !== "effect" && lowerText(label) !== "presets") {
+      return label;
+    }
+    if (isPresetItem(item)) {
+      bracket = trimText(item && item.name).match(/^\[([^\]]+)\]/);
+      return bracket ? "[" + bracket[1] + "]" : "기타 프리셋";
+    }
+    initial = trimText(item && item.name).charAt(0).toUpperCase();
+    if (/^[A-F]$/.test(initial)) {
+      return "이름순 A–F";
+    }
+    if (/^[G-L]$/.test(initial)) {
+      return "이름순 G–L";
+    }
+    if (/^[M-R]$/.test(initial)) {
+      return "이름순 M–R";
+    }
+    if (/^[S-Z]$/.test(initial)) {
+      return "이름순 S–Z";
+    }
+    if (/^[0-9]$/.test(initial)) {
+      return "이름순 0–9";
+    }
+    code = initial.charCodeAt(0);
+    if (code >= 44032 && code <= 55203) {
+      consonant = Math.floor((code - 44032) / 588);
+      if (consonant <= 5) {
+        return "이름순 ㄱ–ㄹ";
+      }
+      if (consonant <= 9) {
+        return "이름순 ㅁ–ㅅ";
+      }
+      if (consonant <= 14) {
+        return "이름순 ㅇ–ㅊ";
+      }
+      return "이름순 ㅋ–ㅎ";
+    }
+    return "이름순 기타";
+  }
+
+  function effectFolderPath(item) {
+    var path = item && Array.isArray(item.categoryPath) ? item.categoryPath.slice(0) : [];
+    if (!path.length) {
+      path.push(effectFolderLabel(item));
+    }
+    return path;
+  }
+
+  function createEffectFolder(parentKey, label, level) {
+    return {
+      key: parentKey + ":" + lowerText(label),
+      label: label,
+      level: level,
+      count: 0,
+      folders: [],
+      foldersByLabel: {},
+      items: []
+    };
+  }
+
+  function groupedEffects(items) {
+    var order = ["video-effects", "audio-effects", "presets"];
+    var roots = {};
+    var root;
+    var folder;
+    var rootKey;
+    var path;
+    var labelKey;
+    var result = [];
+    var item;
+    var i;
+    var j;
+    for (i = 0; i < items.length; i += 1) {
+      item = items[i];
+      rootKey = effectRootKey(item);
+      root = roots[rootKey];
+      if (!root) {
+        root = { key: rootKey, label: effectRootLabel(rootKey), count: 0, folders: [], foldersByKey: {} };
+        roots[rootKey] = root;
+      }
+      path = effectFolderPath(item);
+      folder = root;
+      for (j = 0; j < path.length; j += 1) {
+        labelKey = lowerText(path[j]);
+        if (!folder.foldersByLabel) {
+          folder.foldersByLabel = {};
+        }
+        if (!folder.foldersByLabel[labelKey]) {
+          folder.foldersByLabel[labelKey] = createEffectFolder(folder.key, path[j], j + 2);
+          folder.folders.push(folder.foldersByLabel[labelKey]);
+        }
+        folder = folder.foldersByLabel[labelKey];
+        folder.count += 1;
+      }
+      folder.items.push(item);
+      root.count += 1;
+    }
+    for (i = 0; i < order.length; i += 1) {
+      if (roots[order[i]]) {
+        result.push(roots[order[i]]);
+      }
+    }
+    return result;
+  }
+
+  function rootIsExpanded(rootKey, searchActive) {
+    return searchActive || !!state.expandedEffectRoots[rootKey];
+  }
+
+  function folderIsExpanded(folderKey, searchActive) {
+    return searchActive || !!state.expandedEffectFolders[folderKey];
+  }
+
+  function visibleGroupedEffects(groups, searchActive) {
+    var visible = [];
+    var root;
+    var i;
+    function appendVisibleFolder(folder) {
+      var j;
+      if (!folderIsExpanded(folder.key, searchActive)) {
+        return;
+      }
+      for (j = 0; j < folder.folders.length; j += 1) {
+        appendVisibleFolder(folder.folders[j]);
+      }
+      for (j = 0; j < folder.items.length; j += 1) {
+        visible.push(folder.items[j]);
+      }
+    }
+    for (i = 0; i < groups.length; i += 1) {
+      root = groups[i];
+      if (!rootIsExpanded(root.key, searchActive)) {
+        continue;
+      }
+      for (var rootFolderIndex = 0; rootFolderIndex < root.folders.length; rootFolderIndex += 1) {
+        appendVisibleFolder(root.folders[rootFolderIndex]);
+      }
+    }
+    return visible;
   }
 
   function setStatus(message, isError) {
@@ -998,7 +1292,30 @@
     return match ? match[0].toUpperCase() : "FX";
   }
 
-  function appendRow(item, index) {
+  function appendFolderButton(options) {
+    var button = document.createElement("button");
+    var marker = document.createElement("span");
+    var label = document.createElement("strong");
+    var count = document.createElement("span");
+    button.type = "button";
+    button.className = "effect-folder-row" + (options.level === 1 ? " is-root" : " is-category");
+    button.setAttribute(options.level === 1 ? "data-effect-root" : "data-effect-folder", options.key);
+    button.setAttribute("role", "treeitem");
+    button.setAttribute("aria-level", String(options.level));
+    button.setAttribute("data-effect-level", String(Math.min(options.level, 6)));
+    button.setAttribute("aria-expanded", options.expanded ? "true" : "false");
+    marker.className = "effect-folder-marker";
+    marker.setAttribute("aria-hidden", "true");
+    label.textContent = options.label;
+    count.className = "effect-folder-count";
+    count.textContent = String(options.count);
+    button.appendChild(marker);
+    button.appendChild(label);
+    button.appendChild(count);
+    els.effectPaletteList.appendChild(button);
+  }
+
+  function appendRow(item, index, parent, level) {
     var row = document.createElement("div");
     var badge = document.createElement("button");
     var copy = document.createElement("span");
@@ -1008,7 +1325,8 @@
     var applyButton = document.createElement("button");
     var favorite = document.createElement("button");
     row.className = "effect-row" + (index === state.selectedIndex ? " is-selected" : "") + (item.selected ? " is-queued" : "");
-    row.setAttribute("role", "option");
+    row.setAttribute("role", "treeitem");
+    row.setAttribute("aria-level", String(level));
     row.setAttribute("aria-selected", item.selected ? "true" : "false");
     row.setAttribute("aria-current", index === state.selectedIndex ? "true" : "false");
     row.setAttribute("data-effect-index", String(index));
@@ -1033,33 +1351,66 @@
     applyButton.type = "button";
     applyButton.className = "apply-effect-button";
     applyButton.setAttribute("data-apply-index", String(index));
-    // Compatibility marker for older source-inspection tests; live logic uses effectCanAttemptApply so presets can try QE.
-    // applyButton.disabled = !effectCanApply(item)
-    // applyButton.textContent = effectCanApply(item) ? "적용" : "수동"
-    applyButton.disabled = !effectCanAttemptApply(item);
-    applyButton.setAttribute("aria-label", effectCanAttemptApply(item) ? item.name + " " + effectApplyButtonLabel(item) : item.name + " manual apply required");
+    applyButton.disabled = !effectCanApply(item);
+    applyButton.setAttribute("aria-label", effectCanApply(item) ? item.name + " " + effectApplyButtonLabel(item) : item.name + " manual apply required");
     applyButton.title = effectCanApply(item) ? "" : effectApplyUnsupportedMessage(item);
     applyButton.textContent = effectApplyButtonLabel(item);
     favorite.type = "button";
     favorite.className = "favorite-toggle" + (item.favorite ? " is-favorite" : "");
     favorite.setAttribute("data-favorite-index", String(index));
     favorite.setAttribute("aria-label", item.favorite ? "해제" : "즐겨찾기");
-    favorite.textContent = item.favorite ? "해제" : "즐겨찾기";
+    favorite.title = item.favorite ? "즐겨찾기 해제" : "즐겨찾기";
+    favorite.textContent = item.favorite ? "★" : "☆";
     copy.appendChild(title);
     copy.appendChild(meta);
     row.appendChild(badge);
     row.appendChild(copy);
     row.appendChild(applyButton);
     row.appendChild(favorite);
-    els.effectPaletteList.appendChild(row);
+    parent.appendChild(row);
+  }
+
+  function appendEffectGrid(folder, visibleIndexRef) {
+    var grid = document.createElement("div");
+    var i;
+    grid.className = "effect-item-grid";
+    grid.setAttribute("role", "group");
+    grid.setAttribute("data-effect-level", String(Math.min(folder.level, 6)));
+    for (i = 0; i < folder.items.length; i += 1) {
+      appendRow(folder.items[i], visibleIndexRef.value, grid, folder.level + 1);
+      visibleIndexRef.value += 1;
+    }
+    els.effectPaletteList.appendChild(grid);
+  }
+
+  function appendEffectFolderTree(folder, searchActive, visibleIndexRef) {
+    var expanded = folderIsExpanded(folder.key, searchActive);
+    var i;
+    appendFolderButton({ key: folder.key, label: folder.label, count: folder.count, level: folder.level, expanded: expanded });
+    if (!expanded) {
+      return;
+    }
+    for (i = 0; i < folder.folders.length; i += 1) {
+      appendEffectFolderTree(folder.folders[i], searchActive, visibleIndexRef);
+    }
+    if (folder.items.length) {
+      appendEffectGrid(folder, visibleIndexRef);
+    }
   }
 
   function renderEffectPalette() {
     var items = filteredEffects();
+    var searchActive = !!queryText();
+    var groups = groupedEffects(items);
+    var visibleItems = visibleGroupedEffects(groups, searchActive);
+    var root;
+    var rootExpanded;
+    var visibleIndexRef = { value: 0 };
     var i;
-    state.filtered = items;
-    if (state.selectedIndex >= items.length) {
-      state.selectedIndex = Math.max(0, items.length - 1);
+    var j;
+    state.filtered = visibleItems;
+    if (state.selectedIndex >= visibleItems.length) {
+      state.selectedIndex = Math.max(0, visibleItems.length - 1);
     }
     if (state.selectedIndex < 0) {
       state.selectedIndex = 0;
@@ -1068,8 +1419,16 @@
       els.effectPaletteFavoriteFilter.setAttribute("aria-pressed", state.favoritesOnly ? "true" : "false");
     }
     clearList();
-    for (i = 0; i < items.length; i += 1) {
-      appendRow(items[i], i);
+    for (i = 0; i < groups.length; i += 1) {
+      root = groups[i];
+      rootExpanded = rootIsExpanded(root.key, searchActive);
+      appendFolderButton({ key: root.key, label: root.label, count: root.count, level: 1, expanded: rootExpanded });
+      if (!rootExpanded) {
+        continue;
+      }
+      for (j = 0; j < root.folders.length; j += 1) {
+        appendEffectFolderTree(root.folders[j], searchActive, visibleIndexRef);
+      }
     }
     if (els.effectPaletteEmpty) {
       els.effectPaletteEmpty.hidden = state.busy || items.length > 0;
@@ -1085,11 +1444,28 @@
   }
 
   function handleListClick(event) {
+    var rootButton = event.target && event.target.closest ? event.target.closest("[data-effect-root]") : null;
+    var folderButton = event.target && event.target.closest ? event.target.closest("[data-effect-folder]") : null;
     var applyButton = event.target && event.target.closest ? event.target.closest("[data-apply-index]") : null;
     var favorite = event.target && event.target.closest ? event.target.closest("[data-favorite-index]") : null;
     var selectButton = event.target && event.target.closest ? event.target.closest("[data-select-index]") : null;
     var row;
     var index;
+    var key;
+    if (rootButton) {
+      key = rootButton.getAttribute("data-effect-root");
+      state.expandedEffectRoots[key] = !state.expandedEffectRoots[key];
+      state.selectedIndex = 0;
+      renderEffectPalette();
+      return;
+    }
+    if (folderButton) {
+      key = folderButton.getAttribute("data-effect-folder");
+      state.expandedEffectFolders[key] = !state.expandedEffectFolders[key];
+      state.selectedIndex = 0;
+      renderEffectPalette();
+      return;
+    }
     if (selectButton) {
       index = Number(selectButton.getAttribute("data-select-index"));
       if (!isNaN(index) && state.filtered[index]) {
@@ -1154,12 +1530,7 @@
     }
     state.selectedIndex = index;
     renderEffectPalette();
-    // Compatibility marker for older source-inspection tests; live logic is below.
-    // if (!effectCanApply(item)) {
-    //   setStatus(effectApplyUnsupportedMessage(item), true);
-    //   return;
-    // }
-    if (!effectCanAttemptApply(state.filtered[index])) {
+    if (!effectCanApply(state.filtered[index])) {
       setStatus(effectApplyUnsupportedMessage(state.filtered[index]), true);
       return;
     }
@@ -1180,6 +1551,14 @@
     return !!(event && event.target && els.effectPaletteSearch && event.target === els.effectPaletteSearch);
   }
 
+  function eventTargetIsInteractiveControl(event) {
+    var target = event && event.target;
+    var tagName = target && target.tagName ? lowerText(target.tagName) : "";
+    return tagName === "button" || tagName === "select" || tagName === "textarea" ||
+      (tagName === "input" && !eventTargetIsSearchInput(event)) ||
+      !!(target && target.isContentEditable);
+  }
+
   function eventIsComposingText(event) {
     var now = Date.now ? Date.now() : new Date().getTime();
     return !!(event && (event.isComposing || event.keyCode === 229 || state.searchComposing || (eventTargetIsSearchInput(event) && now - state.lastCompositionEndAt < 160)));
@@ -1189,9 +1568,15 @@
     if (eventIsComposingText(event)) {
       return;
     }
+    if (event.key === "Tab") {
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       closeWindow();
+      return;
+    }
+    if (eventTargetIsInteractiveControl(event)) {
       return;
     }
     if (event.key === "Enter") {
@@ -1220,15 +1605,17 @@
       moveSelection(-1);
       return;
     }
-    if (event.key === "Tab") {
-      event.preventDefault();
-      moveSelection(event.shiftKey ? -1 : 1);
-    }
   }
 
   async function applyEffectItem(item) {
     var raw;
     var result;
+    var targetData = await requestTargetPreview(item);
+    var names = targetNames(targetData.targets || []);
+    if (Number(targetData.selectedCount || 0) < 1) {
+      throw new Error(noSelectionMessage());
+    }
+    setTargetStatus("Target: " + targetMediaLabel(targetData.effectType || item.effectType) + " 클립 " + String(targetData.selectedCount) + "개 선택됨" + (names ? " / " + names : ""), false);
     raw = await hostJsonCall("applyPremiereEffectToSelection", { effect: item }, HOST_ACTION_TIMEOUT_MS);
     result = parseHostResult(raw);
     if (!result.ok) {
@@ -1237,27 +1624,42 @@
     return result.data || {};
   }
 
+  function partialApplySummary(item, data) {
+    var applied = Number(data && data.applied ? data.applied : 0);
+    var skipped = Number(data && data.skipped ? data.skipped : 0);
+    return item.name + " " + effectKindLabel(item).toLowerCase() + " partially applied to " +
+      String(applied) + " clip target" + (applied === 1 ? "" : "s") + "; " +
+      String(skipped) + " clip target" + (skipped === 1 ? "" : "s") + " skipped.";
+  }
+
+  function applyWarnings(data) {
+    return data && data.warnings && data.warnings.length ? data.warnings.join(" / ") : "";
+  }
+
   async function applySelectedEffect() {
     var item = state.filtered[state.selectedIndex];
-    var shouldCloseAfterApply = state.closeAfterApply;
+    var shouldCloseAfterApply = state.closeAfterApply && !isTabPaletteWindow();
     var appliedStatus = "";
+    var appliedStatusIsError = false;
+    var data;
     var summary;
     var detail;
     if (state.busy || !item) {
       return;
     }
-    if (!effectCanAttemptApply(item)) {
+    if (!effectCanApply(item)) {
       setStatus(effectApplyUnsupportedMessage(item), true);
       return;
     }
     state.busy = true;
     setStatus("Applying " + effectKindLabel(item).toLowerCase() + " " + item.name + "...", false);
     try {
-      await applyEffectItem(item);
-      appliedStatus = item.name + " " + effectKindLabel(item).toLowerCase() + " applied.";
-      setStatus(appliedStatus, false);
-      appendApplyLog(appliedStatus, false);
-      if (shouldCloseAfterApply) {
+      data = await applyEffectItem(item);
+      appliedStatusIsError = Number(data && data.skipped ? data.skipped : 0) > 0;
+      appliedStatus = appliedStatusIsError ? partialApplySummary(item, data) : item.name + " " + effectKindLabel(item).toLowerCase() + " applied.";
+      setStatus(appliedStatus, appliedStatusIsError);
+      appendApplyLog(appliedStatus, appliedStatusIsError, applyWarnings(data));
+      if (shouldCloseAfterApply && !appliedStatusIsError) {
         setTimeout(closeWindow, 120);
       }
     } catch (error) {
@@ -1274,7 +1676,7 @@
       state.busy = false;
       renderEffectPalette();
       if (appliedStatus && !shouldCloseAfterApply) {
-        setStatus(appliedStatus, false);
+        setStatus(appliedStatus, appliedStatusIsError);
         focusSearch();
       }
     }
@@ -1283,12 +1685,13 @@
   async function applySelectedEffects() {
     var selected = selectedEffectItems(true);
     var applicable = selectedEffectItems(false);
-    var shouldCloseAfterApply = state.closeAfterApply;
+    var shouldCloseAfterApply = state.closeAfterApply && !isTabPaletteWindow();
     var selectedCount = selected.length;
     var skippedManual = selectedCount - applicable.length;
     var appliedItems = 0;
     var appliedTargets = 0;
     var failedItems = 0;
+    var skippedTargets = 0;
     var messages = [];
     var summary = "";
     var item;
@@ -1314,7 +1717,12 @@
           data = await applyEffectItem(item);
           appliedItems += 1;
           appliedTargets += Number(data && data.applied ? data.applied : 0);
-          appendApplyLog(item.name + " applied to " + String(Number(data && data.applied ? data.applied : 0)) + " target(s).", false);
+          skippedTargets += Number(data && data.skipped ? data.skipped : 0);
+          if (Number(data && data.skipped ? data.skipped : 0) > 0) {
+            appendApplyLog(partialApplySummary(item, data), true, applyWarnings(data));
+          } else {
+            appendApplyLog(item.name + " applied to " + String(Number(data && data.applied ? data.applied : 0)) + " target(s).", false);
+          }
           if (data && data.warnings && data.warnings.length) {
             messages.push(item.name + ": " + data.warnings.join(" / "));
           }
@@ -1339,9 +1747,12 @@
       if (failedItems > 0) {
         summary += " " + String(failedItems) + " item" + (failedItems === 1 ? "" : "s") + " failed.";
       }
-      setStatus(summary, failedItems > 0);
-      appendApplyLog(summary, failedItems > 0);
-      if (shouldCloseAfterApply && failedItems < 1) {
+      if (skippedTargets > 0) {
+        summary += " " + String(skippedTargets) + " clip target" + (skippedTargets === 1 ? "" : "s") + " skipped.";
+      }
+      setStatus(summary, failedItems > 0 || skippedTargets > 0);
+      appendApplyLog(summary, failedItems > 0 || skippedTargets > 0, messages.join(" / "));
+      if (shouldCloseAfterApply && failedItems < 1 && skippedTargets < 1) {
         setTimeout(closeWindow, 120);
       }
     } catch (error) {
@@ -1355,8 +1766,8 @@
     } finally {
       state.busy = false;
       renderEffectPalette();
-      if (summary && (!shouldCloseAfterApply || failedItems > 0)) {
-        setStatus(summary, failedItems > 0 || summary === noSelectionMessage() || summary.indexOf("failed") >= 0);
+      if (summary && (!shouldCloseAfterApply || failedItems > 0 || skippedTargets > 0)) {
+        setStatus(summary, failedItems > 0 || skippedTargets > 0 || summary === noSelectionMessage() || summary.indexOf("failed") >= 0);
         focusSearch();
       }
     }

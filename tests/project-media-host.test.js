@@ -56,6 +56,35 @@ test("Given an active Premiere project host, When the host contract is loaded, T
   assert.equal(typeof sandbox.PremiereAgent.selectProjectMediaItem, "function");
 });
 
+test("Given media placed across project sequences, When Project Media is listed, Then every sequence track and timeline range is returned", () => {
+  // Given: one ProjectItem appears on two video tracks and one audio track across two sequences.
+  const source = projectItem({ name: "interview.mp4", nodeId: "shared-source" });
+  const clip = (start, end) => ({ name: "interview.mp4", projectItem: source, start: { seconds: start }, end: { seconds: end } });
+  const sequenceA = {
+    name: "메인 편집", sequenceID: "sequence-a", timebase: "254016000000",
+    videoTracks: collection([{ name: "V1", clips: collection([clip(3, 8)]) }, { name: "B-roll", clips: collection([clip(12.5, 16)]) }]),
+    audioTracks: collection([])
+  };
+  const sequenceB = {
+    name: "숏폼", sequenceID: "sequence-b", timebase: "254016000000",
+    videoTracks: collection([]), audioTracks: collection([{ name: "대사", clips: collection([clip(1.25, 6.75)]) }])
+  };
+  const project = fixtureProject([source]);
+  project.sequences = { 0: sequenceA, 1: sequenceB, numSequences: 2 };
+
+  // When: the host builds the Project Media response.
+  const result = responseFor(project, {});
+
+  // Then: usage identity and exact timeline positions are attached to the matching media row.
+  assert.equal(result.ok, true, result.error);
+  assert.equal(result.data.items[0].usageCount, 3);
+  assert.deepEqual(result.data.items[0].usages, [
+    { sequenceKey: "id:sequence-a", sequenceID: "sequence-a", sequenceName: "메인 편집", trackType: "video", trackIndex: 0, trackName: "V1", clipIndex: 0, timelineStart: 3, timelineEnd: 8 },
+    { sequenceKey: "id:sequence-a", sequenceID: "sequence-a", sequenceName: "메인 편집", trackType: "video", trackIndex: 1, trackName: "B-roll", clipIndex: 0, timelineStart: 12.5, timelineEnd: 16 },
+    { sequenceKey: "id:sequence-b", sequenceID: "sequence-b", sequenceName: "숏폼", trackType: "audio", trackIndex: 0, trackName: "대사", clipIndex: 0, timelineStart: 1.25, timelineEnd: 6.75 }
+  ]);
+});
+
 test("Given nested project bins and mixed ProjectItems, When media is listed, Then Library-supported media and path-backed unknown candidates remain", () => {
   const nestedVideo = projectItem({ name: "deep.MOV", nodeId: "video-deep", treePath: "Project/Footage/Nested/deep.MOV", getMediaPath: () => "D:/media/shared.mov", getInPoint: () => ({ seconds: 2 }), getOutPoint: () => ({ seconds: 7 }) });
   const duplicateVideo = projectItem({ name: "duplicate.mp4", nodeId: "video-duplicate", getMediaPath: () => "D:/media/shared.mov" });
@@ -99,7 +128,7 @@ test("Given nested project bins and mixed ProjectItems, When media is listed, Th
   assert.deepEqual(Object.keys(result.data.items[0]).sort(), [
     "binPath", "classificationEvidence", "durationSeconds", "durationSource", "extension",
     "isMerged", "isMulticam", "isOffline", "isSequence", "mediaClass", "mediaPath",
-    "name", "projectItemId", "status"
+    "name", "projectItemId", "status", "usageCount", "usages"
   ]);
   assert.equal(Object.prototype.hasOwnProperty.call(result.data.items[0], "duration"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(result.data.items[0], "hasVideo"), false);

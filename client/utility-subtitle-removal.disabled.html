@@ -1,0 +1,98 @@
+<!-- Disabled: intentionally not mounted by client/index.html. -->
+              <section id="utilitySubtitleRemovalPanel" class="utility-subtitle-removal-panel" aria-label="자막제거" style="display: none;">
+                <section class="silence-block utility-subtitle-removal-status-block">
+                  <div class="section-heading">
+                    <div>
+                      <strong>자막 영역 제거</strong>
+                      <span>하드코딩 자막 영역을 FFmpeg delogo 보간 처리로 새 파일에 출력합니다.</span>
+                    </div>
+                    <button id="scanUtilitySubtitleRemovalClipsButton" class="secondary-action" type="button">클립 스캔</button>
+                  </div>
+                  <div class="utility-status-grid">
+                    <div class="utility-status-card">
+                      <span>활성 시퀀스</span>
+                      <strong id="utilitySubtitleSequenceStatus">대기 중</strong>
+                    </div>
+                    <div class="utility-status-card">
+                      <span>후보 클립</span>
+                      <strong id="utilitySubtitleClipCount">-</strong>
+                    </div>
+                    <div class="utility-status-card">
+                      <span>FFmpeg</span>
+                      <strong id="utilitySubtitleFfmpegStatus">확인 전</strong>
+                    </div>
+                    <div class="utility-status-card">
+                      <span>Codex CLI</span>
+                      <strong id="utilitySubtitleCodexStatus">확인 전</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <div class="utility-subtitle-removal-grid">
+                  <section class="silence-block utility-subtitle-removal-options">
+                    <div class="section-heading">
+                      <div>
+                        <strong>대상 클립</strong>
+                        <span>체크한 클립만 분석과 delogo 보간 처리 payload에 포함합니다.</span>
+                      </div>
+                    </div>
+                    <div class="utility-actions utility-subtitle-actions">
+                      <button id="analyzeUtilitySubtitleAreasButton" class="primary-action" type="button" disabled>Codex 영역 분석</button>
+                      <button id="previewUtilitySubtitleRemovalButton" type="button" disabled>10초 미리보기</button>
+                      <button id="applyUtilitySubtitleRemovalButton" class="danger-outline-action" type="button" disabled>자막 영역 제거 실행</button>
+                    </div>
+                    <p id="utilitySubtitleRemovalStatus" class="utility-status-line">클립 스캔 후 자막 영역을 분석하거나 직접 입력하세요.</p>
+                    <div id="utilitySubtitleRemovalProgress" class="utility-subtitle-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+                      <div class="utility-subtitle-progress-head">
+                        <div class="utility-subtitle-progress-copy">
+                          <strong id="utilitySubtitleRemovalProgressStage">idle</strong>
+                          <span id="utilitySubtitleRemovalProgressText">대기</span>
+                        </div>
+                        <span id="utilitySubtitleRemovalProgressPercent" class="utility-subtitle-progress-percent">0%</span>
+                      </div>
+                      <div class="utility-subtitle-progress-track" aria-hidden="true">
+                        <span id="utilitySubtitleRemovalProgressBar"></span>
+                      </div>
+                      <ol id="utilitySubtitleRemovalProgressSteps" class="utility-subtitle-progress-steps" aria-label="자막제거 진행 단계">
+                        <li data-utility-subtitle-stage="scan">scan</li>
+                        <li data-utility-subtitle-stage="frameSamples">frameSamples</li>
+                        <li data-utility-subtitle-stage="codex">codex</li>
+                        <li data-utility-subtitle-stage="validate">validate</li>
+                        <li data-utility-subtitle-stage="preview">preview</li>
+                        <li data-utility-subtitle-stage="render">render</li>
+                        <li data-utility-subtitle-stage="import">import</li>
+                        <li data-utility-subtitle-stage="timelineAdd">timelineAdd</li>
+                      </ol>
+                    </div>
+                    <div id="utilitySubtitleRemovalSummary" class="utility-preview-summary">아직 스캔한 클립이 없습니다.</div>
+                    <div id="utilitySubtitleRemovalClipList" class="utility-subtitle-clip-list empty" aria-live="polite">활성 시퀀스의 비디오 클립을 불러오면 여기에 표시됩니다.</div>
+                  </section>
+
+                  <section class="silence-block utility-subtitle-removal-detail">
+                    <div class="section-heading">
+                      <div>
+                        <strong>수동 영역 / 결과</strong>
+                        <span>입력한 좌표는 버튼을 눌러야 선택 클립의 수동 영역으로 확정됩니다.</span>
+                      </div>
+                    </div>
+                    <div class="utility-subtitle-area-grid">
+                      <label class="field-label" for="utilitySubtitleXInput">x</label>
+                      <input id="utilitySubtitleXInput" type="number" min="0" step="1" placeholder="220" />
+                      <label class="field-label" for="utilitySubtitleYInput">y</label>
+                      <input id="utilitySubtitleYInput" type="number" min="0" step="1" placeholder="820" />
+                      <label class="field-label" for="utilitySubtitleWidthInput">width</label>
+                      <input id="utilitySubtitleWidthInput" type="number" min="1" step="1" placeholder="1480" />
+                      <label class="field-label" for="utilitySubtitleHeightInput">height</label>
+                      <input id="utilitySubtitleHeightInput" type="number" min="1" step="1" placeholder="160" />
+                    </div>
+                    <div class="utility-option-list">
+                      <label><input id="utilitySubtitleShowAreaCheck" type="checkbox" /> 영역 확인용 show=1</label>
+                      <label><input id="utilitySubtitlePreviewOnlyCheck" type="checkbox" checked /> 미리보기는 10초만 출력</label>
+                    </div>
+                    <div class="utility-actions utility-subtitle-manual-actions">
+                      <button id="applyUtilitySubtitleManualAreaButton" class="primary-action" type="button" disabled>선택 클립에 수동 영역 적용</button>
+                    </div>
+                    <div id="utilitySubtitleRemovalResultList" class="utility-subtitle-result-list empty" aria-live="polite">출력 결과가 아직 없습니다.</div>
+                  </section>
+                </div>
+              </section>

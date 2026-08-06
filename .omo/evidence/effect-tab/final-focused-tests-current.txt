@@ -1,0 +1,30 @@
+✔ Given the runtime-only host catalog contract, When the host source is inspected, Then no static known-effects fallback symbols or labels remain (2.1148ms)
+✔ Given runtime QE video and audio lists, When Premiere effects are listed, Then only runtime rows retain stable host identity and media type (8.5392ms)
+✔ Given runtime effects with duplicate localized labels, When Premiere effects are listed, Then distinct stable host identities remain separate rows (1.1117ms)
+✔ Given empty QE effect and preset scans, When Premiere effects are listed, Then the host returns no invented catalog rows and reports runtime unavailability (0.8925ms)
+✔ Given a listed effect with a hostRef and a localized display name, When the selected clip receives it, Then hostRef resolution precedes name lookup (1.4943ms)
+✔ Given duplicate localized names with distinct matchNames, When the second effect is applied, Then the matching runtime object is used (0.9448ms)
+✔ Given localized duplicate names, When each stable ID is selected, Then both effects remain separate (6.739ms)
+✔ Given a localized Premiere label, When an English descriptor is searched, Then the runtime row remains discoverable (2.2696ms)
+✔ Given an unsupported preset, When apply controls and batch selection are used, Then no apply call is attempted (2.3999ms)
+✔ Given tab=1, When the parent refreshes and an effect is applied, Then the tab stays visible and refreshable (1.959ms)
+✔ Given keyboard focus on palette controls, When Tab or Enter is pressed, Then native control navigation is not hijacked (1.1723ms)
+✔ Given a narrow tab iframe, When the palette CSS is applied, Then core controls and status text can fit without horizontal clipping (0.683ms)
+✔ Given a long effect name, When the catalog is scrollable, Then rows grow with wrapped content instead of overlapping (0.3015ms)
+✔ Effects navigation is immediately above Paste (1.5485ms)
+✔ Effects detail iframe loads lazily once and refreshes on reopen (7.0512ms)
+✔ Effects navigation wires the active button and detail shell (7.1963ms)
+✔ Effects iframe compositor visibility follows the active tool without unloading (7.1865ms)
+✔ Effects navigation copy exists in every supported locale (1.8681ms)
+✔ effectQa preview reports a connected Premiere runtime mock (3.9533ms)
+✔ effectQa preview exposes only stable runtime effect rows and capability metadata (7.2824ms)
+✔ effectQa preview reports no selected targets and rejects apply with a concrete selection error (29.7869ms)
+✔ effectQa does not change the existing ttsQa project fixture (15.3246ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 153.2127

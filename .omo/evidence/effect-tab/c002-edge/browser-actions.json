@@ -1,0 +1,134 @@
+[
+  {
+    "step": "viewport-375",
+    "width": 375,
+    "height": 820
+  },
+  {
+    "step": "button-counts",
+    "effect": 1,
+    "paste": 1
+  },
+  {
+    "step": "click-effect"
+  },
+  {
+    "step": "effect-frame-visible",
+    "visible": true
+  },
+  {
+    "step": "embedded-controls",
+    "search": 1,
+    "rows": 4,
+    "filmRows": 1
+  },
+  {
+    "step": "tab-mode-hide-overlay-close",
+    "mode": "tab",
+    "tab": "1",
+    "closeVisible": false,
+    "closeControlVisible": false,
+    "closeHidden": "",
+    "controlHidden": "",
+    "active": "true",
+    "bodyWidth": 375,
+    "docWidth": 375,
+    "effectY": 627,
+    "pasteY": 687,
+    "viewport": 375
+  },
+  {
+    "step": "search-crop",
+    "rows": [
+      "CCropTransform / video Effect적용즐겨찾기"
+    ],
+    "filmRows": 0
+  },
+  {
+    "step": "search-crop",
+    "search": "   cRoP   ",
+    "rows": [
+      "CCropTransform / video Effect적용즐겨찾기"
+    ],
+    "filmRows": 0
+  },
+  {
+    "step": "film-look-manual",
+    "filmText": "P\nFilm Look\nPresets / video\nPreset\n수동\n즐겨찾기",
+    "disabled": true,
+    "label": "수동",
+    "title": "프리셋 \"Film Look\"은 공식 CEP/ExtendScript 적용 API가 없습니다. TF agent는 현재 Premiere 세션에 QE preset apply/import 메서드가 노출된 경우에만 적용을 시도합니다.",
+    "aria": "Film Look manual apply required"
+  },
+  {
+    "step": "crop-target",
+    "count": 1,
+    "label": "적용"
+  },
+  {
+    "step": "crop-apply",
+    "visible": true,
+    "text": "Crop apply failed: No selected Premiere timeline clip is available for effect application in the development preview."
+  },
+  {
+    "step": "paste-modal-open",
+    "visible": true
+  },
+  {
+    "step": "paste-modal-close",
+    "hidden": true
+  },
+  {
+    "step": "silence-active-effects-inactive",
+    "active": true,
+    "effectHidden": false,
+    "effectPressed": "false",
+    "silenceHidden": false,
+    "silencePressed": "true"
+  },
+  {
+    "step": "detail-visibility",
+    "effectAria": null,
+    "effectClass": "tool-detail effect-detail",
+    "effectDisplay": "none",
+    "silenceAria": null,
+    "silenceClass": "tool-detail silence-detail sequence-workflow-pending active",
+    "silenceDisplay": "block"
+  },
+  {
+    "step": "viewport-768",
+    "rows": 4,
+    "metrics": {
+      "bodyWidth": 768,
+      "docWidth": 768,
+      "effectPressed": "true",
+      "effectY": 683,
+      "pasteY": 753,
+      "viewport": 768
+    },
+    "mode": "tab",
+    "tab": "1",
+    "closeVisible": false,
+    "closeHidden": "",
+    "closeAfterVisible": false,
+    "closeAfterHidden": ""
+  },
+  {
+    "step": "viewport-1280",
+    "rows": 4,
+    "metrics": {
+      "bodyWidth": 1280,
+      "docWidth": 1280,
+      "effectPressed": "true",
+      "effectY": 683,
+      "pasteY": 753,
+      "viewport": 1280
+    },
+    "mode": "tab",
+    "tab": "1",
+    "closeVisible": false,
+    "closeHidden": "",
+    "closeAfterVisible": false,
+    "closeAfterHidden": ""
+  }
+]

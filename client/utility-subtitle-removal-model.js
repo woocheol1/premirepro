@@ -1,3 +1,4 @@
+// Disabled with the subtitle-removal UI and intentionally not loaded by client/index.html.
 (function (root, factory) {
   "use strict";
   if (typeof module === "object" && module.exports) {

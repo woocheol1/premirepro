@@ -1,0 +1,22 @@
+✔ development preview validates a safe browser-only CEP launch surface (394.0612ms)
+✔ development preview injects the read-only mock before CSInterface without changing production HTML (1.8343ms)
+✔ Given runtime QE video and audio lists, When Premiere effects are listed, Then only runtime rows retain stable host identity and media type (11.8143ms)
+✔ Given empty QE effect and preset scans, When Premiere effects are listed, Then the host returns no invented catalog rows and reports runtime unavailability (2.6603ms)
+✔ Given a listed effect with a hostRef and a localized display name, When the selected clip receives it, Then hostRef resolution precedes name lookup (5.6379ms)
+✔ Given localized duplicate names, When each stable ID is selected, Then both effects remain separate (5.9803ms)
+✔ Given an unsupported preset, When apply controls and batch selection are used, Then no apply call is attempted (2.6492ms)
+✔ Given tab=1, When the parent refreshes and an effect is applied, Then the tab stays visible and refreshable (2.3182ms)
+✔ Effects navigation is immediately above Paste (1.2358ms)
+✔ Effects detail iframe loads lazily once and refreshes on reopen (7.8556ms)
+✔ Effects navigation wires the active button and detail shell (5.9822ms)
+✔ Effects navigation copy exists in every supported locale (1.7094ms)
+✔ Paste host works when ExtendScript has no JSON global (4.1809ms)
+✔ Frame AI host works when ExtendScript has no JSON global (2.8749ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 465.1365

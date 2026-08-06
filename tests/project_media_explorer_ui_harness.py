@@ -22,38 +22,8 @@ from typing import assert_never
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 from project_media_browser_fixture import LIBRARY_PROJECT_MEDIA_EXTENSIONS, LONG_NAME, cep_script
-from project_media_browser_report import Action, Scenario, artifact_dir, base_url, png_size, write_manifest
-
-
-def record(actions: list[Action], action: str, **fields: str | int | bool | list[str]) -> None:
-    entry: Action = {"action": action}
-    for key, value in fields.items():
-        match value:
-            case str() | bool() | int() | list():
-                entry[key] = value
-            case unreachable:
-                assert_never(unreachable)
-    actions.append(entry)
-
-
-def host_count(page: Page) -> int:
-    return int(page.evaluate("() => window.__projectMediaHarness.state.listProjectMediaCalls"))
-
-
-def row_ids(page: Page) -> list[str]:
-    return page.locator("#projectMediaList .project-media-row").evaluate_all("rows => rows.map(row => row.dataset.projectItemId || '')")
-
-
-def set_mode(page: Page, mode: str, delay: int = 0) -> None:
-    page.evaluate("({mode,delay}) => { window.__projectMediaHarness.setMode(mode); window.__projectMediaHarness.setDelay(delay); }", {"mode": mode, "delay": delay})
-
-
-def refresh_done(page: Page, count: int) -> None:
-    page.wait_for_function("count => window.__projectMediaHarness.state.listProjectMediaCalls >= count && document.querySelector('#projectMediaList')?.getAttribute('aria-busy') === 'false'", arg=count)
-
-
-def save_actions(path: Path, actions: list[Action]) -> None:
-    with path.open("w", encoding="utf-8") as handle: json.dump(actions, handle, ensure_ascii=False, indent=2)
+from project_media_browser_page import host_count, refresh_done, row_ids, set_mode
+from project_media_browser_report import Action, Scenario, artifact_dir, base_url, parse_scenario, png_size, record, save_actions, write_manifest
 
 
 def happy(page: Page, out: Path) -> list[Action]:
@@ -89,7 +59,7 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert sum(item["path"] == "C:\\Fixture\\shared" for item in row_data) == 2
     assert all("duplicate.mov" not in item["path"] for item in row_data)
     assert all(not item["hasLocation"] for item in row_data)
-    assert page.locator(".project-media-list-head span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태", "위치"]
+    assert page.locator(".project-media-list-head span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태", "위치", "사용위치"]
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration strong')).to_have_text("0:05")
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration span')).to_have_count(0)
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-name span')).to_have_count(0)
@@ -102,13 +72,31 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert all(any(f"is-{status}" in value for value in statuses) for status in ("online", "offline", "unknown"))
     record(actions, "initial-load", count=host_count(page), rows=row_ids(page))
     expect(page.locator("#projectMediaList .project-media-location-button")).to_have_count(11)
+    expect(page.locator("#projectMediaList .project-media-usage-button")).to_have_count(11)
+    usage_button = page.locator('[data-project-item-id="int-mp4-short"] .project-media-usage-button')
+    expect(usage_button).to_have_text("사용위치 2")
+    usage_button.click()
+    usage_sequences = page.locator('[data-project-item-id="int-mp4-short"] .project-media-usage-sequence')
+    expect(usage_sequences).to_have_count(2)
+    expect(usage_sequences.nth(0)).to_contain_text("메인 편집 · V1 · 0:12.3")
+    expect(usage_sequences.nth(1)).to_contain_text("숏폼 · 대사 · 0:03.5")
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-usage-sequence-button')).to_have_count(0)
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-usage-position-list')).to_have_count(0)
+    usage_rows = page.locator('[data-project-item-id="int-mp4-short"] .project-media-usage-row')
+    expect(usage_rows).to_have_count(2)
+    usage_rows.nth(0).locator(".project-media-usage-open").click()
+    expect(page.locator("#projectMediaStatus")).to_contain_text("메인 편집 · 0:12.3 위치로 이동했습니다")
+    usage_state = page.evaluate("() => window.__projectMediaHarness.state")
+    assert usage_state["openProjectSequenceCalls"] == 1 and usage_state["seekTimelineCalls"] == 1, usage_state
+    assert usage_state["lastOpenedSequenceKey"] == "id:sequence-main" and usage_state["lastSeekTime"] == 12.25, usage_state
+    usage_png = out / "project-media-usages-1280.png"; page.screenshot(path=usage_png, full_page=False); record(actions, "timeline-usage-open", target="int-mp4-short", value="메인 편집 V1 00:12", details=png_size(usage_png))
     page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button').click()
     expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("CEP Node 연동을 사용할 수 없어 위치를 열 수 없습니다")
     assert page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls") == 0
     record(actions, "location-button-does-not-select-project-row", target="int-mp4-short", count=0, ok=True)
     page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action').click()
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action')).to_have_attribute("aria-current", "true")
-    expect(page.locator("#projectMediaStatus")).not_to_contain_text("Premiere 프로젝트 패널에서 선택했습니다")
+    expect(page.locator("#projectMediaStatus")).to_have_text("Fixture Project · 11 / 11개 표시")
     selection_state = page.evaluate("() => window.__projectMediaHarness.state")
     assert selection_state["selectProjectMediaCalls"] == 1 and selection_state["selectedProjectItemId"] == "int-mp4-short", selection_state
     record(actions, "select-in-premiere-project-panel", target="int-mp4-short", count=selection_state["selectProjectMediaCalls"], ok=True)
@@ -262,16 +250,6 @@ def regression(page: Page, out: Path) -> list[Action]:
     return actions
 
 
-def parse_scenario(args: list[str]) -> Scenario:
-    if len(args) != 2 or args[0] != "--scenario":
-        raise SystemExit("usage: project_media_explorer_ui_harness.py --scenario happy|edge|regression")
-    scenarios: dict[str, Scenario] = {"happy": "happy", "edge": "edge", "regression": "regression"}
-    try:
-        return scenarios[args[1]]
-    except KeyError as error:
-        raise SystemExit("usage: project_media_explorer_ui_harness.py --scenario happy|edge|regression") from error
-
-
 def main() -> None:
     scenario = parse_scenario(sys.argv[1:]); out = artifact_dir(scenario); actions: list[Action] = []
     with sync_playwright() as playwright:
@@ -295,5 +273,4 @@ def main() -> None:
     save_actions(out / "actions.json", actions); write_manifest(scenario, actions, 0)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__": main()

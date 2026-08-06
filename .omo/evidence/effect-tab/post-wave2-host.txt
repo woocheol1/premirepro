@@ -1,0 +1,28 @@
+✔ Premiere effect host lists QE effects and applies one to selected timeline clips (9.5835ms)
+✔ Premiere effect host previews selected effect targets without applying (2.402ms)
+✔ Premiere effect host reports component diagnostics for successful video effect apply (2.7315ms)
+✔ Premiere effect host resolves QE list effects by hostRef when localized name lookup fails (3.0777ms)
+✔ Premiere effect host scans QE video tracks when selected clip has no resolved track index (2.9931ms)
+✔ Premiere effect host rejects QE no-op effect apply instead of reporting fake success (1.8287ms)
+✔ Premiere effect host applies audio effects through selected audio QE clips (2.213ms)
+✔ Premiere effect host distinguishes selected clip QE mapping failure from no selection (2.189ms)
+✔ Premiere effect host includes QE preset items with searchable preset metadata (1.9307ms)
+✔ Premiere effect host reports unavailable runtime diagnostics for an empty effect listing (2.9504ms)
+✔ Premiere effect host scans Documents Premiere profile and parses prfpset preset names (3.5718ms)
+✔ Premiere effect host infers audio-only personal presets from prfpset component type (2.0566ms)
+✔ Premiere effect host reports clear preset apply limitation without fake effect success (2.2473ms)
+✔ Premiere effect host applies file-scanned personal presets through QE clip preset path methods (2.3533ms)
+✔ Premiere effect host imports personal preset files and applies the resolved QE preset object (1.8666ms)
+✔ Premiere effect host relocates stale preset hostRef paths by scanning the current computer (2.4623ms)
+✔ Premiere effect host normalizes nested QE effect categories without fallback rows (3.0211ms)
+✔ Premiere effect host parses newline QE effect lists as effect paths (2.8394ms)
+✔ Premiere effect host reads QE effect collections through accessor methods (2.1677ms)
+✔ Premiere effect host reports a clear no-selection message without fake apply success (2.392ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128.4189

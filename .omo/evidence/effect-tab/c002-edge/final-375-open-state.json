@@ -1,0 +1,51 @@
+{
+  "state": {
+    "effect": {
+      "display": "flex",
+      "rect": {
+        "height": 820,
+        "width": 275,
+        "x": 100,
+        "y": 0
+      }
+    },
+    "iframe": {
+      "display": "block",
+      "rect": {
+        "height": 790,
+        "width": 245,
+        "x": 115,
+        "y": 15
+      }
+    },
+    "outer": {
+      "bodyWidth": 375,
+      "docWidth": 375,
+      "viewport": 375
+    },
+    "silence": {
+      "display": "none",
+      "rect": {
+        "height": 0,
+        "width": 0,
+        "x": 0,
+        "y": 0
+      }
+    }
+  },
+  "iframe": {
+    "clientHeight": 790,
+    "clientWidth": 245,
+    "mode": "tab",
+    "scrollHeight": 790,
+    "scrollWidth": 245,
+    "tab": "1"
+  },
+  "rows": 4,
+  "rowText": [
+    "CCropTransform / video Effect적용즐겨찾기",
+    "LLumetri ColorColor Correction / video Effect적용즐겨찾기",
+    "PPitch ShifterAudio Effects / audio Effect적용즐겨찾기",
+    "PFilm LookPresets / video Preset수동즐겨찾기"
+  ]
+}

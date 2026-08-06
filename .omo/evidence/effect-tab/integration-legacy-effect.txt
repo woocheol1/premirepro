@@ -1,0 +1,51 @@
+✔ Premiere effect host lists QE effects and applies one to selected timeline clips (12.464ms)
+✔ Premiere effect host previews selected effect targets without applying (3.5ms)
+✔ Premiere effect host reports component diagnostics for successful video effect apply (3.0052ms)
+✔ Premiere effect host resolves QE list effects by hostRef when localized name lookup fails (2.5721ms)
+✔ Premiere effect host scans QE video tracks when selected clip has no resolved track index (3.4561ms)
+✔ Premiere effect host rejects QE no-op effect apply instead of reporting fake success (2.7668ms)
+✔ Premiere effect host applies audio effects through selected audio QE clips (3.4262ms)
+✔ Premiere effect host distinguishes selected clip QE mapping failure from no selection (3.2209ms)
+✔ Premiere effect host includes QE preset items with searchable preset metadata (2.1901ms)
+✖ Premiere effect host reports diagnostics for fallback-only effect listing (2.6495ms)
+✔ Premiere effect host scans Documents Premiere profile and parses prfpset preset names (4.9259ms)
+✔ Premiere effect host infers audio-only personal presets from prfpset component type (2.8056ms)
+✔ Premiere effect host reports clear preset apply limitation without fake effect success (2.796ms)
+✔ Premiere effect host applies file-scanned personal presets through QE clip preset path methods (3.02ms)
+✔ Premiere effect host imports personal preset files and applies the resolved QE preset object (1.9781ms)
+✔ Premiere effect host relocates stale preset hostRef paths by scanning the current computer (2.458ms)
+✔ Premiere effect host normalizes nested QE effect categories without fallback rows (4.8436ms)
+✔ Premiere effect host parses newline QE effect lists as effect paths (2.3996ms)
+✔ Premiere effect host reads QE effect collections through accessor methods (2.0634ms)
+✔ Premiere effect host reports a clear no-selection message without fake apply success (2.5852ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 146.7728
+
+✖ failing tests:
+
+test at tests\ai-edit-panel.test.js:1706:1
+✖ Premiere effect host reports diagnostics for fallback-only effect listing (2.6495ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  false !== true
+
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\ai-edit-panel.test.js:1720:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

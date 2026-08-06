@@ -31,6 +31,12 @@
     ]
   },
   {
+    "action": "timeline-usage-open",
+    "target": "int-mp4-short",
+    "value": "메인 편집 V1 00:12",
+    "details": "1280x820"
+  },
+  {
     "action": "location-button-does-not-select-project-row",
     "target": "int-mp4-short",
     "count": 0,

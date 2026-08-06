@@ -16,5 +16,9 @@
   ],
   "listProjectMediaCalls": 1,
   "selectProjectMediaCalls": 0,
-  "selectedProjectItemId": ""
+  "openProjectSequenceCalls": 0,
+  "seekTimelineCalls": 0,
+  "selectedProjectItemId": "",
+  "lastOpenedSequenceKey": "",
+  "lastSeekTime": null
 }

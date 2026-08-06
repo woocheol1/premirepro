@@ -5,7 +5,7 @@ import os
 import struct
 import subprocess
 from pathlib import Path
-from typing import Final, Literal, TypedDict
+from typing import Final, Literal, TypedDict, assert_never
 from urllib.parse import urlparse
 
 
@@ -23,6 +23,32 @@ class Action(TypedDict, total=False):
     rows: list[str]
     ok: bool
     details: str
+
+
+def record(actions: list[Action], action: str, **fields: str | int | bool | list[str]) -> None:
+    entry: Action = {"action": action}
+    for key, value in fields.items():
+        match value:
+            case str() | bool() | int() | list():
+                entry[key] = value
+            case unreachable:
+                assert_never(unreachable)
+    actions.append(entry)
+
+
+def save_actions(path: Path, actions: list[Action]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        json.dump(actions, handle, ensure_ascii=False, indent=2)
+
+
+def parse_scenario(args: list[str]) -> Scenario:
+    if len(args) != 2 or args[0] != "--scenario":
+        raise SystemExit("usage: project_media_explorer_ui_harness.py --scenario happy|edge|regression")
+    scenarios: dict[str, Scenario] = {"happy": "happy", "edge": "edge", "regression": "regression"}
+    try:
+        return scenarios[args[1]]
+    except KeyError as error:
+        raise SystemExit("usage: project_media_explorer_ui_harness.py --scenario happy|edge|regression") from error
 
 
 def artifact_dir(scenario: Scenario) -> Path:

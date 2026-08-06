@@ -274,7 +274,6 @@ function createFixture(options = {}) {
     },
     codexAdapterDeps() { return {}; },
     agentLocalRoot() { return "/tmp/tf-agent"; },
-    readCodexOutputText(result) { return result && result.stdout || ""; },
     result: null
   };
   vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={openAutoEditWorkflow,wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
@@ -475,6 +474,106 @@ test("Given a Korean free-form direction, When Codex responds, Then only the bou
   assert.deepEqual(fixture.schemaWrites[0].schema.properties.rankedCandidateIds.items.enum, request.candidates.map((candidate) => candidate.candidateId));
   assert.equal(fixture.state.autoEditSelectionReceipt.type, "validatedCandidateSelection");
   assert.equal(fixture.state.autoEditProposal.status, "ready");
+});
+
+test("Given Codex returns an edit selection, When validation reads it, Then the production output reader completes the proposal", async () => {
+  const fixture = createFixture();
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "무음 구간을 줄여 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+
+  await fixture.api.generateAutoEditProposal();
+
+  assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /readCodexOutputText is not defined/);
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+});
+
+test("Given Codex ranks cuts that would leave a tiny retained island, When preview runs, Then the controller presents the highest-ranked safe edit", async () => {
+  const source = snapshotFixture({
+    sequence: { key: "seq-short-island", id: "sequence-short-island", name: "짧은 잔여 구간", frameRate: 24, duration: 6 },
+    snapshotFingerprint: "host-short-island"
+  });
+  source.tracks = {
+    video: [{
+      index: 0,
+      name: "V1",
+      locked: false,
+      lockStateKnown: true,
+      clipCount: 1,
+      clips: [{
+        name: "Main",
+        clipNodeId: "v-short-island",
+        projectItemNodeId: "media-short-island",
+        occurrenceDiscriminator: "v-short-island-0",
+        timelineStart: 0,
+        timelineEnd: 6,
+        sourceIn: 0,
+        sourceOut: 6,
+        speed: 1,
+        offline: false,
+        structuralEligibility: { eligible: true }
+      }]
+    }],
+    audio: []
+  };
+  const fixture = createFixture({
+    snapshot: source,
+    analysisSilences: [
+      { start: 2, end: 3 },
+      { start: 3.25, end: 4.25 }
+    ],
+    codexRun({ prompt }) {
+      const request = JSON.parse(prompt.slice(prompt.indexOf("{"))).selectionRequest;
+      return { stdout: JSON.stringify({
+        version: 1,
+        type: "autoEditCandidateSelection",
+        analysisHash: request.analysisHash,
+        requestHash: request.requestHash,
+        rankedCandidateIds: request.candidates.filter((candidate) => candidate.kind === "remove").map((candidate) => candidate.candidateId)
+      }) };
+    }
+  });
+  await scan(fixture);
+  assert.equal(fixture.state.autoEditAnalysis.candidates.filter((candidate) => candidate.kind === "remove").length, 2);
+  fixture.elements.autoEditInstructionInput.value = "무음 구간을 자연스럽게 줄여 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+
+  await fixture.api.generateAutoEditProposal();
+
+  assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /AUTO_EDIT_TOO_SHORT_KEEP/);
+  assert.ok(fixture.state.autoEditProposal, fixture.elements.autoEditStatus.textContent);
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+  assert.equal(fixture.state.autoEditProposal.selectedCandidateIds.length, 1);
+  assert.equal(fixture.state.autoEditSimulation.valid, true);
+});
+
+test("Given Codex selects a keep-only review plan, When preview and apply run, Then the controller creates review markers without an empty-plan failure", async () => {
+  const fixture = createFixture({
+    codexRun({ prompt }) {
+      const request = JSON.parse(prompt.slice(prompt.indexOf("{"))).selectionRequest;
+      const keepId = request.candidates.find((candidate) => candidate.kind === "keep").candidateId;
+      return { stdout: JSON.stringify({
+        version: 1,
+        type: "autoEditCandidateSelection",
+        analysisHash: request.analysisHash,
+        requestHash: request.requestHash,
+        rankedCandidateIds: [keepId]
+      }) };
+    }
+  });
+  await scan(fixture);
+  fixture.elements.autoEditInstructionInput.value = "안전하게 검토할 구간을 정해 줘";
+  await fixture.elements.autoEditInstructionInput.emit("input", { isComposing: false });
+
+  await fixture.api.generateAutoEditProposal();
+
+  assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /AUTO_EDIT_EMPTY_PLAN/);
+  assert.equal(fixture.state.autoEditProposal.status, "ready");
+  assert.equal(fixture.state.autoEditProposal.plan.operations[0].action, "keep");
+  await fixture.api.applyAutoEditProposal();
+  assert.equal(fixture.safeApplyCalls.length, 1);
+  assert.equal(fixture.safeApplyCalls[0].actions.some((action) => action.type === "addSequenceMarker"), true);
+  assert.equal(fixture.state.autoEditLastResult.structuralApplied, false);
 });
 
 test("Given a free-form direction, When the controller writes the Codex output schema, Then all const properties retain explicit types", async () => {

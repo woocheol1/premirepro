@@ -45,8 +45,10 @@ playwright-report/
 test-results/
 
 # Local development state
+.debug
 .debug-journal.md
 .omo/*.log
+tmp/
 
 # Generic temporary files
 *.tmp

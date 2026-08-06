@@ -2,6 +2,7 @@
   "use strict";
 
   var ttsQaMode = /(?:^|[?&])ttsQa=1(?:&|$)/.test(window.location.search || "");
+  var effectQaMode = /(?:^|[?&])effectQa=1(?:&|$)/.test(window.location.search || "");
   var ttsQaProjectPath = "C:\\TF Agent Preview\\Project Alpha\\project-alpha.prproj";
 
   function result(ok, data, error) {
@@ -17,9 +18,128 @@
     return match ? match[1] : "";
   }
 
+  function effectQaRows() {
+    var rows = [
+      {
+        id: "runtime:video:crop",
+        hostRef: "runtime:video:crop",
+        name: "Crop",
+        category: "Transform",
+        effectType: "video",
+        itemType: "effect",
+        applySupported: true,
+        source: "dev-preview-runtime",
+        matchText: "crop transform video effect runtime"
+      },
+      {
+        id: "runtime:video:lumetri-color",
+        hostRef: "runtime:video:lumetri-color",
+        name: "Lumetri Color",
+        category: "Color Correction",
+        effectType: "video",
+        itemType: "effect",
+        applySupported: true,
+        source: "dev-preview-runtime",
+        matchText: "lumetri color color correction video effect runtime"
+      },
+      {
+        id: "runtime:audio:pitch-shifter",
+        hostRef: "runtime:audio:pitch-shifter",
+        name: "Pitch Shifter",
+        category: "Audio Effects",
+        effectType: "audio",
+        itemType: "effect",
+        applySupported: true,
+        source: "dev-preview-runtime",
+        matchText: "pitch shifter audio effects audio effect runtime"
+      },
+      {
+        id: "runtime:video:long-english-label",
+        hostRef: "runtime:video:long-english-label",
+        name: "Third-Party Cinematic Chromatic Aberration and Volumetric Light Rays Controller",
+        category: "Stylize",
+        effectType: "video",
+        itemType: "effect",
+        applySupported: true,
+        source: "dev-preview-runtime",
+        matchText: "third party cinematic chromatic aberration volumetric light rays controller stylize video effect runtime"
+      },
+      {
+        id: "runtime:preset:film-look",
+        hostRef: "runtime:preset:film-look",
+        name: "Film Look",
+        category: "Presets",
+        effectType: "video",
+        itemType: "preset",
+        presetName: "Film Look",
+        applySupported: false,
+        limitation: "Preset apply is unavailable in the development preview; apply it manually in Premiere.",
+        limitations: ["Preset apply is unavailable in the development preview; apply it manually in Premiere."],
+        capability: "manual-apply-only",
+        capabilities: { apply: false, manualApply: true },
+        source: "dev-preview-runtime",
+        matchText: "film look presets preset video manual apply unavailable runtime"
+      }
+    ];
+
+    for (var index = 1; index <= 32; index += 1) {
+      var suffix = index < 10 ? "0" + index : String(index);
+      rows.push({
+        id: "runtime:video:scroll-fixture-" + suffix,
+        hostRef: "runtime:video:scroll-fixture-" + suffix,
+        name: "QA Runtime Scroll Effect " + suffix,
+        category: "QA Runtime",
+        effectType: "video",
+        itemType: "effect",
+        applySupported: true,
+        source: "dev-preview-runtime",
+        matchText: "qa runtime scroll effect " + suffix + " video effect"
+      });
+    }
+
+    return rows;
+  }
+
+  function effectQaListData() {
+    var effects = effectQaRows();
+    return {
+      type: "listPremiereEffects",
+      effects: effects,
+      count: effects.length,
+      apiLimited: false,
+      fallbackOnly: false,
+      presetCount: 1,
+      presetApiLimited: true,
+      presetFileCount: 0,
+      presetParsedCount: 0,
+      capabilities: {
+        extensionRuntime: "CEP/ExtendScript development preview",
+        effectApplyApi: "Runtime-only preview mock",
+        officialEffectApplyAvailableHere: false,
+        requiresUnsupportedQeDom: false,
+        selectionApi: "No selected targets in development preview",
+        presetApplyApi: "Manual apply only"
+      },
+      limitations: [
+        "Development preview uses runtime-only effect rows and does not ship a production catalog.",
+        "Preset apply is unavailable in the development preview; apply presets manually in Premiere."
+      ],
+      diagnostics: {
+        qeAvailable: false,
+        fallbackUsed: false,
+        effectSources: [{ method: "dev-preview.runtimeEffects", status: "ok", rawCount: effects.length - 1, added: effects.length - 1 }],
+        presetSources: [{ method: "dev-preview.runtimePresets", status: "ok", rawCount: 1, added: 1 }]
+      },
+      message: "Development preview runtime effect catalog is ready."
+    };
+  }
+
   function previewResponse(script) {
     var name = methodName(script);
     if (name === "ping") {
+      if (effectQaMode) {
+        return result(true, { premiereHost: true, devPreview: true, effectQa: true });
+      }
       if (ttsQaMode) {
         return result(true, { premiereHost: true, devPreview: true });
       }
@@ -42,6 +162,27 @@
     }
     if (ttsQaMode && name === "importTtsAsset") {
       return result(true, { binName: "TF agent TTS", imported: true });
+    }
+    if (effectQaMode && name === "listPremiereEffects") {
+      return result(true, effectQaListData());
+    }
+    if (effectQaMode && name === "previewPremiereEffectTargets") {
+      return result(true, {
+        type: "previewPremiereEffectTargets",
+        effectType: "video",
+        selectedCount: 0,
+        targets: [],
+        canApply: true,
+        devPreview: true
+      });
+    }
+    if (effectQaMode && name === "applyPremiereEffectToSelection") {
+      return result(false, {
+        type: "applyPremiereEffectToSelection",
+        selectedCount: 0,
+        applied: 0,
+        devPreview: true
+      }, "No selected Premiere timeline clip is available for effect application in the development preview.");
     }
     if (name === "listProjectSequences") {
       return result(true, { sequences: [], activeSequence: null, devPreview: true });
@@ -103,9 +244,11 @@
     var badge = document.createElement("div");
     badge.id = "tfAgentDevPreviewBadge";
     badge.setAttribute("role", "note");
-    badge.textContent = ttsQaMode
-      ? "DEV PREVIEW · TTS project fixture"
-      : "DEV PREVIEW · Premiere is not connected";
+    badge.textContent = effectQaMode
+      ? "DEV PREVIEW · Effects runtime fixture"
+      : (ttsQaMode
+        ? "DEV PREVIEW · TTS project fixture"
+        : "DEV PREVIEW · Premiere is not connected");
     badge.style.cssText = [
       "position:fixed",
       "right:10px",

@@ -127,6 +127,33 @@ def assert_responsive_layout(
     assert max(layout["cardOverflows"], default=0) <= 1, layout
 
 
+def assert_compact_density(page: Page) -> None:
+    metrics = page.evaluate("""() => {
+      const number = value => Number.parseFloat(value || '0');
+      const height = selector => document.querySelector(selector).getBoundingClientRect().height;
+      const fontSize = selector => number(getComputedStyle(document.querySelector(selector)).fontSize);
+      const optionHeights = Array.from(document.querySelectorAll('#utilityFolderCriteriaPanel .utility-option-card'), item => item.getBoundingClientRect().height);
+      return {
+        heroTitleFont: fontSize('.utility-folder-hero .utility-status-heading strong'),
+        subtabHeight: height('.utility-subtab'),
+        subtabFont: fontSize('.utility-subtab'),
+        statusCardHeight: height('.utility-folder-panel .utility-status-card'),
+        sectionTitleFont: fontSize('.utility-folder-settings-card .section-heading strong'),
+        optionCardHeight: Math.max(...optionHeights),
+        optionTitleFont: fontSize('.utility-option-card strong'),
+        actionButtonHeight: height('#previewUtilityOrganizationButton')
+      };
+    }""")
+    assert metrics["heroTitleFont"] <= 13, metrics
+    assert metrics["subtabHeight"] <= 30, metrics
+    assert metrics["subtabFont"] <= 11, metrics
+    assert metrics["statusCardHeight"] <= 46, metrics
+    assert metrics["sectionTitleFont"] <= 12, metrics
+    assert metrics["optionCardHeight"] <= 48, metrics
+    assert metrics["optionTitleFont"] <= 11, metrics
+    assert metrics["actionButtonHeight"] <= 36, metrics
+
+
 def run(page: Page) -> None:
     page.goto(page.context.pages[0].url, wait_until="networkidle")
     page.wait_for_selector("body.app-ready")
@@ -143,6 +170,7 @@ def run(page: Page) -> None:
     expect(page.locator("#utilityGroupPathlessByFolderCheck")).to_be_checked()
     expect(page.locator("#utilityArchiveExistingFoldersCheck")).not_to_be_checked()
     expect(page.locator("#utilityProjectStatus")).to_have_text("브랜드 필름.prproj")
+    assert_compact_density(page)
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     for width, setting_columns, action_columns, option_columns in (
         (1280, 2, 2, 2),

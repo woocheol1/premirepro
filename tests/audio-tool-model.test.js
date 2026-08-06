@@ -18,6 +18,14 @@ test("audio pitch compensation uses Premiere pitch ratio values", () => {
   assert.equal(audioToolModel.pitchRatioForSpeed(50), 2);
 });
 
+test("audio pitch payload sends only the requested ratio", () => {
+  const payload = audioToolModel.buildAudioSpeedPitchPayload({ speedPercent: 120 });
+
+  assert.equal(payload.pitchParamValue, 0.83);
+  assert.equal(Object.hasOwn(payload, "semitones"), false);
+  assert.equal(Object.hasOwn(payload, "cents"), false);
+});
+
 test("audio speed pitch payload includes speed and pitch values", () => {
   const payload = audioToolModel.buildAudioSpeedPitchPayload({ speedPercent: 110 });
 
@@ -29,7 +37,7 @@ test("audio speed pitch payload includes speed and pitch values", () => {
   assert.equal(payload.pitchEffectName, "Pitch Shifter");
 });
 
-test("audio pitch display guide separates shown values from automatic apply", () => {
+test("audio pitch display guide explains automatic application to selected clips", () => {
   const guide = audioToolModel.buildAudioPitchDisplayGuide({ speedPercent: 110 });
 
   assert.equal(guide.speedPercent, 110);
@@ -39,8 +47,9 @@ test("audio pitch display guide separates shown values from automatic apply", ()
   assert.equal(guide.effectName, "Pitch Shifter");
   assert.equal(guide.effectPath, "Effects > Audio Effects > Pitch Shifter");
   assert.match(guide.koreanGuide, /Pitch Shifter/);
-  assert.match(guide.koreanGuide, /Pitch 값을 위에 표시된 값/);
-  assert.match(guide.englishGuide, /Select the audio clip in Premiere Pro/);
+  assert.match(guide.koreanGuide, /선택 클립에 적용/);
+  assert.match(guide.koreanGuide, /자동으로 반영/);
+  assert.match(guide.englishGuide, /Apply to selected clips/);
   assert.equal(guide.copyText.includes("Speed: 110%"), true);
   assert.equal(guide.copyText.includes("Pitch: 0.91"), true);
   assert.equal(guide.copyText.includes("Effect: Pitch Shifter"), true);

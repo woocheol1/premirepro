@@ -271,6 +271,7 @@ function createSubtitleHostSandbox(options = {}) {
 
 function createPremiereEffectHostSandbox(options = {}) {
   const host = read("host/index.jsx");
+  const effectsHost = read("host/effects.jsx");
   const effectCalls = [];
   const myDocumentsPath = options.myDocumentsPath || "C:\\Fixture\\Documents";
   const userDataPath = options.userDataPath || "C:\\Fixture\\UserData";
@@ -419,10 +420,11 @@ function createPremiereEffectHostSandbox(options = {}) {
     this.fullName = this.fsName;
     this.name = path.win32.basename(this.fsName);
     this.encoding = "";
+    this.parent = { fsName: path.win32.dirname(this.fsName) };
   }
   Object.defineProperty(FileMock.prototype, "exists", {
     get() {
-      return fileContents.has(this.fsName);
+      return /[\\\/]effects\.jsx$/i.test(this.fsName) || fileContents.has(this.fsName);
     }
   });
   Object.defineProperty(FileMock.prototype, "length", {
@@ -530,7 +532,13 @@ function createPremiereEffectHostSandbox(options = {}) {
     Time: function TimeMock() {}
   };
 
-  vm.runInNewContext(host, sandbox);
+  sandbox.$ = {
+    fileName: path.resolve(__dirname, "..", "host", "index.jsx"),
+    evalFile() {
+      vm.runInNewContext(effectsHost, sandbox);
+    }
+  };
+  vm.runInNewContext(host.replace("var PREMIERE_EFFECTS_ENABLED = false;", "var PREMIERE_EFFECTS_ENABLED = true;"), sandbox);
   return { sandbox, effectCalls };
 }
 
@@ -627,7 +635,7 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   assert.match(generateMatch[1], /parseSelectionResponse/);
   assert.match(generateMatch[1], /createProposal/);
   assert.match(generateMatch[1], /autoEditCodexWorkspacePath\(\)/);
-  assert.match(generateMatch[1], /autoEditCodexSchemaPath\(selectionRequest\)/);
+  assert.match(generateMatch[1], /autoEditCodexSchemaPath\(selectionRequest,\s*runFileId\)/);
   assert.match(generateMatch[1], /ignoreUserConfig:\s*true/);
   assert.match(generateMatch[1], /detectCodexRunner/);
   assert.match(generateMatch[1], /codexAdapter\.runCodexCli/);
@@ -743,6 +751,50 @@ test("current frame AI image screen exposes simplified controls, previews, and s
   assert.match(js, /removeAttribute\("src"\)/);
   assert.match(html, /new image asset/i);
   assert.match(html, /not overwrite/i);
+});
+
+test("Frame AI accepts identity references, shows uncropped results, and dispatches concurrent variants", () => {
+  const html = read("client/index.html");
+  const css = read("client/styles.css");
+  const js = read("client/index.js");
+  const adapter = read("client/codex-adapter.js");
+
+  for (const id of [
+    "addFrameAiReferenceButton",
+    "frameAiReferenceFileInput",
+    "frameAiReferenceList",
+    "frameAiConcurrentCheck",
+    "frameAiGenerationCountInput",
+    "frameAiGeneratedResults"
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`), `${id} is missing`);
+  }
+  assert.match(html, /frameAiReferenceFileInput"[^>]*multiple/);
+  assert.match(html, /frameAiConcurrentCheck"[^>]*type="checkbox"/);
+  assert.doesNotMatch(html, /frameAiConcurrentCheck"[^>]*checked/);
+  assert.match(html, /frameAiGenerationCountInput"[^>]*min="2"[^>]*max="3"[^>]*disabled/);
+  assert.match(html, /frame-ai-generated-shell/);
+  assert.match(css, /\.frame-ai-generated-shell[\s\S]*aspect-ratio:\s*auto/);
+  assert.match(css, /\.frame-ai-generated-shell \.frame-ai-preview[\s\S]*height:\s*auto[\s\S]*object-fit:\s*contain/);
+  assert.match(js, /function frameAiReferencePayload/);
+  assert.match(js, /referenceImages:\s*frameAiReferencePayload\(\)/);
+  assert.match(js, /async function generateFrameAiImageBatch/);
+  assert.match(js, /settled = await Promise\.all\(tasks\)/);
+  assert.match(js, /state\.frameAiGeneratedResults = results/);
+  const countFunction = js.match(/function frameAiGenerationCount\(\) \{([\s\S]*?)\n  \}/);
+  const availabilityFunction = js.match(/function refreshFrameAiActionAvailability\(\) \{([\s\S]*?)\n  \}/);
+  assert.ok(countFunction, "frameAiGenerationCount is missing");
+  assert.ok(availabilityFunction, "refreshFrameAiActionAvailability is missing");
+  assert.doesNotMatch(countFunction[1], /isBusy|isGenerating/);
+  assert.match(countFunction[1], /frameAiConcurrentCheck && els\.frameAiConcurrentCheck\.checked/);
+  assert.match(countFunction[1], /Math\.max\(2, Math\.min\(3/);
+  assert.match(availabilityFunction[1], /addFrameAiReferenceButton\.disabled = isBusy \|\| isGenerating/);
+  assert.match(availabilityFunction[1], /frameAiConcurrentCheck\.disabled = isBusy \|\| isGenerating/);
+  assert.match(availabilityFunction[1], /frameAiGenerationCountInput\.disabled = isBusy \|\| isGenerating \|\| !els\.frameAiConcurrentCheck \|\| !els\.frameAiConcurrentCheck\.checked/);
+  assert.match(js, /generationCount = Math\.max\(2, Math\.min\(3/);
+  assert.match(adapter, /Render each intended person exactly once/);
+  assert.match(adapter, /Never clone, mirror, merge, or duplicate a person/);
+  assert.match(adapter, /referenceImages = cleanReferenceImages/);
 });
 
 test("Frame AI thumbnail request combines YouTube reference and latest subtitle insight", () => {
@@ -911,111 +963,25 @@ test("sequence caption recognition reads only captions inside the selected subti
   assert.equal(data.captionCount, 2);
 });
 
-test("Premiere effect quick palette is embedded in the TF agent panel with searchable favorites UI", () => {
+test("Disabled Effects keeps the searchable favorites palette isolated from the main panel", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
   const manifest = read("CSXS/manifest.xml");
-  const csInterface = read("client/lib/CSInterface.js");
   const paletteHtml = read("client/effect-palette.html");
   const paletteJs = read("client/effect-palette.js");
-  const paletteCss = read("client/effect-palette.css");
 
-  assert.doesNotMatch(html, /id="effectQuickPalette"/);
-  assert.doesNotMatch(css, /\.effect-quick-palette-overlay/);
-  assert.doesNotMatch(css, /\.effect-quick-palette/);
-  assert.match(html, /id="effectPaletteHostOverlay"/);
-  assert.match(html, /id="effectPaletteFrame"/);
-  assert.match(html, /effect-palette\.html\?embedded=1/);
-  assert.match(css, /\.effect-palette-host-overlay/);
-  assert.match(css, /\.effect-palette-host-shell/);
-  assert.match(css, /\.effect-palette-frame/);
+  assert.doesNotMatch(html, /effectToolButton|effectPaletteHostOverlay|effect-palette\.html/);
+  assert.doesNotMatch(js, /effectQuick|EffectQuick|EFFECT_QUICK_|TFAgentEffectPaletteBridge/);
+  assert.doesNotMatch(css, /effect-palette-host|effect-detail|effect-tab-shell/);
   assert.match(manifest, /Extension Id="com\.dnal\.premiereagent\.effectPalette"/);
   assert.match(manifest, /<MainPath>\.\/client\/effect-palette\.html<\/MainPath>/);
-  assert.match(manifest, /<Type>Modeless<\/Type>/);
   assert.match(manifest, /<AutoVisible>false<\/AutoVisible>/);
-  assert.match(csInterface, /requestOpenExtension/);
-  assert.match(js, /EFFECT_QUICK_PALETTE_EXTENSION_ID/);
-  assert.match(js, /function openEffectQuickPaletteWindow/);
-  assert.match(js, /function openEffectQuickEmbeddedPalette/);
-  assert.match(js, /function closeEffectQuickEmbeddedPalette/);
-  assert.match(js, /function focusEffectQuickEmbeddedPalette/);
-  assert.match(js, /closeEmbeddedPalette:\s*closeEffectQuickEmbeddedPalette/);
-  assert.match(js, /focusEmbeddedPalette:\s*focusEffectQuickEmbeddedPalette/);
-  assert.match(js, /function writeEffectQuickOpenRequest/);
-  assert.match(js, /requestOpenExtension/);
-  assert.match(js, /EFFECT_QUICK_OPEN_RETRY_DELAYS_MS/);
-  assert.match(js, /function requestEffectQuickPaletteExtension/);
-  assert.match(js, /function scheduleEffectQuickOpenRetry/);
-  assert.match(js, /EFFECT_QUICK_OPEN_ACK_TIMEOUT_MS/);
-  assert.match(js, /function readEffectQuickOpenRequest/);
-  assert.match(js, /function effectQuickOpenRequestConsumed/);
-  assert.match(js, /openSequence/);
-  assert.match(js, /consumedAt/);
-  assert.match(js, /effect-palette-open-request\.json/);
-  assert.doesNotMatch(js, /SetWindowsHookEx/);
-  assert.doesNotMatch(js, /GetForegroundWindow/);
-  assert.doesNotMatch(js, /TF_AGENT_EFFECT_QUICK_HOTKEY/);
-  assert.doesNotMatch(js, /function positionEffectQuickPalette/);
-  assert.doesNotMatch(js, /function effectQuickPanelPointFromScreen/);
-
-  for (const id of [
-    "effectPaletteSearch",
-    "effectPaletteList",
-    "effectPaletteStatus",
-    "effectPaletteEmpty",
-    "effectPaletteFavoriteFilter",
-    "effectPaletteTargetStatus",
-    "effectPaletteApiStatus",
-    "effectPaletteRefreshTargetsButton",
-    "effectPaletteApplyLog",
-    "effectPaletteCloseButton"
-  ]) {
-    assert.match(paletteHtml, new RegExp(`id="${id}"`), `${id} is missing`);
+  for (const id of ["effectPaletteSearch", "effectPaletteList", "effectPaletteFavoriteFilter", "effectPaletteApplyLog"]) {
+    assert.match(paletteHtml, new RegExp(`id="${id}"`));
   }
-
-  assert.doesNotMatch(paletteHtml, /ALT \+ ENTER|Alt\+Enter/);
-  assert.match(paletteHtml, /Navigate/);
-  assert.match(paletteHtml, /Apply/);
-  assert.match(paletteHtml, /Favorites/);
-  assert.match(paletteJs, /function renderEffectPalette/);
-  assert.match(paletteJs, /function applySelectedEffect/);
-  assert.match(paletteJs, /function toggleEffectFavorite/);
-  assert.match(paletteJs, /function loadFavoriteEffectIds/);
-  assert.match(paletteJs, /localStorage\.setItem/);
-  assert.match(paletteJs, /EFFECT_PALETTE_REQUEST_POLL_INTERVAL_MS/);
-  assert.match(paletteJs, /EFFECT_PALETTE_STARTUP_POLL_COUNT/);
-  assert.match(paletteJs, /function startOpenRequestPolling/);
-  assert.match(paletteJs, /function markOpenRequestConsumed/);
-  assert.match(paletteJs, /function parentBridge/);
-  assert.match(paletteJs, /window\.parent\.TFAgentEffectPaletteBridge/);
-  assert.match(paletteJs, /function isEmbeddedPaletteWindow/);
-  assert.match(paletteJs, /TFAgentEffectPaletteFrame/);
-  assert.match(paletteJs, /shellReadyAt/);
-  assert.match(paletteJs, /windowReadyAt/);
-  assert.match(paletteJs, /window\.focus\(\)/);
-  assert.match(paletteJs, /function formatEffectListStatus/);
-  assert.match(paletteJs, /presetApiLimited/);
-  assert.match(paletteJs, /presetFileCount/);
-  assert.match(paletteJs, /itemType/);
-  assert.match(paletteJs, /function effectKindLabel/);
-  assert.match(paletteJs, /data-item-type/);
   assert.match(paletteJs, /hostJsonCall\("listPremiereEffects"/);
-  assert.match(paletteJs, /hostJsonCall\("previewPremiereEffectTargets"/);
-  assert.match(paletteJs, /hostJsonCall\("applyPremiereEffectToSelection"/);
-  assert.match(paletteJs, /event\.key === "Escape"/);
-  assert.match(paletteJs, /event\.key === "ArrowDown"/);
-  assert.match(paletteJs, /event\.key === "ArrowUp"/);
-  assert.match(paletteJs, /event\.key === "Tab"/);
-  assert.match(paletteJs, /window\.moveTo/);
-  assert.ok(paletteJs.includes("타임라인에서 클립을 선택한 뒤 효과를 적용하세요."));
-  assert.match(paletteCss, /\.effect-palette-window/);
-  assert.match(paletteCss, /\.effect-row\.is-selected/);
-  assert.match(paletteCss, /\.favorite-toggle/);
-  assert.match(paletteCss, /\.effect-kind/);
-  assert.match(paletteCss, /\[data-item-type="preset"\]/);
 });
-
 test("Premiere effect quick palette has no FX button in the panel", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
@@ -1041,36 +1007,20 @@ test("settings is the fixed bottom control in the tool sidebar", () => {
   assert.match(css, /\.tool-sidebar-scroll\s*\{[\s\S]*?overflow-y:\s*auto;/);
 });
 
-test("Premiere effect quick palette does not register Alt+Enter shortcuts", () => {
+test("Disabled Effects registers no shortcuts or document-wide pointer listeners", () => {
   const js = read("client/index.js");
-  const html = read("client/index.html");
   const paletteHtml = read("client/effect-palette.html");
   const paletteJs = read("client/effect-palette.js");
   const overlayPs = read("client/effect-palette-overlay.ps1");
   const hostJsx = read("host/index.jsx");
-  const openStart = js.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = js.indexOf("function openEffectQuickPalette(options)", openStart);
-  const openFunction = openStart >= 0 && openEnd > openStart ? js.slice(openStart, openEnd) : "";
 
-  assert.match(html, /id="effectPaletteHostOverlay"/);
-  assert.match(html, /id="effectPaletteFrame"/);
-  assert.match(js, /"effectPaletteHostOverlay"/);
-  assert.match(js, /"effectPaletteFrame"/);
-  assert.doesNotMatch(js, /on\(document,\s*"keydown",\s*handleEffectQuickKeydown\)/);
-  assert.doesNotMatch(js, /if \(event\.altKey && event\.key === "Enter"\)/);
-  assert.doesNotMatch(js, /function handleEffectQuickKeydown/);
-  assert.doesNotMatch(js, /Alt\+Enter|ALT \+ ENTER|premiereGlobalHotkey|effectQuickHotkey|global hotkey/i);
+  assert.doesNotMatch(js, /effectQuick|EffectQuick|EFFECT_QUICK_|rememberEffect/);
+  assert.doesNotMatch(js, /on\(document,\s*"(?:keydown|mousemove|pointerdown)"[^\n]*Effect/);
   assert.doesNotMatch(paletteHtml, /Alt\+Enter|ALT \+ ENTER/);
   assert.doesNotMatch(paletteJs, /Alt\+Enter|premiereGlobalHotkey|panel activation/i);
   assert.doesNotMatch(overlayPs, /Alt\+Enter|ALT \+ ENTER/);
   assert.doesNotMatch(hostJsx, /Alt\+Enter|global hotkey/i);
-  assert.match(openFunction, /openEffectQuickEmbeddedPalette\(request\)/);
-  assert.match(openFunction, /return;/);
-  assert.doesNotMatch(openFunction, /requestEffectQuickPanelActivation/);
-  assert.match(js, /overlay\.hidden = false/);
-  assert.match(js, /focusEffectQuickEmbeddedPalette\(\)/);
 });
-
 test("Premiere effect palette has a dark first-paint shell before JavaScript or host data", () => {
   const paletteHtml = read("client/effect-palette.html");
   const paletteCss = read("client/effect-palette.css");
@@ -1083,8 +1033,8 @@ test("Premiere effect palette has a dark first-paint shell before JavaScript or 
     paletteHtml.indexOf('id="effectPaletteCriticalStyle"') < paletteHtml.indexOf('href="./effect-palette.css"'),
     "critical paint CSS must load before the external stylesheet"
   );
-  assert.match(criticalStyle[1], /html,\s*body\s*\{[\s\S]*background:\s*#111315/i);
-  assert.match(criticalStyle[1], /\.effect-palette-window\s*\{[\s\S]*background:\s*#111315/i);
+  assert.match(criticalStyle[1], /html,\s*body\s*\{[\s\S]*background:\s*#161718/i);
+  assert.match(criticalStyle[1], /\.effect-palette-window\s*\{[\s\S]*background:\s*#161718/i);
   assert.match(criticalStyle[1], /\.palette-searchbar/);
   assert.doesNotMatch(htmlBodyCss[1], /background:\s*transparent/i, "external CSS should not make the modeless window transparent during cold load");
 });
@@ -1101,72 +1051,40 @@ test("Premiere effect palette does not block first body paint on the CEP host br
     /<script(?![^>]*\bdefer\b)[^>]*\bsrc=/,
     "external scripts in the head must use defer so CEP can paint the body shell before host bridge loading completes"
   );
-  assert.match(paletteHtml, /<body[^>]*bgcolor="#111315"/);
-  assert.match(paletteHtml, /<body[^>]*style="[^"]*background:\s*#111315/);
-  assert.match(paletteHtml, /<main[^>]*style="[^"]*background:\s*#111315/);
+  assert.match(paletteHtml, /<body[^>]*bgcolor="#161718"/);
+  assert.match(paletteHtml, /<body[^>]*style="[^"]*background:\s*#161718/);
+  assert.match(paletteHtml, /<main[^>]*style="[^"]*background:\s*#161718/);
 });
 
-test("Premiere effect palette opens as a larger modeless window near the pointer", () => {
+test("Standalone effect palette keeps its modeless size while the main panel never opens it", () => {
   const manifest = read("CSXS/manifest.xml");
   const panelJs = read("client/index.js");
-  const csInterface = read("client/lib/CSInterface.js");
   const paletteJs = read("client/effect-palette.js");
   const paletteCss = read("client/effect-palette.css");
   const effectExtension = manifest.match(/<Extension Id="com\.dnal\.premiereagent\.effectPalette">([\s\S]*?)<\/Extension>/);
 
   assert.ok(effectExtension, "effect palette extension manifest block is missing");
   assert.match(effectExtension[1], /<Size>\s*<Width>520<\/Width>\s*<Height>640<\/Height>\s*<\/Size>/);
-  assert.match(effectExtension[1], /<MinSize>\s*<Width>420<\/Width>\s*<Height>500<\/Height>\s*<\/MinSize>/);
-  assert.match(panelJs, /EFFECT_QUICK_PALETTE_WINDOW_WIDTH = 520/);
-  assert.match(panelJs, /EFFECT_QUICK_PALETTE_WINDOW_HEIGHT = 640/);
-  assert.match(panelJs, /"width=" \+ EFFECT_QUICK_PALETTE_WINDOW_WIDTH \+ ",height=" \+ EFFECT_QUICK_PALETTE_WINDOW_HEIGHT/);
-  assert.match(csInterface, /width=520,height=640/);
+  assert.match(effectExtension[1], /<AutoVisible>false<\/AutoVisible>/);
   assert.match(paletteJs, /EFFECT_PALETTE_WINDOW_WIDTH = 520/);
   assert.match(paletteJs, /EFFECT_PALETTE_WINDOW_HEIGHT = 640/);
   assert.match(paletteCss, /min-width:\s*420px/);
   assert.match(paletteCss, /min-height:\s*500px/);
-  assert.doesNotMatch(panelJs, /width=380,height=460/);
-  assert.doesNotMatch(csInterface, /width=380,height=460/);
+  assert.doesNotMatch(panelJs, /effect-palette\.html|requestOpenExtension|openEffectQuick/);
 });
-
-test("Premiere effect quick palette prefers a panel-owned popup before cold CEP modeless fallback", () => {
+test("Disabled Effects has no panel popup or cold modeless fallback path", () => {
   const panelJs = read("client/index.js");
-  const paletteJs = read("client/effect-palette.js");
-  const requestStart = panelJs.indexOf("function requestEffectQuickPaletteExtension");
-  const requestEnd = panelJs.indexOf("function scheduleEffectQuickOpenRetry", requestStart);
-  const requestFunction = requestStart >= 0 && requestEnd > requestStart ? panelJs.slice(requestStart, requestEnd) : "";
+  const manifest = read("CSXS/manifest.xml");
 
-  assert.ok(requestFunction, "quick palette open function is missing");
-  assert.match(panelJs, /window\.TFAgentEffectPaletteBridge/);
-  assert.match(panelJs, /function openEffectQuickPalettePopup/);
-  assert.match(panelJs, /effect-palette\.html\?popup=1/);
-  assert.ok(
-    requestFunction.indexOf("openEffectQuickPalettePopup") >= 0,
-    "popup open attempt should be inside requestEffectQuickPaletteExtension"
-  );
-  assert.ok(
-    requestFunction.indexOf("openEffectQuickPalettePopup") < requestFunction.indexOf("requestOpenExtension"),
-    "panel-owned popup must be attempted before cold CEP modeless requestOpenExtension"
-  );
-  assert.match(requestFunction, /requestOpenExtension/);
-  assert.match(paletteJs, /function openerHostJsonCall/);
-  assert.match(paletteJs, /window\.opener\.TFAgentEffectPaletteBridge/);
-  assert.match(paletteJs, /openerHostJsonCall\(name, payload, timeoutMs\)/);
+  assert.doesNotMatch(panelJs, /TFAgentEffectPaletteBridge|openEffectQuickPalettePopup|requestOpenExtension|effect-palette\.html/);
+  assert.match(manifest, /Extension Id="com\.dnal\.premiereagent\.effectPalette"[\s\S]*?<AutoVisible>false<\/AutoVisible>/);
 });
-
-test("Premiere effect quick palette removes global hotkey auto-repeat", () => {
+test("Disabled Effects has no global hotkey auto-repeat runtime", () => {
   const panelJs = read("client/index.js");
-  const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
-  const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
 
-  assert.ok(openFunction, "quick palette open function is missing");
-  assert.doesNotMatch(panelJs, /EFFECT_QUICK_AUTO_REPEAT_DELAY_MS/);
-  assert.doesNotMatch(panelJs, /function scheduleEffectQuickAutoRepeat/);
-  assert.doesNotMatch(panelJs, /premiereGlobalHotkeyAutoRepeat|autoRepeat/);
-  assert.doesNotMatch(openFunction, /premiereGlobalHotkey|scheduleEffectQuickAutoRepeat/);
+  assert.doesNotMatch(panelJs, /EFFECT_QUICK_AUTO_REPEAT_DELAY_MS|scheduleEffectQuickAutoRepeat/);
+  assert.doesNotMatch(panelJs, /premiereGlobalHotkeyAutoRepeat|effectQuick|EffectQuick|autoRepeat/);
 });
-
 test("Premiere effect quick palette does not include the Windows global hotkey helper", () => {
   const panelJs = read("client/index.js");
 
@@ -1190,32 +1108,25 @@ test("Premiere effect quick palette removes hotkey diagnostics and panel activat
   assert.doesNotMatch(paletteJs, /appendPanelActivationLog|패널 활성화|Alt\+Enter/);
 });
 
-test("Premiere effect quick palette opens embedded palette without panel activation shortcut plumbing", () => {
+test("Disabled Effects has no embedded palette activation plumbing", () => {
   const panelJs = read("client/index.js");
-  const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
-  const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
+  const panelHtml = read("client/index.html");
 
-  assert.ok(openFunction, "quick palette open function is missing");
-  assert.match(openFunction, /request = createEffectQuickOpenRequest\(requestOptions\)/);
-  assert.doesNotMatch(openFunction, /requestEffectQuickPanelActivation|panelActivation/);
-  assert.match(openFunction, /writeEffectQuickOpenRequest\(requestOptions, request\) \|\| request/);
-  assert.ok(
-    openFunction.indexOf("openEffectQuickEmbeddedPalette(request)") < openFunction.indexOf("requestEffectQuickPaletteExtension(request)"),
-    "external/modeless extension must remain a last fallback after embedded palette open"
-  );
+  assert.doesNotMatch(panelJs, /openEffectQuickPaletteWindow|openEffectQuickEmbeddedPalette|requestEffectQuickPanelActivation/);
+  assert.doesNotMatch(panelJs, /TFAgentEffectPaletteBridge|writeEffectQuickOpenRequest/);
+  assert.doesNotMatch(panelHtml, /effectPaletteHostOverlay|effectPaletteFrame|effect-palette\.html/);
 });
-
-test("Premiere effect palette rows expose separate apply and favorite text buttons", () => {
+test("Premiere effect palette rows expose separate apply and compact accessible favorite buttons", () => {
   const paletteJs = read("client/effect-palette.js");
   const paletteCss = read("client/effect-palette.css");
 
   assert.match(paletteJs, /function applyEffectAtIndex/);
   assert.match(paletteJs, /data-apply-index/);
-  assert.match(paletteJs, /applyButton\.textContent = effectCanApply\(item\) \? "적용" : "수동"/);
+  assert.match(paletteJs, /applyButton\.textContent = effectApplyButtonLabel\(item\)/);
   assert.doesNotMatch(paletteJs, /return "시도"/);
   assert.match(paletteJs, /if \(effectCanAttemptApply\(item\)\) \{[\s\S]*return "적용";/);
-  assert.match(paletteJs, /favorite\.textContent = item\.favorite \? "해제" : "즐겨찾기"/);
+  assert.match(paletteJs, /favorite\.setAttribute\("aria-label", item\.favorite \? "해제" : "즐겨찾기"\)/);
+  assert.match(paletteJs, /favorite\.textContent = item\.favorite \? "★" : "☆"/);
   assert.match(paletteJs, /event\.target\.closest\("\[data-apply-index\]"\)/);
   assert.match(paletteJs, /on\(els\.effectPaletteList,\s*"dblclick",\s*handleListDoubleClick\)/);
   assert.match(paletteJs, /function handleListDoubleClick/);
@@ -1274,18 +1185,22 @@ test("Premiere effect palette preserves Korean IME composition in the search inp
   assert.match(paletteJs, /event\.key === " " && !eventTargetIsSearchInput\(event\)/);
 });
 
-test("Premiere effect palette uses restrained readable neutral styling", () => {
+test("Premiere effect palette uses the canonical TF Agent dark and orange tokens", () => {
   const paletteHtml = read("client/effect-palette.html");
   const paletteCss = read("client/effect-palette.css");
   const overlayPs = read("client/effect-palette-overlay.ps1");
 
-  assert.match(paletteHtml, /background:\s*#111315/i);
-  assert.match(paletteCss, /--bg:\s*#111315/i);
-  assert.match(paletteCss, /--surface:\s*#181b1f/i);
-  assert.match(paletteCss, /--text:\s*#f2f4f6/i);
+  assert.match(paletteHtml, /background:\s*#161718/i);
+  assert.doesNotMatch(paletteHtml, /#111315/i);
+  assert.match(paletteCss, /--bg:\s*#161718/i);
+  assert.match(paletteCss, /--surface:\s*#1d2021/i);
+  assert.match(paletteCss, /--text:\s*#f2f0ea/i);
+  assert.match(paletteCss, /--accent:\s*#ffb03a/i);
+  assert.match(paletteCss, /--accent-strong:\s*#f08d18/i);
   assert.doesNotMatch(paletteCss, /nth-child\(4n/i);
   assert.doesNotMatch(paletteCss, /linear-gradient/i);
-  assert.match(paletteCss, /\.effect-row\.is-selected[\s\S]*#232a30/i);
+  assert.match(paletteCss, /\.effect-row\.is-selected[\s\S]*background:\s*var\(--surface-3\)/i);
+  assert.match(paletteCss, /\.effect-row\.is-selected[\s\S]*box-shadow:\s*inset 3px 0 0 var\(--accent\)/i);
   assert.match(paletteCss, /\.effect-row\[data-apply-supported="false"\][\s\S]*opacity:\s*0\.72/i);
   assert.match(overlayPs, /\$form\.BackColor = \[System\.Drawing\.Color\]::FromArgb\(17, 19, 21\)/);
   assert.match(overlayPs, /\$listView\.BackColor = \[System\.Drawing\.Color\]::FromArgb\(24, 27, 31\)/);
@@ -1304,39 +1219,20 @@ test("Premiere native effect overlay remains styled only as a packaged fallback"
   assert.match(overlayPs, /FromArgb\(124, 199, 255\)/);
 });
 
-test("Premiere effect palette treats file-scanned presets as QE attempts with clear unsupported copy", () => {
+test("Standalone effect palette keeps file-scanned presets manual and out of apply calls", () => {
   const paletteJs = read("client/effect-palette.js");
-  const panelJs = read("client/index.js");
   const overlayPs = read("client/effect-palette-overlay.ps1");
+  const panelJs = read("client/index.js");
 
   assert.match(paletteJs, /function effectCanApply/);
   assert.match(paletteJs, /function effectCanAttemptApply/);
-  assert.match(paletteJs, /function effectApplyButtonLabel/);
   assert.match(paletteJs, /function effectApplyUnsupportedMessage/);
-  assert.match(paletteJs, /function presetApplyUnavailableMessage/);
-  assert.match(paletteJs, /function presetApplyUnavailableSummary/);
-  assert.match(paletteJs, /function applyFailureSummary/);
-  assert.match(paletteJs, /function applyFailureDetail/);
-  assert.match(paletteJs, /function userFacingApplyError/);
-  assert.match(paletteJs, /data-apply-supported/);
-  assert.match(paletteJs, /data-apply-attemptable/);
-  assert.match(paletteJs, /effectCanApply\(item\) \|\| lowerText\(item && item\.itemType\) === "preset"/);
-  assert.match(paletteJs, /applyButton\.disabled = !effectCanAttemptApply\(item\)/);
-  assert.match(paletteJs, /applyButton\.textContent = effectApplyButtonLabel\(item\)/);
-  assert.match(paletteJs, /QE preset apply\/addPreset/);
-  assert.match(paletteJs, /호스트 진단/);
-  assert.match(paletteJs, /Effects > Presets/);
   assert.match(paletteJs, /applyButton\.disabled = !effectCanApply\(item\)/);
-  assert.match(paletteJs, /applyButton\.textContent = effectCanApply\(item\) \? "적용" : "수동"/);
-  assert.match(paletteJs, /if \(!effectCanApply\(item\)\) \{[\s\S]*setStatus\(effectApplyUnsupportedMessage\(item\), true\);[\s\S]*return;/);
+  assert.match(paletteJs, /if \(!effectCanApply\(state\.filtered\[index\]\)\)/);
   assert.match(overlayPs, /function Effect-Apply-Supported/);
-  assert.match(overlayPs, /\$applyButton\.Enabled = \(\$listView\.SelectedItems\.Count -gt 0 -and \(Effect-Apply-Supported \(Selected-Effect\)\)\)/);
-  assert.match(overlayPs, /if \(!\(Effect-Apply-Supported \$effect\)\) \{[\s\S]*\$statusLabel\.Text = Preset-Unsupported-Message \$effect[\s\S]*return/);
-  assert.match(panelJs, /action\.effect\.applySupported === false/);
-  assert.match(panelJs, /applySupported:\s*false/);
-  assert.doesNotMatch(panelJs, /applyPremiereEffectToSelection[\s\S]{0,220}applySupported === false/);
+  assert.match(overlayPs, /Preset-Unsupported-Message/);
+  assert.doesNotMatch(panelJs, /applyPremiereEffectToSelection|applySupported:\s*false/);
 });
-
 test("Premiere preset apply failures keep status short and full Korean guidance in the apply log detail", () => {
   const paletteJs = read("client/effect-palette.js");
   const paletteCss = read("client/effect-palette.css");
@@ -1357,27 +1253,13 @@ test("Premiere preset apply failures keep status short and full Korean guidance 
   assert.match(paletteCss, /\.palette-apply-log \.apply-log-detail[\s\S]*overflow-wrap:\s*anywhere/);
 });
 
-test("Premiere HTML effect palette clears stale native actions without starting native polling", () => {
+test("Disabled Effects starts no native action polling or overlay process", () => {
   const panelJs = read("client/index.js");
-  const pollStart = panelJs.indexOf("function pollEffectQuickNativeAction");
-  const pollEnd = panelJs.indexOf("function handleEffectQuickNativeAction", pollStart);
-  const pollFunction = pollStart >= 0 && pollEnd > pollStart ? panelJs.slice(pollStart, pollEnd) : "";
-  const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
-  const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
 
-  assert.ok(pollFunction, "native action polling function is missing");
-  assert.ok(openFunction, "quick palette open function is missing");
-  assert.match(panelJs, /function clearEffectQuickNativeActionFile/);
-  assert.match(panelJs, /function stopEffectQuickNativeOverlay/);
-  assert.match(openFunction, /stopEffectQuickNativeOverlay\(\)/);
-  assert.match(openFunction, /clearEffectQuickNativeActionFile\(request && request\.requestId \|\| ""\)/);
-  assert.doesNotMatch(openFunction, /startEffectQuickNativeActionPolling\(\)/);
-  assert.doesNotMatch(openFunction, /spawnEffectQuickNativeOverlay\(/);
-  assert.match(pollFunction, /action\.requestId !== state\.effectQuickNativeRequestId/);
-  assert.match(pollFunction, /writeEffectQuickNativePaletteState\(\{[\s\S]*lastActionId:\s*action\.actionId/);
+  assert.doesNotMatch(panelJs, /pollEffectQuickNativeAction|startEffectQuickNativeActionPolling/);
+  assert.doesNotMatch(panelJs, /spawnEffectQuickNativeOverlay|clearEffectQuickNativeActionFile/);
+  assert.doesNotMatch(panelJs, /setInterval\([^\n]*Effect|childProcess\.spawn[^\n]*effect/i);
 });
-
 test("Premiere effect palette close-after-apply checkbox controls whether apply closes the modal", () => {
   const paletteHtml = read("client/effect-palette.html");
   const paletteJs = read("client/effect-palette.js");
@@ -1390,7 +1272,8 @@ test("Premiere effect palette close-after-apply checkbox controls whether apply 
   assert.match(paletteJs, /state\.closeAfterApply = loadCloseAfterApplySetting\(\)/);
   assert.match(paletteJs, /saveCloseAfterApplySetting\(state\.closeAfterApply\)/);
   assert.match(paletteJs, /var shouldCloseAfterApply = state\.closeAfterApply/);
-  assert.match(paletteJs, /if \(shouldCloseAfterApply\) \{\s*setTimeout\(closeWindow, 120\);/);
+  assert.match(paletteJs, /if \(shouldCloseAfterApply && !appliedStatusIsError\) \{\s*setTimeout\(closeWindow, 120\);/);
+  assert.match(paletteJs, /if \(shouldCloseAfterApply && failedItems < 1 && skippedTargets < 1\) \{\s*setTimeout\(closeWindow, 120\);/);
   assert.match(paletteJs, /if \(appliedStatus && !shouldCloseAfterApply\)/);
   assert.match(paletteCss, /\.close-after-apply/);
 });
@@ -1408,62 +1291,17 @@ test("Premiere effect quick palette does not start a global hotkey on panel star
   assert.doesNotMatch(js, /window\.addEventListener\("beforeunload", cleanupEffectQuickGlobalHotkey\)/);
 });
 
-test("Premiere effect quick palette opens the embedded HTML palette instead of the native overlay by default", () => {
+test("Disabled Effects opens neither embedded HTML nor native overlay by default", () => {
   const panelJs = read("client/index.js");
+  const panelHtml = read("client/index.html");
+  const manifest = read("CSXS/manifest.xml");
   const overlayPs = read("client/effect-palette-overlay.ps1");
-  const openStart = panelJs.indexOf("function openEffectQuickPaletteWindow");
-  const openEnd = panelJs.indexOf("function openEffectQuickPalette(options)", openStart);
-  const openFunction = openStart >= 0 && openEnd > openStart ? panelJs.slice(openStart, openEnd) : "";
-  const spawnStart = panelJs.indexOf("function spawnEffectQuickNativeOverlay");
-  const spawnEnd = panelJs.indexOf("function openEffectQuickNativePalette", spawnStart);
-  const spawnFunction = spawnStart >= 0 && spawnEnd > spawnStart ? panelJs.slice(spawnStart, spawnEnd) : "";
 
-  assert.ok(openFunction, "quick palette open function is missing");
-  assert.ok(spawnFunction, "native overlay spawn function is missing");
-  assert.match(panelJs, /EFFECT_QUICK_NATIVE_STATE_FILE_NAME = "effect-palette-native-state\.json"/);
-  assert.match(panelJs, /EFFECT_QUICK_NATIVE_ACTION_FILE_NAME = "effect-palette-native-action\.json"/);
-  assert.match(panelJs, /EFFECT_QUICK_NATIVE_DIAGNOSTICS_FILE_NAME = "effect-palette-native-diagnostics\.json"/);
-  assert.match(panelJs, /EFFECT_QUICK_NATIVE_OVERLAY_SCRIPT = "client\/effect-palette-overlay\.ps1"/);
-  assert.match(panelJs, /function openEffectQuickNativePalette/);
-  assert.match(panelJs, /function writeEffectQuickNativePaletteState/);
-  assert.match(panelJs, /function effectQuickNativeDiagnosticsPath/);
-  assert.match(panelJs, /function readEffectQuickNativeDiagnostics/);
-  assert.match(panelJs, /function scheduleEffectQuickNativeVisibilityFallback/);
-  assert.match(panelJs, /function startEffectQuickNativeActionPolling/);
-  assert.match(panelJs, /function handleEffectQuickNativeAction/);
-  assert.match(openFunction, /request = writeEffectQuickOpenRequest\(requestOptions, request\) \|\| request/);
-  assert.match(openFunction, /openEffectQuickEmbeddedPalette\(request\)/);
-  assert.match(openFunction, /requestEffectQuickPaletteExtension\(request\)/);
-  assert.match(openFunction, /scheduleEffectQuickOpenRetry\(request\)/);
-  assert.doesNotMatch(openFunction, /openEffectQuickNativePalette\(requestOptions\)/);
-  assert.doesNotMatch(openFunction, /spawnEffectQuickNativeOverlay\(/);
-  assert.doesNotMatch(openFunction, /startEffectQuickNativeActionPolling\(\)/);
-  assert.ok(
-    openFunction.indexOf("writeEffectQuickOpenRequest(requestOptions, request)") < openFunction.indexOf("openEffectQuickEmbeddedPalette(request)"),
-    "CEP HTML open request must be written before showing the embedded palette"
-  );
-  assert.ok(
-    openFunction.indexOf("openEffectQuickEmbeddedPalette(request)") < openFunction.indexOf("requestEffectQuickPaletteExtension(request)"),
-    "embedded panel palette must be attempted before external CEP fallback"
-  );
-  assert.match(spawnFunction, /"-DiagnosticsPath"/);
-  assert.match(spawnFunction, /diagnosticsPath/);
-  assert.match(spawnFunction, /windowsHide:\s*false/);
-  assert.doesNotMatch(spawnFunction, /windowsHide:\s*true/);
-  assert.match(spawnFunction, /child\.stderr\.on\("data"/);
+  assert.doesNotMatch(panelJs, /effectQuick|EffectQuick|EFFECT_QUICK_|openEffectWorkflow/);
+  assert.doesNotMatch(panelHtml, /effectPaletteHostOverlay|effectPaletteFrame|effect-palette\.html/);
+  assert.match(manifest, /Extension Id="com\.dnal\.premiereagent\.effectPalette"[\s\S]*?<AutoVisible>false<\/AutoVisible>/);
   assert.match(overlayPs, /Add-Type -AssemblyName System\.Windows\.Forms/);
-  assert.match(overlayPs, /\[string\] \$DiagnosticsPath/);
-  assert.match(overlayPs, /function Write-Diagnostic/);
-  assert.match(overlayPs, /Write-Diagnostic "starting"/);
-  assert.match(overlayPs, /Write-Diagnostic "shown"/);
-  assert.match(overlayPs, /\$form\.TopMost = \$true/);
-  assert.match(overlayPs, /\$searchBox = New-Object System\.Windows\.Forms\.TextBox/);
-  assert.match(overlayPs, /\$listView = New-Object System\.Windows\.Forms\.ListView/);
-  assert.match(overlayPs, /Write-Action "apply"/);
-  assert.match(overlayPs, /Write-Action "toggleFavorite"/);
-  assert.doesNotMatch(overlayPs, /requestOpenExtension|CEPHtmlEngine/);
 });
-
 test("Premiere effect quick palette does not prewarm cold CEP modeless on panel startup", () => {
   const panelJs = read("client/index.js");
   const initMatch = panelJs.match(/document\.addEventListener\("DOMContentLoaded", function \(\) \{([\s\S]*?)\n  \}\);/);
@@ -1703,7 +1541,7 @@ test("Premiere effect host includes QE preset items with searchable preset metad
   assert.match(voiceClean.matchText, /audio presets/);
 });
 
-test("Premiere effect host reports diagnostics for fallback-only effect listing", () => {
+test("Premiere effect host reports unavailable runtime diagnostics for an empty effect listing", () => {
   const { sandbox } = createPremiereEffectHostSandbox({
     videoEffects: null,
     audioEffects: null,
@@ -1716,14 +1554,17 @@ test("Premiere effect host reports diagnostics for fallback-only effect listing"
   const presetSource = data.diagnostics.presetSources.find((source) => source.method === "qe.project.getPresetList");
 
   assert.equal(listResult.ok, true, listResult.error);
+  assert.deepEqual(data.effects, []);
   assert.equal(data.apiLimited, true);
-  assert.equal(data.fallbackOnly, true);
+  assert.equal(data.fallbackOnly, false);
   assert.equal(data.diagnostics.qeAvailable, true);
-  assert.equal(data.diagnostics.fallbackUsed, true);
+  assert.equal(data.diagnostics.fallbackUsed, false);
   assert.equal(videoSource.status, "empty");
   assert.equal(videoSource.added, 0);
   assert.equal(presetSource.status, "error");
   assert.match(presetSource.error, /Preset API unavailable/);
+  assert.match(data.message, /unavailable|usable/i);
+  assert.ok(data.limitations.some((text) => /unavailable|usable|runtime/i.test(text)));
   assert.equal(data.presetCount, 0);
 });
 
@@ -1762,7 +1603,7 @@ test("Premiere effect host scans Documents Premiere profile and parses prfpset p
   assert.equal(preset.presetName, "Soft Glow Punch");
   assert.match(preset.id, /^preset:preset-file:/);
   assert.doesNotMatch(preset.id, /C:\\/);
-  assert.match(preset.hostRef, /Effect Presets and Custom Items\.prfpset#Soft Glow Punch/);
+  assert.match(preset.hostRef, /Effect Presets and Custom Items\.prfpset#tree:5/);
   assert.match(preset.matchText, /preset-file/);
   assert.equal(listResult.data.presetFileCount, 1);
   assert.equal(listResult.data.presetParsedCount, 1);
@@ -2998,7 +2839,12 @@ test("Codex app-server imageGeneration decodes base64 result into managed output
       sourceFramePath,
       userRequest: "make a thumbnail",
       outputPath,
-      outputDirectory: "/tmp/tf-agent/frame-ai/generated"
+      outputDirectory: "/tmp/tf-agent/frame-ai/generated",
+      referenceImages: [
+        { path: "/tmp/tf-agent/frame-ai/reference/mina.png", name: "mina", role: "identity reference" },
+        { path: "/tmp/tf-agent/frame-ai/reference/jun.png", name: "jun", role: "identity reference" }
+      ],
+      referenceThumbnailPath: "/tmp/tf-agent/frame-ai/reference/style.jpg"
     },
     { cwd: "/tmp/tf-agent", outputPath, outputDirectory: "/tmp/tf-agent/frame-ai/generated", timeoutMs: 500 },
     harness.deps
@@ -3021,7 +2867,13 @@ test("Codex app-server imageGeneration decodes base64 result into managed output
   emitAppServerMessage(harness.child, { id: 2, result: { thread: { id: "thread-1" } } });
   assert.equal(harness.writes[3].method, "turn/start");
   assert.deepEqual(harness.writes[3].params.input[0], { type: "localImage", path: sourceFramePath });
-  assert.match(harness.writes[3].params.input[1].text, /built-in image_generation capability/);
+  assert.deepEqual(harness.writes[3].params.input.slice(1, 4), [
+    { type: "localImage", path: "/tmp/tf-agent/frame-ai/reference/mina.png" },
+    { type: "localImage", path: "/tmp/tf-agent/frame-ai/reference/jun.png" },
+    { type: "localImage", path: "/tmp/tf-agent/frame-ai/reference/style.jpg" }
+  ]);
+  assert.match(harness.writes[3].params.input[4].text, /built-in image_generation capability/);
+  assert.match(harness.writes[3].params.input[4].text, /Render each intended person exactly once/);
   emitAppServerMessage(harness.child, {
     method: "item/completed",
     params: {

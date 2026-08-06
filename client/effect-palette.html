@@ -1,5 +1,5 @@
 <!doctype html>
-<html style="background: #111315">
+<html style="background: #161718">
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -11,8 +11,8 @@
         height: 100%;
         margin: 0;
         overflow: hidden;
-        background: #111315;
-        color: #f2f4f6;
+        background: #161718;
+        color: #f2f0ea;
         font-family: "Bahnschrift", "Segoe UI", sans-serif;
       }
 
@@ -28,7 +28,7 @@
         min-width: 420px;
         min-height: 500px;
         overflow: hidden;
-        background: #111315;
+        background: #161718;
         border: 1px solid #30363d;
         border-radius: 8px;
       }
@@ -54,12 +54,12 @@
     <script defer src="./lib/CSInterface.js"></script>
     <script defer src="./effect-palette.js"></script>
   </head>
-  <body bgcolor="#111315" style="margin: 0; overflow: hidden; background: #111315; color: #f2f4f6">
-    <main class="effect-palette-window" aria-labelledby="effectPaletteTitle" style="background: #111315">
+  <body bgcolor="#161718" style="margin: 0; overflow: hidden; background: #161718; color: #f2f0ea">
+    <main class="effect-palette-window" aria-labelledby="effectPaletteTitle" style="background: #161718">
       <header class="palette-searchbar">
         <span class="search-mark" aria-hidden="true">/</span>
         <input id="effectPaletteSearch" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Search Premiere effects" aria-label="Search Premiere effects" />
-        <button id="effectPaletteCloseButton" class="window-button" type="button" aria-label="Close">Close</button>
+        <button id="effectPaletteCloseButton" class="window-button" type="button" aria-label="Close" data-overlay-only="true">Close</button>
       </header>
 
       <section class="palette-toolbar" aria-label="Effect palette controls">
@@ -73,7 +73,7 @@
             <button id="effectPaletteApplySelectedButton" class="batch-action-button" type="button" disabled>Apply selected</button>
             <button id="effectPaletteClearSelectionButton" class="batch-action-button" type="button" disabled>Clear</button>
           </div>
-          <label class="close-after-apply" for="effectPaletteCloseAfterApply">
+          <label id="effectPaletteCloseAfterApplyControl" class="close-after-apply" for="effectPaletteCloseAfterApply" data-overlay-only="true">
             <input id="effectPaletteCloseAfterApply" type="checkbox" checked />
             <span>적용 후 닫기</span>
           </label>
@@ -90,7 +90,7 @@
       </section>
 
       <section class="palette-results" aria-label="Effect results">
-        <div id="effectPaletteList" class="effect-list" role="listbox" aria-label="Premiere effect list" aria-multiselectable="true"></div>
+        <div id="effectPaletteList" class="effect-list" role="tree" aria-label="Premiere effect folders" aria-multiselectable="true"></div>
         <div id="effectPaletteEmpty" class="empty-state" hidden>No matching effects.</div>
       </section>
 

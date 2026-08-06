@@ -1,0 +1,319 @@
+{
+  "actions": [
+    {
+      "step": "base-375-layout",
+      "base375": {
+        "bodyWidth": 375,
+        "docWidth": 375,
+        "effectAbovePaste": true,
+        "effectBg": "rgb(36, 40, 41)",
+        "effectBorder": "rgba(255, 176, 58, 0.42)",
+        "effectColor": "rgb(242, 240, 234)",
+        "effectY": 627,
+        "pasteY": 687,
+        "projectLineHeight": "normal",
+        "projectRect": {
+          "height": 52,
+          "width": 68,
+          "x": 8,
+          "y": 327
+        },
+        "projectText": "프로젝트 미디어",
+        "projectWhiteSpace": "normal",
+        "viewport": 375
+      },
+      "innerBase375": {
+        "accent": "#ffb03a",
+        "accentStrong": "#f08d18",
+        "clientHeight": 790,
+        "clientWidth": 245,
+        "paletteBg": "rgb(17, 19, 21)",
+        "scrollHeight": 790,
+        "scrollWidth": 245
+      }
+    },
+    {
+      "step": "project-media-wrap",
+      "projectWrap": {
+        "hasSingleSyllableLine": false,
+        "rectCount": 1,
+        "rects": [
+          {
+            "height": 22.375,
+            "width": 58,
+            "x": 13,
+            "y": 370
+          }
+        ],
+        "text": "프로젝트 미디어"
+      }
+    },
+    {
+      "step": "inject-qa-fixtures",
+      "injectResult": {
+        "ok": false,
+        "reason": "frame-list-missing"
+      }
+    },
+    {
+      "step": "crop-error-wrap-375",
+      "text": "Crop apply failed: No selected Premiere timeline clip is available for effect application in the development preview.",
+      "rect": {
+        "clientHeight": 790,
+        "display": "block",
+        "height": 55.5,
+        "scrollHeight": 790,
+        "width": 243,
+        "x": 1,
+        "y": 636.5
+      }
+    },
+    {
+      "step": "silence-regression-375",
+      "silStateQA": {
+        "effectDisplay": "none",
+        "effectRect": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "iframeDisplay": "block",
+        "iframeHidden": true,
+        "iframeRect": {
+          "height": 0,
+          "width": 0,
+          "x": 0,
+          "y": 0
+        },
+        "silenceDisplay": "block",
+        "silenceRect": {
+          "height": 820,
+          "width": 275,
+          "x": 100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "step": "token-768",
+      "metrics768qa": {
+        "effectAbovePaste": true,
+        "effectBorder": "rgba(255, 176, 58, 0.42)",
+        "effectY": 683,
+        "outerBody": 768,
+        "outerDoc": 768,
+        "pasteY": 753,
+        "viewport": 768
+      },
+      "inner768qa": {
+        "accent": "#ffb03a",
+        "clientHeight": 874,
+        "clientWidth": 614,
+        "scrollHeight": 874,
+        "scrollWidth": 614
+      },
+      "rows": 4
+    },
+    {
+      "step": "token-1280",
+      "metrics1280qa": {
+        "effectAbovePaste": true,
+        "effectBorder": "rgba(255, 176, 58, 0.42)",
+        "effectY": 683,
+        "outerBody": 1280,
+        "outerDoc": 1280,
+        "pasteY": 753,
+        "viewport": 1280
+      },
+      "inner1280qa": {
+        "accent": "#ffb03a",
+        "clientHeight": 874,
+        "clientWidth": 1126,
+        "scrollHeight": 874,
+        "scrollWidth": 1126
+      },
+      "rows": 4
+    },
+    {
+      "step": "scroll-before-375",
+      "listScrollBefore": {
+        "childRows": 4,
+        "clientHeight": 434,
+        "scrollHeight": 434,
+        "scrollTop": 0
+      }
+    },
+    {
+      "step": "scroll-after-375",
+      "listScrollAfter": {
+        "childRows": 4,
+        "clientHeight": 434,
+        "scrollHeight": 434,
+        "scrollTop": 0
+      }
+    }
+  ],
+  "pngChecks": {
+    "token-375.png": {
+      "bytes": 189975,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    },
+    "token-768.png": {
+      "bytes": 202603,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    },
+    "token-1280.png": {
+      "bytes": 225476,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    },
+    "crop-error-wrap-375.png": {
+      "bytes": 209158,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    },
+    "silence-regression-375.png": {
+      "bytes": 95318,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    },
+    "scroll-before-375.png": {
+      "bytes": 189561,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    },
+    "scroll-after-375.png": {
+      "bytes": 189782,
+      "magic": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10
+      ],
+      "isPng": true,
+      "isJfif": false
+    }
+  },
+  "findings": {
+    "effectAbovePaste": true,
+    "orangeTokens": [
+      "#ffb03a",
+      "#f08d18"
+    ],
+    "longEnglishName": "blocked-injection",
+    "tallScrollableList": {
+      "before": {
+        "childRows": 4,
+        "clientHeight": 434,
+        "scrollHeight": 434,
+        "scrollTop": 0
+      },
+      "after": {
+        "childRows": 4,
+        "clientHeight": 434,
+        "scrollHeight": 434,
+        "scrollTop": 0
+      }
+    },
+    "silence": {
+      "effectDisplay": "none",
+      "effectRect": {
+        "height": 0,
+        "width": 0,
+        "x": 0,
+        "y": 0
+      },
+      "iframeDisplay": "block",
+      "iframeHidden": true,
+      "iframeRect": {
+        "height": 0,
+        "width": 0,
+        "x": 0,
+        "y": 0
+      },
+      "silenceDisplay": "block",
+      "silenceRect": {
+        "height": 820,
+        "width": 275,
+        "x": 100,
+        "y": 0
+      }
+    }
+  },
+  "sourceSha256": {
+    "client/index.html": "483e7dd96c424798b84a8846a02ebb826cc355e12ae1c6785ab85497697b7a9c",
+    "client/index.js": "06dbf06fba3f3d1e91c47e6ee5ce7f2850b1ebfb17e1f62b8d9fd6dd1450863f",
+    "client/styles.css": "e35f1556eb37d7355d9006b9811c2a88a6fa53706c122d8813d157a4c960554f",
+    "client/effect-palette.html": "cb9f19bc60993c4b0a511f848ff287753a5c548ef102612a42313f009602d407",
+    "client/effect-palette.js": "8270b7ff1653d847589ce7133993bf27567988f39a4f3b38e207f2bcd790c9f5",
+    "client/effect-palette.css": "42b13324888540b2d5a750dd6f4f42fc5f122644edc58e24c69cc2ae8ec9ba02",
+    "tests/fixtures/dev-preview-cep-mock.js": "f35c9b0855a907eaccb63590240a5defa234b26f02e677ae4c0de6c74bb3574e"
+  }
+}
