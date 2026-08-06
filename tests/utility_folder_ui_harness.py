@@ -70,7 +70,7 @@ def cep_script() -> str:
         state.calls.push(name);
         if(name==="previewUtilityFolderOrganization"){{state.previewPayload=payload(source);setTimeout(()=>callback(ok(preview)),80);return;}}
         if(name==="scanUtilityProjectLibrary"){{callback(ok(scan));return;}}
-        if(name==="ping"){{callback(ok({{premiereHost:true}}));return;}}
+        if(name==="ping"){{callback(ok({{premiereHost:true,utilityOrganizationRootPolicy:"canonical-reuse-v2"}}));return;}}
         if(name==="listMulticamSequence"){{callback(ok({{sequenceName:"Fixture",videoTracks:{{count:0,tracks:[]}},audioTracks:{{count:0,tracks:[]}}}}));return;}}
         callback(ok({{}}));
       }}}};

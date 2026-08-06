@@ -125,6 +125,7 @@
   var AUDIO_SELECTION_REFRESH_INTERVAL_MS = 900;
   var AUDIO_PITCH_REFERENCE_SPEEDS = [50, 75, 100, 125, 150, 200];
   var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";
+  var UTILITY_HOST_ROOT_POLICY = "canonical-reuse-v2";
   var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = true;
   var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;
   var UTILITY_SKIP_SEQUENCES_DEFAULT = true;
@@ -153,6 +154,7 @@
   };
   var cs = createCSInterface();
   var node = loadNode();
+  var currentHostScriptPromise = null;
   var frameAiFileSequence = 0;
   var state = {
     extensionRoot: normalizePath(extensionRootPath()),
@@ -6032,6 +6034,40 @@
     return node.path.join(autoEditCodexWorkspacePath(), runFileId + ".output.json");
   }
 
+  function utilityHostReloadRequired(name) {
+    return name === "scanUtilityProjectLibrary" ||
+      name === "previewUtilityFolderOrganization" ||
+      name === "applyUtilityFolderOrganization";
+  }
+
+  function ensureCurrentHostScript() {
+    var rootPath;
+    var hostPath;
+    var script;
+    if (currentHostScriptPromise) {
+      return currentHostScriptPromise;
+    }
+    rootPath = String(extensionRootPath() || "").replace(/[\\\/]+$/, "");
+    hostPath = rootPath + "/host/index.jsx";
+    script = "(function(){var hostFile=new File(" + JSON.stringify(hostPath) + ");" +
+      "if(!hostFile.exists){throw new Error('TF agent host script is missing: '+hostFile.fsName);}" +
+      "$.evalFile(hostFile);" +
+      "if(typeof PremiereAgent==='undefined'){throw new Error('TF agent host script did not initialize.');}" +
+      "return PremiereAgent.ping();})()";
+    currentHostScriptPromise = evalHost(script, 10000).then(function (raw) {
+      var result = parseHostResult(raw);
+      var data = result && result.data ? result.data : {};
+      if (!result || !result.ok || data.utilityOrganizationRootPolicy !== UTILITY_HOST_ROOT_POLICY) {
+        throw new Error("최신 폴더 정리 호스트를 불러오지 못했습니다. Premiere 패널을 다시 여세요.");
+      }
+      return raw;
+    }).catch(function (error) {
+      currentHostScriptPromise = null;
+      throw error;
+    });
+    return currentHostScriptPromise;
+  }
+
   function readCodexOutputText(runResult, outputPath) {
     if (outputPath && node.available && node.fs && node.fs.existsSync(outputPath)) {
       return node.fs.readFileSync(outputPath, "utf8");
@@ -8271,7 +8307,7 @@
   }
 
   function detectHost() {
-    evalHost("PremiereAgent.ping()", 3000).then(function (raw) {
+    ensureCurrentHostScript().then(function (raw) {
       var result = parseHostResult(raw);
       var data = result && result.data ? result.data : {};
       if (result && result.ok && data.premiereHost === false) {
@@ -8811,7 +8847,13 @@
   }
 
   function hostJsonCall(name, payload, timeoutMs) {
-    return evalHost("PremiereAgent." + name + "(" + JSON.stringify(JSON.stringify(payload || {})) + ")", timeoutMs || HOST_ACTION_TIMEOUT_MS);
+    function invoke() {
+      return evalHost("PremiereAgent." + name + "(" + JSON.stringify(JSON.stringify(payload || {})) + ")", timeoutMs || HOST_ACTION_TIMEOUT_MS);
+    }
+    if (utilityHostReloadRequired(name)) {
+      return ensureCurrentHostScript().then(invoke);
+    }
+    return invoke();
   }
 
   function loadLibraryFolders() {

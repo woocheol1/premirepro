@@ -5039,6 +5039,7 @@
   function utilityOptions(payload) {
     var rawMode = lowerText(firstValue(payload || {}, ["organizeMode", "groupBy", "basis"], "extension"));
     var mode = "extension";
+    var rootBinName = safeBinName(firstValue(payload || {}, ["rootBinName"], "TF Organized"), "TF Organized");
     if (rawMode === "mediatype" || rawMode === "type") {
       mode = "mediaType";
     } else if (rawMode === "sourcefolder" || rawMode === "source") {
@@ -5048,9 +5049,12 @@
     } else if (rawMode === "offline" || rawMode === "missing") {
       mode = "offline";
     }
+    if (utilityLegacyRootBinName(rootBinName, "TF Organized")) {
+      rootBinName = "TF Organized";
+    }
     return {
       organizeMode: mode,
-      rootBinName: safeBinName(firstValue(payload || {}, ["rootBinName"], "TF Organized"), "TF Organized"),
+      rootBinName: rootBinName,
       reuseExistingBins: true,
       createEmptyBins: booleanValue(firstValue(payload || {}, ["createEmptyBins"], false), false),
       skipSequences: booleanValue(firstValue(payload || {}, ["skipSequences"], false), false),
@@ -12810,7 +12814,8 @@
       return ok({
         message: "PremiereAgent host script is loaded.",
         hostName: hostAppName(),
-        premiereHost: true
+        premiereHost: true,
+        utilityOrganizationRootPolicy: "canonical-reuse-v2"
       });
     },
 

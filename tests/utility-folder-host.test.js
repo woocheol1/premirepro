@@ -100,6 +100,23 @@ test("repeated utility folder organization reuses one root folder", () => {
   assert.deepEqual(organizationRoots.map((item) => item.name), ["TF Organized"]);
 });
 
+test("legacy numbered root requests resolve to the canonical folder", () => {
+  const root = bin("Project");
+  const canonical = bin("TF Organized", root);
+  append(root.children, canonical);
+  media(root);
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", {
+    rootBinName: "TF Organized-4",
+    organizeMode: "extension",
+    reuseExistingBins: false
+  });
+
+  assert.equal(preview.rootBinName, "TF Organized");
+  assert.equal(preview.plannedMoves[0].targetBinPath, "TF Organized/MP4");
+});
+
 test("pathless sequences use the English Sequences folder name", () => {
   const root = bin("Project");
   media(root, {
