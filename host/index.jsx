@@ -4853,24 +4853,10 @@
     return organizeGroupName(item, "extension");
   }
 
-  function uniqueChildBinName(parent, name) {
-    var base = safeBinName(name, "TF Organized");
-    var candidate = base;
-    var suffix = 2;
-    while (findChildBin(parent, candidate)) {
-      candidate = base + "-" + suffix;
-      suffix += 1;
-    }
-    return candidate;
-  }
-
   function utilityResolvedRootBinName(root, options) {
     var rootName = safeBinName(options.rootBinName, "TF Organized");
     if (!rootName) {
       return "";
-    }
-    if (options.reuseExistingBins === false) {
-      return uniqueChildBinName(root, rootName);
     }
     return rootName;
   }
@@ -4975,7 +4961,7 @@
     return {
       organizeMode: mode,
       rootBinName: safeBinName(firstValue(payload || {}, ["rootBinName"], "TF Organized"), "TF Organized"),
-      reuseExistingBins: booleanValue(firstValue(payload || {}, ["reuseExistingBins"], false), false),
+      reuseExistingBins: true,
       createEmptyBins: booleanValue(firstValue(payload || {}, ["createEmptyBins"], false), false),
       skipSequences: booleanValue(firstValue(payload || {}, ["skipSequences"], false), false),
       includeOffline: booleanValue(firstValue(payload || {}, ["includeOffline"], true), true),

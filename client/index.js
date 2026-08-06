@@ -125,7 +125,7 @@
   var AUDIO_SELECTION_REFRESH_INTERVAL_MS = 900;
   var AUDIO_PITCH_REFERENCE_SPEEDS = [50, 75, 100, 125, 150, 200];
   var TTS_DEFAULT_SAMPLE_TEXT = "안녕하세요. 샘플 음성입니다.";
-  var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = false;
+  var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = true;
   var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;
   var UTILITY_SKIP_SEQUENCES_DEFAULT = true;
   var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;
@@ -1207,7 +1207,6 @@
       "utilityFolderPreviewPanel",
       "utilityPreviewTabCount",
       "utilityRootBinNameInput",
-      "utilityReuseBinsCheck",
       "utilitySkipSequencesCheck",
       "utilityGroupPathlessByFolderCheck",
       "utilityArchiveExistingFoldersCheck",
@@ -1700,7 +1699,6 @@
       state.utilityPreview = null;
       renderUtilityOrganizationPreview();
     });
-    on(els.utilityReuseBinsCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.utilitySkipSequencesCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.utilityGroupPathlessByFolderCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.utilityArchiveExistingFoldersCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
@@ -12985,7 +12983,6 @@
       els.scanUtilityProjectButton,
       els.previewUtilityOrganizationButton,
       els.utilityRootBinNameInput,
-      els.utilityReuseBinsCheck,
       els.utilitySkipSequencesCheck,
       els.utilityGroupPathlessByFolderCheck,
       els.utilityArchiveExistingFoldersCheck
@@ -13017,7 +13014,7 @@
       organizeMode: mode,
       groupBy: mode,
       rootBinName: els.utilityRootBinNameInput ? els.utilityRootBinNameInput.value.trim() || "TF Organized" : "TF Organized",
-      reuseExistingBins: els.utilityReuseBinsCheck ? !!els.utilityReuseBinsCheck.checked : UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT,
+      reuseExistingBins: UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT,
       createEmptyBins: UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT,
       skipSequences: skipSequences,
       includeSequences: !skipSequences,

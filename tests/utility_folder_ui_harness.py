@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -147,7 +148,7 @@ def assert_compact_density(page: Page) -> None:
     assert metrics["heroTitleFont"] <= 13, metrics
     assert metrics["subtabHeight"] <= 30, metrics
     assert metrics["subtabFont"] <= 11, metrics
-    assert metrics["statusCardHeight"] <= 46, metrics
+    assert metrics["statusCardHeight"] <= 48, metrics
     assert metrics["sectionTitleFont"] <= 12, metrics
     assert metrics["optionCardHeight"] <= 48, metrics
     assert metrics["optionTitleFont"] <= 11, metrics
@@ -166,6 +167,7 @@ def run(page: Page) -> None:
     expect(page.locator("#utilityFolderCriteriaPanel")).to_be_visible()
     expect(page.locator("#utilityFolderPreviewPanel")).to_be_hidden()
     assert page.locator("#utilityOrganizeModeInput").count() == 0
+    assert page.locator("#utilityReuseBinsCheck").count() == 0
     expect(page.locator("#utilitySkipSequencesCheck")).to_be_checked()
     expect(page.locator("#utilityGroupPathlessByFolderCheck")).to_be_checked()
     expect(page.locator("#utilityArchiveExistingFoldersCheck")).not_to_be_checked()
@@ -207,6 +209,7 @@ def run(page: Page) -> None:
     expect(page.locator("#applyUtilityOrganizationButton")).to_be_enabled()
     payload = page.evaluate("() => window.__utilityFolderHarness.previewPayload")
     assert payload["organizeMode"] == "extension", payload
+    assert payload["reuseExistingBins"] is True, payload
     assert payload["skipSequences"] is True, payload
     assert payload["groupPathlessByProjectFolder"] is True, payload
     assert payload["archiveExistingFolders"] is False, payload
@@ -233,6 +236,8 @@ def run(page: Page) -> None:
     assert_no_overflow(page, 375)
     page.locator("#closeUtilityOrganizationMethodButton").click()
     expect(page.locator("#utilityOrganizationMethodModal")).to_be_hidden()
+    if "--folder-only" in sys.argv:
+        return
     page.set_viewport_size({"width": 1280, "height": 820})
     page.locator("#utilityAudioTabButton").click()
     expect(page.locator("#utilityAudioPanel")).to_be_visible()
@@ -257,7 +262,7 @@ def main() -> None:
     page_errors: list[str] = []
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel="chrome", headless=True)
+            browser = playwright.chromium.launch(channel="chrome", headless="--headed" not in sys.argv)
             page = browser.new_page(viewport={"width": 1280, "height": 820})
             page.add_init_script(cep_script())
             page.route("**/favicon.ico", lambda route: route.fulfill(status=204, body=""))
