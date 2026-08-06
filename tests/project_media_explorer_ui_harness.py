@@ -59,10 +59,11 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert sum(item["path"] == "C:\\Fixture\\shared" for item in row_data) == 2
     assert all("duplicate.mov" not in item["path"] for item in row_data)
     assert all(not item["hasLocation"] for item in row_data)
-    assert page.locator(".project-media-list-head span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태", "위치", "사용위치"]
+    assert page.locator(".project-media-list-head > span").all_text_contents() == ["이름", "형식", "파일 경로", "소스 범위", "상태", "위치", "사용위치"]
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration strong')).to_have_text("0:05")
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-duration span')).to_have_count(0)
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-name span')).to_have_count(0)
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-format span')).to_have_text("VIDEO")
     expect(page.locator('[data-project-item-id="design-psd"] .project-media-format')).to_have_attribute("data-file-theme", "psd")
     expect(page.locator('[data-project-item-id="design-jpg"] .project-media-format')).to_have_attribute("data-file-theme", "image")
     expect(page.locator('[data-project-item-id="design-ai"] .project-media-format')).to_have_attribute("data-file-theme", "vector")
@@ -71,6 +72,24 @@ def happy(page: Page, out: Path) -> list[Action]:
     statuses = {item["status"] for item in row_data}
     assert all(any(f"is-{status}" in value for value in statuses) for status in ("online", "offline", "unknown"))
     record(actions, "initial-load", count=host_count(page), rows=row_ids(page))
+    image_preview_button = page.locator('[data-project-item-id="design-png"] .project-media-name-button')
+    image_preview_button.click()
+    expect(page.locator("#projectMediaPreviewModal")).to_be_visible()
+    expect(page.locator("#projectMediaPreviewTitle")).to_have_text("로고.png")
+    expect(page.locator("#projectMediaPreviewStage .project-media-preview-image")).to_be_visible()
+    page.wait_for_function("() => document.querySelector('#projectMediaPreviewStage img')?.naturalWidth > 0")
+    expect(page.locator("#closeProjectMediaPreviewButton")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(page.locator("#projectMediaPreviewRevealButton")).to_be_focused()
+    image_preview_png = out / "project-media-image-preview-1280.png"; page.screenshot(path=image_preview_png, full_page=False); record(actions, "image-preview-modal", target="design-png", details=png_size(image_preview_png))
+    page.keyboard.press("Escape")
+    expect(page.locator("#projectMediaPreviewModal")).to_be_hidden()
+    expect(image_preview_button).to_be_focused()
+    video_row = page.locator('[data-project-item-id="int-mp4-short"]')
+    expect(video_row.locator(".project-media-name-static")).to_have_text("인터뷰 오프닝.mp4")
+    expect(video_row.locator("[data-project-media-preview]")).to_have_count(0)
+    expect(page.locator("#projectMediaPreviewModal")).to_be_hidden()
+    assert page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls") == 0
     expect(page.locator("#projectMediaList .project-media-location-button")).to_have_count(11)
     expect(page.locator("#projectMediaList .project-media-usage-button")).to_have_count(11)
     usage_button = page.locator('[data-project-item-id="int-mp4-short"] .project-media-usage-button')
@@ -106,8 +125,11 @@ def happy(page: Page, out: Path) -> list[Action]:
     page.locator('[data-project-media-extension="mov"]').click()
     expect(page.locator('[data-project-media-extension="mp4"][aria-pressed="true"]')).to_have_count(1)
     expect(page.locator('[data-project-media-extension="mov"][aria-pressed="true"]')).to_have_count(1)
-    page.locator("#projectMediaSortKeyInput").select_option("duration")
-    page.locator("#projectMediaSortDirectionButton").click()
+    duration_header = page.locator('[data-project-media-sort="duration"]')
+    duration_header.click()
+    duration_header.click()
+    expect(duration_header).to_have_attribute("aria-pressed", "true")
+    expect(duration_header).to_have_attribute("data-sort-direction", "desc")
     assert row_ids(page) == ["cjk-long", "int-mov-long", "int-mp4-short"], row_ids(page)
     assert page.locator("#projectMediaVisibleCount").text_content() == "3 / 11"
     record(actions, "search-multi-extension-duration-desc", value="인터뷰 + mp4,mov + duration desc", rows=row_ids(page))
@@ -121,7 +143,8 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert page.locator("#projectMediaSearchInput").input_value() == ""
     assert page.locator("#projectMediaBinFilter").input_value() == "all"
     assert page.locator("#projectMediaStatusFilter").input_value() == "all"
-    assert page.locator("#projectMediaSortKeyInput").input_value() == "name"
+    expect(page.locator('[data-project-media-sort="name"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('[data-project-media-sort="name"]')).to_have_attribute("data-sort-direction", "asc")
     expect(page.locator('[data-project-media-extension][aria-pressed="true"]')).to_have_count(0)
     assert page.locator("#projectMediaVisibleCount").text_content() == "11 / 11"
     record(actions, "reset-without-host-call", count=host_count(page), ok=True)
@@ -229,7 +252,7 @@ def edge(page: Page, out: Path) -> list[Action]:
     chip_png = out / "extension-chip-focus-375.png"; page.locator("#projectMediaExtensionFilters").screenshot(path=chip_png); record(actions, "extension-chip-focus-scroll", target="wmv", value=f"scrollTop={chip_scroll['scrollTop']}/{chip_scroll['scrollHeight']};outline={chip_scroll['outline']}", details=f"{png_size(chip_png)};border={chip_scroll['border']};background={chip_scroll['background']}"); overflow["chipPanel"] = chip_scroll; (out / "overflow.json").write_text(json.dumps(overflow, ensure_ascii=False, indent=2), encoding="utf-8")
     open_panel = out / "extensions-open-375.png"; page.screenshot(path=open_panel, full_page=False); record(actions, "extension-panel-open-narrow", details=png_size(open_panel))
     page.keyboard.press("Escape"); expect(toggle).to_be_focused(); expect(page.locator("#projectMediaExtensionFilters")).to_be_hidden()
-    selectors = ["#projectMediaSearchInput", "#projectMediaExtensionToggleButton", "#projectMediaBinFilter", "#projectMediaSortDirectionButton", "#projectMediaResetButton", "#projectMediaRefreshButton"]
+    selectors = ["#projectMediaSearchInput", "#projectMediaExtensionToggleButton", "#projectMediaBinFilter", '[data-project-media-sort="name"]', "#projectMediaResetButton", "#projectMediaRefreshButton"]
     for selector in selectors: page.locator(selector).focus(); page.keyboard.press("Tab"); active = page.evaluate("() => document.activeElement?.id || document.activeElement?.getAttribute('data-project-media-extension') || document.activeElement?.tagName || ''"); assert active, selector; record(actions, "keyboard-reachable", target=selector, value=active)
     return actions
 

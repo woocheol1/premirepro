@@ -4818,6 +4818,9 @@
   }
 
   function utilityDefaultBinNames(mode) {
+    if (mode === "numbered") {
+      return [];
+    }
     if (mode === "mediaType") {
       return ["Video", "Audio", "Images", "MOGRT", "Premiere Pro", "After Effects", "Captions", "Sequences", "Other"];
     }
@@ -4827,9 +4830,32 @@
     return [];
   }
 
+  function utilityNumberedGroupName(item) {
+    var kind = projectItemMediaKind(item);
+    if (kind === "premiere" || kind === "afterEffects") {
+      return "프로젝트";
+    }
+    if (kind === "sequence") {
+      return "Sequences";
+    }
+    if (kind === "video") {
+      return "영상";
+    }
+    if (kind === "image") {
+      return "이미지";
+    }
+    if (kind === "audio") {
+      return "오디오";
+    }
+    return "기타";
+  }
+
   function utilityGroupName(item, options) {
     var mode = options.organizeMode;
     var fileState = utilityFileState(item);
+    if (mode === "numbered") {
+      return utilityNumberedGroupName(item);
+    }
     if (projectItemIsSequence(item)) {
       return "Sequences";
     }
@@ -4940,8 +4966,40 @@
     }
   }
 
+  function utilityRemoveEmptyBins(parent, protectedBin, result) {
+    var count = childCount(parent);
+    var child;
+    var childName;
+    var deleteResult;
+    var i;
+    for (i = count - 1; i >= 0; i -= 1) {
+      child = childAt(parent, i);
+      if (!child || !projectItemIsBin(child)) {
+        continue;
+      }
+      utilityRemoveEmptyBins(child, protectedBin, result);
+      if (child === protectedBin || childCount(child) > 0) {
+        continue;
+      }
+      childName = safeValue(function () { return String(child.name || ""); }, "");
+      try {
+        if (!child.deleteBin) {
+          throw new Error("Project folder does not support deleteBin().");
+        }
+        deleteResult = child.deleteBin();
+        if (deleteResult === false) {
+          throw new Error("deleteBin() returned false.");
+        }
+        result.emptyBinsRemoved += 1;
+      } catch (deleteError) {
+        result.emptyBinRemovalFailed += 1;
+        result.warnings.push("Could not remove empty Project folder " + childName + ": " + String(deleteError));
+      }
+    }
+  }
+
   function utilityResolvedRootBinName(root, options) {
-    var rootName = safeBinName(options.rootBinName, "TF Organized");
+    var rootName = safeBinName(options.rootBinName, "Forder");
     if (!rootName) {
       return "";
     }
@@ -5039,8 +5097,12 @@
   function utilityOptions(payload) {
     var rawMode = lowerText(firstValue(payload || {}, ["organizeMode", "groupBy", "basis"], "extension"));
     var mode = "extension";
-    var rootBinName = safeBinName(firstValue(payload || {}, ["rootBinName"], "TF Organized"), "TF Organized");
-    if (rawMode === "mediatype" || rawMode === "type") {
+    var rootBinName = safeBinName(firstValue(payload || {}, ["rootBinName"], "Forder"), "Forder");
+    var removeEmptyBins = booleanValue(firstValue(payload || {}, ["removeEmptyBins"], false), false);
+    var createEmptyBins = booleanValue(firstValue(payload || {}, ["createEmptyBins"], false), false) && !removeEmptyBins;
+    if (rawMode === "numbered" || rawMode === "ordered") {
+      mode = "numbered";
+    } else if (rawMode === "mediatype" || rawMode === "type") {
       mode = "mediaType";
     } else if (rawMode === "sourcefolder" || rawMode === "source") {
       mode = "sourceFolder";
@@ -5051,16 +5113,19 @@
     }
     if (utilityLegacyRootBinName(rootBinName, "TF Organized")) {
       rootBinName = "TF Organized";
+    } else if (utilityLegacyRootBinName(rootBinName, "Forder")) {
+      rootBinName = "Forder";
     }
     return {
       organizeMode: mode,
       rootBinName: rootBinName,
       reuseExistingBins: true,
-      createEmptyBins: booleanValue(firstValue(payload || {}, ["createEmptyBins"], false), false),
+      createEmptyBins: createEmptyBins,
       skipSequences: booleanValue(firstValue(payload || {}, ["skipSequences"], false), false),
       includeOffline: booleanValue(firstValue(payload || {}, ["includeOffline"], true), true),
       groupPathlessByProjectFolder: booleanValue(firstValue(payload || {}, ["groupPathlessByProjectFolder"], true), true),
       archiveExistingFolders: booleanValue(firstValue(payload || {}, ["archiveExistingFolders"], false), false),
+      removeEmptyBins: removeEmptyBins,
       limit: integerNumber(firstValue(payload || {}, ["limit", "maxItems"], 5000), 5000, 1, 20000)
     };
   }
@@ -5087,6 +5152,10 @@
     var archiveCandidates;
     var archiveName;
     var legacyRoots;
+    var numberedGroupOrder = ["프로젝트", "Sequences", "영상", "이미지", "오디오", "기타"];
+    var numberedGroupPresent = {};
+    var numberedGroupNames = {};
+    var numberedPosition = 0;
     var i;
     if (!project) {
       throw new Error("Premiere Pro project is not open.");
@@ -5110,6 +5179,7 @@
       includeOffline: options.includeOffline,
       groupPathlessByProjectFolder: options.groupPathlessByProjectFolder,
       archiveExistingFolders: options.archiveExistingFolders,
+      removeEmptyBins: options.removeEmptyBins,
       previewOnly: !shouldApply,
       projectSignature: signature,
       scanned: items.length,
@@ -5125,6 +5195,8 @@
       legacyRootBinsFound: 0,
       legacyRootBinsRemoved: 0,
       legacyRootBinsPreserved: 0,
+      emptyBinsRemoved: 0,
+      emptyBinRemovalFailed: 0,
       archiveFolderName: "",
       archiveFolderPath: "",
       existingFolderArchiveCount: 0,
@@ -5146,6 +5218,39 @@
       result.archiveFolderPath = result.rootBinName ? result.rootBinName + "/" + archiveName : archiveName;
       result.existingFolderArchiveCount = archiveCandidates.length;
       targetBins.push({ name: archiveName, path: result.archiveFolderPath, count: archiveCandidates.length, archive: true });
+    }
+    if (options.organizeMode === "numbered") {
+      for (i = 0; i < items.length; i += 1) {
+        item = items[i];
+        if (!item || projectItemIsBin(item)) {
+          continue;
+        }
+        if (options.skipSequences && projectItemIsSequence(item) && !utilityItemIsInsideLegacyRoot(item, result.rootBinName)) {
+          continue;
+        }
+        groupName = utilityNumberedGroupName(item);
+        numberedGroupPresent[groupName] = true;
+      }
+      for (i = 0; i < numberedGroupOrder.length; i += 1) {
+        groupName = numberedGroupOrder[i];
+        if (!numberedGroupPresent[groupName]) {
+          continue;
+        }
+        numberedPosition += 1;
+        safeName = safeBinName(String(numberedPosition) + ". " + groupName, "Other");
+        numberedGroupNames[groupName] = safeName;
+        groups[safeName.toLowerCase()] = { name: safeName, count: 0, bin: null, binEntry: { name: safeName, path: result.rootBinName + "/" + safeName, count: 0 } };
+        targetBins.push(groups[safeName.toLowerCase()].binEntry);
+        if (shouldApply) {
+          binInfo = ensureChildBin(targetRoot, safeName);
+          groups[safeName.toLowerCase()].bin = binInfo.bin;
+          if (binInfo.created) {
+            result.binsCreated += 1;
+          } else {
+            result.binsReused += 1;
+          }
+        }
+      }
     }
     defaultBins = options.createEmptyBins ? utilityDefaultBinNames(options.organizeMode) : [];
     for (i = 0; i < defaultBins.length; i += 1) {
@@ -5176,6 +5281,9 @@
       if (!groupName) {
         result.unchangedCount += 1;
         continue;
+      }
+      if (options.organizeMode === "numbered") {
+        groupName = numberedGroupNames[groupName] || groupName;
       }
       safeName = safeBinName(groupName, "Other");
       key = safeName.toLowerCase();
@@ -5233,6 +5341,9 @@
     }
     if (shouldApply) {
       utilityRemoveEmptyLegacyRootBins(root, result.rootBinName, result);
+      if (options.removeEmptyBins) {
+        utilityRemoveEmptyBins(root, targetRoot, result);
+      }
     }
     if (options.organizeMode === "date") {
       result.warnings.push("Date organization uses local file modified/created dates only when a Project item has a readable media path.");

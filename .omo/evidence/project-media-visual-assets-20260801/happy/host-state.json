@@ -4,7 +4,6 @@
   "selectError": false,
   "calls": [
     "ping",
-    "listProjectSequences",
     "listProjectMedia",
     "openProjectSequence",
     "seekTimeline",
@@ -13,7 +12,6 @@
   ],
   "scripts": [
     "PremiereAgent.ping()",
-    "PremiereAgent.listProjectSequences(\"{}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
     "PremiereAgent.openProjectSequence(\"{\\\"sequenceKey\\\":\\\"id:sequence-main\\\",\\\"sequenceID\\\":\\\"sequence-main\\\"}\")",
     "PremiereAgent.seekTimeline(\"{\\\"sequenceKey\\\":\\\"id:sequence-main\\\",\\\"time\\\":12.25}\")",

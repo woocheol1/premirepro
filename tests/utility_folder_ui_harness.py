@@ -28,20 +28,20 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def cep_script() -> str:
     preview = {
         "type": "previewUtilityFolderOrganization",
-        "organizeMode": "extension",
-        "rootBinName": "TF Organized",
+        "organizeMode": "numbered",
+        "rootBinName": "Forder",
         "archiveExistingFolders": False,
         "plannedMoveCount": 3,
         "unchangedCount": 0,
         "unclassifiedCount": 0,
         "targetBins": [
-            {"name": "MP4", "path": "TF Organized/MP4", "count": 2},
-            {"name": "소스", "path": "TF Organized/소스", "count": 1},
+            {"name": "1. 영상", "path": "Forder/1. 영상", "count": 2},
+            {"name": "2. 기타", "path": "Forder/2. 기타", "count": 1},
         ],
         "plannedMoves": [
-            {"name": "인터뷰.mp4", "extension": "mp4", "targetBin": "MP4", "targetBinPath": "TF Organized/MP4"},
-            {"name": "B-roll.mp4", "extension": "mp4", "targetBin": "MP4", "targetBinPath": "TF Organized/MP4"},
-            {"name": "조정 레이어", "extension": "", "targetBin": "소스", "targetBinPath": "TF Organized/소스"},
+            {"name": "인터뷰.mp4", "extension": "mp4", "targetBin": "1. 영상", "targetBinPath": "Forder/1. 영상"},
+            {"name": "B-roll.mp4", "extension": "mp4", "targetBin": "1. 영상", "targetBinPath": "Forder/1. 영상"},
+            {"name": "조정 레이어", "extension": "", "targetBin": "2. 기타", "targetBinPath": "Forder/2. 기타"},
         ],
         "warnings": [],
         "projectSignature": "fixture-signature",
@@ -168,7 +168,7 @@ def run(page: Page) -> None:
     expect(page.locator("#utilityFolderPreviewPanel")).to_be_hidden()
     assert page.locator("#utilityOrganizeModeInput").count() == 0
     assert page.locator("#utilityReuseBinsCheck").count() == 0
-    expect(page.locator("#utilitySkipSequencesCheck")).to_be_checked()
+    expect(page.locator("#utilitySkipSequencesCheck")).not_to_be_checked()
     expect(page.locator("#utilityGroupPathlessByFolderCheck")).to_be_checked()
     expect(page.locator("#utilityArchiveExistingFoldersCheck")).not_to_be_checked()
     expect(page.locator("#utilityProjectStatus")).to_have_text("브랜드 필름.prproj")
@@ -196,7 +196,9 @@ def run(page: Page) -> None:
     expect(page.locator("#utilityFolderCriteriaPanel")).to_be_hidden()
     expect(page.locator("#utilityFolderPreviewTabButton")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#utilityPreviewTabCount")).to_have_text("3")
-    expect(page.locator("#utilityCreatedFoldersPreviewPanel")).to_contain_text("TF Organized/소스")
+    expect(page.locator("#utilityCreatedFoldersPreviewPanel")).to_contain_text("Forder/1. 영상")
+    expect(page.locator("#utilityCreatedFoldersPreviewPanel")).to_contain_text("Forder/2. 기타")
+    expect(page.locator("#utilityCreatedFoldersPreviewPanel")).not_to_contain_text("Forder/3.")
     expect(page.locator("#utilityCreatedFoldersPreviewPanel")).not_to_contain_text("No Path")
     expect(page.locator("#utilityCreatedFoldersPreviewTabButton")).to_have_attribute("aria-selected", "true")
     expect(page.locator(".utility-preview-tab-strip")).to_be_visible()
@@ -208,9 +210,10 @@ def run(page: Page) -> None:
     expect(page.locator("#utilityCreatedFoldersPreviewPanel")).to_be_hidden()
     expect(page.locator("#applyUtilityOrganizationButton")).to_be_enabled()
     payload = page.evaluate("() => window.__utilityFolderHarness.previewPayload")
-    assert payload["organizeMode"] == "extension", payload
+    assert payload["organizeMode"] == "numbered", payload
     assert payload["reuseExistingBins"] is True, payload
-    assert payload["skipSequences"] is True, payload
+    assert payload["createEmptyBins"] is False, payload
+    assert payload["skipSequences"] is False, payload
     assert payload["groupPathlessByProjectFolder"] is True, payload
     assert payload["archiveExistingFolders"] is False, payload
     assert payload["includeOffline"] is False, payload

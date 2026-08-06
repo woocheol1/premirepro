@@ -4,7 +4,6 @@
   "selectError": false,
   "calls": [
     "ping",
-    "listProjectSequences",
     "listProjectMedia",
     "listProjectMedia",
     "listProjectMedia",
@@ -13,8 +12,7 @@
     "selectProjectMediaItem"
   ],
   "scripts": [
-    "PremiereAgent.ping()",
-    "PremiereAgent.listProjectSequences(\"{}\")",
+    "(function(){var hostFile=new File(\"/host/index.jsx\");if(!hostFile.exists){throw new Error('TF agent host script is missing: '+hostFile.fsName);}$.evalFile(hostFile);if(typeof PremiereAgent==='undefined'){throw new Error('TF agent host script did not initialize.');}return PremiereAgent.ping();})()",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")",

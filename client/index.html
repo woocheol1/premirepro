@@ -422,7 +422,7 @@
                     <div>
                       <span class="utility-folder-kicker">PROJECT PANEL UTILITY</span>
                       <strong>프로젝트 폴더 정리</strong>
-                      <span>확장자를 기준으로 Project panel 항목을 미리 검토하고 안전하게 정리합니다.</span>
+                      <span>프로젝트, 시퀀스, 영상 순서로 Project panel 항목을 미리 검토하고 정리합니다.</span>
                     </div>
                     <div class="utility-folder-hero-actions">
                       <button id="openUtilityOrganizationMethodButton" type="button">정리 방식 안내</button>
@@ -440,7 +440,7 @@
                     </div>
                     <div class="utility-status-card utility-status-basis">
                       <span>정리 기준</span>
-                      <strong id="utilityModeStatus">확장자별</strong>
+                      <strong id="utilityModeStatus">번호별</strong>
                     </div>
                     <div class="utility-status-card utility-status-result">
                       <span>마지막 결과</span>
@@ -457,20 +457,20 @@
                   <section class="silence-block utility-folder-settings-card">
                     <div class="section-heading">
                       <div>
-                        <strong>확장자별 정리 고급 설정</strong>
-                        <span>선택 과정 없이 확장자 기준으로 정리합니다. 필요한 예외만 조정하세요.</span>
+                        <strong>번호별 폴더 정리 설정</strong>
+                        <span>사용 중인 종류만 우선순위대로 1번부터 연속 정리합니다.</span>
                       </div>
-                      <span class="utility-fixed-basis">기본 기준 · 확장자</span>
+                      <span class="utility-fixed-basis">기본 기준 · 번호</span>
                     </div>
                     <div class="utility-folder-setting-grid">
                       <label class="utility-folder-name-field" for="utilityRootBinNameInput">
                         <span>정리 폴더 이름</span>
-                        <input id="utilityRootBinNameInput" type="text" value="TF Organized" placeholder="TF Organized" />
-                        <small>확장자별 하위 폴더를 담을 최상위 폴더입니다.</small>
+                        <input id="utilityRootBinNameInput" type="text" value="Forder" placeholder="Forder" />
+                        <small>번호별 하위 폴더를 담을 최상위 폴더입니다.</small>
                       </label>
                       <div class="utility-option-list" aria-label="폴더 정리 고급 옵션">
                         <label class="utility-option-card">
-                          <input id="utilitySkipSequencesCheck" type="checkbox" checked />
+                          <input id="utilitySkipSequencesCheck" type="checkbox" />
                           <span><strong>시퀀스는 현재 위치 유지</strong><small>편집 중인 시퀀스 구조는 건드리지 않고 미디어 항목만 정리합니다.</small></span>
                         </label>
                         <label class="utility-option-card">
@@ -480,6 +480,10 @@
                         <label class="utility-option-card">
                           <input id="utilityArchiveExistingFoldersCheck" type="checkbox" />
                           <span><strong>기존 Project 폴더도 함께 보관</strong><small>루트의 기존 폴더를 정리 폴더 안의 ‘기존 폴더’로 모읍니다.</small></span>
+                        </label>
+                        <label class="utility-option-card">
+                          <input id="utilityRemoveEmptyBinsCheck" type="checkbox" />
+                          <span><strong>빈 폴더 제거</strong><small>정리 적용 후 내용이 없는 Project 폴더를 하위 폴더부터 제거합니다.</small></span>
                         </label>
                       </div>
                     </div>
@@ -1264,7 +1268,7 @@
                 </div>
               </section>
 
-              <section class="silence-block project-media-controls" aria-label="프로젝트 미디어 필터와 정렬">
+              <section class="silence-block project-media-controls" aria-label="프로젝트 미디어 필터">
                 <div class="project-media-primary-row">
                   <label class="field project-media-search-field">
                     <span>이름, 프로젝트 위치 또는 파일 경로 검색</span>
@@ -1298,16 +1302,6 @@
                       <option value="unknown">확인 불가</option>
                     </select>
                   </label>
-                  <label class="field project-media-sort-field">
-                    <span>정렬</span>
-                    <select id="projectMediaSortKeyInput">
-                      <option value="name">이름</option>
-                      <option value="extension">확장자</option>
-                      <option value="duration">소스 범위 길이</option>
-                      <option value="path">파일 경로</option>
-                    </select>
-                  </label>
-                  <button id="projectMediaSortDirectionButton" class="project-media-sort-direction" type="button" aria-label="정렬 방향: 오름차순" title="정렬 방향 바꾸기">오름차순</button>
                   <div class="project-media-result-bar">
                     <span><strong id="projectMediaVisibleCount">0 / 0</strong>개 표시</span>
                     <button id="projectMediaResetButton" type="button">필터 초기화</button>
@@ -1317,8 +1311,12 @@
 
               <p id="projectMediaStatus" class="panel-status project-media-panel-status" role="status" aria-live="polite">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</p>
               <section class="silence-block project-media-inventory" aria-label="프로젝트 미디어 목록">
-                <div class="project-media-list-head" aria-hidden="true">
-                  <span>이름</span><span>형식</span><span>파일 경로</span><span>소스 범위</span><span>상태</span><span>위치</span><span>사용위치</span>
+                <div id="projectMediaListHead" class="project-media-list-head">
+                  <span class="project-media-sort-cell"><button type="button" data-project-media-sort="name" aria-pressed="true"><span>이름</span><i class="project-media-sort-indicator" aria-hidden="true"></i></button></span>
+                  <span class="project-media-sort-cell"><button type="button" data-project-media-sort="extension" aria-pressed="false"><span>형식</span><i class="project-media-sort-indicator" aria-hidden="true"></i></button></span>
+                  <span class="project-media-sort-cell"><button type="button" data-project-media-sort="path" aria-pressed="false"><span>파일 경로</span><i class="project-media-sort-indicator" aria-hidden="true"></i></button></span>
+                  <span class="project-media-sort-cell"><button type="button" data-project-media-sort="duration" aria-pressed="false"><span>소스 범위</span><i class="project-media-sort-indicator" aria-hidden="true"></i></button></span>
+                  <span>상태</span><span>위치</span><span>사용위치</span>
                 </div>
                 <div id="projectMediaList" class="project-media-list empty" role="list" aria-label="프로젝트 미디어" aria-busy="false">프로젝트 미디어 탭을 열면 목록을 불러옵니다.</div>
               </section>
@@ -1805,6 +1803,23 @@
       </section>
 
     </main>
+
+    <div id="projectMediaPreviewModal" class="project-media-preview-overlay" role="dialog" aria-modal="true" aria-labelledby="projectMediaPreviewTitle" aria-describedby="projectMediaPreviewDescription" hidden>
+      <section class="project-media-preview-modal" tabindex="-1">
+        <header class="project-media-preview-header">
+          <div>
+            <h2 id="projectMediaPreviewTitle">미디어 미리보기</h2>
+            <p id="projectMediaPreviewDescription">파일을 확인하는 중입니다.</p>
+          </div>
+          <button id="closeProjectMediaPreviewButton" type="button" aria-label="미디어 미리보기 닫기">닫기</button>
+        </header>
+        <div id="projectMediaPreviewStage" class="project-media-preview-stage" role="status" aria-live="polite" aria-busy="false"></div>
+        <footer class="project-media-preview-footer">
+          <code id="projectMediaPreviewPath"></code>
+          <button id="projectMediaPreviewRevealButton" type="button">파일 위치</button>
+        </footer>
+      </section>
+    </div>
 
     <div id="ttsResultDetailModal" class="tts-result-detail-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ttsResultDetailModalTitle" aria-describedby="ttsResultDetailModalDescription" hidden>
       <section class="tts-result-detail-modal" tabindex="-1">

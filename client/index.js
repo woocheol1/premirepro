@@ -22,6 +22,8 @@
   var LIBRARY_SVG_PROXY_DIR_NAME = "library-proxies/svg";
   var LIBRARY_VIDEO_PROXY_DIR_NAME = "library-proxies/video";
   var LIBRARY_DESIGN_PROXY_DIR_NAME = "library-proxies/design";
+  var PROJECT_MEDIA_IMAGE_PROXY_DIR_NAME = "library-proxies/project-media-image";
+  var PROJECT_MEDIA_AUDIO_PROXY_DIR_NAME = "library-proxies/project-media-audio";
   var LIBRARY_DESIGN_MAX_BYTES = 256 * 1024 * 1024;
   var LIBRARY_SVG_MAX_TEXT_BYTES = 2 * 1024 * 1024;
   var LIBRARY_AEPX_MAX_TEXT_BYTES = 512 * 1024;
@@ -93,6 +95,7 @@
   var FRAME_AI_OUTPUT_POLL_INTERVAL_MS = 5000;
   var FRAME_AI_OUTPUT_STABLE_DELAY_MS = 1200;
   var FRAME_AI_REFERENCE_THUMBNAIL_TIMEOUT_MS = 45 * 1000;
+  var projectMediaPreviewReturnFocus = null;
   var FRAME_AI_PROGRESS_META = {
     idle: { percent: 0, label: "프레임 없음", text: "먼저 현재 프레임을 가져오세요." },
     captureFrame: { percent: 18, label: "프레임 준비됨", text: "원본 프레임이 준비되었습니다." },
@@ -128,10 +131,11 @@
   var UTILITY_HOST_ROOT_POLICY = "canonical-reuse-v2";
   var UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT = true;
   var UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT = false;
-  var UTILITY_SKIP_SEQUENCES_DEFAULT = true;
+  var UTILITY_SKIP_SEQUENCES_DEFAULT = false;
   var UTILITY_INCLUDE_OFFLINE_DEFAULT = false;
   var UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT = true;
   var UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT = false;
+  var UTILITY_REMOVE_EMPTY_BINS_DEFAULT = false;
   var TTS_VOICES = [
     { voiceId: "F1", label: "서윤", sampleText: TTS_DEFAULT_SAMPLE_TEXT },
     { voiceId: "F2", label: "민서", sampleText: TTS_DEFAULT_SAMPLE_TEXT },
@@ -425,6 +429,10 @@
     projectMediaSelectedId: "",
     projectMediaExpandedId: "",
     projectMediaOpeningUsageKey: "",
+    projectMediaPreviewItemId: "",
+    projectMediaPreviewRequestId: 0,
+    projectMediaImageProxies: {},
+    projectMediaAudioProxies: {},
     projectMediaSelectionStatus: "",
     projectMediaSelectionError: false,
     projectMediaMetadata: { hasProject: false, projectName: "", projectPath: "", projectSignature: "", truncated: false }
@@ -1212,6 +1220,7 @@
       "utilitySkipSequencesCheck",
       "utilityGroupPathlessByFolderCheck",
       "utilityArchiveExistingFoldersCheck",
+      "utilityRemoveEmptyBinsCheck",
       "previewUtilityOrganizationButton",
       "applyUtilityOrganizationButton",
       "utilityStatus",
@@ -1532,12 +1541,18 @@
       "projectMediaExtensionFilters",
       "projectMediaBinFilter",
       "projectMediaStatusFilter",
-      "projectMediaSortKeyInput",
-      "projectMediaSortDirectionButton",
       "projectMediaResetButton",
       "projectMediaVisibleCount",
       "projectMediaStatus",
+      "projectMediaListHead",
       "projectMediaList",
+      "projectMediaPreviewModal",
+      "projectMediaPreviewTitle",
+      "projectMediaPreviewDescription",
+      "projectMediaPreviewStage",
+      "projectMediaPreviewPath",
+      "projectMediaPreviewRevealButton",
+      "closeProjectMediaPreviewButton",
       "settingsButton",
       "closeSettingsButton",
       "settingsPanel",
@@ -1660,6 +1675,7 @@
     on(els.multicamSegmentList, "click", handleMulticamSegmentClick);
     on(els.multicamSegmentList, "keydown", handleMulticamSegmentKeydown);
     on(els.projectMediaRefreshButton, "click", refreshProjectMedia);
+    on(els.projectMediaListHead, "click", handleProjectMediaSortClick);
     on(els.projectMediaList, "click", handleProjectMediaListClick);
     wireImeSafeSearchInput(els.projectMediaSearchInput, updateProjectMediaFilters);
     on(els.projectMediaExtensionToggleButton, "click", toggleProjectMediaExtensionPanel);
@@ -1667,9 +1683,10 @@
     on(els.projectMediaExtensionFilters, "keydown", handleProjectMediaExtensionPanelKeydown);
     on(els.projectMediaBinFilter, "change", updateProjectMediaFilters);
     on(els.projectMediaStatusFilter, "change", updateProjectMediaFilters);
-    on(els.projectMediaSortKeyInput, "change", updateProjectMediaFilters);
-    on(els.projectMediaSortDirectionButton, "click", toggleProjectMediaSortDirection);
     on(els.projectMediaResetButton, "click", resetProjectMediaFilters);
+    on(els.closeProjectMediaPreviewButton, "click", closeProjectMediaPreview);
+    on(els.projectMediaPreviewRevealButton, "click", revealProjectMediaPreviewFile);
+    on(els.projectMediaPreviewModal, "click", handleProjectMediaPreviewOverlayClick);
     on(els.chooseLibraryFolderButton, "click", chooseLibraryFolder);
     on(els.libraryDirectoryInput, "change", handleLibraryDirectoryInput);
     on(els.connectLibraryFolderPathButton, "click", connectLibraryFolderPath);
@@ -1704,6 +1721,7 @@
     on(els.utilitySkipSequencesCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.utilityGroupPathlessByFolderCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.utilityArchiveExistingFoldersCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
+    on(els.utilityRemoveEmptyBinsCheck, "change", function () { state.utilityPreview = null; renderUtilityOrganizationPreview(); });
     on(els.libraryFoldersTabButton, "click", function () { setLibrarySourceTab("folders"); });
     on(els.libraryDrivesTabButton, "click", function () { setLibrarySourceTab("drives"); });
     on(els.libraryFoldersTabButton, "keydown", handleLibrarySourceTabKeydown);
@@ -6041,24 +6059,14 @@
   }
 
   function ensureCurrentHostScript() {
-    var rootPath;
-    var hostPath;
-    var script;
     if (currentHostScriptPromise) {
       return currentHostScriptPromise;
     }
-    rootPath = String(extensionRootPath() || "").replace(/[\\\/]+$/, "");
-    hostPath = rootPath + "/host/index.jsx";
-    script = "(function(){var hostFile=new File(" + JSON.stringify(hostPath) + ");" +
-      "if(!hostFile.exists){throw new Error('TF agent host script is missing: '+hostFile.fsName);}" +
-      "$.evalFile(hostFile);" +
-      "if(typeof PremiereAgent==='undefined'){throw new Error('TF agent host script did not initialize.');}" +
-      "return PremiereAgent.ping();})()";
-    currentHostScriptPromise = evalHost(script, 10000).then(function (raw) {
+    currentHostScriptPromise = evalHost("PremiereAgent.ping()", 3000).then(function (raw) {
       var result = parseHostResult(raw);
       var data = result && result.data ? result.data : {};
       if (!result || !result.ok || data.utilityOrganizationRootPolicy !== UTILITY_HOST_ROOT_POLICY) {
-        throw new Error("최신 폴더 정리 호스트를 불러오지 못했습니다. Premiere 패널을 다시 여세요.");
+        throw new Error("폴더 정리 호스트 버전이 맞지 않습니다. Premiere를 완전히 종료한 뒤 다시 실행하세요.");
       }
       return raw;
     }).catch(function (error) {
@@ -13007,7 +13015,7 @@
   }
 
   function utilityModeLabel() {
-    return "확장자별";
+    return "번호별";
   }
 
   function setUtilityStatus(message, isError) {
@@ -13027,7 +13035,8 @@
       els.utilityRootBinNameInput,
       els.utilitySkipSequencesCheck,
       els.utilityGroupPathlessByFolderCheck,
-      els.utilityArchiveExistingFoldersCheck
+      els.utilityArchiveExistingFoldersCheck,
+      els.utilityRemoveEmptyBinsCheck
     ].forEach(function (element) {
       if (element) {
         element.disabled = state.utilityBusy;
@@ -13050,19 +13059,21 @@
   }
 
   function utilityOrganizationPayload(previewOnly) {
-    var mode = "extension";
+    var mode = "numbered";
     var skipSequences = els.utilitySkipSequencesCheck ? !!els.utilitySkipSequencesCheck.checked : UTILITY_SKIP_SEQUENCES_DEFAULT;
+    var removeEmptyBins = els.utilityRemoveEmptyBinsCheck ? !!els.utilityRemoveEmptyBinsCheck.checked : UTILITY_REMOVE_EMPTY_BINS_DEFAULT;
     return {
       organizeMode: mode,
       groupBy: mode,
-      rootBinName: els.utilityRootBinNameInput ? els.utilityRootBinNameInput.value.trim() || "TF Organized" : "TF Organized",
+      rootBinName: els.utilityRootBinNameInput ? els.utilityRootBinNameInput.value.trim() || "Forder" : "Forder",
       reuseExistingBins: UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT,
-      createEmptyBins: UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT,
+      createEmptyBins: UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT && !removeEmptyBins,
       skipSequences: skipSequences,
       includeSequences: !skipSequences,
       includeOffline: UTILITY_INCLUDE_OFFLINE_DEFAULT,
       groupPathlessByProjectFolder: els.utilityGroupPathlessByFolderCheck ? !!els.utilityGroupPathlessByFolderCheck.checked : UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT,
       archiveExistingFolders: els.utilityArchiveExistingFoldersCheck ? !!els.utilityArchiveExistingFoldersCheck.checked : UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT,
+      removeEmptyBins: removeEmptyBins,
       previewOnly: !!previewOnly,
       dryRun: !!previewOnly,
       plannedMoves: state.utilityPreview && state.utilityPreview.plannedMoves ? state.utilityPreview.plannedMoves : [],
@@ -13173,6 +13184,9 @@
     lines.push(preview && preview.archiveExistingFolders
       ? "기존 Project 폴더는 삭제하지 않고 정리 폴더 안의 '기존 폴더'로 모읍니다."
       : "기존 Project 폴더는 현재 위치에 그대로 유지합니다.");
+    lines.push(preview && preview.removeEmptyBins
+      ? "정리 후 내용이 없는 Project 폴더를 제거합니다."
+      : "빈 Project 폴더는 제거하지 않습니다.");
     lines.push(
       "이동 예정: " + String(moveCount || 0) + "개",
       "생성/사용 폴더: " + String(binCount || 0) + "개"
@@ -13282,6 +13296,9 @@
       "개, 실패 " + String(data.failed || 0) + "개";
     if (Number(data.archivedExistingFolders || 0) > 0) {
       message += ", 기존 폴더 보관 " + String(data.archivedExistingFolders || 0) + "개";
+    }
+    if (Number(data.emptyBinsRemoved || 0) > 0) {
+      message += ", 빈 폴더 제거 " + String(data.emptyBinsRemoved || 0) + "개";
     }
     return message;
   }
@@ -19484,7 +19501,7 @@
       selectedExtensions: state.projectMediaFilters.selectedExtensions,
       binPath: els.projectMediaBinFilter ? els.projectMediaBinFilter.value : "all",
       status: els.projectMediaStatusFilter ? els.projectMediaStatusFilter.value : "all",
-      sortKey: els.projectMediaSortKeyInput ? els.projectMediaSortKeyInput.value : "name",
+      sortKey: state.projectMediaFilters.sortKey,
       sortDirection: state.projectMediaFilters.sortDirection
     });
     renderProjectMedia();
@@ -19527,11 +19544,17 @@
     renderProjectMedia();
   }
 
-  function toggleProjectMediaSortDirection() {
+  function handleProjectMediaSortClick(event) {
+    var target = event && event.target;
+    var button = target && target.closest ? target.closest("[data-project-media-sort]") : null;
+    var sortKey = button && button.getAttribute ? button.getAttribute("data-project-media-sort") : "";
     var filters = state.projectMediaFilters;
+    if (!sortKey || (button && button.disabled)) return;
     state.projectMediaFilters = projectMediaModel.normalizeFilters({
       search: filters.search, selectedExtensions: filters.selectedExtensions, binPath: filters.binPath,
-      status: filters.status, sortKey: filters.sortKey, sortDirection: filters.sortDirection === "desc" ? "asc" : "desc"
+      status: filters.status,
+      sortKey: sortKey,
+      sortDirection: sortKey === filters.sortKey && filters.sortDirection === "asc" ? "desc" : "asc"
     });
     renderProjectMedia();
   }
@@ -19554,6 +19577,7 @@
     state.projectMediaSelectingId = "";
     state.projectMediaExpandedId = "";
     state.projectMediaOpeningUsageKey = "";
+    if (els.projectMediaPreviewModal && !els.projectMediaPreviewModal.hidden) closeProjectMediaPreview();
     state.projectMediaSelectionStatus = "";
     state.projectMediaSelectionError = false;
     setProjectMediaBusy(true);
@@ -19592,12 +19616,12 @@
     var busy = !!isBusy;
     var controls = [
       els.projectMediaRefreshButton, els.projectMediaSearchInput, els.projectMediaBinFilter,
-      els.projectMediaStatusFilter, els.projectMediaSortKeyInput, els.projectMediaSortDirectionButton,
-      els.projectMediaResetButton, els.projectMediaExtensionToggleButton
+      els.projectMediaStatusFilter, els.projectMediaResetButton, els.projectMediaExtensionToggleButton
     ];
     var workspace = els.projectMediaDetail ? els.projectMediaDetail.querySelector(".project-media-workspace") : null;
     var extensionButtons = els.projectMediaExtensionFilters ? els.projectMediaExtensionFilters.querySelectorAll("button") : [];
-    var rowButtons = els.projectMediaList ? els.projectMediaList.querySelectorAll("[data-project-media-select], [data-project-media-reveal], [data-project-media-usages], [data-project-media-usage-open]") : [];
+    var sortButtons = els.projectMediaListHead ? els.projectMediaListHead.querySelectorAll("[data-project-media-sort]") : [];
+    var rowButtons = els.projectMediaList ? els.projectMediaList.querySelectorAll("[data-project-media-preview], [data-project-media-select], [data-project-media-reveal], [data-project-media-usages], [data-project-media-usage-open]") : [];
     var i;
     state.projectMediaBusy = busy;
     for (i = 0; i < controls.length; i += 1) {
@@ -19605,6 +19629,9 @@
     }
     for (i = 0; i < extensionButtons.length; i += 1) {
       extensionButtons[i].disabled = busy;
+    }
+    for (i = 0; i < sortButtons.length; i += 1) {
+      sortButtons[i].disabled = busy;
     }
     for (i = 0; i < rowButtons.length; i += 1) {
       rowButtons[i].disabled = busy;
@@ -19624,11 +19651,7 @@
     if (els.projectMediaVisibleCount) els.projectMediaVisibleCount.textContent = view.visible + " / " + view.total;
     if (els.projectMediaSearchInput) els.projectMediaSearchInput.value = view.filters.search;
     if (els.projectMediaStatusFilter) els.projectMediaStatusFilter.value = view.filters.status;
-    if (els.projectMediaSortKeyInput) els.projectMediaSortKeyInput.value = view.filters.sortKey;
-    if (els.projectMediaSortDirectionButton) {
-      els.projectMediaSortDirectionButton.textContent = view.filters.sortDirection === "desc" ? "내림차순" : "오름차순";
-      els.projectMediaSortDirectionButton.setAttribute("aria-label", "정렬 방향: " + els.projectMediaSortDirectionButton.textContent);
-    }
+    renderProjectMediaSortHeaders(view.filters);
     renderProjectMediaExtensionFilters(view);
     renderProjectMediaExtensionPanelState(view);
     renderProjectMediaBinOptions(view);
@@ -19650,6 +19673,28 @@
     els.projectMediaStatus.textContent = statusText;
     els.projectMediaStatus.title = [metadata.projectPath, metadata.projectSignature].filter(Boolean).join(" · ");
     els.projectMediaStatus.classList.toggle("error-text", !!state.projectMediaError || state.projectMediaSelectionError);
+  }
+
+  function renderProjectMediaSortHeaders(filters) {
+    var buttons = els.projectMediaListHead ? els.projectMediaListHead.querySelectorAll("[data-project-media-sort]") : [];
+    var sortKey = filters && filters.sortKey ? filters.sortKey : "name";
+    var sortDirection = filters && filters.sortDirection === "desc" ? "desc" : "asc";
+    var labels = { name: "이름", extension: "형식", path: "파일 경로", duration: "소스 범위" };
+    var key;
+    var active;
+    var nextDirection;
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      key = buttons[i].getAttribute("data-project-media-sort") || "";
+      active = key === sortKey;
+      nextDirection = active && sortDirection === "asc" ? "내림차순" : "오름차순";
+      buttons[i].setAttribute("aria-pressed", active ? "true" : "false");
+      buttons[i].setAttribute("data-sort-direction", active ? sortDirection : "none");
+      buttons[i].setAttribute("aria-label", (labels[key] || key) + " 기준 " + nextDirection + " 정렬");
+      buttons[i].title = active
+        ? (labels[key] || key) + " 기준 " + (sortDirection === "desc" ? "내림차순" : "오름차순") + " 정렬 중"
+        : (labels[key] || key) + " 기준 정렬";
+    }
   }
 
   function renderProjectMediaExtensionFilters(view) {
@@ -19721,6 +19766,9 @@
     var emptyText = "";
     var item;
     var row;
+    var rowMain;
+    var previewButton;
+    var nameCell;
     var action;
     var revealButton;
     var usageButton;
@@ -19756,6 +19804,23 @@
       row.setAttribute("role", "listitem");
       row.setAttribute("data-project-item-id", item.projectItemId || "");
       row.classList.toggle("is-selected", state.projectMediaSelectedId === item.projectItemId);
+      rowMain = document.createElement("div");
+      rowMain.className = "project-media-row-main";
+      nameCell = projectMediaTextCell("project-media-name", item.name || "이름 없음", "");
+      if (projectMediaPreviewEnabled(item)) {
+        previewButton = document.createElement("button");
+        previewButton.type = "button";
+        previewButton.className = "project-media-name-button";
+        previewButton.setAttribute("data-project-media-preview", item.projectItemId || "");
+        previewButton.setAttribute("aria-label", (item.name || "이름 없는 미디어") + " 미리보기 열기");
+        previewButton.title = (item.name || "이름 없음") + "\n미리보기 열기";
+        previewButton.disabled = !!state.projectMediaBusy;
+        previewButton.appendChild(nameCell);
+        rowMain.appendChild(previewButton);
+      } else {
+        nameCell.classList.add("project-media-name-static");
+        rowMain.appendChild(nameCell);
+      }
       action = document.createElement("button");
       action.type = "button";
       action.className = "project-media-row-action";
@@ -19765,12 +19830,12 @@
       action.disabled = !!state.projectMediaBusy || !!state.projectMediaSelectingId;
       sourceDirectory = projectMediaModel.sourceDirectory(item.mediaPath) || "경로 없음";
       statusLabel = item.status === "online" ? "온라인" : item.status === "offline" ? "오프라인" : "확인 불가";
-      action.appendChild(projectMediaTextCell("project-media-name", item.name || "이름 없음", ""));
       action.appendChild(projectMediaFormatCell(item));
       action.appendChild(projectMediaTextCell("project-media-file", sourceDirectory, ""));
       action.appendChild(projectMediaTextCell("project-media-duration", formatProjectMediaSourceRange(item.durationSeconds), ""));
       action.appendChild(projectMediaTextCell("project-media-status is-" + item.status, statusLabel, item.status));
-      row.appendChild(action);
+      rowMain.appendChild(action);
+      row.appendChild(rowMain);
       revealButton = document.createElement("button");
       revealButton.type = "button";
       revealButton.className = "project-media-location-button";
@@ -19824,6 +19889,8 @@
 
   function handleProjectMediaListClick(event) {
     var target = event && event.target;
+    var previewButton = target && target.closest ? target.closest("[data-project-media-preview]") : null;
+    var previewId = previewButton && previewButton.getAttribute ? previewButton.getAttribute("data-project-media-preview") : "";
     var usageOpenButton = target && target.closest ? target.closest("[data-project-media-usage-open]") : null;
     var usageOpenId = usageOpenButton && usageOpenButton.getAttribute ? usageOpenButton.getAttribute("data-project-media-usage-open") : "";
     var usageOpenIndex = usageOpenButton && usageOpenButton.getAttribute ? Number(usageOpenButton.getAttribute("data-project-media-usage-index")) : -1;
@@ -19835,6 +19902,10 @@
     var i;
     var button = target && target.closest ? target.closest("[data-project-media-select]") : null;
     var projectItemId = button && button.getAttribute ? button.getAttribute("data-project-media-select") : "";
+    if (previewId && !previewButton.disabled) {
+      openProjectMediaPreview(previewId, previewButton);
+      return;
+    }
     if (usageOpenId && usageOpenIndex >= 0 && !usageOpenButton.disabled) {
       openProjectMediaUsage(usageOpenId, usageOpenIndex);
       return;
@@ -19863,6 +19934,419 @@
     if (projectItemId && !button.disabled) {
       selectProjectMediaInPremiere(projectItemId);
     }
+  }
+
+  function findProjectMediaItem(projectItemId) {
+    var i;
+    for (i = 0; i < state.projectMediaItems.length; i += 1) {
+      if (state.projectMediaItems[i].projectItemId === projectItemId) return state.projectMediaItems[i];
+    }
+    return null;
+  }
+
+  function projectMediaPreviewAsset(item) {
+    var asset = {
+      path: item && item.mediaPath ? item.mediaPath : "",
+      name: item && item.name ? item.name : "",
+      ext: lowerText(item && item.extension ? item.extension : ""),
+      kind: projectMediaDisplayClass(item),
+      size: 0,
+      modifiedAt: ""
+    };
+    var stat;
+    if (asset.path && node.available && node.fs) {
+      try {
+        stat = node.fs.statSync(asset.path);
+        asset.size = Number(stat.size || 0);
+        asset.modifiedAt = stat.mtime ? stat.mtime.toISOString() : "";
+      } catch (_) {}
+    }
+    return asset;
+  }
+
+  function projectMediaPreviewKind(item) {
+    var extension = lowerText(item && item.extension ? item.extension : "");
+    var imageExtensions = ["png", "apng", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
+    var audioExtensions = ["wav", "mp3", "aif", "aiff", "m4a", "aac", "flac", "ogg", "oga", "opus", "wma"];
+    var videoExtensions = ["mp4", "m4v", "mov", "mxf", "avi", "mkv", "webm", "ogv", "mpg", "mpeg", "mpe", "wmv", "3gp", "3g2", "mts", "m2ts", "ts", "vob"];
+    var textExtensions = ["txt", "srt", "vtt", "csv", "tsv", "json", "mgjson", "xml", "jsx", "js", "md"];
+    if (extension === "psd" || extension === "ai" || extension === "pdf") return "design";
+    if (["tif", "tiff", "exr", "dpx", "eps"].indexOf(extension) >= 0) return "convertedImage";
+    if (extension === "mogrt") return "mogrt";
+    if (extension === "svg") return "svg";
+    if (textExtensions.indexOf(extension) >= 0) return "text";
+    if (imageExtensions.indexOf(extension) >= 0) return "image";
+    if (audioExtensions.indexOf(extension) >= 0) return "audio";
+    if (videoExtensions.indexOf(extension) >= 0) return "video";
+    if (item && item.mediaClass === "image") return "image";
+    if (item && item.mediaClass === "audio") return "audio";
+    if (item && item.mediaClass === "video") return "video";
+    return "unsupported";
+  }
+
+  function projectMediaPreviewEnabled(item) {
+    return projectMediaPreviewKind(item) !== "video";
+  }
+
+  function projectMediaDisplayClass(item) {
+    var previewKind = projectMediaPreviewKind(item);
+    if (previewKind === "video" || previewKind === "audio" || previewKind === "image") return previewKind;
+    if (previewKind === "convertedImage" || previewKind === "svg") return "image";
+    return item && /^(video|audio|image|project|other)$/.test(item.mediaClass) ? item.mediaClass : "unknown";
+  }
+
+  function projectMediaPreviewIsCurrent(requestId, projectItemId) {
+    return !!els.projectMediaPreviewModal && !els.projectMediaPreviewModal.hidden &&
+      state.projectMediaPreviewRequestId === requestId && state.projectMediaPreviewItemId === projectItemId;
+  }
+
+  function setProjectMediaPreviewBusy(busy) {
+    if (els.projectMediaPreviewStage) els.projectMediaPreviewStage.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
+  function renderProjectMediaPreviewMessage(titleText, detailText, isError) {
+    var notice;
+    var title;
+    var detail;
+    if (!els.projectMediaPreviewStage) return;
+    els.projectMediaPreviewStage.textContent = "";
+    notice = document.createElement("div");
+    notice.className = "project-media-preview-notice" + (isError ? " is-error" : "");
+    title = document.createElement("strong");
+    title.textContent = titleText || "미리보기를 표시할 수 없습니다.";
+    detail = document.createElement("span");
+    detail.textContent = detailText || "파일 위치에서 원본을 확인하세요.";
+    notice.appendChild(title);
+    notice.appendChild(detail);
+    els.projectMediaPreviewStage.appendChild(notice);
+    setProjectMediaPreviewBusy(false);
+  }
+
+  function appendProjectMediaPreviewImage(sourcePath, item, requestId) {
+    var image = document.createElement("img");
+    image.className = "project-media-preview-image";
+    image.alt = (item.name || "미디어") + " 미리보기";
+    image.onload = function () {
+      if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) setProjectMediaPreviewBusy(false);
+    };
+    image.onerror = function () {
+      if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) {
+        renderProjectMediaPreviewMessage("이미지를 불러오지 못했습니다.", "파일 형식 또는 파일 상태를 확인하세요.", true);
+      }
+    };
+    els.projectMediaPreviewStage.textContent = "";
+    els.projectMediaPreviewStage.appendChild(image);
+    image.src = localFileUrl(sourcePath);
+  }
+
+  function appendProjectMediaPreviewVideo(sourcePath, item, requestId) {
+    var video = document.createElement("video");
+    video.className = "project-media-preview-video";
+    video.controls = true;
+    video.preload = "metadata";
+    video.setAttribute("playsinline", "");
+    video.setAttribute("aria-label", (item.name || "영상") + " 재생기");
+    video.onloadedmetadata = function () {
+      if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) setProjectMediaPreviewBusy(false);
+    };
+    video.onerror = function () {
+      if (!projectMediaPreviewIsCurrent(requestId, item.projectItemId)) return;
+      renderProjectMediaPreviewMessage("영상을 재생할 수 없습니다.", "이 패널에서 지원하지 않는 코덱이거나 파일이 손상되었습니다.", true);
+    };
+    els.projectMediaPreviewStage.textContent = "";
+    els.projectMediaPreviewStage.appendChild(video);
+    video.src = localFileUrl(sourcePath);
+    video.load();
+  }
+
+  function projectMediaFfmpegPreviewProxy(asset, kind) {
+    var cache = kind === "image" ? state.projectMediaImageProxies : state.projectMediaAudioProxies;
+    var directoryName = kind === "image" ? PROJECT_MEDIA_IMAGE_PROXY_DIR_NAME : PROJECT_MEDIA_AUDIO_PROXY_DIR_NAME;
+    var outputExtension = kind === "image" ? ".png" : ".mp3";
+    var key = asset && asset.path ? asset.path : "";
+    var existing = key ? cache[key] : null;
+    var root;
+    var signature;
+    var proxyPath;
+    var promise;
+    if (!key || !node.available || !node.fs || !node.path || !node.childProcess || !node.crypto) {
+      return Promise.reject(new Error("CEP Node 및 FFmpeg 미리보기 환경을 사용할 수 없습니다."));
+    }
+    if (existing && existing.promise) return existing.promise;
+    root = dataRoot();
+    if (!root) return Promise.reject(new Error("미리보기 캐시 경로를 확인할 수 없습니다."));
+    signature = node.crypto.createHash("sha1").update([
+      asset.path,
+      String(asset.modifiedAt || ""),
+      String(asset.size || 0),
+      kind
+    ].join("|")).digest("hex");
+    proxyPath = node.path.join(root, directoryName, signature + outputExtension);
+    if (node.fs.existsSync(proxyPath) && node.fs.statSync(proxyPath).size > 0) {
+      cache[key] = { status: "ready", path: proxyPath };
+      return Promise.resolve(proxyPath);
+    }
+    promise = new Promise(function (resolve, reject) {
+      var tempPath = proxyPath.replace(outputExtension, ".tmp-" + String(Date.now()) + outputExtension);
+      var ffmpeg;
+      var args;
+      var child;
+      var finished = false;
+      function removeTemp() {
+        try { if (node.fs.existsSync(tempPath)) node.fs.unlinkSync(tempPath); } catch (_) {}
+      }
+      function fail(error) {
+        if (finished) return;
+        finished = true;
+        removeTemp();
+        cache[key] = { status: "failed", path: "" };
+        reject(error instanceof Error ? error : new Error(String(error || "FFmpeg 미리보기 변환 실패")));
+      }
+      try {
+        node.fs.mkdirSync(node.path.dirname(proxyPath), { recursive: true });
+        ffmpeg = findFfmpegBinary();
+        args = kind === "image"
+          ? ["-nostdin", "-loglevel", "error", "-y", "-i", asset.path, "-frames:v", "1", "-vf", "scale=1600:900:force_original_aspect_ratio=decrease", tempPath]
+          : ["-nostdin", "-loglevel", "error", "-y", "-i", asset.path, "-vn", "-t", "300", "-c:a", "libmp3lame", "-b:a", "192k", tempPath];
+        child = node.childProcess.spawn(ffmpeg, args, { windowsHide: true, stdio: "ignore" });
+        child.once("error", fail);
+        child.once("close", function (code) {
+          if (finished) return;
+          if (code !== 0 || !node.fs.existsSync(tempPath) || node.fs.statSync(tempPath).size <= 0) {
+            fail(new Error(kind === "image" ? "이미지 프록시를 만들지 못했습니다." : "오디오 프록시를 만들지 못했습니다."));
+            return;
+          }
+          try {
+            if (node.fs.existsSync(proxyPath)) node.fs.unlinkSync(tempPath);
+            else node.fs.renameSync(tempPath, proxyPath);
+            finished = true;
+            cache[key] = { status: "ready", path: proxyPath };
+            resolve(proxyPath);
+          } catch (error) {
+            fail(error);
+          }
+        });
+      } catch (error) {
+        fail(error);
+      }
+    });
+    cache[key] = { status: "loading", path: "", promise: promise };
+    return promise;
+  }
+
+  function appendProjectMediaPreviewAudio(sourcePath, item, asset, requestId, allowProxy) {
+    var shell = document.createElement("div");
+    var mark = document.createElement("strong");
+    var audio = document.createElement("audio");
+    shell.className = "project-media-preview-audio-shell";
+    mark.textContent = item.extension ? item.extension.toUpperCase() : "AUDIO";
+    audio.className = "project-media-preview-audio";
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.setAttribute("aria-label", (item.name || "오디오") + " 재생기");
+    audio.onloadedmetadata = function () {
+      if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) setProjectMediaPreviewBusy(false);
+    };
+    audio.onerror = function () {
+      if (!projectMediaPreviewIsCurrent(requestId, item.projectItemId)) return;
+      if (!allowProxy) {
+        renderProjectMediaPreviewMessage("오디오를 재생할 수 없습니다.", "이 패널에서 지원하지 않는 코덱이거나 파일이 손상되었습니다.", true);
+        return;
+      }
+      renderProjectMediaPreviewMessage("호환 오디오를 준비하고 있습니다.", "원본 코덱을 MP3 미리보기로 변환합니다.", false);
+      setProjectMediaPreviewBusy(true);
+      projectMediaFfmpegPreviewProxy(asset, "audio").then(function (proxyPath) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) {
+          appendProjectMediaPreviewAudio(proxyPath, item, asset, requestId, false);
+        }
+      }).catch(function (error) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) {
+          renderProjectMediaPreviewMessage("오디오를 재생할 수 없습니다.", errorMessage(error), true);
+        }
+      });
+    };
+    shell.appendChild(mark);
+    shell.appendChild(audio);
+    els.projectMediaPreviewStage.textContent = "";
+    els.projectMediaPreviewStage.appendChild(shell);
+    audio.src = localFileUrl(sourcePath);
+    audio.load();
+  }
+
+  function appendProjectMediaTextPreview(item) {
+    var read = libraryReadTextFileLimited(item.mediaPath, 256 * 1024, "미디어 텍스트");
+    var pre;
+    if (!read.ok) {
+      renderProjectMediaPreviewMessage("텍스트 미리보기를 표시할 수 없습니다.", read.message, true);
+      return;
+    }
+    pre = document.createElement("pre");
+    pre.className = "project-media-preview-text";
+    pre.textContent = read.text || "빈 파일입니다.";
+    els.projectMediaPreviewStage.textContent = "";
+    els.projectMediaPreviewStage.appendChild(pre);
+    setProjectMediaPreviewBusy(false);
+  }
+
+  function renderProjectMediaPreview(item, requestId) {
+    var asset = projectMediaPreviewAsset(item);
+    var kind = projectMediaPreviewKind(item);
+    var inspection;
+    setProjectMediaPreviewBusy(true);
+    if (!item.mediaPath) {
+      renderProjectMediaPreviewMessage("파일 경로가 없습니다.", "Premiere 내부 항목은 원본 경로가 없어 미리볼 수 없습니다.", true);
+      return;
+    }
+    if (item.status === "offline") {
+      renderProjectMediaPreviewMessage("오프라인 미디어입니다.", "원본 파일을 다시 연결한 뒤 미리보기를 열어 주세요.", true);
+      return;
+    }
+    if (node.available && node.fs && !node.fs.existsSync(item.mediaPath)) {
+      renderProjectMediaPreviewMessage("파일을 찾을 수 없습니다.", "표시된 경로에 원본 파일이 없습니다.", true);
+      return;
+    }
+    if (kind === "image") {
+      appendProjectMediaPreviewImage(item.mediaPath, item, requestId);
+      return;
+    }
+    if (kind === "convertedImage") {
+      renderProjectMediaPreviewMessage("이미지 미리보기를 준비하고 있습니다.", "브라우저에서 직접 표시할 수 없는 형식을 PNG 프록시로 변환합니다.", false);
+      setProjectMediaPreviewBusy(true);
+      projectMediaFfmpegPreviewProxy(asset, "image").then(function (proxyPath) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) appendProjectMediaPreviewImage(proxyPath, item, requestId);
+      }).catch(function (error) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) {
+          renderProjectMediaPreviewMessage("이미지 미리보기를 만들지 못했습니다.", errorMessage(error), true);
+        }
+      });
+      return;
+    }
+    if (kind === "svg") {
+      inspection = inspectSvgAsset(asset);
+      if (inspection.safe) appendProjectMediaPreviewImage(item.mediaPath, item, requestId);
+      else renderProjectMediaPreviewMessage("SVG 미리보기가 차단되었습니다.", inspection.message || "외부 리소스 또는 실행 가능한 내용이 포함되어 있습니다.", true);
+      return;
+    }
+    if (kind === "audio") {
+      appendProjectMediaPreviewAudio(item.mediaPath, item, asset, requestId, true);
+      return;
+    }
+    if (kind === "text") {
+      appendProjectMediaTextPreview(item);
+      return;
+    }
+    if (kind === "design") {
+      renderProjectMediaPreviewMessage("디자인 미리보기를 준비하고 있습니다.", "PSD, PDF 또는 PDF 호환 AI의 첫 화면을 렌더링합니다.", false);
+      setProjectMediaPreviewBusy(true);
+      ensureLibraryDesignPreview(asset).then(function (proxyPath) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) appendProjectMediaPreviewImage(proxyPath, item, requestId);
+      }).catch(function (error) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) {
+          renderProjectMediaPreviewMessage("디자인 미리보기를 만들지 못했습니다.", errorMessage(error), true);
+        }
+      });
+      return;
+    }
+    if (kind === "mogrt") {
+      renderProjectMediaPreviewMessage("MOGRT 미리보기를 찾고 있습니다.", "패키지에 포함된 썸네일 또는 프리뷰 영상을 확인합니다.", false);
+      setProjectMediaPreviewBusy(true);
+      resolveLibraryMogrtPreview(asset).then(function (preview) {
+        if (!projectMediaPreviewIsCurrent(requestId, item.projectItemId)) return;
+        if (preview.videoPath) appendProjectMediaPreviewVideo(preview.videoPath, item, requestId);
+        else if (preview.imagePath) appendProjectMediaPreviewImage(preview.imagePath, item, requestId);
+        else renderProjectMediaPreviewMessage("MOGRT 미리보기가 없습니다.", "이 템플릿 패키지에는 표시 가능한 썸네일이나 프리뷰 영상이 없습니다.", true);
+      }).catch(function (error) {
+        if (projectMediaPreviewIsCurrent(requestId, item.projectItemId)) {
+          renderProjectMediaPreviewMessage("MOGRT 미리보기를 열지 못했습니다.", errorMessage(error), true);
+        }
+      });
+      return;
+    }
+    renderProjectMediaPreviewMessage("이 형식은 패널 미리보기를 지원하지 않습니다.", "파일 위치 버튼으로 원본을 확인할 수 있습니다.", true);
+  }
+
+  function openProjectMediaPreview(projectItemId, returnFocus) {
+    var item = findProjectMediaItem(projectItemId);
+    var requestId;
+    if (!item || !projectMediaPreviewEnabled(item) || !els.projectMediaPreviewModal || !els.projectMediaPreviewStage) return;
+    projectMediaPreviewReturnFocus = returnFocus || document.activeElement;
+    state.projectMediaPreviewItemId = projectItemId;
+    state.projectMediaPreviewRequestId += 1;
+    requestId = state.projectMediaPreviewRequestId;
+    els.projectMediaPreviewModal.hidden = false;
+    els.projectMediaPreviewTitle.textContent = item.name || "미디어 미리보기";
+    els.projectMediaPreviewDescription.textContent = [item.extension ? item.extension.toUpperCase() : "형식 없음", projectMediaDisplayClass(item), formatProjectMediaSourceRange(item.durationSeconds)].join(" · ");
+    els.projectMediaPreviewPath.textContent = item.mediaPath || "파일 경로 없음";
+    els.projectMediaPreviewPath.title = item.mediaPath || "";
+    els.projectMediaPreviewRevealButton.disabled = !item.mediaPath;
+    document.addEventListener("keydown", handleProjectMediaPreviewKeydown);
+    renderProjectMediaPreview(item, requestId);
+    setTimeout(function () {
+      if (els.closeProjectMediaPreviewButton && !els.projectMediaPreviewModal.hidden) els.closeProjectMediaPreviewButton.focus();
+    }, 0);
+  }
+
+  function cleanupProjectMediaPreviewMedia() {
+    var media = els.projectMediaPreviewStage ? els.projectMediaPreviewStage.querySelectorAll("video, audio") : [];
+    var i;
+    for (i = 0; i < media.length; i += 1) {
+      try {
+        media[i].pause();
+        media[i].removeAttribute("src");
+        media[i].load();
+      } catch (_) {}
+    }
+  }
+
+  function closeProjectMediaPreview() {
+    var focusTarget = projectMediaPreviewReturnFocus;
+    if (!els.projectMediaPreviewModal || els.projectMediaPreviewModal.hidden) return;
+    cleanupProjectMediaPreviewMedia();
+    state.projectMediaPreviewItemId = "";
+    state.projectMediaPreviewRequestId += 1;
+    els.projectMediaPreviewModal.hidden = true;
+    els.projectMediaPreviewStage.textContent = "";
+    document.removeEventListener("keydown", handleProjectMediaPreviewKeydown);
+    projectMediaPreviewReturnFocus = null;
+    if (focusTarget && document.documentElement.contains(focusTarget) && !focusTarget.disabled) {
+      setTimeout(function () { try { focusTarget.focus(); } catch (_) {} }, 0);
+    }
+  }
+
+  function handleProjectMediaPreviewOverlayClick(event) {
+    if (event && event.target === els.projectMediaPreviewModal) closeProjectMediaPreview();
+  }
+
+  function handleProjectMediaPreviewKeydown(event) {
+    var focusable;
+    var first;
+    var last;
+    if (!event || !els.projectMediaPreviewModal || els.projectMediaPreviewModal.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeProjectMediaPreview();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    focusable = els.projectMediaPreviewModal.querySelectorAll("button:not(:disabled), video, audio, [tabindex]:not([tabindex='-1'])");
+    if (!focusable.length) return;
+    first = focusable[0];
+    last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function revealProjectMediaPreviewFile() {
+    var item = findProjectMediaItem(state.projectMediaPreviewItemId);
+    if (!item || !item.mediaPath) return;
+    revealPathInExplorer(item.mediaPath, function (message, isError) {
+      if (isError) renderProjectMediaPreviewMessage("파일 위치를 열지 못했습니다.", message, true);
+    });
   }
 
   async function openProjectMediaUsage(projectItemId, usageIndex) {
@@ -19938,9 +20422,9 @@
   }
 
   function projectMediaFormatCell(item) {
-    var mediaClass = item && /^(video|audio|image|project|other)$/.test(item.mediaClass) ? item.mediaClass.toUpperCase() : "UNKNOWN";
+    var mediaClass = projectMediaDisplayClass(item).toUpperCase();
     var extension = item && item.extension ? item.extension.toUpperCase() : "—";
-    var visual = libraryFileVisual({ ext: item && item.extension, kind: item && item.mediaClass });
+    var visual = libraryFileVisual({ ext: item && item.extension, kind: projectMediaDisplayClass(item) });
     var cell = projectMediaTextCell("project-media-format", extension, mediaClass);
     cell.setAttribute("data-file-theme", visual && visual.theme ? visual.theme : "text");
     cell.setAttribute("data-file-extension", lowerText(item && item.extension ? item.extension : ""));

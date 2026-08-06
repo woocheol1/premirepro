@@ -138,6 +138,122 @@ test("pathless sequences use the English Sequences folder name", () => {
   assert.equal(preview.plannedMoves[0].targetBinPath, "TF Organized/Sequences");
 });
 
+test("Given mixed project items, When numbered organization previews, Then folders follow project sequence video order", () => {
+  const root = bin("Project");
+  media(root, { name: "편집.prproj", nodeId: "project-1", getMediaPath() { return "D:/Media/편집.prproj"; } });
+  media(root, {
+    name: "메인 시퀀스",
+    nodeId: "sequence-1",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+  media(root, { name: "인터뷰.mp4", nodeId: "video-1", getMediaPath() { return "D:/Media/인터뷰.mp4"; } });
+  media(root, { name: "포스터.jpg", nodeId: "image-1", getMediaPath() { return "D:/Media/포스터.jpg"; } });
+  media(root, { name: "음악.wav", nodeId: "audio-1", getMediaPath() { return "D:/Media/음악.wav"; } });
+  media(root, { name: "메모.txt", nodeId: "other-1", getMediaPath() { return "D:/Media/메모.txt"; } });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", {
+    rootBinName: "TF Organized",
+    organizeMode: "numbered",
+    createEmptyBins: true,
+    skipSequences: false,
+    includeOffline: true,
+    groupPathlessByProjectFolder: true
+  });
+  const targetsByName = Object.fromEntries(preview.plannedMoves.map((move) => [move.name, move.targetBinPath]));
+
+  assert.deepEqual(preview.targetBins.map((target) => target.name), [
+    "1. 프로젝트",
+    "2. Sequences",
+    "3. 영상",
+    "4. 이미지",
+    "5. 오디오",
+    "6. 기타"
+  ]);
+  assert.deepEqual(targetsByName, {
+    "편집.prproj": "TF Organized/1. 프로젝트",
+    "메인 시퀀스": "TF Organized/2. Sequences",
+    "인터뷰.mp4": "TF Organized/3. 영상",
+    "포스터.jpg": "TF Organized/4. 이미지",
+    "음악.wav": "TF Organized/5. 오디오",
+    "메모.txt": "TF Organized/6. 기타"
+  });
+});
+
+test("Given missing media categories, When numbered organization previews, Then existing folders receive contiguous numbers", () => {
+  const root = bin("Project");
+  media(root, {
+    name: "메인 시퀀스",
+    nodeId: "sequence-contiguous",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+  media(root, { name: "인터뷰.mp4", nodeId: "video-contiguous", getMediaPath() { return "D:/Media/인터뷰.mp4"; } });
+  media(root, { name: "포스터.jpg", nodeId: "image-contiguous", getMediaPath() { return "D:/Media/포스터.jpg"; } });
+  media(root, { name: "메모.txt", nodeId: "other-contiguous", getMediaPath() { return "D:/Media/메모.txt"; } });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", {
+    rootBinName: "TF Organized",
+    organizeMode: "numbered",
+    createEmptyBins: false,
+    skipSequences: false
+  });
+
+  assert.deepEqual(preview.targetBins.map((target) => target.name), [
+    "1. Sequences",
+    "2. 영상",
+    "3. 이미지",
+    "4. 기타"
+  ]);
+});
+
+test("Given no custom root name, When numbered organization previews, Then Forder is used", () => {
+  const root = bin("Project");
+  media(root, { name: "인터뷰.mp4", nodeId: "video-default-root", getMediaPath() { return "D:/Media/인터뷰.mp4"; } });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", {
+    organizeMode: "numbered",
+    createEmptyBins: false
+  });
+
+  assert.equal(preview.rootBinName, "Forder");
+  assert.equal(preview.plannedMoves[0].targetBinPath, "Forder/1. 영상");
+});
+
+test("Given empty Project bins, When organization applies with empty-bin removal enabled, Then empty bins are deleted after moves", () => {
+  const root = bin("Project");
+  const empty = bin("빈 폴더", root);
+  const source = bin("소스", root);
+  const nestedEmpty = bin("중첩 빈 폴더", source);
+  append(root.children, empty);
+  append(root.children, source);
+  append(source.children, nestedEmpty);
+  media(source, { name: "인터뷰.mp4", nodeId: "video-cleanup", getMediaPath() { return "D:/Media/인터뷰.mp4"; } });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+  const options = {
+    rootBinName: "TF Organized",
+    organizeMode: "numbered",
+    createEmptyBins: false,
+    removeEmptyBins: true
+  };
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", options);
+  const applied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: preview.projectSignature,
+    plannedMoves: preview.plannedMoves
+  });
+
+  assert.equal(applied.emptyBinsRemoved, 3);
+  assert.deepEqual(
+    Array.from({ length: root.children.numItems }, (_, index) => root.children[index].name),
+    ["TF Organized"]
+  );
+});
+
 test("legacy numbered roots merge into the canonical root and are removed only after emptying", () => {
   const root = bin("Project");
   const canonical = bin("TF Organized", root);

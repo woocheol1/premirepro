@@ -46,13 +46,13 @@
   {
     "action": "cjk-row-visible",
     "target": "cjk-long",
-    "details": "267x136"
+    "details": "267x184"
   },
   {
     "action": "row-keyboard-focus",
     "target": "cjk-long",
     "value": "rgb(86, 199, 216)",
-    "details": "267x136"
+    "details": "267x184"
   },
   {
     "action": "cjk-mobile-no-overflow",
@@ -90,8 +90,8 @@
   },
   {
     "action": "keyboard-reachable",
-    "target": "#projectMediaSortDirectionButton",
-    "value": "projectMediaResetButton"
+    "target": "[data-project-media-sort=\"name\"]",
+    "value": "BUTTON"
   },
   {
     "action": "keyboard-reachable",

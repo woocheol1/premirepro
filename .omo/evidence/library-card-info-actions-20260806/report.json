@@ -1,0 +1,111 @@
+{
+  "results": [
+    {
+      "width": 1280,
+      "metrics": {
+        "viewport": 1280,
+        "documentWidth": 1280,
+        "thumb": {
+          "left": 12,
+          "right": 151.546875,
+          "top": 12,
+          "bottom": 108,
+          "width": 139.546875,
+          "height": 96
+        },
+        "info": {
+          "left": 12,
+          "right": 151.546875,
+          "top": 108,
+          "bottom": 148,
+          "width": 139.546875,
+          "height": 40
+        },
+        "row": {
+          "left": 12,
+          "right": 151.546875,
+          "top": 108,
+          "bottom": 148,
+          "width": 139.546875,
+          "height": 40
+        },
+        "actionOpacity": "1",
+        "rowBackground": "rgb(38, 38, 38)",
+        "pointerEvents": "auto"
+      },
+      "screenshot": "library-actions-info-1280.png"
+    },
+    {
+      "width": 768,
+      "metrics": {
+        "viewport": 768,
+        "documentWidth": 768,
+        "thumb": {
+          "left": 12,
+          "right": 160.796875,
+          "top": 12,
+          "bottom": 108,
+          "width": 148.796875,
+          "height": 96
+        },
+        "info": {
+          "left": 12,
+          "right": 160.796875,
+          "top": 108,
+          "bottom": 148,
+          "width": 148.796875,
+          "height": 40
+        },
+        "row": {
+          "left": 12,
+          "right": 160.796875,
+          "top": 108,
+          "bottom": 148,
+          "width": 148.796875,
+          "height": 40
+        },
+        "actionOpacity": "1",
+        "rowBackground": "rgb(38, 38, 38)",
+        "pointerEvents": "auto"
+      },
+      "screenshot": "library-actions-info-768.png"
+    },
+    {
+      "width": 375,
+      "metrics": {
+        "viewport": 375,
+        "documentWidth": 375,
+        "thumb": {
+          "left": 12,
+          "right": 129,
+          "top": 12,
+          "bottom": 108,
+          "width": 117,
+          "height": 96
+        },
+        "info": {
+          "left": 12,
+          "right": 129,
+          "top": 108,
+          "bottom": 148,
+          "width": 117,
+          "height": 40
+        },
+        "row": {
+          "left": 12,
+          "right": 129,
+          "top": 108,
+          "bottom": 148,
+          "width": 117,
+          "height": 40
+        },
+        "actionOpacity": "1",
+        "rowBackground": "rgb(38, 38, 38)",
+        "pointerEvents": "auto"
+      },
+      "screenshot": "library-actions-info-375.png"
+    }
+  ],
+  "pageErrors": [],
+  "requestFailures": []
+}

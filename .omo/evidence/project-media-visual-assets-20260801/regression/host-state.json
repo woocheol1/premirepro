@@ -5,12 +5,10 @@
   "calls": [
     "ping",
     "listProjectSequences",
-    "listProjectSequences",
     "listProjectMedia"
   ],
   "scripts": [
-    "PremiereAgent.ping()",
-    "PremiereAgent.listProjectSequences(\"{}\")",
+    "(function(){var hostFile=new File(\"/host/index.jsx\");if(!hostFile.exists){throw new Error('TF agent host script is missing: '+hostFile.fsName);}$.evalFile(hostFile);if(typeof PremiereAgent==='undefined'){throw new Error('TF agent host script did not initialize.');}return PremiereAgent.ping();})()",
     "PremiereAgent.listProjectSequences(\"{}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")"
   ],

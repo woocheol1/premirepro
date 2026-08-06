@@ -56,7 +56,7 @@ def media_class_for_extension(extension: str) -> str:
     return "other"
 
 FIXTURES: Final[list[MediaFixture]] = [
-    {"projectItemId": "int-mp4-short", "name": "인터뷰 오프닝.mp4", "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰 오프닝.mp4", "extension": "mp4", "mediaClass": "video", "status": "online", "durationSeconds": 5.0, "durationSource": "source-range", "usages": [
+    {"projectItemId": "int-mp4-short", "name": "인터뷰 오프닝.mp4", "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰 오프닝.mp4", "extension": "mp4", "mediaClass": "image", "status": "online", "durationSeconds": 5.0, "durationSource": "source-range", "usages": [
         {"sequenceKey": "id:sequence-main", "sequenceID": "sequence-main", "sequenceName": "메인 편집", "trackType": "video", "trackIndex": 0, "trackName": "V1", "clipIndex": 2, "timelineStart": 12.25, "timelineEnd": 17.25},
         {"sequenceKey": "id:sequence-main", "sequenceID": "sequence-main", "sequenceName": "메인 편집", "trackType": "video", "trackIndex": 0, "trackName": "V1", "clipIndex": 3, "timelineStart": 20.0, "timelineEnd": 25.0},
         {"sequenceKey": "id:sequence-short", "sequenceID": "sequence-short", "sequenceName": "숏폼", "trackType": "audio", "trackIndex": 1, "trackName": "대사", "clipIndex": 0, "timelineStart": 3.5, "timelineEnd": 8.5},
@@ -69,7 +69,7 @@ FIXTURES: Final[list[MediaFixture]] = [
     {"projectItemId": "cjk-long", "name": LONG_NAME, "binPath": "한국어/인터뷰", "mediaPath": "C:/Fixture/한국어/인터뷰/" + LONG_NAME, "extension": "mp4", "mediaClass": "video", "status": "offline", "durationSeconds": 55.0, "durationSource": "source-range"},
     {"projectItemId": "design-psd", "name": "썸네일 원본.PSD", "binPath": "디자인/썸네일", "mediaPath": "C:/Fixture/디자인/썸네일 원본.PSD", "extension": "psd", "mediaClass": "image", "status": "online", "durationSeconds": None, "durationSource": ""},
     {"projectItemId": "design-jpg", "name": "참고 사진.jpg", "binPath": "디자인/참고", "mediaPath": "C:/Fixture/디자인/참고 사진.jpg", "extension": "jpg", "mediaClass": "image", "status": "online", "durationSeconds": None, "durationSource": ""},
-    {"projectItemId": "design-png", "name": "로고.png", "binPath": "디자인/브랜드", "mediaPath": "C:/Fixture/디자인/로고.png", "extension": "png", "mediaClass": "image", "status": "online", "durationSeconds": None, "durationSource": ""},
+    {"projectItemId": "design-png", "name": "로고.png", "binPath": "디자인/브랜드", "mediaPath": "http://127.0.0.1:5173/image.png", "extension": "png", "mediaClass": "image", "status": "online", "durationSeconds": None, "durationSource": ""},
     {"projectItemId": "design-ai", "name": "벡터 소스.ai", "binPath": "디자인/브랜드", "mediaPath": "C:/Fixture/디자인/벡터 소스.ai", "extension": "ai", "mediaClass": "image", "status": "online", "durationSeconds": None, "durationSource": ""},
 ]
 MUTATED_FIXTURES: Final[list[MediaFixture]] = [

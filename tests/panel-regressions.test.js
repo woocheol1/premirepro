@@ -522,20 +522,23 @@ test("utility tool tab exposes folder organization preview before apply", () => 
   assert.match(folderPanel, /id="utilityFolderPreviewTabButton"/);
   assert.match(folderPanel, /id="utilityFolderCriteriaPanel"/);
   assert.match(folderPanel, /id="utilityFolderPreviewPanel"[^>]*hidden/);
-  assert.match(folderPanel, /확장자별 정리 고급 설정/);
-  assert.match(folderPanel, /기본 기준 · 확장자/);
+  assert.match(folderPanel, /번호별 폴더 정리 설정/);
+  assert.match(folderPanel, /기본 기준 · 번호/);
   assert.match(folderPanel, />정리 폴더 이름</);
+  assert.match(folderPanel, /id="utilityRootBinNameInput"[^>]*value="Forder"[^>]*placeholder="Forder"/);
   assert.doesNotMatch(folderPanel, /기존 정리 폴더 다시 사용/);
   assert.match(folderPanel, /시퀀스는 현재 위치 유지/);
   assert.match(folderPanel, /경로 없는 항목은 현재 폴더명 사용/);
   assert.match(folderPanel, /기존 Project 폴더도 함께 보관/);
+  assert.match(folderPanel, /빈 폴더 제거/);
   assert.doesNotMatch(folderPanel, /빈 폴더도 미리 만들기/);
   assert.doesNotMatch(folderPanel, /오프라인\/경로 없음 항목 별도 폴더/);
   assert.doesNotMatch(folderPanel, />[^<]*Bin[^<]*</);
   assert.doesNotMatch(folderPanel, /id="utilityReuseBinsCheck"/);
-  assert.match(folderPanel, /id="utilitySkipSequencesCheck"[^>]*checked/);
+  assert.doesNotMatch(folderPanel, /id="utilitySkipSequencesCheck"[^>]*checked/);
   assert.match(folderPanel, /id="utilityGroupPathlessByFolderCheck"[^>]*checked/);
   assert.doesNotMatch(folderPanel, /id="utilityArchiveExistingFoldersCheck"[^>]*checked/);
+  assert.doesNotMatch(folderPanel, /id="utilityRemoveEmptyBinsCheck"[^>]*checked/);
   assert.doesNotMatch(folderPanel, /id="utilityCreateEmptyBinsCheck"/);
   assert.doesNotMatch(folderPanel, /id="utilityOfflineBinCheck"/);
   assert.doesNotMatch(html, /id="utilityConfirmApplyCheck"/);
@@ -565,15 +568,18 @@ test("utility tool tab exposes folder organization preview before apply", () => 
   assert.match(js, /setUtilityFolderTab\("preview"\)/);
   assert.doesNotMatch(js, /utilityConfirmApplyCheck/);
   assert.match(js, /UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT\s*=\s*true/);
-  assert.match(js, /UTILITY_SKIP_SEQUENCES_DEFAULT\s*=\s*true/);
+  assert.match(js, /UTILITY_CREATE_EMPTY_FOLDERS_DEFAULT\s*=\s*false/);
+  assert.match(js, /UTILITY_SKIP_SEQUENCES_DEFAULT\s*=\s*false/);
   assert.match(js, /UTILITY_GROUP_PATHLESS_BY_FOLDER_DEFAULT\s*=\s*true/);
   assert.match(js, /UTILITY_ARCHIVE_EXISTING_FOLDERS_DEFAULT\s*=\s*false/);
+  assert.match(js, /UTILITY_REMOVE_EMPTY_BINS_DEFAULT\s*=\s*false/);
   assert.match(js, /UTILITY_INCLUDE_OFFLINE_DEFAULT\s*=\s*false/);
-  assert.match(js, /var mode = "extension"/);
+  assert.match(js, /var mode = "numbered"/);
   assert.match(js, /reuseExistingBins:\s*UTILITY_REUSE_EXISTING_FOLDERS_DEFAULT/);
   assert.match(js, /skipSequences:\s*skipSequences/);
   assert.match(js, /groupPathlessByProjectFolder:\s*els\.utilityGroupPathlessByFolderCheck/);
   assert.match(js, /archiveExistingFolders:\s*els\.utilityArchiveExistingFoldersCheck/);
+  assert.match(js, /removeEmptyBins:\s*removeEmptyBins/);
   assert.match(js, /Project panel 폴더 정리를 적용할까요\?/);
   assert.match(js, /기존 Project 폴더는 현재 위치에 그대로 유지합니다/);
   assert.match(js, /정리 폴더 안의 '기존 폴더'로 모읍니다/);
@@ -2330,7 +2336,7 @@ test("library audio cards use a waveform icon without striped thumbnail backgrou
   assert.doesNotMatch(audioThumbRule[0], /repeating-linear-gradient/);
 });
 
-test("library asset hover actions add to the timeline or reveal the source file without a bottom detail panel", () => {
+test("library asset info actions add to the timeline or reveal the source file without covering the preview", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -2351,11 +2357,12 @@ test("library asset hover actions add to the timeline or reveal the source file 
   assert.match(cardFn[0], /button\.addEventListener\("dblclick"[\s\S]*?addLibraryAssetToTimeline\(asset\)/);
   assert.match(js, /async function addLibraryAssetToTimeline\(asset\)/);
   assert.match(js, /function revealLibraryAsset\(asset\)[\s\S]*?revealPathInExplorer\(asset\.path,\s*setLibraryStatus\)/);
-  assert.match(css, /\.asset-card-action-row\s*\{[\s\S]*?right:\s*4px;[\s\S]*?bottom:\s*calc\(100%\s*\+\s*4px\);[\s\S]*?opacity:\s*0;/);
+  assert.match(css, /\.asset-card-action-row\s*\{[\s\S]*?inset:\s*0;[\s\S]*?opacity:\s*0;/);
   assert.match(css, /\.asset-timeline-add-button,\s*\n\.library-catalog-view \.asset-reveal-button\s*\{/);
   assert.match(css, /\.library-catalog-view \.asset-info\s*\{[\s\S]*?padding:\s*4px 6px 5px;/);
   assert.doesNotMatch(css, /\.library-catalog-view \.asset-info\s*\{[\s\S]*?padding-right:\s*44px;/);
-  assert.doesNotMatch(css.match(/\.library-catalog-view \.asset-card-action-row\s*\{[\s\S]*?\n\}/)[0], /top:\s*50%|left:\s*50%|translate\(-50%/);
+  assert.doesNotMatch(css.match(/\.library-catalog-view \.asset-card-action-row\s*\{[\s\S]*?\n\}/)[0], /bottom:\s*calc\(100%|top:\s*50%|left:\s*50%|translate\(-50%/);
+  assert.match(css, /\.asset-card-action-row\s*\{[\s\S]*?background:\s*#262626;/);
   assert.match(css, /\.asset-card:hover \.asset-card-action-row[\s\S]*?opacity:\s*1;/);
   assert.match(css, /@media screen and \(max-width:\s*620px\)[\s\S]*?\.timeline-add-label-full\s*\{[\s\S]*?display:\s*none;[\s\S]*?\.timeline-add-label-short\s*\{[\s\S]*?display:\s*inline;/);
 });
@@ -6065,9 +6072,10 @@ test("project media explorer exposes an ordered accessible host-backed inventory
     "projectMediaRefreshButton", "projectMediaTotalCount", "projectMediaExtensionCount",
     "projectMediaOfflineCount", "projectMediaSearchInput", "projectMediaExtensionToggleButton",
     "projectMediaExtensionToggleLabel", "projectMediaExtensionFilters",
-    "projectMediaBinFilter", "projectMediaStatusFilter", "projectMediaSortKeyInput",
-    "projectMediaSortDirectionButton", "projectMediaResetButton", "projectMediaVisibleCount",
-    "projectMediaStatus", "projectMediaList"
+    "projectMediaBinFilter", "projectMediaStatusFilter", "projectMediaResetButton", "projectMediaVisibleCount",
+    "projectMediaStatus", "projectMediaListHead", "projectMediaList", "projectMediaPreviewModal",
+    "projectMediaPreviewTitle", "projectMediaPreviewDescription", "projectMediaPreviewStage",
+    "projectMediaPreviewPath", "projectMediaPreviewRevealButton", "closeProjectMediaPreviewButton"
   ];
   const missing = [];
   const requireContract = (condition, label) => { if (!condition) missing.push(label); };
@@ -6084,7 +6092,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   const ttsDetailIndex = html.indexOf('id="ttsDetail"');
   const detailHtml = projectMediaDetailIndex >= 0 && ttsDetailIndex > projectMediaDetailIndex
     ? html.slice(projectMediaDetailIndex, ttsDetailIndex) : "";
-  const listHeadMatch = detailHtml.match(/<div class="project-media-list-head"[^>]*>([\s\S]*?)<\/div>/);
+  const listHeadMatch = detailHtml.match(/<div[^>]*class="project-media-list-head"[^>]*>([\s\S]*?)<\/div>/);
   const listHeadHtml = listHeadMatch ? listHeadMatch[1] : "";
   const rowsMatch = js.match(/function renderProjectMediaRows\(view\) \{([\s\S]*?)\n  function projectMediaTextCell/);
   const projectCssIndex = css.indexOf(".project-media-detail {");
@@ -6095,7 +6103,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   const extensionPanelRule = projectCss.match(/\.project-media-extension-filters\s*\{([\s\S]*?)\n\}/);
   const extensionChipRule = projectCss.match(/\.project-media-extension-filters button\s*\{([\s\S]*?)\n\}/);
   const baseFilterRuleIndex = projectCss.indexOf(".project-media-filter-row {");
-  const baseRowRuleIndex = projectCss.indexOf(".project-media-list-head,\n.project-media-row-action {");
+  const baseRowRuleIndex = projectCss.indexOf(".project-media-list-head,\n.project-media-row-main {");
   const midWidthQueryIndex = projectCss.indexOf("@media (min-width: 761px) and (max-width: 980px)");
   const narrowQueryIndex = projectCss.indexOf("@media (max-width: 760px)");
   const midWidthCss = midWidthQueryIndex >= 0 && narrowQueryIndex > midWidthQueryIndex
@@ -6120,12 +6128,11 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(/<label[^>]*>[\s\S]*?id="projectMediaSearchInput"/.test(detailHtml) && /<label[^>]*>[\s\S]*?id="projectMediaBinFilter"/.test(detailHtml), "labeled search and bin controls");
   requireContract(/id="projectMediaBinFilter"[\s\S]*?<option value="all">전체보기<\/option>/.test(detailHtml) && /item\.id === "all" \? "전체보기"/.test(js), "Project Media all-locations filter uses the 전체보기 label");
   requireContract(/id="projectMediaStatusFilter"[\s\S]*?value="all"[\s\S]*?value="online"[\s\S]*?value="offline"[\s\S]*?value="unknown"/.test(detailHtml), "all online offline unknown status options");
-  requireContract(/id="projectMediaSortKeyInput"[\s\S]*?value="name"[\s\S]*?value="extension"[\s\S]*?value="duration"[\s\S]*?value="path"/.test(detailHtml), "name extension source-range path sort options");
-  requireContract(/id="projectMediaSortDirectionButton"[^>]*aria-label="[^"]+"/.test(detailHtml), "keyboard-reachable sort direction toggle");
+  requireContract((detailHtml.match(/data-project-media-sort="(?:name|extension|path|duration)"/g) || []).length === 4 && !/projectMediaSortKeyInput|projectMediaSortDirectionButton/.test(detailHtml), "four native header sort buttons replace the standalone sort controls");
   requireContract(/class="section-heading project-media-heading"[\s\S]*?id="projectMediaTotalCount"[\s\S]*?id="projectMediaExtensionCount"[\s\S]*?id="projectMediaOfflineCount"[\s\S]*?id="projectMediaRefreshButton"/.test(detailHtml), "desktop overview keeps title metrics and refresh in one compact heading");
   requireContract(/class="project-media-primary-row"[\s\S]*?id="projectMediaSearchInput"[\s\S]*?id="projectMediaExtensionFilters"[\s\S]*?class="project-media-filter-row"/.test(detailHtml), "search and discovered extensions share the compact primary row");
-  requireContract(/class="project-media-filter-row"[\s\S]*?id="projectMediaBinFilter"[\s\S]*?id="projectMediaStatusFilter"[\s\S]*?id="projectMediaSortKeyInput"[\s\S]*?id="projectMediaSortDirectionButton"[\s\S]*?id="projectMediaVisibleCount"[\s\S]*?id="projectMediaResetButton"[\s\S]*?<\/section>/.test(detailHtml), "filters count and reset share the compact secondary row");
-  requireContract(/<span>이름<\/span>[\s\S]*?<span>형식<\/span>[\s\S]*?<span>파일 경로<\/span>[\s\S]*?<span>소스 범위<\/span>[\s\S]*?<span>상태<\/span>[\s\S]*?<span>위치<\/span>[\s\S]*?<span>사용위치<\/span>/.test(listHeadHtml) && !/<span>프로젝트 위치<\/span>/.test(listHeadHtml), "seven-column inventory adds source location and timeline usage actions without restoring the Project location column");
+  requireContract(/class="project-media-filter-row"[\s\S]*?id="projectMediaBinFilter"[\s\S]*?id="projectMediaStatusFilter"[\s\S]*?id="projectMediaVisibleCount"[\s\S]*?id="projectMediaResetButton"[\s\S]*?<\/section>/.test(detailHtml), "filters count and reset share the compact secondary row");
+  requireContract(/>이름<\/span>[\s\S]*?>형식<\/span>[\s\S]*?>파일 경로<\/span>[\s\S]*?>소스 범위<\/span>[\s\S]*?<span>상태<\/span>[\s\S]*?<span>위치<\/span>[\s\S]*?<span>사용위치<\/span>/.test(listHeadHtml) && !/>프로젝트 위치<\/span>/.test(listHeadHtml), "seven-column inventory adds sortable source headers and timeline usage actions without restoring the Project location column");
   requireContract(!!compactHeadingRule && /display:\s*grid/.test(compactHeadingRule[1]) && /grid-template-columns:/.test(compactHeadingRule[1]), "desktop overview grid styling");
   requireContract(!!compactPrimaryRule && /display:\s*grid/.test(compactPrimaryRule[1]) && /grid-template-columns:/.test(compactPrimaryRule[1]), "desktop search and extension grid styling");
   requireContract(!!compactFilterRule && /grid-template-columns:/.test(compactFilterRule[1]), "desktop compact filter grid styling");
@@ -6133,7 +6140,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(!!extensionChipRule && /flex:\s*0\s+0\s+auto/.test(extensionChipRule[1]), "extension chips keep readable labels inside the panel");
   requireContract(midWidthQueryIndex > baseFilterRuleIndex && midWidthQueryIndex > baseRowRuleIndex, "761-980 Project Media override follows the base grid rules");
   requireContract(/\.project-media-filter-row\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(0,[^;]*;/.test(midWidthCss), "800px and 761px filter tracks can shrink inside the panel");
-  requireContract(/\.project-media-list-head,[\s\S]*?\.project-media-row-action\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(0,[^;]*;/.test(midWidthCss), "800px and 761px inventory cells can shrink inside the panel");
+  requireContract(/\.project-media-list-head,[\s\S]*?\.project-media-row-main\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(0,[^;]*;/.test(midWidthCss), "800px and 761px inventory cells can shrink inside the panel");
   requireContract(/\.project-media-filter-row\s*\{[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(narrowCss) && /\.project-media-row-action\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/.test(narrowCss), "760px filter and inventory fallback stays contained");
   requireContract(/\.project-media-list\s*\{[\s\S]*?overflow-x:\s*hidden/.test(projectCss) && !/\.project-media-extension-filters\s*\{[\s\S]*?overflow-x:\s*auto/.test(projectCss), "extension filter never creates horizontal panel scrolling");
   requireContract(!/data-project-media-row/.test(detailHtml), "no fixture media rows in production markup");
@@ -6149,7 +6156,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(/toggleToolButton\(els\.projectMediaToolButton,\s*active === "projectMedia"\)/.test(js) && /toggleToolDetail\(els\.projectMediaDetail,\s*active === "projectMedia"\)/.test(js), "Project Media button/detail activation");
   requireContract(/hostJsonCall\("listProjectMedia",\s*\{\s*limit:\s*5000\s*\}\)/.test(js), "listProjectMedia limit 5000 host call");
   requireContract(/hostJsonCall\("selectProjectMediaItem",\s*\{\s*projectItemId:\s*projectItemId\s*\}\)/.test(js), "nodeId-backed Premiere Project panel selection call");
-  ["updateProjectMediaFilters", "toggleProjectMediaExtension", "toggleProjectMediaSortDirection", "resetProjectMediaFilters", "refreshProjectMedia"].forEach((name) => {
+  ["updateProjectMediaFilters", "toggleProjectMediaExtension", "handleProjectMediaSortClick", "resetProjectMediaFilters", "refreshProjectMedia"].forEach((name) => {
     requireContract(new RegExp(`function ${name}\\(`).test(js), `${name} controller function`);
   });
   requireContract(/projectMediaModel\.deriveView\(state\.projectMediaItems,\s*state\.projectMediaFilters\)/.test(js), "combined model filter and sort view");
@@ -6158,9 +6165,17 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(!!rowsMatch && !/projectMediaModel\.formatProjectLocation\(item\.binPath\)/.test(rowsMatch[1]) && !/project-media-bin/.test(rowsMatch[1]) && /projectMediaModel\.sourceDirectory\(item\.mediaPath\)/.test(rowsMatch[1]) && !/fileName\s*=/.test(rowsMatch[1]), "inventory removes Project location while retaining the filename-free source directory");
   requireContract(!!rowsMatch && /projectMediaTextCell\("project-media-name", item\.name \|\| "이름 없음", ""\)/.test(rowsMatch[1]), "name uses a two-line primary value without ProjectItem ID secondary copy");
   requireContract(!!rowsMatch && /projectMediaFormatCell\(item\)/.test(rowsMatch[1]) && /projectMediaTextCell\("project-media-duration", formatProjectMediaSourceRange\(item\.durationSeconds\), ""\)/.test(rowsMatch[1]), "colored extension cell and caption-free m:ss source range");
-  requireContract(!!rowsMatch && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "full-row native selection button");
+  requireContract(!!rowsMatch && /projectMediaPreviewEnabled\(item\)/.test(rowsMatch[1]) && /project-media-name-button/.test(rowsMatch[1]) && /project-media-name-static/.test(rowsMatch[1]) && /data-project-media-preview/.test(rowsMatch[1]) && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "non-video name previews and static video names keep Premiere selection independent");
   requireContract(!!rowsMatch && /project-media-location-button/.test(rowsMatch[1]) && /data-project-media-reveal/.test(rowsMatch[1]) && /textContent = "위치"/.test(rowsMatch[1]), "every Project Media row exposes an accessible source-file location button");
   requireContract(/function handleProjectMediaListClick\(event\)[\s\S]*?data-project-media-reveal[\s\S]*?revealPathInExplorer\(item\.mediaPath/.test(js), "Project Media location click reuses the Library Explorer reveal helper before row selection");
+  requireContract(/id="projectMediaPreviewModal"[^>]*role="dialog"[^>]*aria-modal="true"/.test(html) && /function openProjectMediaPreview\(/.test(js) && /function closeProjectMediaPreview\(/.test(js) && /function handleProjectMediaPreviewKeydown\(/.test(js), "accessible preview modal open close and keyboard controller");
+  requireContract(/function projectMediaPreviewKind\([\s\S]*?"design"[\s\S]*?"mogrt"[\s\S]*?"svg"[\s\S]*?"text"[\s\S]*?"image"[\s\S]*?"audio"[\s\S]*?"video"/.test(js), "extension-aware design MOGRT SVG text image audio and video preview routing");
+  requireContract(/imageExtensions\.indexOf\(extension\)[\s\S]*?audioExtensions\.indexOf\(extension\)[\s\S]*?videoExtensions\.indexOf\(extension\)[\s\S]*?item && item\.mediaClass === "image"/.test(js), "Project Media preview trusts recognized extensions before conflicting host media classes");
+  requireContract(/ensureLibraryDesignPreview\(asset\)/.test(js) && /resolveLibraryMogrtPreview\(asset\)/.test(js), "Project Media preview reuses managed non-video Library proxy pipelines");
+  requireContract(/function projectMediaPreviewEnabled\(item\)[\s\S]*?projectMediaPreviewKind\(item\) !== "video"/.test(js) && /if \(!item \|\| !projectMediaPreviewEnabled\(item\)/.test(js) && !/projectMediaPreviewRequiresVideoProxy/.test(js), "general video items cannot open the preview modal or start a Project Media proxy render");
+  requireContract(/projectMediaFfmpegPreviewProxy\(asset, "image"\)/.test(js) && /projectMediaFfmpegPreviewProxy\(asset, "audio"\)/.test(js), "non-native raster and audio formats use cached FFmpeg preview proxies");
+  requireContract(/cleanupProjectMediaPreviewMedia\([\s\S]*?pause\(\)[\s\S]*?removeAttribute\("src"\)/.test(js) && /projectMediaPreviewReturnFocus/.test(js), "preview close releases playback resources and restores invoking focus");
+  requireContract(/\.project-media-preview-overlay\s*\{[\s\S]*?var\(--z-modal\)[\s\S]*?var\(--overlay-scrim\)/.test(projectCss) && /\.project-media-preview-stage\s*\{/.test(projectCss), "token-backed preview overlay and stage styles");
   requireContract(!js.includes("Premiere 프로젝트 패널에서 미디어를 선택하는 중입니다."), "Project Media selection does not replace the compact summary with transient progress copy");
   requireContract(/\.project-media-row-action:focus-visible[\s\S]*?var\(--cyan\)/.test(projectCss) && /\.project-media-name strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss) && /\.project-media-file strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss), "keyboard focus plus two-line name and source path treatment");
   requireContract(/setAttribute\("data-file-extension", lowerText\(item && item\.extension \? item\.extension : ""\)\)/.test(js), "extension identifier on each format badge");
