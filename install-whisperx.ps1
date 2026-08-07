@@ -5,6 +5,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$commonPath = Join-Path $PSScriptRoot "runtime-common.ps1"
+if (!(Test-Path -LiteralPath $commonPath -PathType Leaf)) { throw "runtime-common.ps1 is missing: $commonPath" }
+. $commonPath
+$runtimeLock = Get-TFAgentRuntimeLock
 $env:PYTHONUTF8 = "1"
 $env:PYTHONIOENCODING = "utf-8"
 $env:PIP_DISABLE_PIP_VERSION_CHECK = "1"
@@ -35,22 +39,40 @@ function Join-ChildPath {
 if ($isWindows) {
   $appRoot = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "TFAgent" } else { Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "TFAgent" }
 } elseif ($isMac) {
-  $home = if ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath("UserProfile") }
-  $appRoot = Join-ChildPath $home @("Library", "Application Support", "TFAgent")
+  $userProfileRoot = if ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath("UserProfile") }
+  $appRoot = Join-ChildPath $userProfileRoot @("Library", "Application Support", "TFAgent")
 } else {
-  $home = if ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath("UserProfile") }
-  $appRoot = Join-ChildPath $home @(".local", "share", "TFAgent")
+  $userProfileRoot = if ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath("UserProfile") }
+  $appRoot = Join-ChildPath $userProfileRoot @(".local", "share", "TFAgent")
 }
 
-$managedToolLabel = "TFAgent\tools\subtitle"
+$managedToolLabel = "TFAgent\envs\whisperx"
 $toolsRoot = Join-Path $appRoot "tools"
 $toolRoot = Join-ChildPath $toolsRoot @("subtitle")
-$pythonToolRoot = Join-ChildPath $toolsRoot @("python")
-$venvDir = Join-Path $pythonToolRoot ".venv"
-$ffmpegRoot = Join-Path $toolRoot "ffmpeg"
+$pythonToolRoot = Get-TFAgentComponentRoot -Name "whisperx"
+$venvDir = Get-TFAgentComponentVenv -Name "whisperx"
+$ffmpegRoot = Get-TFAgentFfmpegRoot
 $runnerCmd = if ($isWindows) { Join-Path $toolRoot "whisperx.cmd" } else { Join-Path $toolRoot "whisperx" }
 $logPath = Join-Path $toolRoot "install.log"
-$cudaTorchPackages = @("torch==2.8.0+cu126", "torchvision==0.23.0+cu126", "torchaudio==2.8.0+cu126")
+$cudaTorchPackages = @(
+  "torch==$($runtimeLock.python_packages.torch)",
+  "torchvision==$($runtimeLock.python_packages.torchvision)",
+  "torchaudio==$($runtimeLock.python_packages.torchaudio)"
+)
+$whisperxPackage = "whisperx==$($runtimeLock.python_packages.whisperx)"
+$modelRoot = Get-TFAgentModelRoot -Name "whisperx"
+$cacheRoot = Get-TFAgentCacheRoot -Name "whisperx"
+$env:HF_HOME = Join-Path $modelRoot "huggingface"
+$env:TORCH_HOME = Join-Path $modelRoot "torch"
+$env:XDG_CACHE_HOME = $cacheRoot
+$runtimeMutex = $null
+
+trap {
+  try { Set-TFAgentComponentState -Name "whisperx" -Ready $false -Version ([string] $runtimeLock.python_packages.whisperx) -Detail $_.Exception.Message | Out-Null } catch {}
+  Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
+  Write-Host ("[WhisperX Install] FAILED: " + $_.Exception.Message)
+  exit 1
+}
 $venvPython = if ($isWindows) {
   Join-ChildPath $venvDir @("Scripts", "python.exe")
 } else {
@@ -131,50 +153,11 @@ function Invoke-Logged {
   }
 }
 
-function Test-PythonCandidate {
-  param(
-    [string] $Command,
-    [string[]] $PrefixArgs
-  )
-  $args = @()
-  if ($PrefixArgs) {
-    $args += $PrefixArgs
-  }
-  $args += @("-c", "import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] < (3,14) else 1)")
-  try {
-    & $Command @args | Out-Null
-    return $LASTEXITCODE -eq 0
-  } catch {
-    return $false
-  }
-}
-
 function Find-Python {
   Write-Step "Python checking"
-  $candidates = @()
-  if ($env:PREMIERE_AGENT_PYTHON) {
-    $candidates += [PSCustomObject]@{ Command = $env:PREMIERE_AGENT_PYTHON; Args = @(); Label = $env:PREMIERE_AGENT_PYTHON }
-  }
-  $py = Find-CommandPath "py"
-  if ($py) {
-    $candidates += [PSCustomObject]@{ Command = $py; Args = @("-$PythonVersion"); Label = "py -$PythonVersion" }
-    $candidates += [PSCustomObject]@{ Command = $py; Args = @("-3"); Label = "py -3" }
-  }
-  $python = Find-CommandPath "python"
-  if ($python) {
-    $candidates += [PSCustomObject]@{ Command = $python; Args = @(); Label = $python }
-  }
-  $python3 = Find-CommandPath "python3"
-  if ($python3) {
-    $candidates += [PSCustomObject]@{ Command = $python3; Args = @(); Label = $python3 }
-  }
-  foreach ($candidate in $candidates) {
-    if (Test-PythonCandidate -Command $candidate.Command -PrefixArgs $candidate.Args) {
-      Write-Step "Python detected: $($candidate.Label)"
-      return $candidate
-    }
-  }
-  throw "Python was not found. Install Python 3.10+ first, then run this installer again."
+  $managedPython = Resolve-TFAgentManagedPython
+  Write-Step "Managed Python detected: $managedPython"
+  return [PSCustomObject]@{ Command = $managedPython; Args = @(); Label = "TF agent managed Python $PythonVersion" }
 }
 
 function Test-WhisperXInstalled {
@@ -257,23 +240,13 @@ function Get-ManagedFfmpegPath {
 }
 
 function Install-FfmpegWindows {
-  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-  $zipUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-  $zipPath = Join-Path $ffmpegRoot "ffmpeg-release-essentials.zip"
-  $extractRoot = Join-Path $ffmpegRoot "extract"
-  New-Item -ItemType Directory -Force -Path $ffmpegRoot | Out-Null
-  if (Test-Path -LiteralPath $extractRoot) {
-    Remove-ManagedPath -Path $extractRoot
-  }
-  Write-Step "Downloading FFmpeg from $zipUrl"
-  Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -UseBasicParsing
-  Write-Step "Extracting FFmpeg"
-  Expand-Archive -LiteralPath $zipPath -DestinationPath $extractRoot -Force
-  $ffmpeg = Get-ManagedFfmpegPath
-  if (!$ffmpeg -or !(Test-FfmpegAvailable -Path $ffmpeg)) {
-    throw "FFmpeg extraction finished, but ffmpeg -version failed."
-  }
-  Write-Step "FFmpeg ready: $ffmpeg"
+  $installer = Join-Path $PSScriptRoot "install-ffmpeg.ps1"
+  if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Shared FFmpeg installer is missing: $installer" }
+  Write-Step "Installing shared FFmpeg component"
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Mode Install
+  if ($LASTEXITCODE -ne 0) { throw "Shared FFmpeg installer failed with exit code $LASTEXITCODE." }
+  $ffmpeg = Find-TFAgentFfmpeg
+  if (!$ffmpeg -or !(Test-FfmpegAvailable -Path $ffmpeg)) { throw "Shared FFmpeg installation finished, but ffmpeg -version failed." }
   return $ffmpeg
 }
 
@@ -368,14 +341,28 @@ function Install-PyTorch {
   Ensure-CudaPyTorchForWhisperX
 }
 
+function Prefetch-WhisperxModels {
+  $workerPath = Join-ChildPath $PSScriptRoot @("client", "whisperx-worker.py")
+  if (!(Test-Path -LiteralPath $workerPath -PathType Leaf)) { throw "WhisperX worker is missing: $workerPath" }
+  Write-Step "Prefetching and verifying the default Korean WhisperX models"
+  $request = '{"id":"install-prefetch","action":"prepare","model":"large-v3-turbo","language":"ko"}'
+  $output = @($request | & $venvPython $workerPath)
+  if ($LASTEXITCODE -ne 0 -or !(($output -join "`n") -match '"type"\s*:\s*"result"')) {
+    throw "WhisperX default model prefetch did not return a successful worker result."
+  }
+}
+
 Write-Step "Managed tools: $managedToolLabel"
 Write-Step "Target venv: $venvDir"
 Write-Step "Log file: $logPath"
 
+$runtimeMutex = Enter-TFAgentRuntimeMutation -TimeoutSeconds 30 -Name "whisperx"
 $python = Find-Python
+$component = Ensure-TFAgentComponentVenv -Name "whisperx"
+$venvPython = $component.Python
 
 if ($Force) {
-  Write-Step "Force requested. Reinstalling packages in the shared TF agent Python venv without deleting it."
+  Write-Step "Force requested. Reinstalling packages in the isolated WhisperX venv without deleting it."
 }
 
 if (Test-WhisperXInstalled) {
@@ -390,26 +377,22 @@ if (Test-WhisperXInstalled) {
   & $venvPython -c "import whisperx; print('WhisperX import ok')" | Out-Null
   & $ffmpegPath -version | Out-Null
   Invoke-Logged -FilePath $runnerPath -Arguments @("--help")
+  Prefetch-WhisperxModels
+  Set-TFAgentComponentState -Name "whisperx" -Ready $true -Version ([string] $runtimeLock.python_packages.whisperx) -Command $venvPython -Detail "WhisperX and the default Korean models are ready." | Out-Null
   Write-Step "WhisperX and FFmpeg verification completed."
+  Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
+  $runtimeMutex = $null
   exit 0
 }
 
-Write-Step "Creating or checking venv"
-if (!(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
-  $venvArgs = @()
-  $venvArgs += $python.Args
-  $venvArgs += @("-m", "venv", $venvDir)
-  Invoke-Logged -FilePath $python.Command -Arguments $venvArgs
-} else {
-  Write-Step "Using existing shared venv: $venvDir"
-}
+Write-Step "Using isolated WhisperX venv: $venvDir"
 
 Write-Step "Upgrading pip"
 Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools<82")
 Install-PyTorch
 
 Write-Step "Installing WhisperX"
-Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "whisperx")
+Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", $whisperxPackage)
 
 if (!(Test-WhisperXInstalled)) {
   throw "WhisperX import verification failed after installation."
@@ -422,4 +405,8 @@ Write-Step "Installation verification"
 & $venvPython -c "import whisperx; print('WhisperX import ok')" | Out-Null
 & $ffmpegPath -version | Out-Null
 Invoke-Logged -FilePath $runnerPath -Arguments @("--help")
+Prefetch-WhisperxModels
+Set-TFAgentComponentState -Name "whisperx" -Ready $true -Version ([string] $runtimeLock.python_packages.whisperx) -Command $venvPython -Detail "WhisperX and the default Korean models are ready." | Out-Null
 Write-Step "WhisperX installation completed."
+Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
+$runtimeMutex = $null

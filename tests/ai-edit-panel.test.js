@@ -556,6 +556,7 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   const plannerLoaderIndex = html.indexOf('src="./auto-edit-planner.js"');
   const controllerLoaderIndex = html.indexOf('src="./index.js"');
   const refreshSequencesMatch = js.match(/async function refreshAutoEditSequences\(options\) \{([\s\S]*?)\n  function autoEditReusableSignals/);
+  const inventoryBridgeMatch = js.match(/async function readTimelineInventory\(\) \{([\s\S]*?)\n  \}\n\n  async function readAutoEditHostSnapshot/);
   const snapshotBridgeMatch = js.match(/async function readAutoEditHostSnapshot\(\) \{([\s\S]*?)\n  \}/);
   const scanMatch = js.match(/async function scanAutoEditSequence\(\) \{([\s\S]*?)\n  function buildAutoEditCodexPrompt/);
   const promptMatch = js.match(/function buildAutoEditCodexPrompt\(([\s\S]*?)\n  function autoEditCodexRootPath/);
@@ -617,9 +618,13 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   assert.ok(refreshSequencesMatch, "refreshAutoEditSequences is missing");
   assert.match(refreshSequencesMatch[1], /readAutoEditHostSnapshot\(\)/);
   assert.doesNotMatch(refreshSequencesMatch[1], /listProjectSequences|openProjectSequence|getContext|readSequenceCaptions/);
+  assert.ok(inventoryBridgeMatch, "readTimelineInventory is missing");
+  assert.match(inventoryBridgeMatch[1], /hostJsonCall\("getTimelineInventory",\s*\{\},\s*HOST_ACTION_TIMEOUT_MS\)/);
+  assert.match(inventoryBridgeMatch[1], /parseHostResult\(raw\)/);
+  assert.match(inventoryBridgeMatch[1], /timelineInventoryModel\.upsert/);
   assert.ok(snapshotBridgeMatch, "readAutoEditHostSnapshot is missing");
-  assert.match(snapshotBridgeMatch[1], /hostJsonCall\("getAutoEditSnapshot",\s*\{\},\s*HOST_ACTION_TIMEOUT_MS\)/);
-  assert.match(snapshotBridgeMatch[1], /parseHostResult\(raw\)/);
+  assert.match(snapshotBridgeMatch[1], /readTimelineInventory\(\)/);
+  assert.match(snapshotBridgeMatch[1], /timelineInventoryModel\.activeSnapshot/);
   assert.doesNotMatch(snapshotBridgeMatch[1], /getContext|readSequenceCaptions|applyAutoEditActions|applyActions/);
   assert.ok(scanMatch, "scanAutoEditSequence is missing");
   assert.match(scanMatch[1], /readAutoEditHostSnapshot\(\)/);
@@ -2035,6 +2040,20 @@ test("generic Codex chat or bridge UI is not restored for AI edit", () => {
 
   assert.doesNotMatch(html, /chatView|messages|promptInput|sendButton|bridgeStatus|conversationSelect/);
   assert.doesNotMatch(js, /function connectBridge|EventSource|\/api\/runs|\/api\/conversations/);
+});
+
+test("Given timeline-aware tools, When the panel loads, Then one shared inventory model supplies Auto Edit before feature-specific content analysis", () => {
+  const html = read("client/index.html");
+  const js = read("client/index.js");
+  const modelScriptIndex = html.indexOf('src="./timeline-inventory-model.js"');
+  const controllerScriptIndex = html.indexOf('src="./index.js"');
+
+  assert.ok(modelScriptIndex >= 0, "shared timeline inventory model script is missing");
+  assert.ok(modelScriptIndex < controllerScriptIndex, "timeline inventory model must load before the panel controller");
+  assert.match(js, /var timelineInventoryModel = window\.TFAgentTimelineInventoryModel/);
+  assert.match(js, /hostJsonCall\("getTimelineInventory"/);
+  assert.match(js, /timelineInventoryModel\.activeSnapshot/);
+  assert.match(js, /timelineInventoryModel\.invalidateActive/);
 });
 
 test("Codex adapter keeps actionable failure details", () => {

@@ -225,6 +225,39 @@ test("source contract preserves getContext and the existing safe Auto Edit allow
   assert.match(rejected.error, /Unsupported Auto Edit action type/);
 });
 
+test("Given an active project, When the shared timeline inventory is collected, Then structure is keyed by project and sequence without content reads", () => {
+  const counters = { sceneMutationCalls: 0, captionTextReads: 0, transcriptReads: 0 };
+  const caption = makeCaptionItem(counters);
+  const captionTrack = { nodeId: "caption-track-1", getTrackItems() { return collection([caption]); } };
+  const videoTrack = makeTrack("V1", [makeClip()]);
+  const { sequence } = makeSequence({ videoTracks: [videoTrack], captionTracks: [captionTrack], counters });
+  const inactive = makeSequence({ name: "Inactive sequence", sequenceID: "inactive-sequence-1", counters }).sequence;
+  const sandbox = loadHost(sequence, { otherSequences: [inactive] });
+
+  const response = JSON.parse(sandbox.PremiereAgent.getTimelineInventory("{}"));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.type, "timelineInventory");
+  assert.equal(response.data.schemaVersion, 1);
+  assert.equal(response.data.projectKey, "fixture-project-document-1");
+  assert.equal(response.data.activeSequenceKey, "id:active-sequence-1");
+  assert.deepEqual(Array.from(response.data.sequenceCatalog, (entry) => entry.sequenceKey), [
+    "id:active-sequence-1",
+    "id:inactive-sequence-1"
+  ]);
+  assert.equal(response.data.activeSequence.sequenceKey, "id:active-sequence-1");
+  assert.equal(response.data.activeSequence.snapshot.type, "timelineStructureSnapshot");
+  assert.equal(response.data.activeSequence.snapshot.tracks.video[0].clips[0].timelineStart, 0);
+  assert.equal(response.data.activeSequence.snapshot.captionTracks[0].textIncluded, false);
+  assert.equal(response.data.contentPolicy.clipContent, "onDemand");
+  assert.equal(response.data.contentPolicy.captionText, "onDemand");
+  assert.equal(response.data.contentPolicy.structureOnly, true);
+  assert.match(response.data.inventoryFingerprint, /^ae1-[0-9a-f]{8}$/);
+  assert.equal(counters.sceneMutationCalls, 0);
+  assert.equal(counters.captionTextReads, 0);
+  assert.equal(counters.transcriptReads, 0);
+});
+
 test("empty active sequence returns a complete text-free snapshot with no scene mutation", () => {
   const counters = { sceneMutationCalls: 0, captionTextReads: 0, transcriptReads: 0 };
   const caption = makeCaptionItem(counters);

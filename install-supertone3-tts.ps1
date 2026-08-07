@@ -4,28 +4,40 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$commonPath = Join-Path $PSScriptRoot "runtime-common.ps1"
+if (!(Test-Path -LiteralPath $commonPath -PathType Leaf)) { throw "runtime-common.ps1 is missing: $commonPath" }
+. $commonPath
+$runtimeLock = Get-TFAgentRuntimeLock
 $env:PYTHONUTF8 = "1"
 $env:PYTHONIOENCODING = "utf-8"
 $env:PIP_DISABLE_PIP_VERSION_CHECK = "1"
 $env:HF_HUB_DISABLE_SYMLINKS_WARNING = "1"
 $env:ORT_LOG_SEVERITY_LEVEL = "3"
 
-$cudaTorchPackages = @("torch==2.8.0+cu126", "torchvision==0.23.0+cu126", "torchaudio==2.8.0+cu126")
-$onnxRuntimeGpuVersion = "1.26.0"
-$onnxRuntimeCpuPackage = "onnxruntime==1.26.0"
-$onnxRuntimeGpuPackage = "onnxruntime-gpu==1.26.0"
+$cudaTorchPackages = @(
+  "torch==$($runtimeLock.python_packages.torch)",
+  "torchvision==$($runtimeLock.python_packages.torchvision)",
+  "torchaudio==$($runtimeLock.python_packages.torchaudio)"
+)
+$onnxRuntimeGpuVersion = [string] $runtimeLock.python_packages.onnxruntime_gpu
+$onnxRuntimeCpuPackage = "onnxruntime==$onnxRuntimeGpuVersion"
+$onnxRuntimeGpuPackage = "onnxruntime-gpu==$onnxRuntimeGpuVersion"
+$supertonicPackage = "supertonic==$($runtimeLock.python_packages.supertonic)"
 $guidePath = Join-Path $PSScriptRoot "docs\INSTALL-MANUAL-KO.md"
 $ttsSampleTextBase64 = "7JWI64WV7ZWY7IS47JqULiDsg5jtlIwg7J2M7ISx7J6F64uI64ukLg=="
 $ttsSampleText = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($ttsSampleTextBase64))
 $ttsSampleMode = "natural"
 $ttsVoiceIds = @("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5")
 $ttsSampleManifestName = "samples-manifest.json"
+$runtimeMutex = $null
 
 trap {
   Write-Host ""
   Write-Step ("TTS setup could not finish: " + $_.Exception.Message)
   Write-Step "The base Premiere panel is still installed and usable."
   Write-Step "Guide: docs\INSTALL-MANUAL-KO.md"
+  try { Set-TFAgentComponentState -Name "supertonic" -Ready $false -Version ([string] $runtimeLock.python_packages.supertonic) -Detail $_.Exception.Message | Out-Null } catch {}
+  Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
   exit 1
 }
 
@@ -66,72 +78,13 @@ function Invoke-PythonScript {
   }
 }
 
-function Resolve-UvManagedPython {
-  $uv = Get-Command "uv" -ErrorAction SilentlyContinue
-  if (-not $uv) {
-    throw "Compatible Python was not found. The base Premiere panel does not require Python. For TTS, install uv or Python 3.11, then retry. Guide: $guidePath"
-  }
-
-  Write-Step "Compatible system Python was not found. Preparing isolated Python $PythonVersion with uv."
-  $installArgs = @("python", "install", $PythonVersion)
-  Invoke-Checked $uv.Source $installArgs
-  $findArgs = @("python", "find", $PythonVersion)
-  try {
-    $found = @(& $uv.Source @findArgs 2>$null)
-    $foundPath = [string]($found | Select-Object -First 1)
-    if ($LASTEXITCODE -eq 0 -and $foundPath -and (Test-Path -LiteralPath $foundPath.Trim() -PathType Leaf)) {
-      return @{ File = $foundPath.Trim(); Args = @() }
-    }
-  } catch {
-  }
-  throw "uv installed Python $PythonVersion, but its executable could not be resolved. Guide: $guidePath"
-}
-
 function Find-Python {
-  $candidates = @()
-  if ($IsWindows -or $env:OS -eq "Windows_NT") {
-    $py = Get-Command "py.exe" -ErrorAction SilentlyContinue
-    if ($py) {
-      $candidates += @{ File = $py.Source; Args = @("-$PythonVersion") }
-      $candidates += @{ File = $py.Source; Args = @("-3") }
-    }
-    $pythonExe = Get-Command "python.exe" -ErrorAction SilentlyContinue
-    if ($pythonExe) {
-      $candidates += @{ File = $pythonExe.Source; Args = @() }
-    }
-  }
-  $python = Get-Command "python3" -ErrorAction SilentlyContinue
-  if ($python) {
-    $candidates += @{ File = $python.Source; Args = @() }
-  }
-  $python = Get-Command "python" -ErrorAction SilentlyContinue
-  if ($python) {
-    $candidates += @{ File = $python.Source; Args = @() }
-  }
-  foreach ($candidate in $candidates) {
-    try {
-      & $candidate.File @($candidate.Args + @("-c", "import sys; raise SystemExit(0 if (3,10) <= sys.version_info[:2] < (3,14) else 1)")) | Out-Null
-      if ($LASTEXITCODE -eq 0) {
-        return $candidate
-      }
-    } catch {
-    }
-  }
-  return Resolve-UvManagedPython
+  $managedPython = Resolve-TFAgentManagedPython
+  return @{ File = $managedPython; Args = @() }
 }
 
 function Resolve-ManagedRoot {
-  if ($IsWindows -or $env:OS -eq "Windows_NT") {
-    $localRoot = $env:LOCALAPPDATA
-    if (-not $localRoot) {
-      throw "LOCALAPPDATA is not available."
-    }
-    return (Join-Path $localRoot "TFAgent\tools\python")
-  }
-  if ($IsMacOS) {
-    return (Join-Path $HOME "Library/Application Support/TFAgent/tools/python")
-  }
-  return (Join-Path $HOME ".local/share/TFAgent/tools/python")
+  return Get-TFAgentComponentRoot -Name "supertonic"
 }
 
 function Resolve-TtsSampleRoot {
@@ -226,26 +179,23 @@ if (-not $nvidiaSmi) {
 & $nvidiaSmi.Source --query-gpu=name,driver_version --format=csv,noheader | Select-Object -First 1 | ForEach-Object { Write-Step ("GPU: " + $_) }
 
 $root = Resolve-ManagedRoot
-$venv = Join-Path $root ".venv"
-$venvPython = if ($IsWindows -or $env:OS -eq "Windows_NT") {
-  Join-Path $venv "Scripts\python.exe"
-} else {
-  Join-Path $venv "bin/python"
-}
+$venv = Get-TFAgentComponentVenv -Name "supertonic"
+$venvPython = Get-TFAgentComponentPython -Name "supertonic"
+$modelRoot = Get-TFAgentModelRoot -Name "supertonic"
+$env:HF_HOME = Join-Path $modelRoot "huggingface"
+$env:TORCH_HOME = Join-Path $modelRoot "torch"
+$env:XDG_CACHE_HOME = Get-TFAgentCacheRoot -Name "supertonic"
+$runtimeMutex = Enter-TFAgentRuntimeMutation -TimeoutSeconds 30 -Name "supertonic"
 
 if ($Repair -and (Test-Path $venv)) {
-  Write-Step "Repair requested. Reinstalling TTS packages in the shared TF agent Python venv without deleting it."
+  Write-Step "Repair requested. Reinstalling packages in the isolated Supertonic venv without deleting it."
 }
 
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $python = Find-Python
-
-if (-not (Test-Path $venvPython)) {
-  Write-Step ("Creating venv: " + $venv)
-  Invoke-Checked $python.File @($python.Args + @("-m", "venv", $venv))
-} else {
-  Write-Step ("Using existing venv: " + $venv)
-}
+$component = Ensure-TFAgentComponentVenv -Name "supertonic"
+$venvPython = $component.Python
+Write-Step ("Using isolated Supertonic venv: " + $venv)
 
 if (-not (Test-Path $venvPython)) {
   throw ("venv python was not created: " + $venvPython)
@@ -258,7 +208,10 @@ if (-not $Repair) {
   $engineReady = Test-TtsEngineReady
   $samplesReady = Test-TtsSamplesReady -SampleRoot $sampleRoot
   if ($engineReady -and $samplesReady) {
+    Set-TFAgentComponentState -Name "supertonic" -Ready $true -Version ([string] $runtimeLock.python_packages.supertonic) -Command $venvPython -Detail "Supertonic engine and samples are ready." | Out-Null
     Write-Step "TTS engine already ready. Skipping automatic setup."
+    Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
+    $runtimeMutex = $null
     exit 0
   }
 }
@@ -271,7 +224,7 @@ if (-not $engineReady) {
   Invoke-Checked $venvPython (@("-m", "pip", "install", "--upgrade") + $cudaTorchPackages + @("--index-url", "https://download.pytorch.org/whl/cu126"))
 
   Write-Step "Installing TTS adapter dependencies."
-  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "supertonic", "numpy", "soundfile", "hf-xet", $onnxRuntimeCpuPackage)
+  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", $supertonicPackage, "numpy", "soundfile", "hf-xet", $onnxRuntimeCpuPackage)
 
   Write-Step "Installing CUDA 12 compatible onnxruntime-gpu so it owns the onnxruntime module."
   Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "--force-reinstall", $onnxRuntimeGpuPackage, "protobuf<7")
@@ -369,3 +322,6 @@ print(json.dumps(manifest, ensure_ascii=False))
 }
 
 Write-Step ("TTS engine installed: " + $root)
+Set-TFAgentComponentState -Name "supertonic" -Ready $true -Version ([string] $runtimeLock.python_packages.supertonic) -Command $venvPython -Detail "Supertonic engine and samples are ready." | Out-Null
+Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
+$runtimeMutex = $null

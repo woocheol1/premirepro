@@ -12513,6 +12513,14 @@ input[type="checkbox"] {
   min-width: 0;
 }
 
+.paste-image-candidate-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
 .paste-image-candidate-copy strong,
 .paste-image-candidate-badge,
 .paste-image-candidate-meta {
@@ -12557,10 +12565,9 @@ input[type="checkbox"] {
 }
 
 .paste-image-candidate-preview {
-  justify-self: start;
+  justify-self: end;
   min-width: 72px;
   min-height: 30px;
-  margin-top: 2px;
   padding: 6px 9px;
   border: 1px solid rgba(255, 176, 58, 0.34);
   border-radius: 7px;
@@ -14881,7 +14888,7 @@ input[type="checkbox"] {
   }
 
   .library-catalog-view .asset-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(68px, var(--asset-card-min, 132px))), 1fr));
   }
 
   .library-catalog-view .asset-grid.view-list {

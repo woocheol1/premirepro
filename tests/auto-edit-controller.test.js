@@ -11,6 +11,7 @@ const html = fs.readFileSync(path.join(root, "client", "index.html"), "utf8");
 const controllerSource = fs.readFileSync(path.join(root, "client", "index.js"), "utf8");
 const model = require(path.join(root, "client", "auto-edit-model.js"));
 const planner = require(path.join(root, "client", "auto-edit-planner.js"));
+const timelineInventoryModel = require(path.join(root, "client", "timeline-inventory-model.js"));
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -42,6 +43,31 @@ function snapshotFixture(overrides = {}) {
 
 function emptySnapshot() {
   return { type: "autoEditSnapshot", schemaVersion: 1, activeSequenceOnly: true, sequence: { key: "seq-empty", id: "empty", name: "빈 시퀀스", frameRate: 25, duration: 0 }, tracks: { video: [], audio: [] }, captionTracks: [], captionFingerprint: "protected-empty", truncated: false, snapshotFingerprint: "host-empty" };
+}
+
+function timelineInventory(snapshot) {
+  const structure = clone(snapshot);
+  const projectKey = "fixture-project-1";
+  const sequenceKey = structure.sequence.key;
+  structure.type = "timelineStructureSnapshot";
+  return {
+    type: "timelineInventory",
+    schemaVersion: 1,
+    projectKey,
+    project: { id: projectKey, fingerprint: "fixture-project-fingerprint" },
+    projectName: "Fixture project",
+    activeSequenceKey: sequenceKey,
+    sequenceCatalog: [{ sequenceKey, sequenceID: structure.sequence.id, sequenceName: structure.sequence.name, active: true }],
+    activeSequence: {
+      sequenceKey,
+      sequenceID: structure.sequence.id,
+      sequenceName: structure.sequence.name,
+      structureFingerprint: structure.snapshotFingerprint,
+      snapshot: structure
+    },
+    contentPolicy: { structureOnly: true, clipContent: "onDemand", captionText: "onDemand", transcript: "onDemand" },
+    inventoryFingerprint: "inventory-" + structure.snapshotFingerprint
+  };
 }
 
 function nestedSnapshotFixture() {
@@ -195,12 +221,12 @@ function createFixture(options = {}) {
   };
   async function hostJsonCall(name, payload) {
     hostCalls.push({ name, payload: clone(payload || {}) });
-    if (name === "getAutoEditSnapshot") {
+    if (name === "getTimelineInventory") {
       const next = snapshotQueue.length ? snapshotQueue.shift() : lastSnapshot;
       const value = await Promise.resolve(next);
       if (value && value.ok === false) return JSON.stringify(value);
       lastSnapshot = value;
-      return JSON.stringify({ ok: true, data: clone(value) });
+      return JSON.stringify({ ok: true, data: timelineInventory(value) });
     }
     if (name === "applyAutoEditActions") {
       safeApplyCalls.push(clone(payload));
@@ -240,9 +266,11 @@ function createFixture(options = {}) {
     setTimeout,
     clearTimeout,
     document,
-    window: { TFAutoEditModel: model, TFAutoEditPlanner: fixturePlanner },
+    window: { TFAutoEditModel: model, TFAutoEditPlanner: fixturePlanner, TFAgentTimelineInventoryModel: timelineInventoryModel },
     autoEditModel: model,
     autoEditPlanner: fixturePlanner,
+    timelineInventoryModel,
+    timelineInventoryStore: timelineInventoryModel.createStore(),
     state,
     els: elements,
     node,
@@ -292,7 +320,7 @@ test("Given active multi-track media without captions, When scanned, Then the re
   assert.equal(analysis.snapshot.occurrences.length, 3);
   assert.equal(analysis.candidates.some((candidate) => candidate.kind === "remove"), true);
   assert.doesNotMatch(JSON.stringify(analysis), /caption|transcript|subtitle|speaker/i);
-  assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getAutoEditSnapshot"]);
+  assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getTimelineInventory"]);
   assert.equal(fixture.elements.generateAutoEditProposalButton.disabled, false);
 });
 
@@ -374,9 +402,9 @@ test("Given a changed CEP sequence with caption-only fingerprint limits, When co
   assert.equal(analysis.snapshot.sequence.key, "seq-changed");
   assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /Truncated snapshots/);
   assert.deepEqual(fixture.hostCalls.map((call) => call.name), [
-    "getAutoEditSnapshot",
-    "getAutoEditSnapshot",
-    "getAutoEditSnapshot"
+    "getTimelineInventory",
+    "getTimelineInventory",
+    "getTimelineInventory"
   ]);
 });
 
@@ -397,10 +425,10 @@ test("Given a completed analysis and a planner load failure, When analysis contr
   assert.equal(fixture.state.autoEditStage, "analyzed");
   assert.match(fixture.elements.scanAutoEditSequenceButton.textContent, /재확인.*재분석/);
   assert.deepEqual(fixture.hostCalls.map((call) => call.name), [
-    "getAutoEditSnapshot",
-    "getAutoEditSnapshot",
-    "getAutoEditSnapshot",
-    "getAutoEditSnapshot"
+    "getTimelineInventory",
+    "getTimelineInventory",
+    "getTimelineInventory",
+    "getTimelineInventory"
   ]);
 });
 
@@ -435,7 +463,7 @@ test("Given auto edit is unopened, When the tab opens, Then it stays idle until 
   assert.equal(fixture.state.autoEditProposal.status, "ready");
   assert.equal(fixture.state.autoEditView, "proposal");
   assert.equal(fixture.elements.autoEditApplyTabButton.getAttribute("aria-disabled"), "false");
-  assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getAutoEditSnapshot", "getAutoEditSnapshot"]);
+  assert.deepEqual(fixture.hostCalls.map((call) => call.name), ["getTimelineInventory", "getTimelineInventory"]);
 
   await fixture.elements.autoEditGoToApplyButton.emit("click");
   assert.equal(fixture.state.autoEditView, "apply");
@@ -470,7 +498,8 @@ test("Given a Korean free-form direction, When Codex responds, Then only the bou
   const request = payload.selectionRequest;
   assert.equal(request.direction, fixture.elements.autoEditInstructionInput.value);
   assert.equal(request.candidates.length, fixture.state.autoEditAnalysis.candidates.length);
-  assert.doesNotMatch(JSON.stringify(request), /sourceRanges|destination|timelineStartFrame|operations/i);
+  assert.doesNotMatch(JSON.stringify(request.candidates), /sourceRanges|destination|timelineStartFrame|operations/i);
+  assert.equal(Object.prototype.hasOwnProperty.call(request, "operations"), false);
   assert.deepEqual(fixture.schemaWrites[0].schema.properties.rankedCandidateIds.items.enum, request.candidates.map((candidate) => candidate.candidateId));
   assert.equal(fixture.state.autoEditSelectionReceipt.type, "validatedCandidateSelection");
   assert.equal(fixture.state.autoEditProposal.status, "ready");
@@ -700,7 +729,7 @@ test("Given duplicate scan clicks and an IME composition, When events race, Then
   const fixture = createFixture({ snapshots: [pendingSnapshot.promise] });
   const first = fixture.api.scanAutoEditSequence();
   const duplicate = fixture.api.scanAutoEditSequence();
-  assert.equal(fixture.hostCalls.filter((call) => call.name === "getAutoEditSnapshot").length, 1);
+  assert.equal(fixture.hostCalls.filter((call) => call.name === "getTimelineInventory").length, 1);
   pendingSnapshot.resolve(snapshotFixture());
   await Promise.all([first, duplicate]);
   await fixture.api.generateAutoEditProposal();

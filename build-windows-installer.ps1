@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [string] $OutputRoot = "dist\installer",
+  [string] $OutputRoot = "dist\release",
   [string] $Version = "",
   [switch] $SkipPackageVerify,
   [switch] $NoPackageZip
@@ -84,6 +84,10 @@ function Get-InnoCompiler {
     }
     $candidates.Add((Join-Path $root "Inno Setup 7\ISCC.exe"))
     $candidates.Add((Join-Path $root "Inno Setup 6\ISCC.exe"))
+  }
+  if ($localAppData) {
+    $candidates.Add((Join-Path $localAppData "Programs\Inno Setup 7\ISCC.exe"))
+    $candidates.Add((Join-Path $localAppData "Programs\Inno Setup 6\ISCC.exe"))
   }
 
   foreach ($candidate in $candidates | Select-Object -Unique) {

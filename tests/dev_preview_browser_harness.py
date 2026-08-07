@@ -70,6 +70,7 @@ def main() -> int:
                       characterSet: document.characterSet,
                       autoEditPressed: document.getElementById('autoEditToolButton').getAttribute('aria-pressed'),
                       autoEditActive: document.getElementById('autoEditDetail').classList.contains('active'),
+                      timelineInventoryModel: typeof window.TFAgentTimelineInventoryModel?.createStore === 'function',
                       scriptOrder: Array.from(document.scripts, node => node.src.split('/').pop())
                     })"""
                 )
@@ -85,6 +86,10 @@ def main() -> int:
         and state.get("devPreview")
         and state.get("autoEditActive")
         and state.get("autoEditPressed") == "true"
+        and state.get("timelineInventoryModel")
+        and "timeline-inventory-model.js" in state.get("scriptOrder", [])
+        and state.get("scriptOrder", []).index("timeline-inventory-model.js")
+        < state.get("scriptOrder", []).index("index.js")
         and "DEV PREVIEW" in str(state.get("badge", ""))
         and state.get("heading") == "자동 편집"
         and state.get("instructionValue") == ""

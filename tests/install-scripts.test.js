@@ -10,6 +10,12 @@ test("installer scripts are saved without a UTF-8 BOM", () => {
     "build-windows-installer.ps1",
     "install-premiere-agent.cmd",
     "install-premiere-agent.ps1",
+    "install-ffmpeg.ps1",
+    "install-whisperx.ps1",
+    "install-supertone3-tts.ps1",
+    "install-cloud-tts.ps1",
+    "remove-tf-agent-runtime.ps1",
+    "runtime-common.ps1",
     "setup-tf-agent.cmd",
     "package-premiere-agent.ps1",
     "setup-tf-agent.ps1",
@@ -105,14 +111,16 @@ test("README documents installer-first base setup and optional state-driven depe
   assert.match(text, /## Install/);
   assert.match(text, /INSTALL-MANUAL-KO\.md/);
   assert.match(text, /INSTALL-MANUAL-MAC-KO\.md/);
-  assert.match(text, /installs the base Premiere CEP panel automatically/);
+  assert.match(text, /installs the base Premiere CEP panel/);
   assert.match(text, /TF agent Setup Center/);
-  assert.match(text, /does not install optional Codex CLI, Python, Node\.js, WhisperX, NVIDIA, or TTS dependencies/);
+  assert.match(text, /never installs a global Python or Node\.js runtime/);
+  assert.match(text, /isolated on-demand Python environments/);
   assert.match(text, /\/Library\/Application Support\/Adobe\/CEP\/extensions\/com\.dnal\.premiereagent/);
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /codex --version/);
   assert.match(text, /codex login status/);
   assert.match(text, /Codex CLI/);
+  assert.match(text, /skips installation and updates when a working authenticated CLI already exists/);
   assert.match(text, /build-windows-installer\.ps1/);
   assert.match(text, /dist\\release/);
   assert.match(text, /Do not ship extracted payload folders or raw zip packages/);
@@ -128,6 +136,7 @@ test("distribution package script includes required files and excludes developme
     "after-effects",
     "client",
     "client\\codex-adapter.js",
+    "client\\timeline-inventory-model.js",
     "host\\index.jsx",
     "install-premiere-agent.cmd",
     "install-premiere-agent.ps1",
@@ -135,6 +144,11 @@ test("distribution package script includes required files and excludes developme
     "setup-tf-agent.ps1",
     "install-whisperx.ps1",
     "install-supertone3-tts.ps1",
+    "install-cloud-tts.ps1",
+    "install-ffmpeg.ps1",
+    "runtime-common.ps1",
+    "runtime-lock.json",
+    "remove-tf-agent-runtime.ps1",
     "README.md",
     "docs\\INSTALL-MANUAL-KO.md",
     "docs\\INSTALL-MANUAL-MAC-KO.md",
@@ -151,6 +165,10 @@ test("distribution package script includes required files and excludes developme
   assert.match(text, /TF-agent-/);
   assert.match(text, /verify-premiere-agent-package\.ps1/);
   assert.match(text, /setup-tf-agent\.ps1/);
+  assert.match(text, /runtime-common\.ps1/);
+  assert.match(text, /runtime-lock\.json/);
+  assert.match(text, /install-ffmpeg\.ps1/);
+  assert.match(text, /remove-tf-agent-runtime\.ps1/);
   assert.match(text, /setup-tf-agent\.cmd/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.doesNotMatch(text, /C:\\Users\\/i);
@@ -161,10 +179,15 @@ test("distribution package verifier checks required files, manifest, storage saf
 
   assert.match(text, /CSXS\\manifest\.xml/);
   assert.match(text, /client\\codex-adapter\.js/);
+  assert.match(text, /client\\timeline-inventory-model\.js/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(text, /docs\\INSTALL-MANUAL-MAC-KO\.md/);
   assert.match(text, /setup-tf-agent\.cmd/);
   assert.match(text, /setup-tf-agent\.ps1/);
+  assert.match(text, /runtime-common\.ps1/);
+  assert.match(text, /runtime-lock\.json/);
+  assert.match(text, /install-ffmpeg\.ps1/);
+  assert.match(text, /remove-tf-agent-runtime\.ps1/);
   assert.match(text, /after-effects\\typomotion-mogrt-generator\.jsx/);
   assert.match(text, /ExtensionBundleId="com\.dnal\.premiereagent"/);
   assert.match(text, /Host Name="PPRO"/);
@@ -220,7 +243,7 @@ test("setup center provides one sequential dependency entry point for first-time
   assert.match(text, /function Install-Panel/);
   assert.match(text, /function Install-CodexCli/);
   assert.match(text, /function Install-PythonRuntime/);
-  assert.match(text, /function Install-NodeRuntime/);
+  assert.match(text, /function Install-FfmpegRuntime/);
   assert.match(text, /function Install-WhisperXEngine/);
   assert.match(text, /function Install-TtsEngine/);
   assert.match(text, /function Open-SetupLinks/);
@@ -259,9 +282,10 @@ test("setup center provides one sequential dependency entry point for first-time
   assert.match(text, /\/usr\/local\/bin\/codex/);
   assert.match(text, /codex\.bat/);
   assert.match(text, /codex\.ps1/);
-  assert.match(text, /winget/);
-  assert.match(text, /Python\.Python\.3\.11/);
-  assert.match(text, /OpenJS\.NodeJS\.LTS/);
+  assert.match(text, /Resolve-TFAgentManagedPython/);
+  assert.match(text, /install-ffmpeg\.ps1/);
+  assert.doesNotMatch(text, /OpenJS\.NodeJS\.LTS/);
+  assert.doesNotMatch(text, /Python\.Python\.3\.11/);
   assert.match(text, /install-premiere-agent\.ps1/);
   assert.match(text, /install-whisperx\.ps1/);
   assert.match(text, /install-supertone3-tts\.ps1/);
@@ -280,17 +304,24 @@ test("setup center provides one sequential dependency entry point for first-time
   const codexStatusText = codexStatus[1];
   assert.ok(codexStatusText.indexOf("$env:CODEX_BIN") < codexStatusText.indexOf("Get-CodexConfiguredCandidate"), "CODEX_BIN should be checked before settings files");
   assert.ok(codexStatusText.indexOf("Get-CodexConfiguredCandidate") < codexStatusText.indexOf("Get-CommandSource"), "settings files should be checked before PATH");
-  assert.ok(codexStatusText.indexOf("Get-CommandSource") < codexStatusText.indexOf("Get-CodexCommonCandidate"), "PATH should be checked before common install locations");
-  assert.match(codexStatusText, /Invoke-Capture -FilePath \$source -Arguments @\("--version"\)/);
-  assert.match(codexStatusText, /Test-CodexVersionText -Version \$version/);
-  assert.match(codexStatusText, /Invoke-Capture -FilePath \$source -Arguments @\("login", "status"\)/);
+  assert.ok(codexStatusText.indexOf("Get-CommandSource") < codexStatusText.indexOf("Get-CodexCommonCandidates"), "PATH should be checked before common install locations");
+  assert.match(codexStatusText, /foreach \(\$candidate in \$uniqueCandidates\)/);
+  assert.match(codexStatusText, /Invoke-CaptureResult -FilePath \$candidate -Arguments @\("--version"\)/);
+  assert.match(codexStatusText, /Test-CodexVersionText -Version \$firstLine/);
+  assert.match(codexStatusText, /Invoke-CaptureResult -FilePath \$source -Arguments @\("login", "status"\)/);
   assert.match(codexStatusText, /AuthRequired = \$true/);
+  assert.match(codexStatusText, /AuthUnknown = \$true/);
+  assert.match(text, /function Get-WindowsRegisteredCodexCandidates/);
+  assert.match(text, /CurrentControlSet\\Control\\Session Manager\\Environment/);
+  assert.match(text, /ConvertTo-RedactedCodexDiagnostic/);
   assert.match(codexStatusText, /login ready/);
 
   const installCodex = text.match(/function Install-CodexCli \{([\s\S]*?)\n\}/);
   assert.ok(installCodex, "Install-CodexCli is missing");
   assert.match(installCodex[1], /\$status = Get-CodexStatus/);
   assert.match(installCodex[1], /\$status\.AuthRequired/);
+  assert.match(installCodex[1], /No install or update will run/);
+  assert.match(installCodex[1], /Skipping install\/update to preserve the working CLI and session/);
   assert.ok(
     installCodex[1].indexOf("$status.AuthRequired") < installCodex[1].indexOf("chatgpt.com/codex/install.ps1"),
     "login-required status should not be treated as a missing CLI install"
@@ -312,10 +343,10 @@ test("setup center provides one sequential dependency entry point for first-time
   assert.ok(automaticSetup, "Invoke-AutomaticSetup is missing");
   assert.match(automaticSetup[1], /Install-Panel -AssumeYes/);
   assert.match(automaticSetup[1], /Install-CodexCli -AssumeYes/);
-  assert.match(automaticSetup[1], /Install-PythonRuntime -AssumeYes/);
-  assert.match(automaticSetup[1], /Install-NodeRuntime -AssumeYes/);
-  assert.match(automaticSetup[1], /Install-WhisperXEngine -AssumeYes/);
-  assert.match(automaticSetup[1], /Install-TtsEngine -AssumeYes/);
+  assert.match(automaticSetup[1], /Install-FfmpegRuntime -AssumeYes/);
+  assert.match(automaticSetup[1], /if \(\$IncludeOptional\)/);
+  assert.doesNotMatch(automaticSetup[1], /Install-PythonRuntime -AssumeYes/);
+  assert.doesNotMatch(automaticSetup[1], /Install-NodeRuntime -AssumeYes/);
 });
 
 test("Windows installer builder uses Inno Setup over the verified package payload", () => {
@@ -328,6 +359,7 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(buildScript, /Get-Command "iscc\.exe"/);
   assert.match(buildScript, /Inno Setup 6\\ISCC\.exe/);
   assert.match(buildScript, /Inno Setup 7\\ISCC\.exe/);
+  assert.match(buildScript, /Programs\\Inno Setup 6\\ISCC\.exe/);
   assert.match(buildScript, /\/DSourceDir=/);
   assert.match(buildScript, /\/DOutputDir=/);
   assert.match(buildScript, /\/DAppVersion=/);
@@ -338,11 +370,14 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
 
   assert.match(innoScript, /#define SourceDir/);
   assert.match(innoScript, /PrivilegesRequired=lowest/);
+  assert.match(innoScript, /ArchitecturesAllowed=x64compatible/);
+  assert.match(innoScript, /ArchitecturesInstallIn64BitMode=x64compatible/);
   assert.match(innoScript, /DefaultDirName=\{localappdata\}\\TFAgent\\installer/);
   assert.match(innoScript, /InfoAfterFile=\{#SourceDir\}\\docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(innoScript, /AppData\\Roaming\\Adobe\\CEP\\extensions\\com\.dnal\.premiereagent/);
   assert.doesNotMatch(innoScript, /\[Tasks\]/);
-  assert.doesNotMatch(innoScript, /\[Run\]/);
+  assert.match(innoScript, /\[Run\]/);
+  assert.match(innoScript, /Flags: postinstall nowait skipifsilent/);
   assert.match(innoScript, /\[Icons\]/);
   assert.match(innoScript, /TF agent Setup Center/);
   assert.match(innoScript, /setup-tf-agent\.ps1/);
@@ -400,11 +435,14 @@ test("Korean manual install guide lists files links order and checks", () => {
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /https:\/\/developers\.openai\.com\/codex\/cli/);
   assert.match(text, /https:\/\/chatgpt\.com\/codex\/install\.ps1/);
-  assert.match(text, /https:\/\/nodejs\.org\/en\/download/);
-  assert.match(text, /https:\/\/www\.python\.org\/downloads\/release\/python-3119\//);
+  assert.match(text, /envs\\whisperx/);
+  assert.match(text, /envs\\supertonic/);
+  assert.match(text, /envs\\cloud-tts/);
+  assert.match(text, /remove-tf-agent-runtime\.ps1 -Purge/);
   assert.match(text, /https:\/\/www\.nvidia\.com\/Download\/index\.aspx/);
   assert.match(text, /codex --version/);
   assert.match(text, /codex login status/);
+  assert.match(text, /정상 설치·로그인된 CLI가 하나라도 있으면 설치나 업데이트를 다시 실행하지 않습니다/);
   assert.match(text, /Window > Extensions \(Legacy\) > TF agent/);
   assert.match(text, /Test-Path/);
   assert.match(text, /문제 체크리스트/);

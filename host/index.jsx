@@ -10723,6 +10723,73 @@
     return result;
   }
 
+  function timelineInventorySequenceCatalog(project, sequence) {
+    var identity = sequenceIdentity(sequence);
+    var listed = listProjectSequences({ limit: 500 });
+    var result = [];
+    var activeSummary = null;
+    var summary;
+    var i;
+    for (i = 0; i < listed.sequences.length; i += 1) {
+      summary = listed.sequences[i];
+      if (summary.sequenceKey === identity.sequenceKey) {
+        activeSummary = summary;
+      } else {
+        summary.inventoryStatus = "catalogOnly";
+        summary.hasStructureSnapshot = false;
+        result.push(summary);
+      }
+    }
+    if (!activeSummary) {
+      activeSummary = projectSequenceSummary(sequence, -1, identity.sequenceKey);
+    }
+    activeSummary.inventoryStatus = "available";
+    activeSummary.hasStructureSnapshot = true;
+    result.unshift(activeSummary);
+    return result;
+  }
+
+  function buildTimelineInventory(payload) {
+    var project = activeProject();
+    var sequence = activeSequence(project);
+    var snapshot = buildAutoEditSnapshot(payload || {});
+    var projectKey = snapshot.project.id || snapshot.project.fingerprint;
+    var catalog = timelineInventorySequenceCatalog(project, sequence);
+    snapshot.type = "timelineStructureSnapshot";
+    return {
+      type: "timelineInventory",
+      schemaVersion: 1,
+      projectKey: projectKey,
+      project: snapshot.project,
+      projectName: safeValue(function () { return String(project.name || ""); }, ""),
+      activeSequenceKey: snapshot.sequence.key,
+      sequenceCatalog: catalog,
+      activeSequence: {
+        sequenceKey: snapshot.sequence.key,
+        sequenceID: snapshot.sequence.id,
+        sequenceName: snapshot.sequence.name,
+        structureFingerprint: snapshot.snapshotFingerprint,
+        snapshot: snapshot
+      },
+      contentPolicy: {
+        structureOnly: true,
+        clipContent: "onDemand",
+        captionText: "onDemand",
+        transcript: "onDemand"
+      },
+      capabilities: {
+        projectScoped: true,
+        sequenceScoped: true,
+        activeSequenceCollected: true,
+        inactiveSequencesCataloged: true,
+        contentDeferred: true
+      },
+      inventoryFingerprint: autoEditSnapshotHash(
+        projectKey + "|" + snapshot.sequence.key + "|" + snapshot.snapshotFingerprint
+      )
+    };
+  }
+
   var AUTO_EDIT_TRANSACTION_MAX_OPERATIONS = 12;
   var AUTO_EDIT_TRANSACTION_MAX_BATCH = 4;
   var autoEditTransactions = {};
@@ -12963,6 +13030,24 @@
       }
       try {
         return ok(buildAutoEditSnapshot(payload));
+      } catch (error) {
+        return autoEditSnapshotFailure(error);
+      }
+    },
+
+    getTimelineInventory: function (jsonString) {
+      var payload;
+      try {
+        payload = parseJson(jsonString || "{}");
+      } catch (parseError) {
+        return autoEditSnapshotFailure(autoEditSnapshotError(
+          "inventory.request",
+          "INVALID_JSON",
+          String(parseError && parseError.message ? parseError.message : parseError)
+        ));
+      }
+      try {
+        return ok(buildTimelineInventory(payload));
       } catch (error) {
         return autoEditSnapshotFailure(error);
       }

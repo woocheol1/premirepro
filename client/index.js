@@ -66,6 +66,10 @@
   var multicamModel = window.TFAgentMulticamModel || requireOptionalMulticamModel();
   var multicamAudioModel = resolveMulticamAudioModel();
   var projectMediaModel = window.TFAgentProjectMediaModel;
+  var timelineInventoryModel = window.TFAgentTimelineInventoryModel || {};
+  var timelineInventoryStore = typeof timelineInventoryModel.createStore === "function"
+    ? timelineInventoryModel.createStore()
+    : null;
   var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();
   var pdfjsLib = window.pdfjsLib || null;
   var codexAdapter = window.TFAgentCodexAdapter || requireOptionalCodexAdapter();
@@ -4844,24 +4848,19 @@
     return root ? node.path.join(root, "tools") : "";
   }
 
-  function sharedPythonToolRoot() {
-    var root = managedToolsRoot();
-    return root ? node.path.join(root, "python") : "";
-  }
-
-  function sharedManagedPythonPath() {
+  function managedComponentPythonPath(componentName) {
     var root;
     var pythonPath;
     if (!node.available || !node.path || !node.fs) {
       return "";
     }
-    root = sharedPythonToolRoot();
+    root = agentLocalRoot();
     if (!root) {
       return "";
     }
     pythonPath = process.platform === "win32"
-      ? node.path.join(root, ".venv", "Scripts", "python.exe")
-      : node.path.join(root, ".venv", "bin", "python");
+      ? node.path.join(root, "envs", componentName, ".venv", "Scripts", "python.exe")
+      : node.path.join(root, "envs", componentName, ".venv", "bin", "python");
     return node.fs.existsSync(pythonPath) ? pythonPath : "";
   }
 
@@ -5713,9 +5712,28 @@
     }
   }
 
+  async function readTimelineInventory() {
+    var raw;
+    var result;
+    if (!timelineInventoryStore ||
+        typeof timelineInventoryModel.upsert !== "function" ||
+        typeof timelineInventoryModel.activeSnapshot !== "function") {
+      throw new Error("공용 타임라인 인벤토리 모델이 로드되지 않았습니다.");
+    }
+    raw = await hostJsonCall("getTimelineInventory", {}, HOST_ACTION_TIMEOUT_MS);
+    result = parseHostResult(raw);
+    if (result && result.ok === true && result.data) {
+      timelineInventoryModel.upsert(timelineInventoryStore, result.data);
+    }
+    return result;
+  }
+
   async function readAutoEditHostSnapshot() {
-    var raw = await hostJsonCall("getAutoEditSnapshot", {}, HOST_ACTION_TIMEOUT_MS);
-    return parseHostResult(raw);
+    var result = await readTimelineInventory();
+    if (result && result.ok === true && result.data) {
+      result.data = timelineInventoryModel.activeSnapshot(result.data);
+    }
+    return result;
   }
 
   async function refreshAutoEditSequences(options) {
@@ -8854,14 +8872,48 @@
     els.silenceDefaultSummary.textContent = db + " dB · " + formatSeconds(minDuration) + "초 이상 · 앞뒤 " + formatSeconds(padding) + "초 유지 · " + targetLabel;
   }
 
+  var TIMELINE_INVENTORY_INVALIDATING_CALLS = {
+    addFrameAiImageToTimeline: true,
+    addLibraryAssetToTimeline: true,
+    addPastedImageToTimeline: true,
+    addTtsAssetToTimeline: true,
+    applyActions: true,
+    applyAutoEditActions: true,
+    applyAutoEditBatch: true,
+    applyMulticamCutPlan: true,
+    applySilenceRanges: true,
+    applyUtilityFolderOrganization: true,
+    beginAutoEditTransaction: true,
+    beginSilenceRemovalTransaction: true,
+    commitSilenceRemovalTransaction: true,
+    createSubtitleNgMarkers: true,
+    finalizeAutoEditTransaction: true,
+    openProjectSequence: true,
+    removeSilentSections: true,
+    retryAutoEditCleanup: true,
+    rollbackAutoEditTransaction: true,
+    rollbackSilenceRemovalTransaction: true
+  };
+
+  function timelineInventoryInvalidatedBy(name) {
+    return TIMELINE_INVENTORY_INVALIDATING_CALLS[name] === true;
+  }
+
   function hostJsonCall(name, payload, timeoutMs) {
     function invoke() {
       return evalHost("PremiereAgent." + name + "(" + JSON.stringify(JSON.stringify(payload || {})) + ")", timeoutMs || HOST_ACTION_TIMEOUT_MS);
     }
-    if (utilityHostReloadRequired(name)) {
-      return ensureCurrentHostScript().then(invoke);
+    function invalidateAfterCall(raw) {
+      if (timelineInventoryStore && timelineInventoryInvalidatedBy(name) &&
+          typeof timelineInventoryModel.invalidateActive === "function") {
+        timelineInventoryModel.invalidateActive(timelineInventoryStore);
+      }
+      return raw;
     }
-    return invoke();
+    if (utilityHostReloadRequired(name)) {
+      return ensureCurrentHostScript().then(invoke).then(invalidateAfterCall);
+    }
+    return invoke().then(invalidateAfterCall);
   }
 
   function loadLibraryFolders() {
@@ -8962,22 +9014,25 @@
   }
 
   function normalizeLibraryThumbSize(value) {
-    var clamped = clampNumberValue(value, 220, 92, 220);
-    return 92 + (Math.round((clamped - 92) / 8) * 8);
+    var clamped = clampNumberValue(value, 220, 68, 300);
+    return 68 + (Math.round((clamped - 68) / 8) * 8);
   }
 
   function libraryThumbSizeStageLabel(value) {
     var size = normalizeLibraryThumbSize(value);
-    if (size <= 108) {
+    if (size <= 92) {
+      return "최소";
+    }
+    if (size <= 124) {
       return "작게";
     }
-    if (size <= 148) {
+    if (size <= 180) {
       return "보통";
     }
-    if (size <= 180) {
+    if (size <= 236) {
       return "크게";
     }
-    if (size < 220) {
+    if (size < 300) {
       return "매우 크게";
     }
     return "최대";
@@ -9018,7 +9073,7 @@
     var grid = els.libraryAssetGrid;
     var size = normalizeLibraryThumbSize(state.libraryThumbSize);
     state.libraryThumbSize = size;
-    var thumbHeight = Math.max(70, Math.round(size * 0.68));
+    var thumbHeight = Math.max(52, Math.round(size * 0.68));
     var compactThumbHeight = Math.max(32, Math.round(size * 0.3));
     var listThumbWidth = Math.max(44, Math.round(size * 0.44));
     var listThumbHeight = Math.max(36, Math.round(size * 0.34));
@@ -12633,6 +12688,7 @@
     var thumb;
     var image;
     var copy;
+    var titleRow;
     var title;
     var badge;
     var meta;
@@ -12669,6 +12725,8 @@
       thumb.appendChild(image);
       copy = document.createElement("span");
       copy.className = "paste-image-candidate-copy";
+      titleRow = document.createElement("span");
+      titleRow.className = "paste-image-candidate-title-row";
       badge = document.createElement("span");
       badge.className = "paste-image-candidate-badge";
       badge.textContent = i === 0 ? "최신 캡쳐" : "스크린샷";
@@ -12681,16 +12739,17 @@
         pasteImageCandidateDateLabel(candidate)
       ].filter(Boolean).join(" · ");
       meta.textContent = metaText || "스크린샷";
-      copy.appendChild(badge);
-      copy.appendChild(title);
-      copy.appendChild(meta);
       previewButton = document.createElement("button");
       previewButton.type = "button";
       previewButton.className = "paste-image-candidate-preview";
       previewButton.setAttribute("data-paste-candidate-preview", candidate.id);
       previewButton.textContent = "확대보기";
       previewButton.setAttribute("aria-label", (candidate.name || "Screenshot") + " 확대보기");
-      copy.appendChild(previewButton);
+      titleRow.appendChild(title);
+      titleRow.appendChild(previewButton);
+      copy.appendChild(badge);
+      copy.appendChild(titleRow);
+      copy.appendChild(meta);
       card.appendChild(thumb);
       card.appendChild(copy);
       list.appendChild(card);
@@ -13877,13 +13936,17 @@
     if (!node.available) {
       return "";
     }
-    root = subtitleToolRoot();
+    root = managedToolsRoot();
     if (!root) {
       return "";
     }
     ffmpegRoot = node.path.join(root, "ffmpeg");
     if (!node.fs.existsSync(ffmpegRoot)) {
-      return "";
+      root = subtitleToolRoot();
+      ffmpegRoot = root ? node.path.join(root, "ffmpeg") : "";
+      if (!ffmpegRoot || !node.fs.existsSync(ffmpegRoot)) {
+        return "";
+      }
     }
     matches = collectFilesByExtension(ffmpegRoot, process.platform === "win32" ? ".exe" : "ffmpeg", 5).filter(function (item) {
       return /(^|[\\/])ffmpeg(\.exe)?$/i.test(item.path || "");
@@ -20986,7 +21049,7 @@
   }
 
   function managedWhisperxPythonPath() {
-    return sharedManagedPythonPath();
+    return managedComponentPythonPath("whisperx");
   }
 
   function managedWhisperxRunner() {
@@ -21424,7 +21487,7 @@
     if (!node.fs.existsSync(workerPath)) {
       workerPath = node.path.join(state.extensionRoot || "", "tts-provider-worker", "main.py");
     }
-    python = managedTtsPythonPath();
+    python = managedCloudTtsPythonPath();
     state.ttsProviderClient = ttsProviderApi.createClient({
       runtime: { command: python, args: [], workerPath: workerPath },
       onAudioCleanup: stopRemoteTtsAudio
@@ -22808,7 +22871,11 @@
   }
 
   function managedTtsPythonPath() {
-    return sharedManagedPythonPath();
+    return managedComponentPythonPath("supertonic");
+  }
+
+  function managedCloudTtsPythonPath() {
+    return managedComponentPythonPath("cloud-tts");
   }
 
   function addTtsPythonRuntime(list, seen, command, args, label) {
@@ -22836,15 +22903,7 @@
     var runtimes = [];
     var seen = {};
     var managed = managedTtsPythonPath();
-    var pythonPaths;
-    var i;
     addTtsPythonRuntime(runtimes, seen, managed, [], "TF agent managed TTS");
-    pythonPaths = lookupCommand("python");
-    for (i = 0; i < pythonPaths.length; i += 1) {
-      addTtsPythonRuntime(runtimes, seen, pythonPaths[i], [], pythonPaths[i]);
-    }
-    addTtsPythonRuntime(runtimes, seen, safeFirstCommandPath("python3"), [], "python3");
-    addTtsPythonRuntime(runtimes, seen, safeFirstCommandPath("python"), [], "python");
     return runtimes;
   }
 
@@ -27343,7 +27402,12 @@
     }
     env = Object.assign({}, process.env || {}, {
       PYTHONIOENCODING: "utf-8",
-      PYTHONUTF8: "1"
+      PYTHONUTF8: "1",
+      TF_AGENT_PARENT_PID: String(process.pid || ""),
+      TF_AGENT_WHISPERX_MODEL_ROOT: node.path.join(agentLocalRoot(), "models", "whisperx"),
+      HF_HOME: node.path.join(agentLocalRoot(), "models", "whisperx", "huggingface"),
+      TORCH_HOME: node.path.join(agentLocalRoot(), "models", "whisperx", "torch"),
+      XDG_CACHE_HOME: node.path.join(agentLocalRoot(), "cache", "whisperx")
     });
     child = node.childProcess.spawn(runner.pythonCommand, [scriptPath], {
       cwd: node.path.dirname(scriptPath),

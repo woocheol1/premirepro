@@ -18,8 +18,9 @@ test("cloud TTS setup is uv-managed, state-driven, and secret-free", () => {
   assert.match(script, /\$status\.ok\s*-ne\s*\$true/);
   assert.match(script, /typecast_key_present\s*-isnot\s*\[bool\]/);
   assert.match(script, /elevenlabs_key_present\s*-isnot\s*\[bool\]/);
-  assert.match(script, /uv\.Source venv/);
-  assert.match(script, /uv\.Source pip install --python \$python --requirements \$requirements/);
+  assert.match(script, /Resolve-TFAgentUv/);
+  assert.match(script, /Ensure-TFAgentComponentVenv -Name "cloud-tts"/);
+  assert.match(script, /& \$uv pip install --python \$python --requirements \$requirements/);
   assert.match(script, /READY: cloud TTS worker dependencies are installed/);
   assert.match(script, /MISSING: run \.\\install-cloud-tts\.ps1 -Mode Install/);
   assert.doesNotMatch(script, /TYPECAST_API_KEY|ELEVENLABS_API_KEY|Read-Host/);
@@ -43,7 +44,7 @@ test("cloud TTS worker supports the managed Python 3.11 runtime", () => {
 
   assert.match(errors, /from typing import ClassVar, final/);
   assert.match(errors, /try:\s+from typing import override\s+except ImportError:\s+from typing_extensions import override/);
-  assert.match(requirements, /typing_extensions>=4\.12,<5/);
+  assert.match(requirements, /typing_extensions==4\.16\.0/);
 });
 
 test("install and package source manifests carry the worker without bridge", () => {

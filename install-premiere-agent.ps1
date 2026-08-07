@@ -48,9 +48,13 @@ $requiredFiles = @(
   "client\tts-provider-worker\main.py",
   "client\tts-provider-worker\runtime-manifest.json",
   "host\index.jsx",
+  "runtime-common.ps1",
+  "runtime-lock.json",
+  "install-ffmpeg.ps1",
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
-  "install-cloud-tts.ps1"
+  "install-cloud-tts.ps1",
+  "remove-tf-agent-runtime.ps1"
 )
 $copyExcludedEntries = @(
   ".git",
@@ -112,7 +116,7 @@ function Get-InstallerProcessTreeIds {
 
 function Stop-PremiereAgentProcesses {
   $installerProcessTreeIds = Get-InstallerProcessTreeIds
-  $processes = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' OR Name = 'CEPHtmlEngine.exe' OR Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object {
+  $processes = Get-CimInstance Win32_Process -Filter "Name = 'node.exe' OR Name = 'python.exe' OR Name = 'CEPHtmlEngine.exe' OR Name = 'powershell.exe' OR Name = 'pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object {
     !$installerProcessTreeIds.ContainsKey([int] $_.ProcessId) -and $_.CommandLine -and (
       $_.CommandLine -like "*com.dnal.premiereagent*" -or
       $_.CommandLine -like "*com.dnal.premiereagent.panel*" -or
@@ -122,7 +126,9 @@ function Stop-PremiereAgentProcesses {
       $_.CommandLine -like "*effect-palette-hotkey.ps1*" -or
       $_.CommandLine -like "*effect-palette-overlay.ps1*" -or
       $_.CommandLine -like "*effect-palette-native-state.json*" -or
-      $_.CommandLine -like "*bridge\server.js*"
+      $_.CommandLine -like "*bridge\server.js*" -or
+      $_.CommandLine -like "*TFAgent\envs\*" -or
+      $_.CommandLine -like "*whisperx-worker.py*"
     )
   }
 

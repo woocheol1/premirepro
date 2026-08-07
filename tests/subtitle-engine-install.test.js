@@ -18,17 +18,20 @@ test("subtitle installer provisions WhisperX in a managed environment", () => {
 
   assert.match(text, /WhisperX/);
   assert.match(text, /whisperx/);
-  assert.match(text, /\(3,10\) <= sys\.version_info\[:2\] < \(3,14\)/);
+  assert.match(text, /runtime-common\.ps1/);
+  assert.match(text, /Get-TFAgentComponentVenv -Name "whisperx"/);
+  assert.match(text, /Ensure-TFAgentComponentVenv -Name "whisperx"/);
   assert.match(text, /PYTHONUTF8/);
   assert.match(text, /PYTHONIOENCODING/);
   assert.match(text, /HF_HUB_DISABLE_SYMLINKS_WARNING/);
-  assert.match(text, /TFAgent\\tools\\subtitle/);
+  assert.match(text, /Join-ChildPath \$toolsRoot @\("subtitle"\)/);
   assert.match(text, /\$toolsRoot = Join-Path \$appRoot "tools"/);
-  assert.match(text, /\$pythonToolRoot = Join-ChildPath \$toolsRoot @\("python"\)/);
-  assert.match(text, /\.venv/);
+  assert.match(text, /\$pythonToolRoot = Get-TFAgentComponentRoot -Name "whisperx"/);
   assert.match(text, /Test-WhisperXInstalled/);
   assert.match(text, /Write-Runner/);
-  assert.match(text, /pip",\s*"install"[\s\S]*"whisperx"/);
+  assert.match(text, /\$whisperxPackage = "whisperx==\$\(\$runtimeLock\.python_packages\.whisperx\)"/);
+  assert.match(text, /Prefetch-WhisperxModels/);
+  assert.match(text, /large-v3-turbo/);
   assert.doesNotMatch(text, /faster-whisper/);
   assert.doesNotMatch(text, /faster_whisper/);
 });
@@ -37,8 +40,8 @@ test("subtitle installer handles FFmpeg without forcing the system PATH", () => 
   const text = fs.readFileSync(installScript, "utf8");
 
   assert.match(text, /Test-FfmpegAvailable/);
-  assert.match(text, /Install-FfmpegWindows/);
-  assert.match(text, /https:\/\/www\.gyan\.dev\/ffmpeg\/builds\//);
+  assert.match(text, /install-ffmpeg\.ps1/);
+  assert.match(text, /Find-TFAgentFfmpeg/);
   assert.match(text, /brew install ffmpeg/);
   assert.match(text, /ffmpeg -version/);
   assert.doesNotMatch(text, /\[Environment\]::SetEnvironmentVariable\("Path"/);
@@ -64,7 +67,7 @@ test("subtitle installer repairs CUDA Torch after WhisperX dependency resolution
   assert.ok(whisperInstallIndex >= 0, "WhisperX install step is missing");
   assert.ok(repairIndex > whisperInstallIndex, "CUDA Torch repair must run after WhisperX install");
   assert.ok(verifyIndex > repairIndex, "CUDA Torch repair must run before final verification");
-  assert.match(text, /"torch==2\.8\.0\+cu126"/);
-  assert.match(text, /"torchaudio==2\.8\.0\+cu126"/);
-  assert.match(text, /"torchvision==0\.23\.0\+cu126"/);
+  assert.match(text, /runtimeLock\.python_packages\.torch/);
+  assert.match(text, /runtimeLock\.python_packages\.torchaudio/);
+  assert.match(text, /runtimeLock\.python_packages\.torchvision/);
 });

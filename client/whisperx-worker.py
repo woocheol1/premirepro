@@ -2,6 +2,8 @@ import gc
 import json
 import os
 import sys
+import threading
+import time
 import traceback
 
 import torch
@@ -10,6 +12,40 @@ from whisperx.utils import get_writer
 
 
 PROTOCOL_PREFIX = "TF_AGENT_WHISPERX "
+
+
+def parent_is_alive(parent_pid):
+    if parent_pid <= 0:
+        return True
+    if os.name == "nt":
+        import ctypes
+
+        process_query_limited_information = 0x1000
+        handle = ctypes.windll.kernel32.OpenProcess(
+            process_query_limited_information, False, parent_pid
+        )
+        if not handle:
+            return False
+        ctypes.windll.kernel32.CloseHandle(handle)
+        return True
+    try:
+        os.kill(parent_pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def watch_parent():
+    try:
+        parent_pid = int(os.environ.get("TF_AGENT_PARENT_PID", "0"))
+    except ValueError:
+        return
+    if parent_pid <= 0:
+        return
+    while True:
+        time.sleep(2)
+        if not parent_is_alive(parent_pid):
+            os._exit(0)
 
 
 def emit(message):
@@ -50,6 +86,7 @@ class WhisperxWorker:
             "cuda",
             compute_type="float16",
             language=model_language,
+            download_root=os.environ.get("TF_AGENT_WHISPERX_MODEL_ROOT") or None,
         )
         self.asr_key = key
 
@@ -142,6 +179,7 @@ class WhisperxWorker:
 
 
 def main():
+    threading.Thread(target=watch_parent, daemon=True).start()
     worker = WhisperxWorker()
     while True:
         line = sys.stdin.readline()

@@ -104,8 +104,8 @@
     var workerPath = deps.workerPath || (typeof __dirname === "string" ? deps.path.join(__dirname, "tts-provider-worker", "main.py") : "");
     var root = defaultLocalRoot(deps);
     var python = deps.process && deps.process.platform === "win32"
-      ? deps.path.join(root, "tools", "python", ".venv", "Scripts", "python.exe")
-      : deps.path.join(root, "tools", "python", ".venv", "bin", "python");
+      ? deps.path.join(root, "envs", "cloud-tts", ".venv", "Scripts", "python.exe")
+      : deps.path.join(root, "envs", "cloud-tts", ".venv", "bin", "python");
     if (!workerPath || !deps.fs.existsSync(workerPath)) { throw typedError("WORKER_MISSING", "TTS provider worker is not installed."); }
     if (!deps.fs.existsSync(python)) { throw typedError("RUNTIME_MISSING", "Managed Python runtime is not installed."); }
     return { command: python, args: [], workerPath: workerPath };

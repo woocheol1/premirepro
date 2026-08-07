@@ -58,7 +58,7 @@ The builder:
 - creates a verified payload with `package-premiere-agent.ps1`
 - verifies that payload with `verify-premiere-agent-package.ps1`
 - compiles `installer/TF-agent.iss` with Inno Setup
-- writes `dist/installer/TF-agent-<version>-setup.exe`, or the `-OutputRoot` you provide
+- writes `dist/release/TF-agent-<version>-setup.exe` by default, or the `-OutputRoot` you provide
 - does not require a user-specific path or a fixed checkout location
 
 The build machine must have Inno Setup installed. The builder finds the compiler in this order:
@@ -77,7 +77,7 @@ The generated installer expands the verified payload under:
 
 It installs the base CEP panel automatically by running the bundled `install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` with Windows PowerShell after the verified files are installed. A non-zero panel-install exit code fails the setup instead of leaving a silent payload-only installation.
 
-The installer does not install Codex CLI, Python, Node.js, WhisperX, NVIDIA drivers, or TTS runtimes automatically. It adds `TF agent Setup Center` to the current user's Start menu and displays the recovery/manual guide from:
+The installer does not silently install Codex CLI, NVIDIA drivers, or optional engines. It adds `TF agent Setup Center` to the current user's Start menu and offers to launch it once after installation. The setup choice remains explicit.
 
 ```text
 docs\INSTALL-MANUAL-KO.md
@@ -87,7 +87,7 @@ If the automatic base install fails, run `powershell.exe -NoProfile -ExecutionPo
 
 ## TF agent setup center
 
-The public installer creates a Start menu shortcut named `TF agent Setup Center`. It does not launch the setup center automatically, so optional dependency installation never starts without the user's choice.
+The public installer creates a Start menu shortcut named `TF agent Setup Center` and shows a checked post-install option to launch it once. The setup center still waits for the user to select recommended or full setup; no background service or startup task is registered.
 
 For an internal QA payload folder, or for recovery from the installed payload, start the setup center manually:
 
@@ -99,13 +99,14 @@ The `.cmd` launcher calls `setup-tf-agent.ps1` with `ExecutionPolicy Bypass`, wh
 
 1. installing the Premiere CEP panel
 2. installing or locating Codex CLI
-3. installing Python 3.11 through `winget`
+3. installing the shared, pinned FFmpeg runtime under `%LOCALAPPDATA%\TFAgent\tools\ffmpeg`
 
 Choose `2` for full automatic setup. It runs the required setup above, then automatically checks and installs:
 
-- Node.js LTS through `winget`
-- WhisperX subtitle engine
-- TTS voice engine
+- a private Python 3.11 runtime bootstrapped by a pinned, hash-verified `uv`
+- an isolated WhisperX environment and initial model cache
+- an isolated Supertonic environment and samples
+- an isolated cloud TTS provider environment
 
 Other menu items still exist for targeted repair and official setup links.
 
@@ -118,9 +119,11 @@ Useful modes:
 .\setup-tf-agent.ps1 -NoInstall
 ```
 
-`-Mode Status` prints readiness without installing anything. `-Mode SetupRequired` runs the automatic required sequence for the panel, Codex CLI, and Python. `-Mode SetupAll` runs full automatic setup for required items plus Node.js, WhisperX, and TTS. `-NoInstall` is a dry-run guard for smoke testing the prompts and dependency list.
+`-Mode Status` prints readiness without installing anything. `-Mode SetupRequired` runs the automatic recommended sequence for the panel, Codex CLI, and shared FFmpeg. `-Mode SetupAll` adds the isolated WhisperX, Supertonic, and cloud TTS environments. `-NoInstall` is a dry-run guard for smoke testing the prompts and dependency list.
 
 The setup center deliberately keeps account sign-in, secret entry, GPU driver installation, and paid/licensed engine access explicit. It may open the official installer or download dependency packages, but it does not silently bundle secrets, mutate the system `PATH`, or install Python packages into global site-packages.
+
+Codex CLI handling is conflict-safe: Setup Center probes every configured/PATH/common/npm/registered-PATH candidate until one returns a valid Codex version. A working authenticated CLI is never reinstalled or updated. A missing or expired login starts only an interactive `codex login` for the resolved binary, while an unclassified auth failure stops with diagnostics instead of overwriting the CLI or login state. Account identifiers, tokens, and bearer values are redacted from displayed probe errors.
 
 ## Installation requirements
 
@@ -131,7 +134,7 @@ Target systems:
 - PowerShell 5.1 or PowerShell 7
 - User-level write access to `%APPDATA%\Adobe\CEP\extensions`
 - Internet access for optional engine, package, and model downloads
-- Python only when the user wants WhisperX subtitle/NG, TTS, or mixed-audio speaker analysis
+- no preinstalled Python or Node.js is required; selected Python features use TF agent's private runtime
 - NVIDIA GPU and compatible drivers for GPU-only WhisperX/TTS engine execution
 
 The installer does not require administrator rights for the default user-level CEP install path.
@@ -154,14 +157,14 @@ AI editing, subtitle correction, and translation:
 
 - Codex CLI installed and authenticated
 - `codex` or `codex.cmd` discoverable through the Codex CLI discovery order below
-- Node.js/npm when installing or updating the Codex CLI
+- no separate Node.js install is required for the panel; use only the official Codex installer path exposed by Setup Center
 - OpenAI/Codex account or API authentication configured for the CLI
 - CEP Node integration available in the Premiere panel runtime
 
 WhisperX subtitle/NG generation:
 
-- Python 3 discoverable as `py -3`, `python`, or `python3`
-- `python -m venv` support
+- private Python 3.11 under `%LOCALAPPDATA%\TFAgent\runtime\python`, installed automatically by pinned `uv`
+- isolated environment under `%LOCALAPPDATA%\TFAgent\envs\whisperx\.venv`
 - NVIDIA GPU
 - NVIDIA driver with `nvidia-smi` working
 - CUDA-capable PyTorch; the installer currently targets `torch==2.8.0+cu126`, `torchvision==0.23.0+cu126`, and `torchaudio==2.8.0+cu126`
@@ -170,7 +173,7 @@ WhisperX subtitle/NG generation:
 
 TTS generation:
 
-- Python 3 and the shared TF agent Python venv
+- isolated environment under `%LOCALAPPDATA%\TFAgent\envs\supertonic\.venv`
 - NVIDIA GPU and `nvidia-smi`
 - CUDA-capable PyTorch
 - TTS Python packages installed by `install-supertone3-tts.ps1`, including `supertonic`, `numpy`, `soundfile`, `hf-xet`, `onnxruntime`, `onnxruntime-gpu`, and `protobuf<7`
@@ -204,7 +207,26 @@ For public distribution:
 2. Run `TF-agent-<version>-setup.exe`. The installer copies the verified payload and installs the base TF agent CEP panel automatically.
 3. Restart Premiere Pro.
 4. Open `Window > Extensions (Legacy) > TF agent`.
-5. Open `TF agent Setup Center` from the Start menu only when Codex CLI, Python, or optional engines are needed. The status table skips ready items and reports the exact failed step.
+5. Use the post-install Setup Center option, or open it later from the Start menu. The status table skips ready items and reports the exact failed step.
+
+### Managed runtime layout and lifecycle
+
+```text
+%LOCALAPPDATA%\TFAgent
+|-- bootstrap\uv
+|-- runtime\python
+|-- envs\whisperx\.venv
+|-- envs\supertonic\.venv
+|-- envs\cloud-tts\.venv
+|-- tools\ffmpeg
+|-- models
+|-- cache
+`-- state\runtime-manifest.json
+```
+
+Each Python feature has a separate environment so package upgrades cannot break unrelated features. FFmpeg is shared because it is a standalone media tool used by subtitles, media conversion, and analysis. Workers are started on demand by the panel and are not installed as services or startup processes.
+
+Normal uninstallation preserves this runtime tree for repair, upgrade, and reinstall. A user who explicitly wants to reclaim the data can close Premiere Pro and run `remove-tf-agent-runtime.ps1 -Purge`; the script refuses to remove anything except the exact per-user `%LOCALAPPDATA%\TFAgent` root.
 
 For recovery, the automatic base-install command remains available from the installed payload:
 

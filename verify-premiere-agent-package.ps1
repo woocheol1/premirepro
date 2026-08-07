@@ -19,6 +19,7 @@ $requiredFiles = @(
   "client\effect-palette-overlay.ps1",
   "client\lib\CSInterface.js",
   "client\codex-adapter.js",
+  "client\timeline-inventory-model.js",
   "client\audio-tool-model.js",
   "client\media-search-model.js",
   "client\multicam-model.js",
@@ -32,9 +33,13 @@ $requiredFiles = @(
   "install-premiere-agent.ps1",
   "setup-tf-agent.cmd",
   "setup-tf-agent.ps1",
+  "runtime-common.ps1",
+  "runtime-lock.json",
+  "install-ffmpeg.ps1",
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
   "install-cloud-tts.ps1",
+  "remove-tf-agent-runtime.ps1",
   "client\tts-provider-worker\main.py",
   "client\tts-provider-worker\runtime-manifest.json",
   "verify-premiere-agent-package.ps1",
@@ -59,9 +64,12 @@ $forbiddenPackageEntries = @(
 $powershellFiles = @(
   "install-premiere-agent.ps1",
   "setup-tf-agent.ps1",
+  "runtime-common.ps1",
+  "install-ffmpeg.ps1",
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
   "install-cloud-tts.ps1",
+  "remove-tf-agent-runtime.ps1",
   "client\effect-palette-overlay.ps1",
   "verify-premiere-agent-package.ps1"
 )
@@ -69,6 +77,7 @@ $powershellFiles = @(
 $javascriptCheckFiles = @(
   "client\index.js",
   "client\codex-adapter.js",
+  "client\timeline-inventory-model.js",
   "client\effect-palette.js",
   "client\audio-tool-model.js",
   "client\media-search-model.js",

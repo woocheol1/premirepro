@@ -28,6 +28,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 SetupLogging=yes
 UninstallDisplayName=TF agent Premiere extension
 CloseApplications=no
@@ -41,6 +43,9 @@ Source: "{#SourceDir}\*"; DestDir: "{app}\payload"; Flags: ignoreversion recurse
 
 [Icons]
 Name: "{userprograms}\TF agent\TF agent Setup Center"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"""; WorkingDir: "{app}\payload"
+
+[Run]
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"""; Description: "Launch TF agent Setup Center to prepare selected features"; WorkingDir: "{app}\payload"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$p = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.dnal.premiereagent'; if (Test-Path -LiteralPath $p) {{ Remove-Item -LiteralPath $p -Recurse -Force }}"""; Flags: runhidden waituntilterminated

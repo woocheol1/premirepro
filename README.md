@@ -33,7 +33,7 @@ For normal distribution, give users only the Windows setup executable:
 dist\release\TF-agent-0.1.9-setup.exe
 ```
 
-The setup executable unpacks the verified payload under `%LOCALAPPDATA%\TFAgent\installer\payload` and installs the base Premiere CEP panel automatically. It does not install optional Codex CLI, Python, Node.js, WhisperX, NVIDIA, or TTS dependencies until the user selects a mode in `TF agent Setup Center`.
+The setup executable unpacks the verified payload under `%LOCALAPPDATA%\TFAgent\installer\payload`, installs the base Premiere CEP panel, and offers to open `TF agent Setup Center` once. It never installs a global Python or Node.js runtime. Recommended setup prepares the panel, Codex CLI, and one shared FFmpeg tool; full setup additionally creates isolated on-demand Python environments for WhisperX, Supertonic, and cloud TTS.
 
 ```text
 docs\INSTALL-MANUAL-KO.md
@@ -62,6 +62,9 @@ The installer:
 - installs in copy mode by default so the backup folder is not copied into the live CEP extension
 - enables CEP debug mode in `HKCU\Software\Adobe\CSXS.*`
 - checks for Premiere Pro
+- does not register a background service, startup task, or always-running helper
+
+Managed optional files are kept under `%LOCALAPPDATA%\TFAgent`: `tools\ffmpeg`, `runtime\python`, `envs\whisperx`, `envs\supertonic`, `envs\cloud-tts`, `models`, and `cache`. Workers start only when a panel feature calls them and receive the panel process ID so they can stop if the panel exits.
 
 AI features require Codex CLI on the target PC:
 
@@ -73,6 +76,8 @@ codex login status
 
 Install Codex CLI from the official OpenAI guide: https://developers.openai.com/codex/cli
 
+Setup Center probes all configured, PATH, standard install, npm-shim, and registered Windows PATH candidates. It skips installation and updates when a working authenticated CLI already exists. If only login is missing or expired, it runs interactive `codex login` against that exact CLI and preserves the existing CLI files and login state.
+
 PowerShell options are also available:
 
 ```powershell
@@ -80,7 +85,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent
 .\setup-tf-agent.ps1 -Mode Status
 ```
 
-There is no separate uninstall script. Run the installer again to remove the previous copy and install the current version.
+Normal installer removal preserves downloaded runtimes and models so reinstall/upgrade does not download them again. To explicitly purge all managed optional runtime data, close Premiere Pro and run `remove-tf-agent-runtime.ps1 -Purge` from the installed payload.
 
 Then restart Premiere Pro and open `Window > Extensions` or `Window > Extensions (Legacy) > TF agent`.
 

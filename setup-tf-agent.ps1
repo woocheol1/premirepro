@@ -10,6 +10,9 @@ $ErrorActionPreference = "Stop"
 
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $scriptRoot = [System.IO.Path]::GetFullPath($scriptRoot)
+$commonPath = Join-Path $scriptRoot "runtime-common.ps1"
+if (!(Test-Path -LiteralPath $commonPath -PathType Leaf)) { throw "runtime-common.ps1 is missing: $commonPath" }
+. $commonPath
 
 function Write-Setup {
   param([string] $Message)
@@ -54,6 +57,36 @@ function Invoke-Capture {
   }
 }
 
+function Invoke-CaptureResult {
+  param(
+    [string] $FilePath,
+    [string[]] $Arguments = @()
+  )
+
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = "Continue"
+    $output = @(& $FilePath @Arguments 2>&1)
+    $exitCode = $LASTEXITCODE
+    return @{ ExitCode = $exitCode; Output = (($output | ForEach-Object { [string] $_ }) -join "`n").Trim() }
+  } catch {
+    return @{ ExitCode = 1; Output = $_.Exception.Message }
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+}
+
+function ConvertTo-RedactedCodexDiagnostic {
+  param([string] $Text)
+  if (!$Text) { return "" }
+  $value = $Text
+  $value = [regex]::Replace($value, '(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|id[_-]?token|authorization)\b\s*[:=]\s*[^\s]+', '$1=<redacted>')
+  $value = [regex]::Replace($value, '(?i)\bbearer\s+[a-z0-9._~+/=-]+', 'Bearer <redacted>')
+  $value = [regex]::Replace($value, '(?i)\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b', '<redacted-email>')
+  if ($value.Length -gt 600) { return $value.Substring($value.Length - 600) }
+  return $value
+}
+
 function Test-CodexVersionText {
   param([string] $Version)
   return [bool]($Version -and ($Version -match "(?i)\bcodex(?:-cli)?\b"))
@@ -70,9 +103,36 @@ function Get-FirstExistingFile {
   return ""
 }
 
-function Get-CodexCommonCandidate {
+function Get-WindowsRegisteredCodexCandidates {
   $candidates = @()
-  $home = if ($env:HOME) { $env:HOME } else { "" }
+  if ($env:OS -ne "Windows_NT") { return $candidates }
+  foreach ($location in @(
+    @{ Hive = [Microsoft.Win32.Registry]::CurrentUser; Path = "Environment" },
+    @{ Hive = [Microsoft.Win32.Registry]::LocalMachine; Path = "SYSTEM\CurrentControlSet\Control\Session Manager\Environment" }
+  )) {
+    $key = $null
+    try {
+      $key = $location.Hive.OpenSubKey($location.Path)
+      $pathValue = if ($key) { [Environment]::ExpandEnvironmentVariables([string] $key.GetValue("Path", "")) } else { "" }
+      foreach ($directory in $pathValue.Split([System.IO.Path]::PathSeparator)) {
+        $root = $directory.Trim().Trim('"')
+        if (!$root) { continue }
+        foreach ($name in @("codex.exe", "codex.cmd", "codex.bat", "codex.ps1", "codex")) {
+          $candidates += Join-Path $root $name
+        }
+      }
+    } catch {
+      continue
+    } finally {
+      if ($key) { $key.Dispose() }
+    }
+  }
+  return $candidates
+}
+
+function Get-CodexCommonCandidates {
+  $candidates = @()
+  $userProfileRoot = if ($env:HOME) { $env:HOME } else { [Environment]::GetFolderPath("UserProfile") }
   $npmPrefix = if ($env:npm_config_prefix) { $env:npm_config_prefix } elseif ($env:NPM_CONFIG_PREFIX) { $env:NPM_CONFIG_PREFIX } else { "" }
   if ($env:CODEX_INSTALL_DIR) {
     $candidates += Join-Path $env:CODEX_INSTALL_DIR "codex"
@@ -90,9 +150,9 @@ function Get-CodexCommonCandidate {
   if ($npmPrefix) {
     $candidates += Join-Path (Join-Path $npmPrefix "bin") "codex"
   }
-  if ($home) {
-    $candidates += Join-Path (Join-Path (Join-Path $home ".npm-global") "bin") "codex"
-    $candidates += Join-Path (Join-Path (Join-Path $home ".local") "bin") "codex"
+  if ($userProfileRoot) {
+    $candidates += Join-Path (Join-Path (Join-Path $userProfileRoot ".npm-global") "bin") "codex"
+    $candidates += Join-Path (Join-Path (Join-Path $userProfileRoot ".local") "bin") "codex"
   }
   if ($env:LOCALAPPDATA) {
     foreach ($standaloneRoot in @(
@@ -117,7 +177,12 @@ function Get-CodexCommonCandidate {
   }
   $candidates += "/opt/homebrew/bin/codex"
   $candidates += "/usr/local/bin/codex"
-  return Get-FirstExistingFile -Paths $candidates
+  $candidates += Get-WindowsRegisteredCodexCandidates
+  return @($candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) })
+}
+
+function Get-CodexCommonCandidate {
+  return Get-FirstExistingFile -Paths (Get-CodexCommonCandidates)
 }
 
 function Get-CodexConfiguredCandidate {
@@ -184,18 +249,15 @@ function Get-LocalDataRoot {
   return Join-Path $localRoot "TFAgent"
 }
 
-function Get-SharedVenvPythonPath {
-  $root = Get-LocalDataRoot
-  if (!$root) {
-    return ""
-  }
-  return Join-Path $root "tools\python\.venv\Scripts\python.exe"
+function Get-ComponentVenvPythonPath {
+  param([ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
+  return Get-TFAgentComponentPython -Name $Name
 }
 
 function Test-PythonModulesInstalled {
-  param([string[]] $Modules)
+  param([string[]] $Modules, [ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Component)
 
-  $venvPython = Get-SharedVenvPythonPath
+  $venvPython = Get-ComponentVenvPythonPath -Name $Component
   if (!$venvPython -or !(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
     return $false
   }
@@ -210,43 +272,65 @@ function Test-PythonModulesInstalled {
 }
 
 function Get-CodexStatus {
-  $source = ""
+  $candidates = @()
   $envWarning = ""
   if ($env:CODEX_BIN) {
     if (Test-Path -LiteralPath $env:CODEX_BIN -PathType Leaf) {
-      $source = $env:CODEX_BIN
+      $candidates += $env:CODEX_BIN
     } else {
       $envWarning = "CODEX_BIN points to a missing file: $env:CODEX_BIN"
     }
   }
-  if (!$source) {
-    $source = Get-CodexConfiguredCandidate
+  $configured = Get-CodexConfiguredCandidate
+  if ($configured) { $candidates += $configured }
+  $pathSource = Get-CommandSource @("codex", "codex.cmd", "codex.exe", "codex.bat", "codex.com", "codex.ps1")
+  if ($pathSource) { $candidates += $pathSource }
+  $candidates += Get-CodexCommonCandidates
+  $uniqueCandidates = @()
+  foreach ($candidate in $candidates) {
+    if (!$candidate) { continue }
+    if (!($uniqueCandidates | Where-Object { $_.Equals($candidate, [System.StringComparison]::OrdinalIgnoreCase) })) {
+      $uniqueCandidates += $candidate
+    }
   }
-  if (!$source) {
-    $source = Get-CommandSource @("codex", "codex.cmd", "codex.exe", "codex.bat", "codex.com", "codex.ps1")
-  }
-  if (!$source) {
-    $source = Get-CodexCommonCandidate
-  }
-  if (!$source -and $env:CODEX_BIN -and (Test-Path -LiteralPath $env:CODEX_BIN)) {
-    $source = $env:CODEX_BIN
-  }
-  if (!$source) {
+  if ($uniqueCandidates.Count -eq 0) {
     $detail = "Not found. Recommended setup installs it, or set CODEX_BIN."
     if ($envWarning) {
       $detail = "$envWarning. $detail"
     }
-    return @{ Ready = $false; Detail = $detail }
+    return @{ Ready = $false; Detail = $detail; InstallNeeded = $true }
   }
-  $version = Invoke-Capture -FilePath $source -Arguments @("--version")
-  if (!(Test-CodexVersionText -Version $version)) {
-    return @{ Ready = $false; Detail = "Found candidate, but it did not report a Codex CLI version: $source"; InstallNeeded = $true }
+  $source = ""
+  $version = ""
+  $probeFailures = @()
+  foreach ($candidate in $uniqueCandidates) {
+    $result = Invoke-CaptureResult -FilePath $candidate -Arguments @("--version")
+    $firstLine = (($result.Output -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1)
+    if ($result.ExitCode -eq 0 -and (Test-CodexVersionText -Version $firstLine)) {
+      $source = $candidate
+      $version = $firstLine.Trim()
+      break
+    }
+    $probeFailures += (ConvertTo-RedactedCodexDiagnostic -Text $result.Output)
   }
-  $authStatus = Invoke-Capture -FilePath $source -Arguments @("login", "status")
-  if (!$authStatus) {
-    return @{ Ready = $false; Detail = "Codex CLI found at $source, but login is required. Run 'codex login' or 'codex login --device-auth'."; AuthRequired = $true }
+  if (!$source) {
+    $detail = "Codex candidates were found, but every 'codex --version' probe failed. The installer will repair the CLI without deleting login data."
+    $diagnostic = $probeFailures | Where-Object { $_ } | Select-Object -First 1
+    if ($diagnostic) { $detail += " First error: $diagnostic" }
+    return @{ Ready = $false; Detail = $detail; InstallNeeded = $true }
   }
-  return @{ Ready = $true; Detail = "$source ($version; login ready)" }
+  $authResult = Invoke-CaptureResult -FilePath $source -Arguments @("login", "status")
+  if ($authResult.ExitCode -ne 0) {
+    $authDiagnostic = ConvertTo-RedactedCodexDiagnostic -Text $authResult.Output
+    $expired = $authDiagnostic -match "(?i)expired"
+    $knownMissing = $expired -or $authDiagnostic -match "(?i)not logged|not authenticated|unauthenticated|sign in|login"
+    if ($knownMissing -or !$authDiagnostic) {
+      $reason = if ($expired) { "login expired" } else { "login required" }
+      return @{ Ready = $false; Detail = "Codex CLI $reason at $source. Existing CLI files will be preserved; run an interactive login only."; AuthRequired = $true; Source = $source; Version = $version }
+    }
+    return @{ Ready = $false; Detail = "Codex CLI authentication probe failed at ${source}: $authDiagnostic"; AuthUnknown = $true; Source = $source; Version = $version }
+  }
+  return @{ Ready = $true; Detail = "$source ($version; login ready)"; Source = $source; Version = $version }
 }
 
 function Get-WhisperXStatus {
@@ -255,7 +339,7 @@ function Get-WhisperXStatus {
     return @{ Ready = $false; Detail = "LOCALAPPDATA is not available." }
   }
   $runner = Join-Path $root "tools\subtitle\whisperx.cmd"
-  if ((Test-Path -LiteralPath $runner -PathType Leaf) -and (Test-PythonModulesInstalled @("whisperx"))) {
+  if ((Test-Path -LiteralPath $runner -PathType Leaf) -and (Test-PythonModulesInstalled -Modules @("whisperx") -Component "whisperx")) {
     return @{ Ready = $true; Detail = $runner }
   }
   return @{ Ready = $false; Detail = "Not installed. Full automatic setup installs it after Python and NVIDIA GPU are ready." }
@@ -267,7 +351,7 @@ function Get-TtsStatus {
     return @{ Ready = $false; Detail = "LOCALAPPDATA is not available." }
   }
   $manifest = Join-Path $root "tts\samples\samples-manifest.json"
-  if ((Test-Path -LiteralPath $manifest -PathType Leaf) -and (Test-PythonModulesInstalled @("torch", "supertonic", "onnxruntime"))) {
+  if ((Test-Path -LiteralPath $manifest -PathType Leaf) -and (Test-PythonModulesInstalled -Modules @("torch", "supertonic", "onnxruntime") -Component "supertonic")) {
     return @{ Ready = $true; Detail = $manifest }
   }
   return @{ Ready = $false; Detail = "Not installed. Full automatic setup installs it after Python and NVIDIA GPU are ready." }
@@ -282,19 +366,23 @@ function Get-CloudTtsStatus {
 }
 
 function Get-PythonStatus {
-  $py = Get-CommandSource @("py")
-  if ($py) {
-    $version = Invoke-Capture -FilePath $py -Arguments @("-3", "--version")
-    if ($version) {
-      return @{ Ready = $true; Detail = "py -3: $version" }
-    }
+  $runtimeRoot = Join-Path (Get-TFAgentRoot) "runtime\python"
+  $python = if (Test-Path -LiteralPath $runtimeRoot -PathType Container) {
+    Get-ChildItem -LiteralPath $runtimeRoot -Recurse -File -Filter "python.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+  } else { $null }
+  if ($python) { return @{ Ready = $true; Detail = $python.FullName } }
+  return @{ Ready = $false; Detail = "Not installed. Selected Python features install a private TF agent Python 3.11 automatically." }
+}
+
+function Get-FfmpegStatus {
+  $ffmpeg = Find-TFAgentFfmpeg
+  if ($ffmpeg) {
+    try {
+      & $ffmpeg -version *> $null
+      if ($LASTEXITCODE -eq 0) { return @{ Ready = $true; Detail = $ffmpeg } }
+    } catch {}
   }
-  $python = Get-CommandSource @("python", "python3", "python.exe")
-  if ($python) {
-    $version = Invoke-Capture -FilePath $python -Arguments @("--version")
-    return @{ Ready = $true; Detail = if ($version) { "$python ($version)" } else { $python } }
-  }
-  return @{ Ready = $false; Detail = "Not found. Recommended setup installs Python 3.11." }
+  return @{ Ready = $false; Detail = "Not installed. Recommended setup installs the shared media runtime." }
 }
 
 function Get-NvidiaStatus {
@@ -304,15 +392,6 @@ function Get-NvidiaStatus {
   }
   $version = Invoke-Capture -FilePath $smi
   return @{ Ready = $true; Detail = if ($version) { $version } else { $smi } }
-}
-
-function Get-NodeStatus {
-  $node = Get-CommandSource @("node")
-  if (!$node) {
-    return @{ Ready = $false; Detail = "Optional. Needed for npm Codex install and developer verification." }
-  }
-  $version = Invoke-Capture -FilePath $node -Arguments @("--version")
-  return @{ Ready = $true; Detail = if ($version) { "$node ($version)" } else { $node } }
 }
 
 function Get-PanelStatus {
@@ -329,9 +408,9 @@ function Get-SetupStatus {
     "Premiere Pro" = Get-PremiereStatus
     "TF agent panel" = Get-PanelStatus
     "Codex CLI" = Get-CodexStatus
-    "Python 3" = Get-PythonStatus
+    "FFmpeg" = Get-FfmpegStatus
+    "Managed Python" = Get-PythonStatus
     "NVIDIA GPU" = Get-NvidiaStatus
-    "Node.js" = Get-NodeStatus
     "WhisperX" = Get-WhisperXStatus
     "TTS engine" = Get-TtsStatus
     "Cloud TTS providers" = Get-CloudTtsStatus
@@ -398,12 +477,24 @@ function Install-CodexCli {
 
   $status = Get-CodexStatus
   if ($status.Ready) {
-    Write-Setup "Codex CLI already found."
+    Write-Setup "Codex CLI is already installed and logged in. Skipping install/update to preserve the working CLI and session."
     return
   }
   if ($status.AuthRequired) {
-    Write-Setup $status.Detail
+    if (!(Confirm-Step -Question "Start interactive Codex login with the existing CLI? No install or update will run." -AssumeYes:$AssumeYes)) {
+      Write-Setup $status.Detail
+      return
+    }
+    Write-Setup "Starting Codex login with the existing CLI. TF agent never reads or copies the login token."
+    & $status.Source login
+    if ($LASTEXITCODE -ne 0) { throw "Codex login failed with exit code $LASTEXITCODE. Existing CLI and login files were not removed." }
+    $afterLogin = Get-CodexStatus
+    if (!$afterLogin.Ready) { throw "Codex login finished, but status is not ready: $($afterLogin.Detail)" }
+    Write-Setup "Codex login is ready."
     return
+  }
+  if ($status.AuthUnknown) {
+    throw "Codex CLI is installed, but its authentication state could not be classified. No install/update was attempted. Detail: $($status.Detail)"
   }
   if (!(Confirm-Step -Question "Install Codex CLI using the official OpenAI Windows installer?" -AssumeYes:$AssumeYes)) {
     Open-SetupLinks
@@ -413,56 +504,27 @@ function Install-CodexCli {
   if ($LASTEXITCODE -ne 0) {
     throw "Codex CLI installer failed. See https://developers.openai.com/codex/cli"
   }
-  Write-Setup "Run 'codex' once in PowerShell to sign in if the panel reports login required."
-}
-
-function Install-WithWinget {
-  param(
-    [string] $Id,
-    [string] $Label,
-    [switch] $AssumeYes
-  )
-
-  if (!(Test-CommandExists "winget")) {
-    $message = "winget was not found. Install $Label manually or open setup links from the menu."
-    if ($AssumeYes) {
-      throw $message
-    }
-    Write-Setup $message
-    Open-SetupLinks
-    return
+  $installedStatus = Get-CodexStatus
+  if ($installedStatus.AuthRequired) {
+    Write-Setup "Codex CLI installed. Starting the required interactive login without reinstalling or updating again."
+    & $installedStatus.Source login
+    if ($LASTEXITCODE -ne 0) { throw "Codex CLI installed, but login failed with exit code $LASTEXITCODE." }
+    $installedStatus = Get-CodexStatus
   }
-  if (!(Confirm-Step -Question "Install $Label with winget package '$Id'?" -AssumeYes:$AssumeYes)) {
-    return
-  }
-  $wingetArgs = @("install", "--id", $Id, "-e")
-  if ($AssumeYes) {
-    $wingetArgs += @("--accept-package-agreements", "--accept-source-agreements")
-  }
-  & winget @wingetArgs
-  if ($LASTEXITCODE -ne 0) {
-    throw "winget install failed for $Id"
-  }
+  if (!$installedStatus.Ready) { throw "Codex CLI setup finished, but final status is not ready: $($installedStatus.Detail)" }
+  Write-Setup "Codex CLI installed and login is ready."
 }
 
 function Install-PythonRuntime {
   param([switch] $AssumeYes)
 
   if ((Get-PythonStatus).Ready) {
-    Write-Setup "Python already found."
+    Write-Setup "TF agent managed Python already found."
     return
   }
-  Install-WithWinget -Id "Python.Python.3.11" -Label "Python 3.11" -AssumeYes:$AssumeYes
-}
-
-function Install-NodeRuntime {
-  param([switch] $AssumeYes)
-
-  if ((Get-NodeStatus).Ready) {
-    Write-Setup "Node.js already found."
-    return
-  }
-  Install-WithWinget -Id "OpenJS.NodeJS.LTS" -Label "Node.js LTS" -AssumeYes:$AssumeYes
+  if (!(Confirm-Step -Question "Install the private TF agent Python 3.11 runtime?" -AssumeYes:$AssumeYes)) { return }
+  $python = Resolve-TFAgentManagedPython
+  Write-Setup "Managed Python ready: $python"
 }
 
 function Install-WhisperXEngine {
@@ -472,6 +534,13 @@ function Install-WhisperXEngine {
     return
   }
   Invoke-InstallerScript -ScriptName "install-whisperx.ps1"
+}
+
+function Install-FfmpegRuntime {
+  param([switch] $AssumeYes)
+  if ((Get-FfmpegStatus).Ready) { Write-Setup "Shared FFmpeg already found."; return }
+  if (!(Confirm-Step -Question "Install the shared TF agent FFmpeg runtime?" -AssumeYes:$AssumeYes)) { return }
+  Invoke-InstallerScript -ScriptName "install-ffmpeg.ps1" -Arguments @("-Mode", "Install")
 }
 
 function Install-TtsEngine {
@@ -552,10 +621,9 @@ function Invoke-AutomaticSetup {
 
   Invoke-RequiredSetupStep -Name "TF agent panel" -Status { Get-PanelStatus } -Install { Install-Panel -AssumeYes } -Failures $failures
   Invoke-RequiredSetupStep -Name "Codex CLI" -Status { Get-CodexStatus } -Install { Install-CodexCli -AssumeYes } -Failures $failures
-  Invoke-RequiredSetupStep -Name "Python 3.11" -Status { Get-PythonStatus } -Install { Install-PythonRuntime -AssumeYes } -Failures $failures
+  Invoke-RequiredSetupStep -Name "Shared FFmpeg" -Status { Get-FfmpegStatus } -Install { Install-FfmpegRuntime -AssumeYes } -Failures $failures
 
   if ($IncludeOptional) {
-    Invoke-RequiredSetupStep -Name "Node.js LTS" -Status { Get-NodeStatus } -Install { Install-NodeRuntime -AssumeYes } -Failures $failures
     Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
     Invoke-RequiredSetupStep -Name "TTS voice engine" -Status { Get-TtsStatus } -Install { Install-TtsEngine -AssumeYes } -Failures $failures
     Invoke-RequiredSetupStep -Name "Typecast/ElevenLabs runtime" -Status { Get-CloudTtsStatus } -Install { Install-CloudTtsRuntime } -Failures $failures
@@ -592,15 +660,15 @@ function Show-SetupMenu {
     Show-StatusTable
     Write-Host "FIRST TIME? Press Enter or 1. This installs the required items."
     Write-Host ""
-    Write-Host "[Enter] Recommended setup (panel + Codex CLI + Python)"
-    Write-Host "1. Recommended setup (panel + Codex CLI + Python)"
-    Write-Host "2. Full automatic setup (recommended + Node.js + WhisperX + TTS)"
+    Write-Host "[Enter] Recommended setup (panel + Codex CLI + shared FFmpeg)"
+    Write-Host "1. Recommended setup (panel + Codex CLI + shared FFmpeg)"
+    Write-Host "2. Full automatic setup (recommended + isolated WhisperX + TTS runtimes)"
     Write-Host "3. Install/repair the Premiere panel only"
     Write-Host "4. Install Codex CLI for AI features"
-    Write-Host "5. Install Python 3.11 for WhisperX/TTS"
-    Write-Host "6. Optional: Install Node.js LTS"
-    Write-Host "7. Optional: Install/repair WhisperX subtitles"
-    Write-Host "8. Optional: Install/repair TTS voice engine"
+    Write-Host "5. Install/repair shared FFmpeg"
+    Write-Host "6. Optional: Install/repair WhisperX subtitles"
+    Write-Host "7. Optional: Install/repair TTS voice engine"
+    Write-Host "8. Optional: Install cloud TTS runtime"
     Write-Host "9. Open official download/help links"
     Write-Host "0. Exit"
     $choice = Read-Host "Press Enter for recommended setup, or choose a number"
@@ -610,10 +678,10 @@ function Show-SetupMenu {
       "2" { Invoke-FullSetup }
       "3" { Install-Panel }
       "4" { Install-CodexCli }
-      "5" { Install-PythonRuntime }
-      "6" { Install-NodeRuntime }
-      "7" { Install-WhisperXEngine }
-      "8" { Install-TtsEngine }
+      "5" { Install-FfmpegRuntime }
+      "6" { Install-WhisperXEngine }
+      "7" { Install-TtsEngine }
+      "8" { Install-CloudTtsRuntime }
       "9" { Open-SetupLinks }
       "0" { return }
       default { Write-Setup "Unknown selection: $choice" }

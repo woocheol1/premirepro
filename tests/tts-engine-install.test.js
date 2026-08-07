@@ -17,9 +17,10 @@ test("TTS installer uses a managed venv and installs GPU TTS dependencies", () =
   const text = fs.readFileSync(scriptPath, "utf8");
 
   assert.match(text, /PythonVersion = "3\.11"/);
-  assert.match(text, /\(3,10\) <= sys\.version_info\[:2\] < \(3,14\)/);
-  assert.match(text, /TFAgent[\\\/]tools[\\\/]python/);
-  assert.match(text, /\.venv/);
+  assert.match(text, /runtime-common\.ps1/);
+  assert.match(text, /Get-TFAgentComponentVenv -Name "supertonic"/);
+  assert.match(text, /Ensure-TFAgentComponentVenv -Name "supertonic"/);
+  assert.match(text, /Get-TFAgentComponentPython -Name "supertonic"/);
   assert.match(text, /supertonic/);
   assert.match(text, /onnxruntime-gpu/);
   assert.match(text, /torch/);
@@ -28,7 +29,7 @@ test("TTS installer uses a managed venv and installs GPU TTS dependencies", () =
   assert.match(text, /PYTHONIOENCODING/);
   assert.match(text, /ORT_LOG_SEVERITY_LEVEL/);
   assert.match(text, /HF_HUB_DISABLE_SYMLINKS_WARNING/);
-  assert.match(text, /"supertonic", "numpy", "soundfile", "hf-xet", \$onnxRuntimeCpuPackage/);
+  assert.match(text, /\$supertonicPackage, "numpy", "soundfile", "hf-xet", \$onnxRuntimeCpuPackage/);
   assert.doesNotMatch(text, /pip uninstall -y onnxruntime/);
   assert.match(text, /--force-reinstall", \$onnxRuntimeGpuPackage/);
   assert.match(text, /verify-tts-engine\.py/);
@@ -36,19 +37,18 @@ test("TTS installer uses a managed venv and installs GPU TTS dependencies", () =
   assert.match(text, /set_default_logger_severity\(3\)/);
   assert.match(text, /CUDAExecutionProvider/);
   assert.match(text, /nvidia-smi/);
-  assert.match(text, /python\.exe/);
   assert.doesNotMatch(text, /TFAgent[\\\/]tts-engine/);
   assert.doesNotMatch(text, /--user/);
   assert.doesNotMatch(text, /site-packages/i);
 });
 
-test("TTS installer preserves the shared WhisperX-compatible CUDA Torch build", () => {
+test("TTS installer pins its isolated CUDA runtime from the shared lock", () => {
   const text = fs.readFileSync(scriptPath, "utf8");
 
-  assert.match(text, /"torch==2\.8\.0\+cu126"/);
-  assert.match(text, /"torchaudio==2\.8\.0\+cu126"/);
-  assert.match(text, /"torchvision==0\.23\.0\+cu126"/);
-  assert.match(text, /\$onnxRuntimeGpuPackage = "onnxruntime-gpu==1\.26\.0"/);
+  assert.match(text, /runtimeLock\.python_packages\.torch/);
+  assert.match(text, /runtimeLock\.python_packages\.torchaudio/);
+  assert.match(text, /runtimeLock\.python_packages\.torchvision/);
+  assert.match(text, /runtimeLock\.python_packages\.onnxruntime_gpu/);
   assert.match(text, /onnxruntime\.__version__ != "\$onnxRuntimeGpuVersion"/);
   assert.match(text, /"protobuf<7"/);
   assert.match(text, /https:\/\/download\.pytorch\.org\/whl\/cu126/);
@@ -63,9 +63,7 @@ test("one-click panel install skips optional Python engines and links first-inst
   assert.match(cmd, /-Mode Copy -SkipTtsSetup/);
   assert.match(cmd, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(guide, /기본 패널 설치에는 Python이 필요하지 않습니다/);
-  assert.match(text, /function Resolve-UvManagedPython/);
-  assert.match(text, /python", "install", \$PythonVersion/);
-  assert.match(text, /python", "find", \$PythonVersion/);
+  assert.match(text, /Resolve-TFAgentManagedPython/);
   assert.match(text, /TTS setup could not finish/);
   assert.match(text, /The base Premiere panel is still installed and usable/);
 });
