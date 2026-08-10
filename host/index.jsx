@@ -6225,6 +6225,18 @@
     return file;
   }
 
+  function removeFrameExportFiles(outputPath) {
+    var files = [new File(outputPath), new File(outputPath + ".png")];
+    var file;
+    var i;
+    for (i = 0; i < files.length; i += 1) {
+      file = files[i];
+      if (file.exists && !file.remove()) {
+        throw new Error("기존 재생 헤드 미리보기 이미지를 교체하지 못했습니다: " + file.fsName);
+      }
+    }
+  }
+
   function qeCurrentTimecode(qeSequence, sequence, seconds) {
     return safeValue(function () {
       return qeSequence && qeSequence.CTI && qeSequence.CTI.timecode ? String(qeSequence.CTI.timecode) : "";
@@ -6516,6 +6528,617 @@
     };
   }
 
+  function zoomInSequenceFormat(sequence) {
+    var settings = safeValue(function () { return sequence && sequence.getSettings ? sequence.getSettings() : null; }, null) || {};
+    return {
+      frameWidth: Math.max(1, numeric(firstValue(settings, ["videoFrameWidth", "frameWidth"], 1920), 1920)),
+      frameHeight: Math.max(1, numeric(firstValue(settings, ["videoFrameHeight", "frameHeight"], 1080), 1080)),
+      frameRate: sequenceFrameRate(sequence)
+    };
+  }
+
+  function zoomInPlayheadTarget(sequence) {
+    var targets = selectedTimelineClips(sequence);
+    var tracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var trackCount = collectionCount(tracks);
+    var track;
+    var clips;
+    var clipCount;
+    var clip;
+    var target = null;
+    var start;
+    var end;
+    var playhead = activePlayerSeconds(sequence);
+    var tolerance = sequenceFrameDurationSeconds(sequence) * 0.5;
+    var trackIndex;
+    var clipIndex;
+    for (clipIndex = 0; clipIndex < targets.length; clipIndex += 1) {
+      start = timeSeconds(safeValue(function () { return targets[clipIndex].clip.start; }, null), NaN);
+      end = timeSeconds(safeValue(function () { return targets[clipIndex].clip.end; }, null), NaN);
+      if (!isNaN(start) && !isNaN(end) && playhead >= start - tolerance && playhead <= end + tolerance &&
+          (!target || targets[clipIndex].trackIndex > target.trackIndex)) {
+        target = targets[clipIndex];
+      }
+    }
+    if (!target) {
+      for (trackIndex = trackCount - 1; trackIndex >= 0; trackIndex -= 1) {
+        track = itemAt(tracks, trackIndex);
+        clips = safeValue(function () { return track && track.clips; }, null);
+        clipCount = collectionCount(clips);
+        for (clipIndex = 0; clipIndex < clipCount; clipIndex += 1) {
+          clip = itemAt(clips, clipIndex);
+          start = timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN);
+          end = timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN);
+          if (!isNaN(start) && !isNaN(end) && playhead >= start - tolerance && playhead <= end + tolerance) {
+            target = { mediaType: "video", trackIndex: trackIndex, clipIndex: clipIndex, clip: clip };
+            break;
+          }
+        }
+        if (target) {
+          break;
+        }
+      }
+    }
+    if (!target) {
+      throw new Error("현재 타임라인 인디케이터 위치에 비디오 클립이 없습니다.");
+    }
+    target.timelineStart = timeSeconds(safeValue(function () { return target.clip.start; }, null), NaN);
+    target.timelineEnd = timeSeconds(safeValue(function () { return target.clip.end; }, null), NaN);
+    target.clipName = safeValue(function () { return String(target.clip.name || ""); }, "Selected clip");
+    start = target.timelineStart;
+    end = target.timelineEnd;
+    if (isNaN(start) || isNaN(end) || end <= start) {
+      throw new Error("인디케이터 위치 클립의 타임라인 범위를 확인하지 못했습니다.");
+    }
+    return target;
+  }
+
+  function inspectZoomInTarget() {
+    var sequence = requireActiveSequence();
+    var target = zoomInPlayheadTarget(sequence);
+    var format = zoomInSequenceFormat(sequence);
+    return {
+      type: "inspectZoomInTarget",
+      clipName: target.clipName,
+      trackIndex: target.trackIndex,
+      clipIndex: target.clipIndex,
+      clipStart: target.timelineStart,
+      clipEnd: target.timelineEnd,
+      playheadTime: activePlayerSeconds(sequence),
+      projectPath: safeValue(function () { return String(app.project.path || ""); }, ""),
+      sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
+      sequenceID: sequenceIdentity(sequence).sequenceID,
+      frameWidth: format.frameWidth,
+      frameHeight: format.frameHeight,
+      frameRate: format.frameRate
+    };
+  }
+
+  function refreshZoomInTargetClip(sequence, target) {
+    var tracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var track = itemAt(tracks, target.trackIndex);
+    var clips = safeValue(function () { return track.clips; }, null);
+    var clip = itemAt(clips, target.clipIndex);
+    var count = collectionCount(clips);
+    var i;
+    if (sameTimelineClip(clip, target.clip)) {
+      target.clip = clip;
+      return clip;
+    }
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      if (sameTimelineClip(clip, target.clip)) {
+        target.clip = clip;
+        target.clipIndex = i;
+        return clip;
+      }
+    }
+    return target.clip;
+  }
+
+  function zoomInComponentText(component) {
+    return lowerText(
+      safeValue(function () { return String(component.displayName || ""); }, "") + " " +
+      safeValue(function () { return String(component.name || ""); }, "") + " " +
+      safeValue(function () { return String(component.matchName || ""); }, "")
+    );
+  }
+
+  function zoomInPropertyText(property) {
+    return lowerText(
+      safeValue(function () { return String(property.displayName || ""); }, "") + " " +
+      safeValue(function () { return String(property.name || ""); }, "") + " " +
+      safeValue(function () { return String(property.matchName || ""); }, "")
+    );
+  }
+
+  function findZoomInProperty(component, kind) {
+    var properties = safeValue(function () { return component.properties; }, null);
+    var count = collectionCount(properties);
+    var property;
+    var text;
+    var scaleFallback = null;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      property = itemAt(properties, i);
+      text = zoomInPropertyText(property);
+      if (kind === "uniform" && ((text.indexOf("uniform") >= 0 && text.indexOf("scale") >= 0) ||
+          (text.indexOf("균일") >= 0 && text.indexOf("비율") >= 0) || text.indexOf("縦横比") >= 0)) {
+        return property;
+      }
+      if (kind === "position" && (text.indexOf("position") >= 0 || text.indexOf("위치") >= 0 || text.indexOf("位置") >= 0)) {
+        return property;
+      }
+      if (kind === "scale" && (text.indexOf("scale") >= 0 || text.indexOf("비율") >= 0 || text.indexOf("スケール") >= 0)) {
+        if (text.indexOf("uniform") >= 0 || text.indexOf("균일") >= 0 || text.indexOf("縦横比") >= 0) {
+          continue;
+        }
+        if (text.indexOf("width") >= 0 || text.indexOf("폭") >= 0 || text.indexOf("幅") >= 0) {
+          continue;
+        }
+        if (text.indexOf("height") >= 0 || text.indexOf("높이") >= 0 || text.indexOf("高さ") >= 0) {
+          scaleFallback = scaleFallback || property;
+          continue;
+        }
+        return property;
+      }
+      if (kind === "shutter" && ((text.indexOf("shutter") >= 0 && text.indexOf("angle") >= 0) || text.indexOf("셔터 각도") >= 0 || text.indexOf("シャッター角度") >= 0) &&
+          text.indexOf("use ") < 0 && text.indexOf("composition") < 0 && text.indexOf("사용") < 0 && text.indexOf("コンポジション") < 0) {
+        return property;
+      }
+    }
+    return kind === "scale" ? scaleFallback : null;
+  }
+
+  function zoomInTransformComponent(clip) {
+    var components = safeValue(function () { return clip.components; }, null);
+    var count = collectionCount(components);
+    var component;
+    var text;
+    var i;
+    for (i = count - 1; i >= 0; i -= 1) {
+      component = itemAt(components, i);
+      text = zoomInComponentText(component);
+      if (text.indexOf("geometry2") >= 0 || text.indexOf("adbe transform") >= 0 || text.indexOf("transform") >= 0 || text.indexOf("변형") >= 0 || text.indexOf("トランスフォーム") >= 0) {
+        if (findZoomInProperty(component, "position") && findZoomInProperty(component, "scale")) {
+          return component;
+        }
+      }
+    }
+    return null;
+  }
+
+  function zoomInQeVideoTarget(target) {
+    var qeSequence;
+    var qeTrack;
+    var qeClip;
+    var count;
+    var i;
+    if (app && app.enableQE) {
+      app.enableQE();
+    }
+    if (typeof qe === "undefined" || !qe || !qe.project || !qe.project.getActiveSequence) {
+      return { ok: false, error: "Premiere QE DOM을 사용할 수 없어 Transform 효과를 추가하지 못했습니다." };
+    }
+    qeSequence = safeValue(function () { return qe.project.getActiveSequence(); }, null);
+    qeTrack = safeValue(function () { return qeSequence && qeSequence.getVideoTrackAt ? qeSequence.getVideoTrackAt(target.trackIndex) : null; }, null);
+    if (!qeTrack) {
+      return { ok: false, error: "선택 클립의 QE 비디오 트랙을 찾지 못했습니다." };
+    }
+    qeClip = safeValue(function () { return qeTrack.getItemAt ? qeTrack.getItemAt(target.clipIndex) : null; }, null);
+    if (qeTrackItemMatchesTarget(qeClip, target)) {
+      return { ok: true, clip: qeClip, itemIndex: target.clipIndex };
+    }
+    count = Number(safeValue(function () { return qeTrack.numItems; }, 0));
+    for (i = 0; i < count; i += 1) {
+      qeClip = safeValue(function () { return qeTrack.getItemAt ? qeTrack.getItemAt(i) : null; }, null);
+      if (qeTrackItemMatchesTarget(qeClip, target)) {
+        return { ok: true, clip: qeClip, itemIndex: i };
+      }
+    }
+    return { ok: false, error: "선택 비디오 클립을 QE 타임라인에서 찾지 못했습니다." };
+  }
+
+  function zoomInTransformEffectName(value) {
+    var name = lowerText(value);
+    return name === "transform" || name === "변형" || name === "トランスフォーム";
+  }
+
+  function addZoomInTransformFromCatalog(sequence, target) {
+    var module;
+    var catalog;
+    var effects;
+    var effect;
+    var name;
+    var clip;
+    var component;
+    var errors = [];
+    var i;
+    try {
+      module = loadPremiereEffectsModule();
+      catalog = module.listPremiereEffects({});
+      effects = catalog && catalog.effects ? catalog.effects : [];
+    } catch (error) {
+      return { component: null, errors: [String(error)] };
+    }
+    for (i = 0; i < effects.length; i += 1) {
+      effect = effects[i];
+      name = firstValue(effect || {}, ["name", "displayName", "label"], "");
+      if (!zoomInTransformEffectName(name) || lowerText(effect && effect.effectType) === "audio" || lowerText(effect && effect.itemType) === "preset") {
+        continue;
+      }
+      try {
+        module.applyPremiereEffectToSelection({ effect: effect });
+      } catch (applyError) {
+        errors.push(name + ": " + String(applyError));
+      }
+      clip = refreshZoomInTargetClip(sequence, target);
+      component = zoomInTransformComponent(clip);
+      if (component) {
+        return { component: component, errors: errors };
+      }
+    }
+    return { component: null, errors: errors };
+  }
+
+  function addZoomInTransformComponent(sequence, target) {
+    var qeTarget = zoomInQeVideoTarget(target);
+    var names = ["Transform", "변형", "トランスフォーム"];
+    var catalogResult;
+    var effect = null;
+    var beforeCount;
+    var clip;
+    var component;
+    var addResult;
+    var attempts = [];
+    var i;
+    if (!qeTarget.ok) {
+      throw new Error(qeTarget.error);
+    }
+    catalogResult = addZoomInTransformFromCatalog(sequence, target);
+    if (catalogResult.component) {
+      return { component: catalogResult.component, added: true };
+    }
+    attempts = attempts.concat(catalogResult.errors || []);
+    if (qe.project.getVideoEffectByName) {
+      for (i = 0; i < names.length; i += 1) {
+        effect = safeValue(function () { return qe.project.getVideoEffectByName(names[i]); }, null);
+        if (!effect) {
+          attempts.push(names[i] + ": 찾지 못함");
+          continue;
+        }
+        beforeCount = componentCountForClip(target.clip);
+        try {
+          if (typeof qeTarget.clip.addVideoEffect === "function") {
+            addResult = qeTarget.clip.addVideoEffect(effect);
+          } else if (typeof qeTarget.clip.addEffect === "function") {
+            addResult = qeTarget.clip.addEffect(effect);
+          } else {
+            throw new Error("선택 클립이 효과 추가 메서드를 제공하지 않습니다.");
+          }
+        } catch (addError) {
+          attempts.push(names[i] + ": " + String(addError));
+          continue;
+        }
+        clip = refreshZoomInTargetClip(sequence, target);
+        component = zoomInTransformComponent(clip);
+        if (!component && componentCountForClip(clip) > beforeCount) {
+          component = componentAtClip(clip, componentCountForClip(clip) - 1);
+          if (!findZoomInProperty(component, "position") || !findZoomInProperty(component, "scale")) {
+            component = null;
+          }
+        }
+        if (component) {
+          return { component: component, added: true };
+        }
+        attempts.push(names[i] + ": 반환값 " + String(addResult) + ", 컴포넌트 변화 없음");
+      }
+    }
+    throw new Error("Premiere가 Transform 효과를 추가하지 않았습니다. 시도: " + attempts.join(" / "));
+  }
+
+  function ensureZoomInTransformComponent(sequence, target) {
+    var component = zoomInTransformComponent(target.clip);
+    return component ? { component: component, added: false } : addZoomInTransformComponent(sequence, target);
+  }
+
+  function zoomInPropertyValue(property, time, fallback) {
+    var value;
+    value = safeValue(function () {
+      if (property && property.isTimeVarying && property.isTimeVarying() && property.getValueAtTime) {
+        return property.getValueAtTime(time);
+      }
+      return property && property.getValue ? property.getValue() : fallback;
+    }, fallback);
+    return value === null || typeof value === "undefined" ? fallback : value;
+  }
+
+  function zoomInCenteredPosition(basePosition, format, transform) {
+    var normalized = isArray(basePosition) && basePosition.length >= 2 && Math.abs(Number(basePosition[0])) <= 2 && Math.abs(Number(basePosition[1])) <= 2;
+    if (normalized) {
+      return [transform.positionX, transform.positionY];
+    }
+    return [transform.positionX * format.frameWidth, transform.positionY * format.frameHeight];
+  }
+
+  function clearZoomInKeyframes(property) {
+    var keys = safeValue(function () {
+      return property && typeof property.getKeys === "function" ? property.getKeys() : null;
+    }, null);
+    var count = collectionCount(keys);
+    var firstKey;
+    var lastKey;
+    var i;
+    if (!count) {
+      return;
+    }
+    if (typeof property.removeKey === "function") {
+      for (i = count - 1; i >= 0; i -= 1) {
+        property.removeKey(itemAt(keys, i), 0);
+      }
+      return;
+    }
+    if (typeof property.removeKeyRange === "function") {
+      firstKey = itemAt(keys, 0);
+      lastKey = itemAt(keys, count - 1);
+      property.removeKeyRange(firstKey, lastKey, 0);
+      return;
+    }
+    throw new Error("Transform의 기존 키프레임을 제거할 수 없습니다.");
+  }
+
+  function zoomInKeyframeCount(property) {
+    return collectionCount(safeValue(function () {
+      return property && typeof property.getKeys === "function" ? property.getKeys() : null;
+    }, null));
+  }
+
+  function setZoomInKeyframes(property, keyframes) {
+    var keyframe;
+    var appliedCount;
+    var i;
+    if (!property || typeof property.setTimeVarying !== "function" || typeof property.setValueAtKey !== "function") {
+      throw new Error("Transform 속성이 키프레임 API를 제공하지 않습니다.");
+    }
+    clearZoomInKeyframes(property);
+    property.setTimeVarying(true);
+    for (i = 0; i < keyframes.length; i += 1) {
+      keyframe = keyframes[i];
+      if (typeof property.addKey === "function") {
+        try { property.addKey(keyframe.time); } catch (_) {}
+      }
+      property.setValueAtKey(keyframe.time, keyframe.value, i === keyframes.length - 1 ? 1 : 0);
+    }
+    appliedCount = zoomInKeyframeCount(property);
+    if (appliedCount < keyframes.length) {
+      throw new Error("Transform 키프레임이 Premiere에 생성되지 않았습니다.");
+    }
+    if (typeof property.setInterpolationTypeAtKey !== "function") {
+      throw new Error("Transform 속성이 시간 보간 API를 제공하지 않습니다.");
+    }
+    for (i = 0; i < keyframes.length; i += 1) {
+      keyframe = keyframes[i];
+      property.setInterpolationTypeAtKey(
+        keyframe.time,
+        keyframe.interpolation,
+        i === keyframes.length - 1 ? 1 : 0
+      );
+    }
+    return appliedCount;
+  }
+
+  function zoomInInterpolationTypes(mode) {
+    if (mode === "linear") {
+      return [0, 0];
+    }
+    if (mode === "bezier") {
+      return [5, 5];
+    }
+    return [1, 2];
+  }
+
+  function setZoomInShutterAngle(property, startTime, endTime, value) {
+    var angle = Math.max(0, Math.min(360, numeric(value, 180)));
+    var timeVarying;
+    if (!property) {
+      return false;
+    }
+    timeVarying = safeValue(function () {
+      return property.isTimeVarying && property.isTimeVarying();
+    }, false);
+    if (timeVarying && typeof property.setValueAtKey === "function") {
+      if (typeof property.addKey === "function") {
+        try { property.addKey(startTime); } catch (_) {}
+        try { property.addKey(endTime); } catch (_) {}
+      }
+      property.setValueAtKey(startTime, angle, 0);
+      property.setValueAtKey(endTime, angle, 1);
+      return true;
+    }
+    if (typeof property.setValue === "function") {
+      property.setValue(angle, 1);
+      return true;
+    }
+    return false;
+  }
+
+  function setZoomInUniformScale(property) {
+    var value;
+    if (!property || typeof property.setValue !== "function") {
+      return false;
+    }
+    try {
+      property.setValue(true, 1);
+    } catch (_) {
+      try {
+        property.setValue(1, 1);
+      } catch (__error) {
+        return false;
+      }
+    }
+    value = safeValue(function () {
+      return typeof property.getValue === "function" ? property.getValue() : true;
+    }, true);
+    if (value === false || Number(value) === 0) {
+      try {
+        property.setValue(1, 1);
+        value = safeValue(function () { return property.getValue(); }, true);
+      } catch (retryError) {
+        return false;
+      }
+    }
+    return !(value === false || Number(value) === 0);
+  }
+
+  function applyZoomInTransform(payload) {
+    var options = payload || {};
+    var selection = options.selection || {};
+    var sequence = requireActiveSequence();
+    var target = zoomInPlayheadTarget(sequence);
+    var format = zoomInSequenceFormat(sequence);
+    var ensured = ensureZoomInTransformComponent(sequence, target);
+    var component = ensured.component;
+    var positionProperty = findZoomInProperty(component, "position");
+    var scaleProperty = findZoomInProperty(component, "scale");
+    var uniformScaleProperty = findZoomInProperty(component, "uniform");
+    var shutterProperty = findZoomInProperty(component, "shutter");
+    var playhead = Math.max(target.timelineStart, Math.min(target.timelineEnd, activePlayerSeconds(sequence)));
+    var frameDuration = sequenceFrameDurationSeconds(sequence);
+    var zoomOut = lowerText(options.mode) === "out";
+    var zoomInDurationFrames = Math.max(1, Math.round(Math.max(frameDuration, Math.min(30, numeric(options.zoomInDurationSeconds, numeric(options.durationSeconds, 0.5)))) / frameDuration));
+    var holdDurationFrames = zoomOut ? Math.max(1, Math.round(Math.max(frameDuration, Math.min(30, numeric(options.holdDurationSeconds, 1))) / frameDuration)) : 0;
+    var zoomOutDurationFrames = zoomOut ? Math.max(1, Math.round(Math.max(frameDuration, Math.min(30, numeric(options.zoomOutDurationSeconds, 0.5))) / frameDuration)) : 0;
+    var durationFrames = zoomInDurationFrames + holdDurationFrames + zoomOutDurationFrames;
+    var durationSeconds = durationFrames * frameDuration;
+    var startSeconds;
+    var zoomInEndSeconds;
+    var holdEndSeconds;
+    var endSeconds;
+    var startTime;
+    var zoomInEndTime;
+    var holdEndTime;
+    var endTime;
+    var width = Math.max(0.04, Math.min(1, numeric(selection.width, 0.4)));
+    var height = Math.max(0.04, Math.min(1, numeric(selection.height, width)));
+    var x = Math.max(0, Math.min(1 - width, numeric(selection.x, (1 - width) / 2)));
+    var y = Math.max(0, Math.min(1 - height, numeric(selection.y, (1 - height) / 2)));
+    var maxScale = Math.max(100, Math.min(2000, numeric(options.maxScale, 150)));
+    var targetScale = Math.min(maxScale, 100 / Math.min(width, height));
+    var factor = targetScale / 100;
+    var minimumPosition = 1 - factor / 2;
+    var maximumPosition = factor / 2;
+    var centerX = x + width / 2;
+    var centerY = y + height / 2;
+    var transform = {
+      positionX: Math.max(minimumPosition, Math.min(maximumPosition, 0.5 + factor * (0.5 - centerX))),
+      positionY: Math.max(minimumPosition, Math.min(maximumPosition, 0.5 + factor * (0.5 - centerY)))
+    };
+    var hadExistingZoomKeys;
+    var basePosition;
+    var baseScale;
+    var targetPosition;
+    var positionKeyframes;
+    var scaleKeyframes;
+    var positionKeyframeCount;
+    var scaleKeyframeCount;
+    var interpolationMode = lowerText(options.interpolationMode);
+    var interpolationPair;
+    var interpolationTypes;
+    var shutterAngle = Math.max(0, Math.min(360, numeric(options.shutterAngle, 180)));
+    if (interpolationMode !== "bezier" && interpolationMode !== "linear") {
+      interpolationMode = "ease";
+    }
+    interpolationPair = zoomInInterpolationTypes(interpolationMode);
+    if (!positionProperty || !scaleProperty) {
+      throw new Error("Transform의 Position 또는 Scale 속성을 찾지 못했습니다.");
+    }
+    if (!setZoomInUniformScale(uniformScaleProperty)) {
+      throw new Error("Transform의 Uniform Scale(균일 비율)을 활성화하지 못했습니다.");
+    }
+    if (!shutterProperty) {
+      throw new Error("Transform의 Shutter Angle 속성을 찾지 못했습니다.");
+    }
+    if (playhead + durationSeconds <= target.timelineEnd - frameDuration) {
+      startSeconds = playhead;
+      endSeconds = playhead + durationSeconds;
+    } else if (playhead - durationSeconds >= target.timelineStart) {
+      startSeconds = playhead - durationSeconds;
+      endSeconds = playhead;
+    } else {
+      throw new Error("선택한 줌 인·대기·줌 아웃 시간을 적용하기에 클립 길이가 부족합니다.");
+    }
+    zoomInEndSeconds = startSeconds + zoomInDurationFrames * frameDuration;
+    holdEndSeconds = zoomInEndSeconds + holdDurationFrames * frameDuration;
+    startTime = makeTime(startSeconds);
+    zoomInEndTime = makeTime(zoomInEndSeconds);
+    holdEndTime = makeTime(holdEndSeconds);
+    endTime = makeTime(endSeconds);
+    hadExistingZoomKeys = zoomInKeyframeCount(positionProperty) > 0 || zoomInKeyframeCount(scaleProperty) > 0;
+    basePosition = zoomInPropertyValue(positionProperty, startTime, [0.5, 0.5]);
+    baseScale = Number(zoomInPropertyValue(scaleProperty, startTime, 100));
+    if (!isArray(basePosition) || basePosition.length < 2) {
+      basePosition = [0.5, 0.5];
+    }
+    if (!isFinite(baseScale)) {
+      baseScale = 100;
+    }
+    if (hadExistingZoomKeys) {
+      basePosition = Math.abs(Number(basePosition[0])) <= 2 && Math.abs(Number(basePosition[1])) <= 2
+        ? [0.5, 0.5]
+        : [format.frameWidth / 2, format.frameHeight / 2];
+      baseScale = 100;
+    }
+    targetPosition = zoomInCenteredPosition(basePosition, format, transform);
+    positionKeyframes = [
+      { time: startTime, value: basePosition, interpolation: interpolationPair[0] },
+      { time: zoomInEndTime, value: targetPosition, interpolation: interpolationPair[1] }
+    ];
+    scaleKeyframes = [
+      { time: startTime, value: baseScale, interpolation: interpolationPair[0] },
+      { time: zoomInEndTime, value: targetScale, interpolation: interpolationPair[1] }
+    ];
+    if (zoomOut) {
+      positionKeyframes.push({ time: holdEndTime, value: targetPosition, interpolation: interpolationPair[0] });
+      positionKeyframes.push({ time: endTime, value: basePosition, interpolation: interpolationPair[1] });
+      scaleKeyframes.push({ time: holdEndTime, value: targetScale, interpolation: interpolationPair[0] });
+      scaleKeyframes.push({ time: endTime, value: baseScale, interpolation: interpolationPair[1] });
+    }
+    interpolationTypes = zoomOut
+      ? [interpolationPair[0], interpolationPair[1], interpolationPair[0], interpolationPair[1]]
+      : [interpolationPair[0], interpolationPair[1]];
+    positionKeyframeCount = setZoomInKeyframes(positionProperty, positionKeyframes);
+    scaleKeyframeCount = setZoomInKeyframes(scaleProperty, scaleKeyframes);
+    if (!setZoomInShutterAngle(shutterProperty, startTime, endTime, shutterAngle)) {
+      throw new Error("Transform의 Shutter Angle 값을 적용하지 못했습니다.");
+    }
+    return {
+      type: "applyZoomInTransform",
+      clipName: target.clipName,
+      trackIndex: target.trackIndex,
+      mode: zoomOut ? "out" : "in",
+      scale: Math.round(targetScale * 100) / 100,
+      position: targetPosition,
+      startTime: startSeconds,
+      endTime: endSeconds,
+      durationSeconds: Math.round((endSeconds - startSeconds) * 1000) / 1000,
+      durationFrames: durationFrames,
+      zoomInDurationFrames: zoomInDurationFrames,
+      holdDurationFrames: holdDurationFrames,
+      zoomOutDurationFrames: zoomOutDurationFrames,
+      interpolationMode: interpolationMode,
+      interpolationTypes: interpolationTypes,
+      keyframeCount: positionKeyframes.length,
+      positionKeyframeCount: positionKeyframeCount,
+      scaleKeyframeCount: scaleKeyframeCount,
+      spatialInterpolation: "premiere-auto-bezier-default",
+      shutterAngle: shutterAngle,
+      uniformScale: true,
+      maxScale: maxScale,
+      transformAdded: ensured.added,
+      message: target.clipName + "에 " + (zoomOut ? "줌 아웃" : "줌 인") + " 키프레임을 적용했습니다."
+    };
+  }
+
   function captureCurrentFrameImage(payload) {
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
@@ -6535,6 +7158,7 @@
     if (folder && !folder.exists && !folder.create()) {
       throw new Error("Frame AI source folder could not be created: " + folder.fsName);
     }
+    removeFrameExportFiles(outputPath);
     safeValue(function () {
       if (app.enableQE) {
         app.enableQE();
@@ -14282,6 +14906,22 @@
     captureCurrentFrameImage: function (jsonString) {
       try {
         return ok(captureCurrentFrameImage(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    inspectZoomInTarget: function () {
+      try {
+        return ok(inspectZoomInTarget());
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    applyZoomInTransform: function (jsonString) {
+      try {
+        return ok(applyZoomInTransform(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

@@ -15,6 +15,7 @@
   var PASTE_SETTINGS_STORAGE_KEY = "premiereAgent.pasteSettings";
   var SUBTITLE_SETTINGS_STORAGE_KEY = "premiereAgent.subtitleSettings";
   var SILENCE_LAYOUT_STORAGE_KEY = "premiereAgent.silenceLayout";
+  var ZOOM_TEMPLATE_STORAGE_KEY = "tf-agent.zoom-templates.v1";
   var MEDIA_CACHE_DIR_NAME = "media-cache";
   var MEDIA_ARCHIVE_DIR_NAME = "media-archive";
   var MEDIA_ARCHIVE_FILE_NAME = "archive.json";
@@ -45,7 +46,6 @@
   var HOST_SEEK_TIMEOUT_MS = 8000;
   var SILENCE_TARGET_TIMEOUT_MS = 5 * 60 * 1000;
   var SILENCE_POST_COMMIT_REFRESH_TIMEOUT_MS = HOST_SEEK_TIMEOUT_MS;
-  var CURRENT_TIMELINE_SELECTION_REFRESH_INTERVAL_MS = 500;
   var SILENCE_RESOLVE_TIMEOUT_MS = 10 * 60 * 1000;
   var SILENCE_SCAN_TIMEOUT_MS = 24 * 60 * 60 * 1000;
   var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;
@@ -81,6 +81,10 @@
   var autoEditModel = window.TFAutoEditModel || {};
   var autoEditPlanner = window.TFAutoEditPlanner || {};
   var autoEditTransaction = window.TFAutoEditTransaction || {};
+  var zoomInModel = window.TFAgentZoomInModel || {};
+  var zoomTemplateView = window.TFAgentZoomTemplateView || {};
+  var zoomTemplateUi = window.TFAgentZoomTemplateUi || {};
+  var zoomTemplateController = null;
   var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;
   var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;
   var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;
@@ -219,6 +223,15 @@
     frameAiThumbnailSubtitleInsight: null,
     frameAiThumbnailStatusText: "",
     frameAiThumbnailStatusError: false,
+    zoomInBusy: false,
+    zoomInTarget: null,
+    zoomInSource: null,
+    zoomInMode: "in",
+    zoomInSelection: null,
+    zoomInUndoSelection: null,
+    zoomInRecents: [],
+    zoomInDrag: null,
+    zoomInSpacePressed: false,
     toolsSidebarCollapsed: false,
     libraryBusy: false,
     libraryFolders: [],
@@ -324,9 +337,6 @@
     silenceTargetSequenceName: "",
     silenceTargetRevision: "",
     silenceTargetSyncPromise: null,
-    timelineSelectionWatchTimer: null,
-    timelineSelectionWatchBusy: false,
-    timelineSelectionWatchKey: "",
     activeSilenceTargetId: "",
     activeSilenceRangeId: "",
     silencePreview: null,
@@ -1169,6 +1179,33 @@
       "frameAiProgress",
       "frameAiProgressStage",
       "frameAiProgressText",
+      "zoomInToolButton",
+      "zoomInDetail",
+      "refreshZoomInTargetButton",
+      "undoZoomInButton",
+      "zoomOutTo100Button",
+      "zoomInClipName",
+      "zoomInClipMeta",
+      "zoomInReadyBadge",
+      "zoomInReadout",
+      "zoomInPreviewStage",
+      "zoomInPreviewImage",
+      "zoomInSelection",
+      "zoomInModeControl",
+      "zoomInDurationInput",
+      "zoomOutTimingControls",
+      "zoomInHoldDurationInput",
+      "zoomOutDurationControl",
+      "zoomOutDurationInput",
+      "zoomInInterpolationSummary",
+      "zoomOutInterpolationControl",
+      "zoomOutInterpolationSelect",
+      "zoomInShutterInput",
+      "zoomInMaxScaleInput",
+      "zoomInRecentList",
+      "resetZoomInButton",
+      "applyZoomInButton",
+      "zoomInStatus",
       "autoEditSequenceGate",
       "autoEditSequenceGateMessage",
       "autoEditActiveSequenceName",
@@ -2500,6 +2537,8 @@
     wireToolNavTooltips();
     on(els.toggleToolSidebarButton, "click", toggleToolsSidebar);
     on(els.frameAiToolButton, "click", openFrameAiWorkflow);
+    on(els.zoomInToolButton, "click", openZoomInWorkflow);
+    wireZoomInEvents();
     on(els.autoEditToolButton, "click", openAutoEditWorkflow);
     wireAutoEditEvents();
     on(els.captureFrameAiSourceButton, "click", captureFrameAiSourceImage);
@@ -6420,12 +6459,15 @@
   }
 
   function handleSubtitleHostFocus() {
+    var selected = selectedSubtitleTarget();
     if (document.visibilityState === "hidden" ||
         state.activeTool !== "subtitle" ||
         state.subtitleBusy ||
         state.subtitleSourceBusy ||
         state.subtitleSequenceListBusy ||
-        state.subtitleSequenceSyncBusy) {
+        state.subtitleSequenceSyncBusy ||
+        state.subtitleResult ||
+        (selected && selected.mode === "selected")) {
       return;
     }
     if (subtitleTargetsValidatedForSelection()) {
@@ -6512,6 +6554,613 @@
     setToolDetail("frameAi");
     renderFrameAiPanel();
     refreshFrameAiActionAvailability();
+  }
+
+  function clearZoomInPreviewCache() {
+    var directory;
+    var names;
+    var candidate;
+    var removed = 0;
+    var i;
+    if (!node.available) {
+      return removed;
+    }
+    try {
+      directory = frameAiSourceDir();
+      names = node.fs.readdirSync(directory);
+    } catch (_) {
+      return removed;
+    }
+    for (i = 0; i < names.length; i += 1) {
+      if (!/^tf-zoom-in-preview.*\.png(?:\.png)?$/i.test(names[i])) {
+        continue;
+      }
+      candidate = node.path.join(directory, names[i]);
+      if (!isPathInsideDirectory(candidate, directory)) {
+        continue;
+      }
+      try {
+        if (node.fs.statSync(candidate).isFile()) {
+          node.fs.unlinkSync(candidate);
+          removed += 1;
+        }
+      } catch (__error) {}
+    }
+    return removed;
+  }
+
+  function openZoomInWorkflow() {
+    closePanel(els.settingsPanel);
+    setWorkspaceTab("tools");
+    setToolDetail("zoomIn");
+    ensureZoomInSelection();
+    if (!state.zoomInTarget) {
+      clearZoomInPreviewCache();
+    }
+    renderZoomInPanel();
+  }
+
+  function ensureZoomInSelection() {
+    if (!state.zoomInSelection) {
+      state.zoomInSelection = typeof zoomInModel.presetSelection === "function"
+        ? zoomInModel.presetSelection("center")
+        : { x: 0.3, y: 0.3, width: 0.4, height: 0.4 };
+    }
+    return state.zoomInSelection;
+  }
+
+  function normalizeZoomInSelection(selection) {
+    if (typeof zoomInModel.normalizeSelection === "function") {
+      return zoomInModel.normalizeSelection(selection);
+    }
+    return selection || ensureZoomInSelection();
+  }
+
+  function cloneZoomInSelection(selection) {
+    var value = normalizeZoomInSelection(selection);
+    return {
+      x: Number(value.x),
+      y: Number(value.y),
+      width: Number(value.width),
+      height: Number(value.height)
+    };
+  }
+
+  function rememberZoomInUndo(selection) {
+    state.zoomInUndoSelection = cloneZoomInSelection(selection || ensureZoomInSelection());
+  }
+
+  function undoZoomInSelection() {
+    var current;
+    if (!state.zoomInUndoSelection || state.zoomInBusy) {
+      return;
+    }
+    current = cloneZoomInSelection(ensureZoomInSelection());
+    state.zoomInSelection = cloneZoomInSelection(state.zoomInUndoSelection);
+    state.zoomInUndoSelection = current;
+    renderZoomInPanel();
+    setZoomInStatus("이전 타깃 위치로 되돌렸습니다.", "ready");
+  }
+
+  function zoomInTargetTransform() {
+    var maxScale = clampNumberValue(els.zoomInMaxScaleInput ? els.zoomInMaxScaleInput.value : 150, 150, 100, 2000);
+    if (typeof zoomInModel.targetTransform === "function") {
+      return zoomInModel.targetTransform(ensureZoomInSelection(), maxScale);
+    }
+    return { scale: 150, centerX: 0.5, centerY: 0.5, positionX: 0.5, positionY: 0.5 };
+  }
+
+  function setZoomInBusy(busy) {
+    state.zoomInBusy = !!busy;
+    if (els.zoomInDetail) {
+      els.zoomInDetail.setAttribute("data-zoom-state", busy ? "busy" : (state.zoomInTarget ? "ready" : "idle"));
+      els.zoomInDetail.setAttribute("aria-busy", busy ? "true" : "false");
+    }
+    renderZoomInPanel();
+  }
+
+  function setZoomInStatus(text, kind) {
+    var status = els.zoomInStatus;
+    if (!status) {
+      return;
+    }
+    status.classList.toggle("is-ready", kind === "ready");
+    status.classList.toggle("is-error", kind === "error");
+    if (status.querySelector("strong")) {
+      status.querySelector("strong").textContent = String(text || "");
+    }
+  }
+
+  function renderZoomInSelection() {
+    var selection = normalizeZoomInSelection(ensureZoomInSelection());
+    var transform = zoomInTargetTransform();
+    var top = selection.y * 100;
+    var left = selection.x * 100;
+    var width = selection.width * 100;
+    var height = selection.height * 100;
+    var masks;
+    if (els.zoomInSelection && els.zoomInSelection.style) {
+      els.zoomInSelection.style.left = left + "%";
+      els.zoomInSelection.style.top = top + "%";
+      els.zoomInSelection.style.width = width + "%";
+      els.zoomInSelection.style.height = height + "%";
+    }
+    if (els.zoomInPreviewStage) {
+      masks = els.zoomInPreviewStage.querySelectorAll(".zoom-in-mask");
+      if (masks.length >= 4) {
+        masks[0].style.left = "0";
+        masks[0].style.top = "0";
+        masks[0].style.width = "100%";
+        masks[0].style.height = top + "%";
+        masks[1].style.left = (left + width) + "%";
+        masks[1].style.top = top + "%";
+        masks[1].style.width = Math.max(0, 100 - left - width) + "%";
+        masks[1].style.height = height + "%";
+        masks[2].style.left = "0";
+        masks[2].style.top = (top + height) + "%";
+        masks[2].style.width = "100%";
+        masks[2].style.height = Math.max(0, 100 - top - height) + "%";
+        masks[3].style.left = "0";
+        masks[3].style.top = top + "%";
+        masks[3].style.width = left + "%";
+        masks[3].style.height = height + "%";
+      }
+    }
+    if (els.zoomInReadout) {
+      els.zoomInReadout.textContent = Math.round(transform.scale) + "% · X " +
+        Math.round(transform.centerX * 100) + " · Y " + Math.round(transform.centerY * 100);
+    }
+  }
+
+  function zoomInPreviewAvailable() {
+    return !!(state.zoomInSource && (state.zoomInSource.previewUrl || state.zoomInSource.sourceFramePath || state.zoomInSource.path));
+  }
+
+  function renderZoomInPanel() {
+    var target = state.zoomInTarget || {};
+    var hasTarget = !!target.clipName;
+    var ready = hasTarget && zoomInPreviewAvailable() && !state.zoomInBusy;
+    var modeButtons;
+    var button;
+    var i;
+    ensureZoomInSelection();
+    if (els.zoomInClipName) {
+      els.zoomInClipName.textContent = hasTarget ? target.clipName : "타임라인에서 비디오 클립을 선택하세요";
+    }
+    if (els.zoomInClipMeta) {
+      els.zoomInClipMeta.textContent = hasTarget
+        ? "V" + (Number(target.trackIndex || 0) + 1) + " · " + Math.round(Number(target.frameRate || 30) * 100) / 100 + " fps · " +
+          Number(target.frameWidth || 1920) + "×" + Number(target.frameHeight || 1080)
+        : "선택한 클립과 현재 프레임을 기준으로 작업합니다.";
+    }
+    if (els.zoomInReadyBadge) {
+      els.zoomInReadyBadge.textContent = state.zoomInBusy ? "확인 중" : (ready ? "준비됨" : "대기");
+      els.zoomInReadyBadge.setAttribute("data-state", state.zoomInBusy ? "busy" : (ready ? "ready" : "idle"));
+    }
+    if (els.zoomInPreviewStage) {
+      els.zoomInPreviewStage.classList.toggle("is-empty", !zoomInPreviewAvailable());
+      els.zoomInPreviewStage.disabled = !zoomInPreviewAvailable() || state.zoomInBusy;
+    }
+    modeButtons = els.zoomInModeControl ? els.zoomInModeControl.querySelectorAll("[data-zoom-mode]") : [];
+    for (i = 0; i < modeButtons.length; i += 1) {
+      button = modeButtons[i];
+      button.classList.toggle("active", button.getAttribute("data-zoom-mode") === state.zoomInMode);
+      button.setAttribute("aria-pressed", button.getAttribute("data-zoom-mode") === state.zoomInMode ? "true" : "false");
+      button.disabled = state.zoomInBusy;
+    }
+    if (els.refreshZoomInTargetButton) {
+      els.refreshZoomInTargetButton.disabled = state.zoomInBusy;
+      els.refreshZoomInTargetButton.textContent = state.zoomInBusy ? "화면 가져오는 중…" : "↻ 현재 화면 적용";
+    }
+    if (els.undoZoomInButton) {
+      els.undoZoomInButton.disabled = state.zoomInBusy || !state.zoomInUndoSelection;
+    }
+    if (els.zoomOutTo100Button) {
+      els.zoomOutTo100Button.disabled = !ready;
+    }
+    if (els.zoomOutTimingControls) {
+      els.zoomOutTimingControls.hidden = state.zoomInMode !== "out";
+    }
+    if (els.zoomOutDurationControl) {
+      els.zoomOutDurationControl.hidden = state.zoomInMode !== "out";
+    }
+    if (els.zoomInInterpolationSummary) {
+      els.zoomInInterpolationSummary.hidden = state.zoomInMode === "out";
+    }
+    if (els.zoomOutInterpolationControl) {
+      els.zoomOutInterpolationControl.hidden = state.zoomInMode !== "out";
+    }
+    if (els.resetZoomInButton) {
+      els.resetZoomInButton.disabled = state.zoomInBusy;
+    }
+    if (els.applyZoomInButton) {
+      els.applyZoomInButton.disabled = !ready;
+      els.applyZoomInButton.textContent = state.zoomInBusy ? "적용 중…" : "Transform 적용";
+    }
+    renderZoomInSelection();
+    renderZoomInRecents();
+  }
+
+  function renderZoomInRecents() {
+    var list = els.zoomInRecentList;
+    var empty;
+    var item;
+    var button;
+    var i;
+    if (!list) {
+      return;
+    }
+    while (list.firstChild) {
+      list.removeChild(list.firstChild);
+    }
+    if (!state.zoomInRecents.length) {
+      empty = document.createElement("span");
+      empty.textContent = "아직 적용한 위치가 없습니다";
+      list.appendChild(empty);
+      return;
+    }
+    for (i = 0; i < state.zoomInRecents.length; i += 1) {
+      item = state.zoomInRecents[i];
+      button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("data-zoom-recent", String(i));
+      button.textContent = (item.mode === "out" ? "OUT" : "IN") + " · " + Math.round(item.scale) + "% · X " + Math.round(item.centerX * 100) + " · Y " + Math.round(item.centerY * 100);
+      list.appendChild(button);
+    }
+  }
+
+  function rememberZoomInRecent(selection, mode) {
+    var normalized = cloneZoomInSelection(selection);
+    var transform = typeof zoomInModel.targetTransform === "function"
+      ? zoomInModel.targetTransform(normalized, clampNumberValue(els.zoomInMaxScaleInput ? els.zoomInMaxScaleInput.value : 150, 150, 100, 2000))
+      : zoomInTargetTransform();
+    var key = [normalized.x, normalized.y, normalized.width, normalized.height, mode].join("|");
+    state.zoomInRecents = state.zoomInRecents.filter(function (item) {
+      return item.key !== key;
+    });
+    state.zoomInRecents.unshift({
+      key: key,
+      mode: mode === "out" ? "out" : "in",
+      selection: normalized,
+      scale: transform.scale,
+      centerX: transform.centerX,
+      centerY: transform.centerY
+    });
+    state.zoomInRecents = state.zoomInRecents.slice(0, 5);
+  }
+
+  function applyZoomInRecent(index) {
+    var recent = state.zoomInRecents[Number(index)];
+    if (!recent || state.zoomInBusy) {
+      return;
+    }
+    rememberZoomInUndo();
+    state.zoomInSelection = cloneZoomInSelection(recent.selection);
+    state.zoomInMode = recent.mode;
+    renderZoomInPanel();
+    setZoomInStatus("최근 적용 위치를 불러왔습니다.", "ready");
+  }
+
+  function zoomInPreviewSource(data) {
+    if (!data) {
+      return "";
+    }
+    if (data.previewUrl) {
+      return String(data.previewUrl);
+    }
+    return localFileUrl(data.sourceFramePath || data.path || "");
+  }
+
+  async function refreshZoomInTarget() {
+    var inspectRaw;
+    var inspectResult;
+    var captureRaw;
+    var captureResult;
+    var outputPath = "";
+    var outputDirectory;
+    var previewSource;
+    setZoomInBusy(true);
+    setZoomInStatus("현재 타임라인 인디케이터 위치를 확인하고 있습니다.", "");
+    try {
+      inspectRaw = await hostJsonCall("inspectZoomInTarget", {}, HOST_SEEK_TIMEOUT_MS);
+      inspectResult = parseHostResult(inspectRaw);
+      if (!inspectResult.ok) {
+        throw new Error(inspectResult.error || "선택 클립을 확인하지 못했습니다.");
+      }
+      state.zoomInTarget = inspectResult.data || null;
+      if (!window.__TF_AGENT_DEV_PREVIEW__) {
+        if (!node.available || !node.fs || !node.path) {
+          throw new Error("프로젝트 폴더의 미리보기 경로를 사용할 수 없습니다. CEP Node 연동을 확인하세요.");
+        }
+        if (!state.zoomInTarget.projectPath) {
+          throw new Error("현재 Premiere 프로젝트를 먼저 저장하세요. 미리보기는 프로젝트 폴더에서 관리됩니다.");
+        }
+        outputDirectory = node.path.join(node.path.dirname(state.zoomInTarget.projectPath), ".tf-agent", "cache");
+        node.fs.mkdirSync(outputDirectory, { recursive: true });
+        outputPath = node.path.join(outputDirectory, "tf-zoom-in-preview.png");
+      }
+      captureRaw = await hostJsonCall("captureCurrentFrameImage", { outputPath: outputPath }, HOST_ACTION_TIMEOUT_MS);
+      captureResult = parseHostResult(captureRaw);
+      if (!captureResult.ok) {
+        throw new Error(captureResult.error || "현재 프레임을 가져오지 못했습니다.");
+      }
+      state.zoomInSource = captureResult.data || null;
+      previewSource = zoomInPreviewSource(state.zoomInSource);
+      if (!previewSource) {
+        throw new Error("캡처된 프레임 경로가 없습니다.");
+      }
+      if (els.zoomInPreviewImage) {
+        els.zoomInPreviewImage.onload = function () {
+          els.zoomInPreviewImage.hidden = false;
+          renderZoomInPanel();
+        };
+        els.zoomInPreviewImage.onerror = function () {
+          state.zoomInSource = null;
+          els.zoomInPreviewImage.hidden = true;
+          renderZoomInPanel();
+          setZoomInStatus("프레임 미리보기를 열지 못했습니다. 다시 현재 화면 적용을 누르세요.", "error");
+        };
+        els.zoomInPreviewImage.hidden = true;
+        els.zoomInPreviewImage.src = previewSource + (previewSource.indexOf("data:") === 0 ? "" : (previewSource.indexOf("?") >= 0 ? "&" : "?") + "v=" + Date.now());
+      }
+      setZoomInStatus("드래그로 타깃을 정한 뒤 Transform 적용을 누르세요.", "ready");
+    } catch (error) {
+      state.zoomInTarget = null;
+      state.zoomInSource = null;
+      if (els.zoomInPreviewImage) {
+        els.zoomInPreviewImage.hidden = true;
+        els.zoomInPreviewImage.removeAttribute("src");
+      }
+      if (els.zoomInReadyBadge) {
+        els.zoomInReadyBadge.setAttribute("data-state", "error");
+      }
+      setZoomInStatus(errorMessage(error), "error");
+    } finally {
+      setZoomInBusy(false);
+    }
+  }
+
+  function setZoomInMode(mode) {
+    state.zoomInMode = mode === "out" ? "out" : "in";
+    renderZoomInPanel();
+  }
+
+  function applyZoomInPreset(name) {
+    if (typeof zoomInModel.presetSelection === "function") {
+      rememberZoomInUndo();
+      state.zoomInSelection = zoomInModel.presetSelection(name);
+      renderZoomInPanel();
+      setZoomInStatus("빠른 타깃을 적용했습니다. 프레임에서 다시 조정할 수 있습니다.", "ready");
+    }
+  }
+
+  function resetZoomInSelection() {
+    rememberZoomInUndo();
+    state.zoomInSelection = typeof zoomInModel.presetSelection === "function"
+      ? zoomInModel.presetSelection("center")
+      : { x: 0.3, y: 0.3, width: 0.4, height: 0.4 };
+    state.zoomInMode = "in";
+    state.zoomInDrag = null;
+    renderZoomInPanel();
+    setZoomInStatus(zoomInPreviewAvailable() ? "타깃을 중앙 기본값으로 되돌렸습니다." : "클립을 선택하고 현재 화면 적용을 누르세요.", zoomInPreviewAvailable() ? "ready" : "");
+  }
+
+  function zoomInPointFromEvent(event) {
+    var rect = els.zoomInPreviewStage && els.zoomInPreviewStage.getBoundingClientRect
+      ? els.zoomInPreviewStage.getBoundingClientRect()
+      : { left: 0, top: 0, width: 1, height: 1 };
+    return {
+      x: Math.max(0, Math.min(1, (Number(event.clientX || 0) - rect.left) / Math.max(1, rect.width))),
+      y: Math.max(0, Math.min(1, (Number(event.clientY || 0) - rect.top) / Math.max(1, rect.height)))
+    };
+  }
+
+  function beginZoomInDrag(event) {
+    var point;
+    var handleNode;
+    var handle;
+    var selection;
+    var inside;
+    if (!zoomInPreviewAvailable() || state.zoomInBusy || (event.button !== undefined && event.button !== 0)) {
+      return;
+    }
+    event.preventDefault();
+    point = zoomInPointFromEvent(event);
+    handleNode = event.target && event.target.closest ? event.target.closest("[data-zoom-handle]") : null;
+    handle = handleNode ? handleNode.getAttribute("data-zoom-handle") : "";
+    selection = normalizeZoomInSelection(ensureZoomInSelection());
+    inside = typeof zoomInModel.contains === "function" ? zoomInModel.contains(selection, point) : false;
+    state.zoomInDrag = {
+      type: handle ? "resize" : ((state.zoomInSpacePressed || inside) ? "move" : "draw"),
+      handle: handle,
+      start: point,
+      initial: selection
+    };
+  }
+
+  function updateZoomInDrag(event) {
+    var drag = state.zoomInDrag;
+    var point;
+    if (!drag) {
+      return;
+    }
+    event.preventDefault();
+    point = zoomInPointFromEvent(event);
+    if (drag.type === "move" && typeof zoomInModel.moveSelection === "function") {
+      state.zoomInSelection = zoomInModel.moveSelection(drag.initial, point.x - drag.start.x, point.y - drag.start.y);
+    } else if (drag.type === "resize" && typeof zoomInModel.resizeSelection === "function") {
+      state.zoomInSelection = zoomInModel.resizeSelection(drag.initial, drag.handle, point);
+    } else if (typeof zoomInModel.squareSelectionFromDrag === "function") {
+      state.zoomInSelection = zoomInModel.squareSelectionFromDrag(drag.start, point);
+    }
+    renderZoomInSelection();
+  }
+
+  function endZoomInDrag() {
+    var drag = state.zoomInDrag;
+    if (!drag) {
+      return;
+    }
+    rememberZoomInUndo(drag.initial);
+    state.zoomInDrag = null;
+    renderZoomInPanel();
+    setZoomInStatus("타깃이 준비됐습니다. Transform 적용으로 키프레임을 만드세요.", "ready");
+  }
+
+  function handleZoomInKeydown(event) {
+    if (event.key === " " || event.code === "Space") {
+      state.zoomInSpacePressed = true;
+      event.preventDefault();
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (state.zoomInDrag && state.zoomInDrag.initial) {
+        state.zoomInSelection = state.zoomInDrag.initial;
+        state.zoomInDrag = null;
+        renderZoomInPanel();
+        setZoomInStatus("현재 드래그를 취소했습니다.", "ready");
+      } else {
+        resetZoomInSelection();
+      }
+    }
+  }
+
+  function handleZoomInKeyup(event) {
+    if (event.key === " " || event.code === "Space") {
+      state.zoomInSpacePressed = false;
+    }
+  }
+
+  async function applyZoomInTransform() {
+    var selection = normalizeZoomInSelection(ensureZoomInSelection());
+    var payload = zoomInTemplateSnapshot();
+    var raw;
+    var result;
+    payload.selection = selection;
+    if (!state.zoomInTarget || state.zoomInBusy) {
+      return;
+    }
+    setZoomInBusy(true);
+    setZoomInStatus("Transform 효과와 키프레임을 적용하고 있습니다.", "");
+    try {
+      raw = await hostJsonCall("applyZoomInTransform", payload, HOST_ACTION_TIMEOUT_MS);
+      result = parseHostResult(raw);
+      if (!result.ok) {
+        throw new Error(result.error || "Transform 키프레임을 적용하지 못했습니다.");
+      }
+      rememberZoomInRecent(selection, payload.mode);
+      setZoomInStatus((result.data && result.data.message) || "Transform 키프레임을 적용했습니다.", "ready");
+    } catch (error) {
+      setZoomInStatus(errorMessage(error), "error");
+    } finally {
+      setZoomInBusy(false);
+    }
+  }
+
+  function zoomInTemplateSnapshot() {
+    return {
+      mode: state.zoomInMode,
+      selection: cloneZoomInSelection(ensureZoomInSelection()),
+      zoomInDurationSeconds: clampNumberValue(els.zoomInDurationInput ? els.zoomInDurationInput.value : 0.5, 0.5, 0.03, 30),
+      holdDurationSeconds: clampNumberValue(els.zoomInHoldDurationInput ? els.zoomInHoldDurationInput.value : 1, 1, 0.03, 30),
+      zoomOutDurationSeconds: clampNumberValue(els.zoomOutDurationInput ? els.zoomOutDurationInput.value : 0.5, 0.5, 0.03, 30),
+      interpolationMode: state.zoomInMode === "out" && els.zoomOutInterpolationSelect
+        ? els.zoomOutInterpolationSelect.value
+        : "ease",
+      shutterAngle: clampNumberValue(els.zoomInShutterInput ? els.zoomInShutterInput.value : 180, 180, 0, 360),
+      maxScale: clampNumberValue(els.zoomInMaxScaleInput ? els.zoomInMaxScaleInput.value : 150, 150, 100, 2000)
+    };
+  }
+
+  function loadZoomInTemplate(template, applyAfterLoad) {
+    var source = template || {};
+    rememberZoomInUndo();
+    state.zoomInSelection = cloneZoomInSelection(source.selection);
+    state.zoomInMode = source.mode === "out" ? "out" : "in";
+    if (els.zoomInDurationInput) {
+      els.zoomInDurationInput.value = source.zoomInDurationSeconds;
+    }
+    if (els.zoomInHoldDurationInput) {
+      els.zoomInHoldDurationInput.value = source.holdDurationSeconds;
+    }
+    if (els.zoomOutDurationInput) {
+      els.zoomOutDurationInput.value = source.zoomOutDurationSeconds;
+    }
+    if (els.zoomOutInterpolationSelect) {
+      els.zoomOutInterpolationSelect.value = source.interpolationMode === "bezier" || source.interpolationMode === "linear"
+        ? source.interpolationMode
+        : "ease";
+    }
+    if (els.zoomInShutterInput) {
+      els.zoomInShutterInput.value = source.shutterAngle;
+    }
+    if (els.zoomInMaxScaleInput) {
+      els.zoomInMaxScaleInput.value = source.maxScale;
+    }
+    renderZoomInPanel();
+    if (applyAfterLoad) {
+      if (!state.zoomInTarget) {
+        setZoomInStatus("현재 화면 적용으로 선택 클립을 먼저 가져오세요.", "error");
+        return;
+      }
+      applyZoomInTransform();
+      return;
+    }
+    setZoomInStatus("템플릿의 화면 크기와 위치 값을 불러왔습니다.", "ready");
+  }
+
+  function initZoomInTemplateUi() {
+    if (zoomTemplateController || typeof zoomTemplateUi.create !== "function") {
+      return;
+    }
+    zoomTemplateController = zoomTemplateUi.create({
+      document: document,
+      window: window,
+      storage: window.localStorage,
+      storageKey: ZOOM_TEMPLATE_STORAGE_KEY,
+      model: window.TFAgentZoomTemplateModel,
+      view: zoomTemplateView,
+      getSnapshot: zoomInTemplateSnapshot,
+      onLoad: loadZoomInTemplate,
+      onStatus: function (message, isError) {
+        setZoomInStatus(message, isError ? "error" : "ready");
+      }
+    });
+  }
+
+  function wireZoomInEvents() {
+    initZoomInTemplateUi();
+    on(els.refreshZoomInTargetButton, "click", refreshZoomInTarget);
+    on(els.undoZoomInButton, "click", undoZoomInSelection);
+    on(els.zoomOutTo100Button, "click", function () {
+      setZoomInMode("out");
+      applyZoomInTransform();
+    });
+    on(els.resetZoomInButton, "click", resetZoomInSelection);
+    on(els.applyZoomInButton, "click", applyZoomInTransform);
+    on(els.zoomInModeControl, "click", function (event) {
+      var button = event.target && event.target.closest ? event.target.closest("[data-zoom-mode]") : null;
+      if (button) {
+        setZoomInMode(button.getAttribute("data-zoom-mode"));
+      }
+    });
+    on(els.zoomInDetail, "click", function (event) {
+      var preset = event.target && event.target.closest ? event.target.closest("[data-zoom-preset]") : null;
+      var recent = event.target && event.target.closest ? event.target.closest("[data-zoom-recent]") : null;
+      if (preset) {
+        applyZoomInPreset(preset.getAttribute("data-zoom-preset"));
+      } else if (recent) {
+        applyZoomInRecent(recent.getAttribute("data-zoom-recent"));
+      }
+    });
+    on(els.zoomInMaxScaleInput, "input", renderZoomInSelection);
+    on(els.zoomInPreviewStage, "mousedown", beginZoomInDrag);
+    on(els.zoomInPreviewStage, "keydown", handleZoomInKeydown);
+    on(els.zoomInPreviewStage, "keyup", handleZoomInKeyup);
+    document.addEventListener("mousemove", updateZoomInDrag);
+    document.addEventListener("mouseup", endZoomInDrag);
+    document.addEventListener("keyup", handleZoomInKeyup);
   }
 
   function openAutoEditWorkflow() {
@@ -9565,16 +10214,7 @@
 
   function setToolDetail(tool) {
     var active = tool || "silence";
-    var previous = state.activeTool;
     state.activeTool = active;
-    if (previous !== active) {
-      state.timelineSelectionWatchKey = "";
-    }
-    if (active === "silence" || active === "subtitle") {
-      startCurrentTimelineSelectionWatcher();
-    } else {
-      stopCurrentTimelineSelectionWatcher();
-    }
     if (active !== "utility") {
       stopAudioSelectionWatcher();
     }
@@ -9582,6 +10222,7 @@
       stopWhisperxWorker("자막 탭을 닫아 WhisperX 준비 프로세스를 종료했습니다.");
     }
     toggleToolButton(els.frameAiToolButton, active === "frameAi");
+    toggleToolButton(els.zoomInToolButton, active === "zoomIn");
     toggleToolButton(els.autoEditToolButton, active === "autoEdit");
     toggleToolButton(els.silenceToolButton, active === "silence");
     toggleToolButton(els.utilityToolButton, active === "utility");
@@ -9592,6 +10233,7 @@
     toggleToolButton(els.projectMediaToolButton, active === "projectMedia");
     toggleToolButton(els.ttsToolButton, active === "tts");
     toggleToolDetail(els.frameAiDetail, active === "frameAi");
+    toggleToolDetail(els.zoomInDetail, active === "zoomIn");
     toggleToolDetail(els.autoEditDetail, active === "autoEdit");
     toggleToolDetail(els.silenceDetail, active === "silence");
     toggleToolDetail(els.utilityDetail, active === "utility");
@@ -9605,12 +10247,15 @@
 
   function syncSilenceTargetsOnTabOpen() {
     var refreshPromise;
+    var selected = selectedSilenceAnalysisRange();
     if (document.visibilityState === "hidden" ||
         state.activeTool !== "silence" ||
         isSilenceClipMode() ||
         !silenceTargetsValidatedForSelection() ||
         state.silenceBusy ||
-        state.silenceTargetSyncPromise) {
+        state.silenceTargetSyncPromise ||
+        state.silencePreview ||
+        (selected && selected.mode === "selected")) {
       return;
     }
     refreshPromise = refreshSilenceTargets({
@@ -9624,84 +10269,6 @@
     }, function () {
       state.silenceTargetSyncPromise = null;
     });
-  }
-
-  function currentTimelineSelectionWatcherIsActive() {
-    var selected;
-    if (document.visibilityState === "hidden") {
-      return false;
-    }
-    if (state.activeTool === "silence") {
-      selected = selectedSilenceAnalysisRange();
-      return !isSilenceClipMode() && !state.silenceBusy && !state.silencePreview &&
-        silenceTargetsValidatedForSelection() &&
-        ((selected && selected.mode === "selected") || !!state.timelineSelectionWatchKey);
-    }
-    if (state.activeTool === "subtitle") {
-      selected = selectedSubtitleTarget();
-      return !state.subtitleBusy && !state.subtitleSourceBusy && !state.subtitleResult &&
-        !state.subtitleSequenceListBusy && !state.subtitleSequenceSyncBusy &&
-        subtitleTargetsValidatedForSelection() &&
-        ((selected && selected.mode === "selected") || !!state.timelineSelectionWatchKey);
-    }
-    return false;
-  }
-
-  async function pollCurrentTimelineSelection() {
-    var activeTool;
-    var raw;
-    var result;
-    var selectionKey;
-    if (state.timelineSelectionWatchBusy || !currentTimelineSelectionWatcherIsActive()) {
-      return false;
-    }
-    state.timelineSelectionWatchBusy = true;
-    activeTool = state.activeTool;
-    try {
-      raw = await hostJsonCall("inspectTimelineSelection", {}, HOST_SEEK_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      selectionKey = result && result.ok && result.data ? String(result.data.selectionKey || "") : "";
-      if (!selectionKey || state.activeTool !== activeTool || !currentTimelineSelectionWatcherIsActive()) {
-        return false;
-      }
-      if (!state.timelineSelectionWatchKey) {
-        state.timelineSelectionWatchKey = selectionKey;
-        return false;
-      }
-      if (state.timelineSelectionWatchKey === selectionKey) {
-        return false;
-      }
-      state.timelineSelectionWatchKey = selectionKey;
-      if (activeTool === "silence") {
-        await selectSilenceCurrentClipRange({ automatic: true });
-      } else if (activeTool === "subtitle") {
-        await selectSubtitleCurrentClipRange({ automatic: true });
-      }
-      return true;
-    } catch (_) {
-      return false;
-    } finally {
-      state.timelineSelectionWatchBusy = false;
-    }
-  }
-
-  function startCurrentTimelineSelectionWatcher() {
-    if (state.timelineSelectionWatchTimer) {
-      return;
-    }
-    state.timelineSelectionWatchTimer = setInterval(function () {
-      pollCurrentTimelineSelection();
-    }, CURRENT_TIMELINE_SELECTION_REFRESH_INTERVAL_MS);
-    pollCurrentTimelineSelection();
-  }
-
-  function stopCurrentTimelineSelectionWatcher() {
-    if (!state.timelineSelectionWatchTimer) {
-      return;
-    }
-    clearInterval(state.timelineSelectionWatchTimer);
-    state.timelineSelectionWatchTimer = null;
-    state.timelineSelectionWatchKey = "";
   }
 
   function toggleToolButton(button, isActive) {
@@ -16989,6 +17556,7 @@
       row.className = "silence-row silence-analysis-range-row";
       row.classList.toggle("active", !!selected && target.mode === selected.mode);
       row.classList.toggle("disabled", target.mode === "selected" && selectedActionDisabled);
+      row.classList.toggle("is-snapshot", target.mode === "selected" && !!selectedRange);
       radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "silence-analysis-range";
@@ -17010,14 +17578,17 @@
       title.textContent = silenceAnalysisRangeLabel(target);
       meta = document.createElement("span");
       meta.textContent = target.mode === "selected" && !selectedRange ?
-        "타임라인에서 클립을 선택한 뒤 누르세요." :
+        "타임라인에서 클립을 선택한 뒤 한 번 눌러 고정하세요." :
         formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) +
           " · " + formatSeconds(target.duration) + "초" +
           (target.mode === "selected" && Number(target.selectedItemCount || 0) ? " · 선택 클립 " + Number(target.selectedItemCount) + "개" : "") +
-          (Number(target.segmentCount || 0) ? " · 오디오 조각 " + Number(target.segmentCount) + "개" : "");
+          (Number(target.segmentCount || 0) ? " · 오디오 조각 " + Number(target.segmentCount) + "개" : "") +
+          (target.mode === "selected" ? " · 범위 고정" : "");
       chip = document.createElement("span");
       chip.className = "silence-chip";
-      chip.textContent = target.mode === "inout" ? "인/아웃" : (target.mode === "sequence" ? "전체" : "현재 선택");
+      chip.classList.toggle("is-snapshot", target.mode === "selected" && !!selectedRange);
+      chip.textContent = target.mode === "inout" ? "인/아웃" :
+        (target.mode === "sequence" ? "전체" : (selectedRange ? "고정됨" : "가져오기"));
       main.appendChild(title);
       main.appendChild(meta);
       row.appendChild(radio);
@@ -17027,7 +17598,8 @@
     }
     if (els.silenceAnalysisRangeSummary) {
       els.silenceAnalysisRangeSummary.textContent = ranges.length ?
-        ranges.length + "개 구간 중 " + silenceAnalysisRangeLabel(selected) : "0개 구간";
+        ranges.length + "개 구간 중 " + silenceAnalysisRangeLabel(selected) +
+          (selected && selected.mode === "selected" ? " · 고정됨" : "") : "0개 구간";
     }
   }
 
@@ -17042,9 +17614,6 @@
       return false;
     }
     state.silenceAnalysisRangeMode = selected.mode;
-    if (selected.mode !== "selected") {
-      state.timelineSelectionWatchKey = "";
-    }
     state.activeSilenceTargetId = "";
     state.silencePreview = null;
     renderSilenceAnalysisRanges();
@@ -17057,7 +17626,6 @@
   }
 
   async function selectSilenceCurrentClipRange() {
-    var settings = arguments[0] || {};
     var target;
     var raw;
     var result;
@@ -17065,7 +17633,7 @@
         !silenceTargetsValidatedForSelection()) {
       return;
     }
-    setSilenceStatus("Premiere 타임라인의 현재 선택 클립을 확인하는 중입니다.");
+    setSilenceStatus("Premiere 타임라인의 현재 선택 클립을 가져와 고정하는 중입니다.");
     setSilenceCurrentClipRefreshBusy(true);
     try {
       try {
@@ -17076,15 +17644,11 @@
         if (!result || !result.ok) {
           setSilenceStatus(result && result.error ? result.error :
             "현재 선택 클립 범위로 시퀀스 In/Out을 설정하지 못했습니다.", true);
-          if (!settings.automatic) {
-            return;
-          }
+          return;
         }
       } catch (error) {
         setSilenceStatus("현재 선택 클립 범위로 시퀀스 In/Out을 설정하지 못했습니다: " + errorMessage(error), true);
-        if (!settings.automatic) {
-          return;
-        }
+        return;
       }
       await refreshSilenceTargets({ force: true, silent: true, preserveTargets: true });
       target = silenceAnalysisRangeByMode("selected");
@@ -17093,8 +17657,9 @@
         return;
       }
       if (selectSilenceAnalysisRange("selected")) {
-        setSilenceStatus("현재 선택 클립 범위 준비 완료: " +
-          formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd));
+        setSilenceStatus("현재 선택 클립 범위를 고정했습니다: " +
+          formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) +
+          ". Premiere 선택이 바뀌어도 유지되며, 이 행을 다시 누를 때만 갱신됩니다.");
       }
     } finally {
       setSilenceCurrentClipRefreshBusy(false);
@@ -17106,7 +17671,7 @@
       return "구간";
     }
     if (target.mode === "selected") {
-      return "현재 선택";
+      return target.id ? "고정됨" : "가져오기";
     }
     if (target.selected) {
       return "기본";
@@ -27644,6 +28209,7 @@
         row.setAttribute("data-subtitle-target-row-id", target.id);
       }
       row.classList.toggle("disabled", target.mode === "selected" && selectedActionDisabled);
+      row.classList.toggle("is-snapshot", target.mode === "selected" && !!selectedTarget);
       radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "subtitle-source";
@@ -27659,7 +28225,6 @@
         });
       } else {
         radio.addEventListener("change", function () {
-          state.timelineSelectionWatchKey = "";
           state.subtitleResult = null;
           renderSubtitlePreview("");
           renderSubtitleWordList();
@@ -27674,10 +28239,11 @@
       title.textContent = target.mode === "selected" && !selectedTarget ? "현재 선택 클립" : targetTitle(target);
       meta = document.createElement("span");
       meta.textContent = target.mode === "selected" && !selectedTarget ?
-        "타임라인에서 클립을 선택한 뒤 누르세요." :
-        formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) + " · " + formatSeconds(target.duration) + "초" + (target.mode === "selected" && Number(target.selectedItemCount || 0) ? " · 선택 클립 " + Number(target.selectedItemCount) + "개" : "") + " · 오디오 조각 " + Number(target.segmentCount || (target.segments ? target.segments.length : 0)) + "개" + (target.nestedSequence ? " · 중첩 클립 범위" : "");
+        "타임라인에서 클립을 선택한 뒤 한 번 눌러 고정하세요." :
+        formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) + " · " + formatSeconds(target.duration) + "초" + (target.mode === "selected" && Number(target.selectedItemCount || 0) ? " · 선택 클립 " + Number(target.selectedItemCount) + "개" : "") + " · 오디오 조각 " + Number(target.segmentCount || (target.segments ? target.segments.length : 0)) + "개" + (target.nestedSequence ? " · 중첩 클립 범위" : "") + (target.mode === "selected" ? " · 범위 고정" : "");
       chip = document.createElement("span");
       chip.className = "silence-chip";
+      chip.classList.toggle("is-snapshot", target.mode === "selected" && !!selectedTarget);
       chip.textContent = subtitleRangeChipLabel(target);
       main.appendChild(title);
       main.appendChild(meta);
@@ -27814,7 +28380,6 @@
   }
 
   async function selectSubtitleCurrentClipRange() {
-    var settings = arguments[0] || {};
     var targets;
     var target;
     var raw;
@@ -27823,7 +28388,7 @@
         state.subtitleSequenceSyncBusy || state.hostPremiere === false || !subtitleSelectedSequenceKey()) {
       return null;
     }
-    setSubtitleStatus("Premiere 타임라인의 현재 선택 클립을 확인하는 중입니다.");
+    setSubtitleStatus("Premiere 타임라인의 현재 선택 클립을 가져와 고정하는 중입니다.");
     setSubtitleCurrentClipRefreshBusy(true);
     try {
       targets = await refreshSubtitleSources({ force: true });
@@ -27832,11 +28397,7 @@
       }
       target = subtitleTargetByMode("selected");
       if (!target) {
-        if (settings.automatic) {
-          setSubtitleStatus("현재 선택된 클립이 없습니다. 타임라인에서 클립을 선택하면 자동으로 반영됩니다.");
-        } else {
-          setSubtitleStatus("타임라인에서 자막을 만들 클립을 하나 이상 선택한 뒤 ‘현재 선택 클립’을 다시 누르세요.", true);
-        }
+        setSubtitleStatus("현재 선택된 클립이 없습니다. 타임라인에서 자막을 만들 클립을 하나 이상 선택한 뒤 ‘현재 선택 클립’을 다시 누르세요.", true);
         return null;
       }
       raw = await hostJsonCall("setSubtitleSelectionInOut", {
@@ -27849,8 +28410,9 @@
         return null;
       }
       if (selectSubtitleTarget(target)) {
-        setSubtitleStatus("현재 선택 클립 범위를 자막 구간으로 적용했습니다: " +
-          formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd));
+        setSubtitleStatus("현재 선택 클립 범위를 고정했습니다: " +
+          formatTimeLabel(target.timelineStart) + " - " + formatTimeLabel(target.timelineEnd) +
+          ". Premiere 선택이 바뀌어도 유지되며, 이 행을 다시 누를 때만 갱신됩니다.");
         return target;
       }
       return null;
@@ -27871,7 +28433,8 @@
       rows[i].classList.toggle("active", !!selected && rows[i].getAttribute("data-subtitle-target-row-id") === String(selected.id));
     }
     if (els.subtitleSourceSummary) {
-      els.subtitleSourceSummary.textContent = state.subtitleTargets.length + "개 구간 중 " + (selected ? targetTitle(selected) : "선택 없음");
+      els.subtitleSourceSummary.textContent = state.subtitleTargets.length + "개 구간 중 " +
+        (selected ? targetTitle(selected) + (selected.mode === "selected" ? " · 고정됨" : "") : "선택 없음");
     }
     renderSubtitleSelectedClips(selected);
     refreshSubtitleActionAvailability();

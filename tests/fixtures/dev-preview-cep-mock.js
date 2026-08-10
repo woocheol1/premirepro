@@ -3,7 +3,27 @@
 
   var ttsQaMode = /(?:^|[?&])ttsQa=1(?:&|$)/.test(window.location.search || "");
   var effectQaMode = /(?:^|[?&])effectQa=1(?:&|$)/.test(window.location.search || "");
+  var zoomQaMode = /(?:^|[?&])zoomQa=1(?:&|$)/.test(window.location.search || "");
   var ttsQaProjectPath = "C:\\TF Agent Preview\\Project Alpha\\project-alpha.prproj";
+
+  function zoomQaPreviewUrl() {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">' +
+      '<rect width="1280" height="720" fill="#15191b"/>' +
+      '<rect x="0" y="0" width="470" height="720" fill="#20282b"/>' +
+      '<rect x="72" y="92" width="312" height="438" fill="#2c383c"/>' +
+      '<rect x="780" y="95" width="360" height="530" fill="#35312c"/>' +
+      '<rect x="865" y="170" width="205" height="270" fill="#655847"/>' +
+      '<circle cx="510" cy="250" r="115" fill="#b78e74"/>' +
+      '<path d="M390 720V470c0-112 72-173 145-173s145 61 145 173v250z" fill="#28394a"/>' +
+      '<path d="M405 212c22-108 182-132 229-28 17 37 9 91-8 119-18-34-46-62-83-75-38-13-87-16-138-16z" fill="#1a1717"/>' +
+      '<circle cx="474" cy="250" r="7" fill="#201b19"/><circle cx="552" cy="250" r="7" fill="#201b19"/>' +
+      '<path d="M478 307c26 17 55 17 79 0" fill="none" stroke="#6d4438" stroke-width="7" stroke-linecap="round"/>' +
+      '<rect x="750" y="540" width="430" height="85" fill="#202527"/>' +
+      '<rect x="805" y="560" width="132" height="14" fill="#48565b"/>' +
+      '<rect x="805" y="586" width="252" height="11" fill="#3d494d"/>' +
+      '</svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
 
   function result(ok, data, error) {
     return JSON.stringify({
@@ -137,6 +157,9 @@
   function previewResponse(script) {
     var name = methodName(script);
     if (name === "ping") {
+      if (zoomQaMode) {
+        return result(true, { premiereHost: true, devPreview: true, zoomQa: true });
+      }
       if (effectQaMode) {
         return result(true, { premiereHost: true, devPreview: true, effectQa: true });
       }
@@ -147,9 +170,48 @@
     }
     if (name === "getContext") {
       return result(true, {
-        projectPath: ttsQaMode ? ttsQaProjectPath : "",
-        activeSequence: ttsQaMode ? { sequenceID: "tts-qa-sequence", name: "TTS QA Sequence", timebase: "254016000000" } : null,
+        projectPath: ttsQaMode ? ttsQaProjectPath : (zoomQaMode ? "C:\\TF Agent Preview\\Zoom QA\\zoom-qa.prproj" : ""),
+        activeSequence: ttsQaMode ? { sequenceID: "tts-qa-sequence", name: "TTS QA Sequence", timebase: "254016000000" } :
+          (zoomQaMode ? { sequenceID: "zoom-qa-sequence", name: "Zoom QA Sequence", timebase: "8475667200" } : null),
         devPreview: true
+      });
+    }
+    if (zoomQaMode && name === "inspectZoomInTarget") {
+      return result(true, {
+        type: "inspectZoomInTarget",
+        clipName: "Interview_A_03.mp4",
+        trackIndex: 0,
+        clipIndex: 2,
+        clipStart: 10,
+        clipEnd: 28,
+        playheadTime: 14.5,
+        projectPath: "C:\\TF Agent Preview\\Zoom QA\\zoom-qa.prproj",
+        sequenceName: "Zoom QA Sequence",
+        sequenceID: "zoom-qa-sequence",
+        frameWidth: 1920,
+        frameHeight: 1080,
+        frameRate: 29.97
+      });
+    }
+    if (zoomQaMode && name === "captureCurrentFrameImage") {
+      return result(true, {
+        sourceFramePath: "C:\\TF Agent Preview\\zoom-in-current-frame.png",
+        previewUrl: zoomQaPreviewUrl(),
+        sequenceName: "Zoom QA Sequence",
+        playheadTime: 14.5,
+        timecode: "00:00:14:15",
+        method: "dev-preview"
+      });
+    }
+    if (zoomQaMode && name === "applyZoomInTransform") {
+      return result(true, {
+        type: "applyZoomInTransform",
+        clipName: "Interview_A_03.mp4",
+        mode: "in",
+        scale: 312.5,
+        durationSeconds: 0.5,
+        transformAdded: true,
+        message: "Interview_A_03.mp4에 줌 인 키프레임을 적용했습니다."
       });
     }
     if (ttsQaMode && name === "addTtsAssetToTimeline") {
@@ -244,11 +306,13 @@
     var badge = document.createElement("div");
     badge.id = "tfAgentDevPreviewBadge";
     badge.setAttribute("role", "note");
-    badge.textContent = effectQaMode
-      ? "DEV PREVIEW · Effects runtime fixture"
-      : (ttsQaMode
-        ? "DEV PREVIEW · TTS project fixture"
-        : "DEV PREVIEW · Premiere is not connected");
+    badge.textContent = zoomQaMode
+      ? "DEV PREVIEW · Zoom/In selected clip fixture"
+      : (effectQaMode
+        ? "DEV PREVIEW · Effects runtime fixture"
+        : (ttsQaMode
+          ? "DEV PREVIEW · TTS project fixture"
+          : "DEV PREVIEW · Premiere is not connected"));
     badge.style.cssText = [
       "position:fixed",
       "right:10px",

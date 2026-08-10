@@ -74,6 +74,7 @@ def inject_harness(index_js: Path) -> str:
     setSubtitleStagePanel: setSubtitleStagePanel,
     renderSubtitleSources: renderSubtitleSources,
     renderSubtitleRefreshGate: renderSubtitleRefreshGate,
+    handleSubtitleHostFocus: handleSubtitleHostFocus,
     renderSubtitlePreviewForSelectedVariant: renderSubtitlePreviewForSelectedVariant,
     refreshSubtitleActionAvailability: refreshSubtitleActionAvailability,
     setSubtitleEngineStatus: setSubtitleEngineStatus,
@@ -587,6 +588,7 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
             if (script.indexOf("listSubtitleRanges") >= 0) {
               window.__subtitleHostReleaseTargets = function () {
                 window.__subtitleHostReleaseTargets = null;
+                window.__adobe_cep__.evalScript = originalEvalScript;
                 originalEvalScript(script, callback);
               };
               return;
@@ -602,7 +604,7 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
     )
     expect(page.locator("#subtitleCurrentClipRefreshStatus")).to_be_visible()
     expect(page.locator("#subtitleCurrentClipRefreshStatus")).to_contain_text(
-        "현재 선택 클립 확인 중"
+        "현재 선택 클립 가져오는 중"
     )
     expect(page.locator(".subtitle-source-panel")).to_have_attribute(
         "aria-busy", "true"
@@ -621,6 +623,10 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
     expect(page.locator("#subtitleSourceSummary")).to_contain_text(
         "현재 선택 클립 2개"
     )
+    expect(page.locator(".subtitle-source-panel .current-selection-snapshot-guide")).to_be_visible()
+    expect(page.locator(".subtitle-source-panel .current-selection-snapshot-guide")).to_contain_text(
+        "이 행을 다시 눌러야 갱신됩니다"
+    )
     selected_row = page.locator(
         '#subtitleSourceList input[data-subtitle-target-id]:checked'
     ).locator("xpath=ancestor::label")
@@ -631,6 +637,8 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
     expect(selected_row.locator(".silence-row-main span")).to_contain_text(
         "선택 클립 2개"
     )
+    expect(selected_row.locator(".silence-chip")).to_have_text("고정됨")
+    assert "is-snapshot" in (selected_row.get_attribute("class") or "")
     subtitle_actions = page.locator(".subtitle-source-panel .subtitle-source-actions button")
     expect(subtitle_actions).to_have_count(0)
     expect(
@@ -705,6 +713,43 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
         )
         assert layout["panelOverflow"] <= 1, layout
 
+    subtitle_inout_calls = page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "setSubtitleSelectionInOut").length'
+    )
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          window.__sequenceHost.selectedClipCount = 1;
+          h.setToolDetail("library");
+          h.setToolDetail("subtitle");
+          h.handleSubtitleHostFocus();
+        }"""
+    )
+    page.wait_for_timeout(700)
+    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
+        "현재 선택 클립 2개 · 고정됨"
+    )
+    assert page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "setSubtitleSelectionInOut").length'
+    ) == subtitle_inout_calls
+    page.wait_for_function(
+        "!window.__sequenceWorkflowHarness.state.subtitleSourceBusy && "
+        "!window.__sequenceWorkflowHarness.state.subtitleSequenceListBusy && "
+        "!window.__sequenceWorkflowHarness.state.subtitleSequenceSyncBusy"
+    )
+    expect(button).to_be_enabled()
+    button.click()
+    page.wait_for_function(
+        "window.__sequenceHost.calls.filter(call => "
+        f"call.name === 'setSubtitleSelectionInOut').length === {subtitle_inout_calls + 1}"
+    )
+    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
+        "현재 선택 클립 1개 · 고정됨"
+    )
+    assert page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "setSubtitleSelectionInOut").length'
+    ) == subtitle_inout_calls + 1
+
     page.set_viewport_size({"width": 768, "height": 820})
     page.locator("#refreshSubtitleStatusButton").click()
     expect(page.locator("#subtitleStatusModal")).to_be_visible()
@@ -725,6 +770,8 @@ def verify_current_selected_clip_range(page, artifact_dir: Path) -> None:
     page.locator(".subtitle-status-modal").screenshot(
         path=artifact_dir / "subtitle-whisperx-status-modal-768.png"
     )
+    page.locator("#closeSubtitleStatusModalButton").click()
+    expect(page.locator("#subtitleStatusModal")).to_be_hidden()
 
 
 def verify_subtitle_generation_cancel(page, artifact_dir: Path) -> None:
@@ -885,85 +932,81 @@ def verify_silence_refresh_after_tab_sync(page) -> None:
     assert silence_dock_position == "static", silence_dock_position
 
 
-def verify_live_current_clip_sync(page, artifact_dir: Path) -> None:
-    seed_subtitle_ready(page)
-    page.evaluate("window.__sequenceHost.selectedClipCount = 1")
-    page.locator(
-        '#subtitleSourceList input[data-subtitle-target-mode="selected"]'
-    ).click()
-    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
-        "현재 선택 클립 1개"
-    )
-    page.wait_for_function(
-        "window.__sequenceHost.calls.some(call => call.name === 'setSubtitleSelectionInOut')"
-    )
-    page.wait_for_function(
-        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-1')"
-    )
-    page.evaluate("window.__sequenceHost.selectedClipCount = 0")
-    page.wait_for_function(
-        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-0')"
-    )
-    expect(page.locator("#subtitleStatus")).to_contain_text(
-        "타임라인에서 클립을 선택하면 자동으로 반영됩니다", timeout=3000
-    )
-    expect(page.locator("#subtitleStatus")).not_to_contain_text("다시 누르세요")
-    assert "error-text" not in (page.locator("#subtitleStatus").get_attribute("class") or "")
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    page.screenshot(
-        path=artifact_dir / "subtitle-empty-selection-idle.png",
-        full_page=False,
-    )
-    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
-    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
-        "현재 선택 클립 2개", timeout=3000
-    )
-    page.wait_for_function(
-        "window.__sequenceHost.calls.filter(call => call.name === 'setSubtitleSelectionInOut').length >= 2"
-    )
-
-    page.evaluate("window.__sequenceHost.selectedClipCount = 1")
+def verify_fixed_current_clip_snapshot(page, artifact_dir: Path) -> None:
+    verify_current_selected_clip_range(page, artifact_dir)
     seed_silence_ready(page)
     page.evaluate(
         """() => {
           const h = window.__sequenceWorkflowHarness;
+          window.__sequenceHost.selectedClipCount = 1;
           h.state.silenceAnalysisRangeMode = "selected";
-          h.state.silenceAnalysisRanges = [{
-            id: "selected-sequence-a-s6000-e15000",
-            mode: "selected",
-            title: "현재 선택 클립 1개",
-            selectedItemCount: 1,
-            timelineStart: 6,
-            timelineEnd: 15,
-            duration: 9,
-            segmentCount: 1,
-            sequenceKey: "id:sequence-a",
-            sequenceID: "sequence-a",
-            sequenceName: "인터뷰 A"
-          }];
-          h.state.timelineSelectionWatchKey = "";
+          h.state.silenceAnalysisRanges = [];
           h.renderSilenceAnalysisRanges();
         }"""
     )
+    silence_row = page.locator(
+        '#silenceAnalysisRangeList input[value="selected"]'
+    )
+    expect(silence_row).to_be_enabled()
+    fixed_row = silence_row.locator("xpath=ancestor::label")
+    expect(fixed_row).to_be_visible()
+    fixed_row.click()
     page.wait_for_function(
-        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-1')"
+        "window.__sequenceHost.calls.some(call => "
+        "call.name === 'setSilenceSelectionInOut')"
     )
-    page.evaluate("window.__sequenceHost.selectedClipCount = 0")
+    expect(page.locator("#silenceAnalysisRangeSummary")).to_contain_text(
+        "현재 선택 클립 1개 · 고정됨"
+    )
+    expect(fixed_row.locator(".silence-chip")).to_have_text("고정됨")
+    expect(page.locator("#silenceAnalysisRangePanel .current-selection-snapshot-guide")).to_be_visible()
+    assert "is-snapshot" in (fixed_row.get_attribute("class") or "")
+    silence_inout_calls = page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "setSilenceSelectionInOut").length'
+    )
+    silence_list_calls = page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "listSilenceTargets").length'
+    )
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          window.__sequenceHost.selectedClipCount = 2;
+          h.setToolDetail("library");
+          h.setToolDetail("silence");
+          h.syncSilenceTargetsOnTabOpen();
+        }"""
+    )
+    page.wait_for_timeout(700)
+    expect(page.locator("#silenceAnalysisRangeSummary")).to_contain_text(
+        "현재 선택 클립 1개 · 고정됨"
+    )
+    assert page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "setSilenceSelectionInOut").length'
+    ) == silence_inout_calls
+    assert page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "listSilenceTargets").length'
+    ) == silence_list_calls
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        page.locator("#silenceAnalysisRangePanel").scroll_into_view_if_needed()
+        panel_overflow = page.locator("#silenceAnalysisRangePanel").evaluate(
+            "element => element.scrollWidth - element.clientWidth"
+        )
+        assert panel_overflow <= 1, panel_overflow
+        page.locator("#silenceAnalysisRangePanel").screenshot(
+            path=artifact_dir / f"silence-current-clip-{width}.png"
+        )
+    fixed_row.click()
     page.wait_for_function(
-        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-0')"
+        "window.__sequenceHost.calls.filter(call => "
+        f"call.name === 'setSilenceSelectionInOut').length === {silence_inout_calls + 1}"
     )
-    expect(page.locator("#silenceStatus")).to_contain_text(
-        "분석할 클립을 하나 이상 선택", timeout=3000
+    expect(page.locator("#silenceAnalysisRangeSummary")).to_contain_text(
+        "현재 선택 클립 2개 · 고정됨"
     )
-    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
-    expect(
-        page.locator("#silenceAnalysisRangeList .silence-row strong").first
-    ).to_have_text("현재 선택 클립 2개", timeout=3000)
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-    page.screenshot(
-        path=artifact_dir / "current-clip-live-sync.png",
-        full_page=False,
-    )
+    assert page.evaluate(
+        'window.__sequenceHost.calls.filter(call => call.name === "setSilenceSelectionInOut").length'
+    ) == silence_inout_calls + 1
 
 
 def verify_responsive_layout(page, artifact_dir: Path) -> None:
@@ -1132,6 +1175,14 @@ def main() -> None:
             headless=os.environ.get("PLAYWRIGHT_HEADLESS", "1") != "0"
         )
         page = browser.new_page(viewport={"width": 980, "height": 820})
+        page_errors = []
+        console_errors = []
+        page.on("pageerror", lambda error: page_errors.append(str(error)))
+        page.on(
+            "console",
+            lambda message: console_errors.append(message.text)
+            if message.type == "error" else None,
+        )
         page.add_init_script(cep_mock_script())
         page.route(
             "**/client/index.js",
@@ -1143,6 +1194,15 @@ def main() -> None:
         )
         page.goto(f"{base_url}/client/index.html")
         page.wait_for_load_state("networkidle")
+        boot_fallback = page.locator("#bootFallback")
+        if boot_fallback.is_visible() and "error" in (
+            boot_fallback.get_attribute("class") or ""
+        ):
+            raise AssertionError({
+                "bootFallback": boot_fallback.text_content(),
+                "pageErrors": page_errors,
+                "consoleErrors": console_errors,
+            })
         page.wait_for_function(
             "window.__sequenceWorkflowHarness && "
             "window.__sequenceWorkflowHarness.state"
@@ -1151,13 +1211,11 @@ def main() -> None:
             verify_workflows_wait_for_sequence_apply(page, artifact_dir)
         elif scenario == "sequence-refresh":
             verify_sequence_list_refresh_adopts_active_sequence(page, artifact_dir)
-        elif scenario == "current-clip":
-            verify_current_selected_clip_range(page, artifact_dir)
-        elif scenario == "live-current-clip":
-            verify_live_current_clip_sync(page, artifact_dir)
+        elif scenario in ("current-clip", "current-clip-snapshot", "live-current-clip"):
+            verify_fixed_current_clip_snapshot(page, artifact_dir)
         else:
             verify_subtitle_first_click_after_focus(page)
-            verify_current_selected_clip_range(page, artifact_dir)
+            verify_fixed_current_clip_snapshot(page, artifact_dir)
             verify_subtitle_generation_cancel(page, artifact_dir)
             verify_silence_refresh_after_tab_sync(page)
             verify_responsive_layout(page, artifact_dir)

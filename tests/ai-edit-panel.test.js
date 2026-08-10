@@ -16,7 +16,9 @@ function createFrameCaptureHostSandbox(options = {}) {
   const host = read("host/index.jsx");
   const files = new Map();
   const exportCalls = [];
+  const removedFiles = [];
   const outputPath = options.outputPath || "C:\\Temp\\tf-frame-source.png";
+  (options.existingFiles || []).forEach((filePath) => files.set(filePath, 128));
   const sequence = {
     name: "Harness Sequence",
     sequenceID: "seq-frame",
@@ -57,6 +59,11 @@ function createFrameCaptureHostSandbox(options = {}) {
       return files.get(this.fsName) || 0;
     }
   });
+
+  FileMock.prototype.remove = function () {
+    removedFiles.push(this.fsName);
+    return files.delete(this.fsName);
+  };
 
   const qeSequence = {
     CTI: { timecode: "00:00:07:15" },
@@ -117,7 +124,7 @@ function createFrameCaptureHostSandbox(options = {}) {
   };
 
   vm.runInNewContext(host, sandbox);
-  return { sandbox, files, exportCalls, outputPath };
+  return { sandbox, files, exportCalls, removedFiles, outputPath };
 }
 
 function parsePremiereAgentResult(text) {
@@ -1966,7 +1973,10 @@ test("current frame AI image flow captures playhead frame through host and calls
 });
 
 test("current frame capture accepts Premiere QE double-png export output", () => {
-  const { sandbox, exportCalls, outputPath } = createFrameCaptureHostSandbox({
+  const outputPath = "C:\\Temp\\tf-frame-source.png";
+  const { sandbox, exportCalls, removedFiles } = createFrameCaptureHostSandbox({
+    outputPath,
+    existingFiles: [outputPath + ".png"],
     doubleExtensionOutput: true,
     throwOnOneArg: true
   });
@@ -1978,6 +1988,7 @@ test("current frame capture accepts Premiere QE double-png export output", () =>
   assert.deepEqual(exportCalls.map((args) => args.length), [2]);
   assert.equal(exportCalls[0][0], "00:00:07:15");
   assert.equal(exportCalls[0][1], outputPath);
+  assert.deepEqual(removedFiles, [outputPath + ".png"]);
 });
 
 test("current frame capture reports two-parameter QE export failure without invalid path-only retry", () => {

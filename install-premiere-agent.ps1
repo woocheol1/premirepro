@@ -31,6 +31,7 @@ $requiredFiles = @(
   "client\index.html",
   "client\index.js",
   "client\styles.css",
+  "client\zoom-in-model.js",
   "client\effect-palette.html",
   "client\effect-palette.css",
   "client\effect-palette.js",

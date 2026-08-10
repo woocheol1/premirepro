@@ -91,7 +91,7 @@ test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   const toolButtons = html.match(/<button[^>]*class="[^"]*\btool-nav-button\b[^"]*"[^>]*>/g) || [];
   const tooltipRule = css.match(/(?:^|\n)\.tool-nav-tooltip\s*\{([\s\S]*?)\}/);
 
-  assert.equal(toolButtons.length, 12, "every visible left-panel tool button should be covered");
+  assert.equal(toolButtons.length, 13, "every visible left-panel tool button should be covered");
   assert.doesNotMatch(html, /id="effectToolButton"/);
   toolButtons.forEach((button) => {
     assert.match(button, /data-tool-description="[^"]{12,}"/);
@@ -3290,7 +3290,7 @@ test("silence target list collapses split source fragments and scans each origin
   assert.match(css, /\.silence-chip\.disabled-chip/);
 });
 
-test("silence target list syncs on tab activation and follows the current timeline clip", () => {
+test("silence target list preserves a captured current clip on tab activation", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -3305,15 +3305,15 @@ test("silence target list syncs on tab activation and follows the current timeli
   assert.doesNotMatch(js, /handleSilenceHostFocus|startSilenceTargetAutoRefresh|stopSilenceTargetAutoRefresh/);
   assert.doesNotMatch(js, /window\.addEventListener\("focus",\s*handleSubtitleHostFocus\)/);
   assert.match(js, /document\.addEventListener\("visibilitychange",\s*handleSubtitleHostFocus\)/);
-  assert.match(js, /function currentTimelineSelectionWatcherIsActive\(\)/);
-  assert.match(js, /hostJsonCall\("inspectTimelineSelection"/);
-  assert.match(js, /selectSilenceCurrentClipRange\(\{ automatic: true \}\)/);
+  assert.doesNotMatch(js, /currentTimelineSelectionWatcherIsActive|pollCurrentTimelineSelection|timelineSelectionWatch/);
   assert.ok(openFn, "openSilenceWorkflow is missing");
   assert.match(openFn[1], /syncSilenceTargetsOnTabOpen\(\)/);
   assert.ok(syncFn, "one-time silence tab sync function is missing");
   assert.match(syncFn[1], /state\.activeTool !== "silence"/);
   assert.match(syncFn[1], /!silenceTargetsValidatedForSelection\(\)/);
   assert.match(syncFn[1], /isSilenceClipMode\(\)/);
+  assert.match(syncFn[1], /state\.silencePreview/);
+  assert.match(syncFn[1], /selected && selected\.mode === "selected"/);
   assert.match(syncFn[1], /refreshSilenceTargets\(\{[\s\S]*?tabSync:\s*true,[\s\S]*?silent:\s*true,[\s\S]*?expectedSequenceKey:\s*state\.silenceSelectedSequenceKey/);
   assert.ok(refreshFn, "refreshSilenceTargets(options) is missing");
   assert.match(refreshFn[1], /settings\.tabSync/);
@@ -4090,13 +4090,17 @@ test("subtitle generation accepts the selected refreshed range instead of requir
   );
 });
 
-test("subtitle current clip control stays in the range rows and guidance lives in the status modal", () => {
+test("subtitle current clip control explains its fixed snapshot behavior inline", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
 
   assert.doesNotMatch(html, /id="selectSubtitleCurrentClipButton"/);
   assert.doesNotMatch(html, /id="refreshSubtitleSourcesButton"|타임라인 구간 새로고침/);
   assert.doesNotMatch(html, /id="subtitleSourceRefreshHint"/);
+  assert.match(html, /class="current-selection-snapshot-guide" role="note"/);
+  assert.match(html, /data-i18n="selectionSnapshot\.help"/);
+  assert.match(html, /이 행을 다시 눌러야 갱신됩니다/);
+  assert.match(css, /\.current-selection-snapshot-guide\s*\{/);
   assert.match(html, /class="subtitle-status-card subtitle-status-range-card"/);
   assert.match(html, /타임라인에서 선택 클립, 중첩 시퀀스, 다른 시퀀스로 바꾼 뒤 최신(?: |&nbsp;)구간을 다시 읽습니다\./);
   assert.match(html, /선택 클립 범위는 선택된 모든 클립을 포함하는 인\/아웃을 사용합니다\./);
@@ -4112,7 +4116,7 @@ test("subtitle command dock hides the redundant caption delivery action after SR
   assert.match(dockMatch[1], /subtitleDockActionButton\.hidden = hideAction/);
 });
 
-test("subtitle source keeps range choices in rows with a live current clip action", () => {
+test("subtitle source keeps range choices in rows with a fixed current clip snapshot", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
@@ -4130,7 +4134,11 @@ test("subtitle source keeps range choices in rows with a live current clip actio
   assert.match(html, /id="subtitleSelectedClipList"/);
   assert.match(renderMatch[1], /displayTargets\s*=\s*\[selectedTarget\s*\|\|\s*\{[\s\S]*?title:\s*"현재 선택 클립"/);
   assert.match(renderMatch[1], /radio\.addEventListener\("click", function \(\) \{[\s\S]*?selectSubtitleCurrentClipRange\(\)/);
+  assert.match(renderMatch[1], /row\.classList\.toggle\("is-snapshot"/);
+  assert.match(renderMatch[1], /chip\.classList\.toggle\("is-snapshot"/);
+  assert.match(js, /return target\.id \? "고정됨" : "가져오기"/);
   assert.match(js, /async function selectSubtitleCurrentClipRange\(\)/);
+  assert.doesNotMatch(js, /selectSubtitleCurrentClipRange\(\{\s*automatic:\s*true|timelineSelectionWatch/);
   assert.doesNotMatch(js, /selectSubtitleCurrentClipButton/);
   assert.doesNotMatch(js, /selectSubtitleFullRangeButton|selectSubtitleFullRange/);
   assert.doesNotMatch(html, /id="refreshSubtitleSourcesButton"|타임라인 구간 새로고침/);

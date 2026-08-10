@@ -478,7 +478,7 @@ def verify_range_workspace(page, artifact_dir: Path) -> None:
     )
     expect(page.locator("#silenceCurrentClipRefreshStatus")).to_be_visible()
     expect(page.locator("#silenceCurrentClipRefreshStatus")).to_contain_text(
-        "현재 선택 클립 확인 중"
+        "현재 선택 클립 가져오는 중"
     )
     expect(page.locator("#silenceAnalysisRangePanel")).to_have_attribute(
         "aria-busy", "true"

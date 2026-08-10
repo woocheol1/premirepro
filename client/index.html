@@ -30,6 +30,10 @@
     <script defer src="./auto-edit-planner.js"></script>
     <script defer src="./auto-edit-transaction.js"></script>
     <script defer src="./subtitle-reference-model.js"></script>
+    <script defer src="./zoom-in-model.js"></script>
+    <script defer src="./zoom-template-model.js"></script>
+    <script defer src="./zoom-template-view.js"></script>
+    <script defer src="./zoom-template-ui.js"></script>
     <script defer src="./index.js"></script>
   </head>
   <body>
@@ -50,6 +54,19 @@
             <span class="tool-nav-copy">
               <strong>Frame AI</strong>
               <small>imagegen2</small>
+            </span>
+          </button>
+          <button id="zoomInToolButton" class="tool-nav-button zoom-in-nav-button" type="button" aria-pressed="false" data-tool-description="화면에서 영역을 지정해 선택 클립에 줌과 패닝 키프레임을 적용합니다." data-i18n-description="nav.zoomIn.description" data-i18n-nav-title="nav.zoomIn.title" data-i18n-nav-subtitle="nav.zoomIn.subtitle">
+            <span class="tool-nav-icon zoom-in-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <title>줌 영역</title>
+                <circle cx="10.5" cy="10.5" r="5.5"></circle>
+                <path d="m14.6 14.6 4.2 4.2M10.5 7.5v6M7.5 10.5h6"></path>
+              </svg>
+            </span>
+            <span class="tool-nav-copy">
+              <strong>줌/인</strong>
+              <small>화면 타깃</small>
             </span>
           </button>
           <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title">
@@ -862,7 +879,11 @@
                           <span id="subtitleSourceSummary">현재 타임라인 선택 구간을 불러오세요.</span>
                         </div>
                       </div>
-                      <div id="subtitleCurrentClipRefreshStatus" class="current-clip-refresh-status" role="status" aria-live="polite" hidden>현재 선택 클립 확인 중 · Premiere 타임라인 선택을 다시 읽고 있습니다.</div>
+                      <div class="current-selection-snapshot-guide" role="note">
+                        <strong data-i18n="selectionSnapshot.title">선택 범위 고정</strong>
+                        <span data-i18n="selectionSnapshot.help">현재 선택 클립은 한 번 가져온 범위로 고정됩니다. Premiere에서 다른 클립을 선택해도 바뀌지 않으며, 이 행을 다시 눌러야 갱신됩니다.</span>
+                      </div>
+                      <div id="subtitleCurrentClipRefreshStatus" class="current-clip-refresh-status" role="status" aria-live="polite" hidden>현재 선택 클립 가져오는 중 · 선택한 범위를 고정합니다.</div>
                       <div id="subtitleSourceList" class="silence-list silence-analysis-range-list empty">자막을 만들 타임라인 구간을 선택하세요.</div>
                       <div id="subtitleSelectedClipPanel" class="subtitle-selected-clip-panel" hidden>
                         <div class="section-heading subtitle-selected-clip-heading">
@@ -1690,6 +1711,168 @@
             </div>
           </div>
 
+          <div id="zoomInDetail" class="tool-detail zoom-in-detail" data-zoom-state="idle">
+            <div class="zoom-in-workspace">
+              <div class="zoom-in-command-bar" role="group" aria-label="줌 작업 명령">
+                <button id="undoZoomInButton" type="button" disabled>↶ 뒤로가기</button>
+                <button id="zoomOutTo100Button" type="button" disabled>100% 복귀</button>
+                <button id="zoomTemplateModeButton" type="button" aria-controls="zoomTemplateBrowser" aria-expanded="false" aria-pressed="false">템플릿</button>
+                <button id="refreshZoomInTargetButton" class="zoom-in-current-frame-button" type="button" aria-label="선택 클립의 현재 화면 적용">↻ 현재 화면 적용</button>
+              </div>
+
+              <section id="zoomTemplateBrowser" class="zoom-template-browser" aria-label="줌 템플릿" hidden>
+                <aside class="zoom-template-category-rail" aria-label="템플릿 카테고리">
+                  <div class="zoom-template-heading">
+                    <strong>카테고리</strong>
+                    <span id="zoomTemplateCategoryCount">0</span>
+                  </div>
+                  <div class="zoom-template-category-create">
+                    <label for="zoomTemplateCategoryNameInput">새 카테고리</label>
+                    <div>
+                      <input id="zoomTemplateCategoryNameInput" type="text" maxlength="40" placeholder="예: 인물" />
+                      <button id="addZoomTemplateCategoryButton" type="button" aria-label="카테고리 추가">＋</button>
+                    </div>
+                  </div>
+                  <div id="zoomTemplateCategoryList" class="zoom-template-category-list">
+                    <span>카테고리가 없습니다</span>
+                  </div>
+                  <div class="zoom-template-category-actions">
+                    <button id="renameZoomTemplateCategoryButton" type="button" disabled>이름 변경</button>
+                    <button id="deleteZoomTemplateCategoryButton" type="button" disabled>삭제</button>
+                  </div>
+                </aside>
+
+                <div class="zoom-template-catalog">
+                  <div class="zoom-template-heading">
+                    <div>
+                      <strong id="zoomTemplateCatalogTitle">템플릿</strong>
+                      <span id="zoomTemplateCatalogHint">왼쪽에서 카테고리를 추가하세요.</span>
+                    </div>
+                    <output id="zoomTemplateCount">0개</output>
+                  </div>
+                  <div id="zoomTemplateList" class="zoom-template-list">
+                    <div class="zoom-template-empty">
+                      <strong>저장된 템플릿이 없습니다</strong>
+                      <span>현재 프레임의 영역과 위치를 아래에서 저장하세요.</span>
+                    </div>
+                  </div>
+                  <div class="zoom-template-save-dock">
+                    <div class="zoom-template-heading">
+                      <strong id="zoomTemplateSaveTitle">현재 화면 값 저장</strong>
+                      <button id="cancelZoomTemplateEditButton" type="button" hidden>수정 취소</button>
+                    </div>
+                    <label>
+                      <span>카테고리</span>
+                      <select id="zoomTemplateCategorySelect"></select>
+                    </label>
+                    <label>
+                      <span>템플릿 이름</span>
+                      <input id="zoomTemplateNameInput" type="text" maxlength="60" placeholder="예: 우측 인물 줌" />
+                    </label>
+                    <div class="zoom-template-save-actions">
+                      <button id="saveZoomTemplateButton" class="primary-action" type="button" disabled>현재 화면 값 저장</button>
+                      <button id="deleteSelectedZoomTemplateButton" type="button" disabled>선택 템플릿 제거</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="zoom-in-preview-card" aria-labelledby="zoomInPreviewTitle">
+                <div class="zoom-in-section-head">
+                  <div>
+                    <strong id="zoomInPreviewTitle">프레임 타깃</strong>
+                    <span>드래그로 확대할 영역을 지정하세요</span>
+                  </div>
+                  <output id="zoomInReadout">150% · X 50 · Y 50</output>
+                </div>
+                <button id="zoomInPreviewStage" class="zoom-in-preview-stage is-empty" type="button" aria-label="줌 영역 지정 프레임">
+                  <img id="zoomInPreviewImage" alt="현재 Premiere 프레임" draggable="false" hidden />
+                  <span class="zoom-in-preview-empty">
+                    <span class="zoom-in-empty-reticle" aria-hidden="true"></span>
+                    <strong>프레임 없음</strong>
+                    <span>현재 화면 적용을 누르면 선택 클립의 프레임을 가져옵니다.</span>
+                  </span>
+                  <div class="zoom-in-mask zoom-in-mask-top" aria-hidden="true"></div>
+                  <div class="zoom-in-mask zoom-in-mask-right" aria-hidden="true"></div>
+                  <div class="zoom-in-mask zoom-in-mask-bottom" aria-hidden="true"></div>
+                  <div class="zoom-in-mask zoom-in-mask-left" aria-hidden="true"></div>
+                  <div id="zoomInSelection" class="zoom-in-selection" aria-hidden="true">
+                    <span class="zoom-in-crosshair"></span>
+                    <i data-zoom-handle="nw"></i>
+                    <i data-zoom-handle="ne"></i>
+                    <i data-zoom-handle="sw"></i>
+                    <i data-zoom-handle="se"></i>
+                  </div>
+                </button>
+                <div class="zoom-in-keyboard-hint">드래그: 영역 지정 <b>·</b> Space: 이동 <b>·</b> Esc: 취소</div>
+              </section>
+
+              <div id="zoomInModeControl" class="zoom-in-mode-control" role="group" aria-label="줌 방향">
+                <button class="active" type="button" data-zoom-mode="in" aria-pressed="true"><span>＋</span> 줌 인</button>
+                <button type="button" data-zoom-mode="out" aria-pressed="false"><span>−</span> 줌 아웃</button>
+              </div>
+
+              <section class="zoom-in-control-card" aria-label="키프레임 설정">
+                <label>
+                  <span>줌 인 시간</span>
+                  <span class="zoom-in-input-unit"><input id="zoomInDurationInput" type="number" min="0.03" max="30" step="0.1" value="0.5" /><b>초</b></span>
+                </label>
+                <label id="zoomOutTimingControls" class="zoom-out-timing-control" hidden>
+                  <span>대기 시간</span>
+                  <span class="zoom-in-input-unit"><input id="zoomInHoldDurationInput" type="number" min="0.03" max="30" step="0.1" value="1" /><b>초</b></span>
+                </label>
+                <label id="zoomOutDurationControl" class="zoom-out-timing-control" hidden>
+                  <span>줌 아웃 시간</span>
+                  <span class="zoom-in-input-unit"><input id="zoomOutDurationInput" type="number" min="0.03" max="30" step="0.1" value="0.5" /><b>초</b></span>
+                </label>
+                <div id="zoomInInterpolationSummary" class="zoom-in-interpolation-summary">
+                  <span>시간 보간</span>
+                  <strong>감속 프레임 → 가속 프레임</strong>
+                </div>
+                <label id="zoomOutInterpolationControl" class="zoom-out-timing-control" hidden>
+                  <span>시간 보간</span>
+                  <select id="zoomOutInterpolationSelect">
+                    <option value="ease" selected>감속 → 가속 (기본)</option>
+                    <option value="bezier">베지어</option>
+                    <option value="linear">선형 (기존)</option>
+                  </select>
+                </label>
+                <label>
+                  <span>셔터 각도</span>
+                  <span class="zoom-in-input-unit"><input id="zoomInShutterInput" type="number" min="0" max="360" step="1" value="180" /><b>°</b></span>
+                </label>
+                <label>
+                  <span>최대 배율</span>
+                  <span class="zoom-in-input-unit"><input id="zoomInMaxScaleInput" type="number" min="100" max="2000" step="25" value="150" /><b>%</b></span>
+                </label>
+              </section>
+
+              <section class="zoom-in-presets" aria-label="빠른 타깃">
+                <div class="zoom-in-section-head">
+                  <strong>최근 위치 · 빠른 타깃</strong>
+                  <span>적용한 위치를 다시 불러올 수 있습니다</span>
+                </div>
+                <div id="zoomInRecentList" class="zoom-in-recent-list" aria-label="최근 적용 위치">
+                  <span>아직 적용한 위치가 없습니다</span>
+                </div>
+                <div class="zoom-in-preset-grid">
+                  <button type="button" data-zoom-preset="center"><span class="zoom-in-preset-icon target-center"></span><b>중앙</b></button>
+                  <button type="button" data-zoom-preset="person"><span class="zoom-in-preset-icon target-person"></span><b>인물</b></button>
+                  <button type="button" data-zoom-preset="upperRight"><span class="zoom-in-preset-icon target-corner"></span><b>우측 상단</b></button>
+                </div>
+              </section>
+
+              <div class="zoom-in-actions">
+                <button id="resetZoomInButton" type="button">초기화</button>
+                <button id="applyZoomInButton" class="zoom-in-apply-button" type="button" disabled>Transform 적용</button>
+              </div>
+              <div id="zoomInStatus" class="zoom-in-status" role="status" aria-live="polite">
+                <span aria-hidden="true"></span>
+                <strong>클립을 선택하고 현재 화면 적용을 누르세요.</strong>
+              </div>
+            </div>
+          </div>
+
           <div id="silenceDetail" class="tool-detail silence-detail active sequence-workflow-pending">
             <div class="silence-workspace">
               <section id="silenceSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="무음 제거 작업 시퀀스">
@@ -1738,7 +1921,11 @@
                         <span id="silenceAnalysisRangeSummary">범위를 불러오세요.</span>
                       </div>
                     </div>
-                    <div id="silenceCurrentClipRefreshStatus" class="current-clip-refresh-status" role="status" aria-live="polite" hidden>현재 선택 클립 확인 중 · Premiere 타임라인 선택을 다시 읽고 있습니다.</div>
+                    <div class="current-selection-snapshot-guide" role="note">
+                      <strong data-i18n="selectionSnapshot.title">선택 범위 고정</strong>
+                      <span data-i18n="selectionSnapshot.help">현재 선택 클립은 한 번 가져온 범위로 고정됩니다. Premiere에서 다른 클립을 선택해도 바뀌지 않으며, 이 행을 다시 눌러야 갱신됩니다.</span>
+                    </div>
+                    <div id="silenceCurrentClipRefreshStatus" class="current-clip-refresh-status" role="status" aria-live="polite" hidden>현재 선택 클립 가져오는 중 · 선택한 범위를 고정합니다.</div>
                     <div id="silenceAnalysisRangeList" class="silence-list silence-analysis-range-list empty">현재 선택 클립, 인/아웃 구간, 전체 시퀀스 중 분석할 범위를 선택하세요.</div>
                   </div>
                   <div class="section-heading silence-target-list-heading">
