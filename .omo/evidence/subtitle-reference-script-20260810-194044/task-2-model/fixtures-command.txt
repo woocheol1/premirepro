@@ -1,0 +1,2 @@
+command=node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js
+exitCode=0

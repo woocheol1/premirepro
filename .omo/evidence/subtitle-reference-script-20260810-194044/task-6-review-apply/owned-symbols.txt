@@ -1,0 +1,129 @@
+tests/subtitle-reference-suggestion-controller.test.js:195:    subtitleReferenceSuggestionsPanel: new FakeElement("section"),
+tests/subtitle-reference-suggestion-controller.test.js:198:    subtitleReferenceSuggestionList: new FakeElement("div"),
+tests/subtitle-reference-suggestion-controller.test.js:281:    "createSubtitleReferenceReviewState",
+tests/subtitle-reference-suggestion-controller.test.js:282:    "subtitleReferenceReviewAvailability",
+tests/subtitle-reference-suggestion-controller.test.js:285:    "applySubtitleReferenceSuggestion",
+tests/subtitle-reference-suggestion-controller.test.js:286:    "ignoreSubtitleReferenceSuggestion",
+tests/subtitle-reference-suggestion-controller.test.js:288:    "renderSubtitleReferenceSuggestions",
+tests/subtitle-reference-suggestion-controller.test.js:297:    "controllerApi = { subtitleReferenceEntriesFingerprint, subtitleReferenceEntryInvariant, createSubtitleReferenceReviewState, subtitleReferenceReviewAvailability, applySubtitleReferenceSuggestion, ignoreSubtitleReferenceSuggestion, renderSubtitleReferenceSuggestions, handleSubtitleReferenceSuggestionClick, captionEntriesForImport };"
+tests/subtitle-reference-suggestion-controller.test.js:299:  vm.runInNewContext(program, sandbox, { filename: "client/index.js#reference-suggestion-fixture" });
+tests/subtitle-reference-suggestion-controller.test.js:300:  session.review = sandbox.controllerApi.createSubtitleReferenceReviewState(
+tests/subtitle-reference-suggestion-controller.test.js:336:  assert.match(clientHtml, /id="subtitleReferenceSuggestionsPanel"[^>]*aria-labelledby="subtitleReferenceSuggestionsTitle"[^>]*hidden/);
+tests/subtitle-reference-suggestion-controller.test.js:337:  assert.match(clientHtml, /<ul id="subtitleReferenceSuggestionList"/);
+tests/subtitle-reference-suggestion-controller.test.js:339:  assert.match(clientStyles, /\.subtitle-reference-suggestions/);
+tests/subtitle-reference-suggestion-controller.test.js:340:  assert.match(clientStyles, /\.subtitle-reference-suggestion-actions\s+button/);
+tests/subtitle-reference-suggestion-controller.test.js:341:  assert.match(clientStyles, /@media\s*\(max-width:\s*620px\)[\s\S]*\.subtitle-reference-suggestion/);
+tests/subtitle-reference-suggestion-controller.test.js:350:  api.renderSubtitleReferenceSuggestions();
+tests/subtitle-reference-suggestion-controller.test.js:351:  assert.equal(els.subtitleReferenceSuggestionsPanel.hidden, false);
+tests/subtitle-reference-suggestion-controller.test.js:352:  assert.equal(els.subtitleReferenceSuggestionList.hidden, false);
+tests/subtitle-reference-suggestion-controller.test.js:354:  assert.equal(els.subtitleReferenceSuggestionList.children.length, 2);
+tests/subtitle-reference-suggestion-controller.test.js:355:  assert.match(els.subtitleReferenceSuggestionList.textContent, /#2/);
+tests/subtitle-reference-suggestion-controller.test.js:356:  assert.match(els.subtitleReferenceSuggestionList.textContent, /00:00:02,200/);
+tests/subtitle-reference-suggestion-controller.test.js:357:  assert.match(els.subtitleReferenceSuggestionList.textContent, /line/);
+tests/subtitle-reference-suggestion-controller.test.js:358:  assert.match(els.subtitleReferenceSuggestionList.textContent, /lane/);
+tests/subtitle-reference-suggestion-controller.test.js:359:  assert.match(els.subtitleReferenceSuggestionList.textContent, /alignment-high/);
+tests/subtitle-reference-suggestion-controller.test.js:360:  assert.match(els.subtitleReferenceSuggestionList.textContent, /number-sensitive/);
+tests/subtitle-reference-suggestion-controller.test.js:361:  assert.match(els.subtitleReferenceSuggestionList.textContent, /Alpha first line/);
+tests/subtitle-reference-suggestion-controller.test.js:364:    els.subtitleReferenceSuggestionList,
+tests/subtitle-reference-suggestion-controller.test.js:365:    "data-subtitle-reference-suggestion-action",
+tests/subtitle-reference-suggestion-controller.test.js:380:    source: "reference-suggestion"
+tests/subtitle-reference-suggestion-controller.test.js:402:  assert.match(els.subtitleReferenceSuggestionList.textContent, /적용됨/);
+tests/subtitle-reference-suggestion-controller.test.js:405:  api.renderSubtitleReferenceSuggestions();
+tests/subtitle-reference-suggestion-controller.test.js:406:  assert.equal(els.subtitleReferenceSuggestionList.hidden, true);
+tests/subtitle-reference-suggestion-controller.test.js:409:  assert.equal(elementsWithAttribute(els.subtitleReferenceSuggestionList, "data-subtitle-reference-suggestion-action").length, 0);
+tests/subtitle-reference-suggestion-controller.test.js:412:  api.renderSubtitleReferenceSuggestions();
+tests/subtitle-reference-suggestion-controller.test.js:413:  assert.equal(els.subtitleReferenceSuggestionList.hidden, false, "unchanged processed fingerprint restores suggestions");
+tests/subtitle-reference-suggestion-controller.test.js:417:    els.subtitleReferenceSuggestionList,
+tests/subtitle-reference-suggestion-controller.test.js:418:    "data-subtitle-reference-suggestion-action",
+tests/subtitle-reference-suggestion-controller.test.js:432:    fixture.api.renderSubtitleReferenceSuggestions();
+tests/subtitle-reference-suggestion-controller.test.js:433:    assert.equal(fixture.els.subtitleReferenceSuggestionList.hidden, true);
+tests/subtitle-reference-suggestion-controller.test.js:435:    assert.equal(elementsWithAttribute(fixture.els.subtitleReferenceSuggestionList, "data-subtitle-reference-suggestion-action", "apply").length, 0);
+tests/subtitle-reference-suggestion-controller.test.js:440:  bilingual.api.renderSubtitleReferenceSuggestions();
+tests/subtitle-reference-suggestion-controller.test.js:441:  assert.equal(bilingual.els.subtitleReferenceSuggestionList.hidden, true);
+tests/subtitle-reference-suggestion-controller.test.js:443:  assert.equal(elementsWithAttribute(bilingual.els.subtitleReferenceSuggestionList, "data-subtitle-reference-suggestion-action", "apply").length, 0);
+tests/subtitle-reference-suggestion-controller.test.js:503:    assert.equal(fixture.api.applySubtitleReferenceSuggestion(0), false, scenario.name);
+tests/subtitle-reference-script-controller.test.js:555:  sandbox.renderSubtitleReferenceSuggestions = function () {};
+tests/subtitle-reference-script-controller.test.js:556:  sandbox.createSubtitleReferenceReviewState = function () { return null; };
+client/index.html:1018:                    <section id="subtitleReferenceSuggestionsPanel" class="subtitle-reference-suggestions" aria-labelledby="subtitleReferenceSuggestionsTitle" hidden>
+client/index.html:1019:                      <div class="subtitle-reference-suggestions-heading">
+client/index.html:1023:                      <output id="subtitleReferenceSuggestionsGuidance" class="subtitle-reference-suggestions-guidance" aria-live="polite" hidden></output>
+client/index.html:1024:                      <ul id="subtitleReferenceSuggestionList" class="subtitle-reference-suggestion-list"></ul>
+client/styles.css:6920:  grid-template-rows: auto auto auto auto minmax(320px, 1fr) auto;
+client/styles.css:6982:.subtitle-reference-suggestions {
+client/styles.css:6993:.subtitle-reference-suggestions[hidden],
+client/styles.css:6994:.subtitle-reference-suggestions-guidance[hidden],
+client/styles.css:6995:.subtitle-reference-suggestion-list[hidden] {
+client/styles.css:6999:.subtitle-reference-suggestions-heading,
+client/styles.css:7000:.subtitle-reference-suggestion-meta,
+client/styles.css:7001:.subtitle-reference-suggestion-actions {
+client/styles.css:7008:.subtitle-reference-suggestions-heading {
+client/styles.css:7012:.subtitle-reference-suggestions-heading strong {
+client/styles.css:7017:.subtitle-reference-suggestions-heading span,
+client/styles.css:7018:.subtitle-reference-suggestion-meta,
+client/styles.css:7019:.subtitle-reference-suggestions-guidance,
+client/styles.css:7020:.subtitle-reference-suggestion-context {
+client/styles.css:7026:.subtitle-reference-suggestions-guidance,
+client/styles.css:7027:.subtitle-reference-suggestion-context {
+client/styles.css:7033:.subtitle-reference-suggestion-list {
+client/styles.css:7042:.subtitle-reference-suggestion {
+client/styles.css:7053:.subtitle-reference-suggestion-main {
+client/styles.css:7059:.subtitle-reference-suggestion-caption {
+client/styles.css:7066:.subtitle-reference-suggestion-tokens {
+client/styles.css:7076:.subtitle-reference-suggestion-recognized {
+client/styles.css:7081:.subtitle-reference-suggestion-candidate {
+client/styles.css:7085:.subtitle-reference-suggestion-marker,
+client/styles.css:7086:.subtitle-reference-suggestion-state {
+client/styles.css:7096:.subtitle-reference-suggestion-context {
+client/styles.css:7102:.subtitle-reference-suggestion-actions {
+client/styles.css:7107:.subtitle-reference-suggestion-actions button {
+client/styles.css:7115:.subtitle-reference-suggestion-actions button:focus-visible {
+client/styles.css:13014:  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+client/styles.css:13697:  .subtitle-reference-suggestion {
+client/styles.css:13701:  .subtitle-reference-suggestion-actions {
+client/styles.css:13705:  .subtitle-reference-suggestion-actions button {
+client/index.js:1421:      "subtitleReferenceSuggestionsPanel",
+client/index.js:1424:      "subtitleReferenceSuggestionList",
+client/index.js:1752:    renderSubtitleReferenceSuggestions();
+client/index.js:1880:    session.review = createSubtitleReferenceReviewState(
+client/index.js:1886:    renderSubtitleReferenceSuggestions();
+client/index.js:1936:  function createSubtitleReferenceReviewState(ownerKey, runToken, analysis, result) {
+client/index.js:1951:        id: String(suggestion && suggestion.id || "reference-suggestion-" + index),
+client/index.js:1969:  function subtitleReferenceReviewAvailability() {
+client/index.js:2003:    renderSubtitleReferenceSuggestions();
+client/index.js:2033:  function applySubtitleReferenceSuggestion(suggestionIndex) {
+client/index.js:2034:    var availability = subtitleReferenceReviewAvailability();
+client/index.js:2101:      source: "reference-suggestion"
+client/index.js:2118:    renderSubtitleReferenceSuggestions();
+client/index.js:2123:  function ignoreSubtitleReferenceSuggestion(suggestionIndex) {
+client/index.js:2124:    var availability = subtitleReferenceReviewAvailability();
+client/index.js:2141:    renderSubtitleReferenceSuggestions();
+client/index.js:2199:  function renderSubtitleReferenceSuggestions() {
+client/index.js:2200:    var panel = els.subtitleReferenceSuggestionsPanel;
+client/index.js:2201:    var list = els.subtitleReferenceSuggestionList;
+client/index.js:2249:    availability = subtitleReferenceReviewAvailability();
+client/index.js:2269:      row.className = "subtitle-reference-suggestion";
+client/index.js:2270:      row.setAttribute("data-subtitle-reference-suggestion-index", String(i));
+client/index.js:2272:      main.className = "subtitle-reference-suggestion-main";
+client/index.js:2274:      caption.className = "subtitle-reference-suggestion-caption";
+client/index.js:2277:      meta.className = "subtitle-reference-suggestion-meta";
+client/index.js:2284:        marker.className = "subtitle-reference-suggestion-marker";
+client/index.js:2289:      tokens.className = "subtitle-reference-suggestion-tokens";
+client/index.js:2294:      recognized.className = "subtitle-reference-suggestion-recognized";
+client/index.js:2300:      candidate.className = "subtitle-reference-suggestion-candidate";
+client/index.js:2310:      actions.className = "subtitle-reference-suggestion-actions";
+client/index.js:2315:        button.setAttribute("data-subtitle-reference-suggestion-action", "apply");
+client/index.js:2316:        button.setAttribute("data-subtitle-reference-suggestion-index", String(i));
+client/index.js:2323:        button.setAttribute("data-subtitle-reference-suggestion-action", "ignore");
+client/index.js:2324:        button.setAttribute("data-subtitle-reference-suggestion-index", String(i));
+client/index.js:2329:        stateLabel.className = "subtitle-reference-suggestion-state";
+client/index.js:2338:      context.className = "subtitle-reference-suggestion-context";
+client/index.js:2354:    if (!target || !target.closest || !els.subtitleReferenceSuggestionList) {
+client/index.js:2357:    control = target.closest("[data-subtitle-reference-suggestion-action]");
+client/index.js:2358:    if (!control || control.disabled || !els.subtitleReferenceSuggestionList.contains(control)) {
+client/index.js:2361:    action = control.getAttribute("data-subtitle-reference-suggestion-action");
+client/index.js:2362:    index = Number(control.getAttribute("data-subtitle-reference-suggestion-index"));
+client/index.js:2366:      applySubtitleReferenceSuggestion(index);
+client/index.js:2368:      ignoreSubtitleReferenceSuggestion(index);
+client/index.js:2470:    renderSubtitleReferenceSuggestions();
+client/index.js:2745:    on(els.subtitleReferenceSuggestionList, "click", handleSubtitleReferenceSuggestionClick);
+client/index.js:32778:    renderSubtitleReferenceSuggestions();

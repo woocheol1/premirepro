@@ -109,16 +109,65 @@ def happy(page: Page, out: Path) -> list[Action]:
     assert usage_state["openProjectSequenceCalls"] == 1 and usage_state["seekTimelineCalls"] == 1, usage_state
     assert usage_state["lastOpenedSequenceKey"] == "id:sequence-main" and usage_state["lastSeekTime"] == 12.25, usage_state
     usage_png = out / "project-media-usages-1280.png"; page.screenshot(path=usage_png, full_page=False); record(actions, "timeline-usage-open", target="int-mp4-short", value="메인 편집 V1 00:12", details=png_size(usage_png))
-    page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button').click()
-    expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("CEP Node 연동을 사용할 수 없어 위치를 열 수 없습니다")
-    assert page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls") == 0
-    record(actions, "location-button-does-not-select-project-row", target="int-mp4-short", count=0, ok=True)
-    page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action').click()
+    location_button = page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button')
+    location_button.click()
+    expect(location_button).to_have_attribute("aria-expanded", "true")
+    location_menu = page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-menu')
+    expect(location_menu).to_be_visible()
+    expect(location_menu.locator("button")).to_have_count(2)
+    expect(location_menu.locator('[data-project-media-location-explorer="int-mp4-short"]')).to_have_text("탐색기에서 보기")
+    source_location_button = location_menu.locator('[data-project-media-location-source="int-mp4-short"]')
+    expect(source_location_button).to_have_text("소스패널 보기")
+    matching_style_properties = ["backgroundColor", "borderColor", "borderRadius", "color", "fontSize", "fontWeight", "padding"]
+    location_button_styles = location_menu.locator("button").evaluate_all("""(buttons, properties) => buttons.map((button) => {
+      const style = getComputedStyle(button);
+      return Object.fromEntries(properties.map((property) => [property, style[property]]));
+    })""", matching_style_properties)
+    assert location_button_styles[0] == location_button_styles[1], location_button_styles
+    location_menu_png = out / "project-media-location-menu-1280.png"; page.screenshot(path=location_menu_png, full_page=False); record(actions, "location-disclosure", target="int-mp4-short", details=png_size(location_menu_png))
+    page.evaluate("""() => {
+      window.process = { platform: "win32", env: {} };
+      window.__adobe_cep__.getSystemPath = () => "C:/Fixture/TF-agent";
+      window.require = (name) => {
+        if (name === "fs") return { existsSync: () => true };
+        if (name === "path") return { join: (...parts) => parts.join("/") };
+        if (name === "buffer") return { Buffer: Uint8Array };
+        if (name === "child_process") return { spawn: () => {
+          const childHandlers = {}, stdoutHandlers = {};
+          return {
+            stdout: { on: (event, callback) => { stdoutHandlers[event] = callback; } },
+            stderr: { on: () => {} },
+            kill: () => {},
+            on: (event, callback) => {
+              childHandlers[event] = callback;
+              if (event === "close") setTimeout(() => {
+                if (stdoutHandlers.data) stdoutHandlers.data('{"ok":true,"revealed":true,"command":"프로젝트에 표시"}');
+                callback(0);
+              }, 0);
+            }
+          };
+        } };
+        return {};
+      };
+    }""")
+    location_menu.locator('[data-project-media-location-source="int-mp4-short"]').click()
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-menu')).to_have_count(0)
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action')).to_have_attribute("aria-current", "true")
-    expect(page.locator("#projectMediaStatus")).to_have_text("Fixture Project · 11 / 11개 표시")
+    expect(page.locator("#projectMediaStatus")).to_contain_text("소스 패널에서 열었습니다")
     selection_state = page.evaluate("() => window.__projectMediaHarness.state")
     assert selection_state["selectProjectMediaCalls"] == 1 and selection_state["selectedProjectItemId"] == "int-mp4-short", selection_state
-    record(actions, "select-in-premiere-project-panel", target="int-mp4-short", count=selection_state["selectProjectMediaCalls"], ok=True)
+    record(actions, "source-location-opens-without-context-menu", target="int-mp4-short", count=selection_state["selectProjectMediaCalls"], ok=True)
+    location_button = page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button')
+    location_button.click()
+    page.keyboard.press("Escape")
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-menu')).to_have_count(0)
+    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button')).to_be_focused()
+    location_button = page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-button')
+    location_button.click()
+    page.locator('[data-project-item-id="int-mp4-short"] [data-project-media-location-explorer="int-mp4-short"]').click()
+    expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("CEP Node 연동을 사용할 수 없어 위치를 열 수 없습니다")
+    assert page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls") == 1
+    record(actions, "explorer-location-remains-separate", target="int-mp4-short", count=1, ok=True)
     selection_png = out / "project-panel-selection-1280.png"; page.screenshot(path=selection_png, full_page=False); record(actions, "selection-screenshot", target="int-mp4-short", details=png_size(selection_png))
     page.locator("#projectMediaSearchInput").fill("인터뷰")
     page.locator('[data-project-media-extension="mp4"]').click()
@@ -217,6 +266,22 @@ def edge(page: Page, out: Path) -> list[Action]:
     for width in (800, 768, 761):
         page.set_viewport_size({"width": width, "height": 720}); metrics = page.evaluate("""() => { const rect = selector => { const node = document.querySelector(selector); const box = node.getBoundingClientRect(); return {left: box.left, right: box.right, width: box.width}; }; return {viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth, inventory: rect(".project-media-inventory"), list: rect("#projectMediaList"), extensionToggle: rect("#projectMediaExtensionToggleButton"), row: rect(".project-media-row"), status: rect(".project-media-status")}; }""")
         assert metrics["document"] <= width and metrics["body"] <= width and metrics["inventory"]["right"] <= width + 1 and all(metrics[target]["left"] >= 0 and metrics[target]["right"] <= width + 1 for target in ("list", "extensionToggle", "row", "status")), metrics
+        if width == 768:
+            location_toggle = page.locator("#projectMediaList .project-media-location-button").first
+            location_toggle.click()
+            location_menu = page.locator("#projectMediaList .project-media-location-menu")
+            expect(location_menu).to_be_visible()
+            expect(location_menu.locator("button")).to_have_text(["탐색기에서 보기", "소스패널 보기"])
+            matching_style_properties = ["backgroundColor", "borderColor", "borderRadius", "color", "fontSize", "fontWeight", "padding"]
+            location_button_styles = location_menu.locator("button").evaluate_all("""(buttons, properties) => buttons.map((button) => {
+              const style = getComputedStyle(button);
+              return Object.fromEntries(properties.map((property) => [property, style[property]]));
+            })""", matching_style_properties)
+            assert location_button_styles[0] == location_button_styles[1], location_button_styles
+            location_mid = out / "project-media-location-menu-768.png"
+            page.screenshot(path=location_mid, full_page=False)
+            record(actions, "location-disclosure-responsive", value="768px", details=png_size(location_mid))
+            page.keyboard.press("Escape")
         layout = out / f"layout-{width}.json"; layout.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8"); shot = out / f"layout-{width}.png"; page.screenshot(path=shot, full_page=False); record(actions, "intermediate-layout", value=f"{width}px", details=f"{layout.name};{shot.name} {png_size(shot)}")
     page.set_viewport_size({"width": 375, "height": 720})
     expect(page.locator("#projectMediaList .project-media-row")).to_have_count(94)
@@ -230,6 +295,7 @@ def edge(page: Page, out: Path) -> list[Action]:
     assert LONG_NAME not in (long_row.locator(".project-media-file").get_attribute("title") or "")
     assert page.locator('[data-project-item-id="null-mxf"] .project-media-duration strong').text_content() == "—"
     expect(page.locator(".project-media-status.is-offline")).to_have_count(2); expect(page.locator(".project-media-status.is-unknown")).to_have_count(2)
+    long_row.locator(".project-media-location-button").click(); expect(long_row.locator(".project-media-location-menu")).to_be_visible(); location_narrow = out / "project-media-location-menu-375.png"; long_row.screenshot(path=location_narrow); record(actions, "location-disclosure-responsive", value="375px", details=png_size(location_narrow)); page.keyboard.press("Escape")
     long_layout = page.evaluate("""() => { const row = document.querySelector('[data-project-item-id="cjk-long"]'); const style = node => { const css = getComputedStyle(node); return {scrollWidth: node.scrollWidth, clientWidth: node.clientWidth, scrollHeight: node.scrollHeight, clientHeight: node.clientHeight, display: css.display, whiteSpace: css.whiteSpace, overflow: css.overflow, textOverflow: css.textOverflow, overflowWrap: css.overflowWrap, lineClamp: css.webkitLineClamp}; }; return {name: style(row.querySelector(".project-media-name strong")), file: style(row.querySelector(".project-media-file strong")), document: document.documentElement.scrollWidth, body: document.body.scrollWidth}; }""")
     assert long_layout["name"]["whiteSpace"] == "normal" and long_layout["name"]["overflow"] == "hidden" and long_layout["name"]["overflowWrap"] == "anywhere" and long_layout["name"]["lineClamp"] == "2" and long_layout["file"]["overflowWrap"] == "anywhere" and long_layout["file"]["lineClamp"] == "2", long_layout
     record(actions, "long-text-clamped-wrapped", target="cjk-long", value=f"name-lines={long_layout['name']['lineClamp']};file-lines={long_layout['file']['lineClamp']}", details="no-document-overflow")

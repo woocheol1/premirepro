@@ -1,0 +1,12 @@
+✔ reference suggestion section exposes an accessible processed-review surface (0.9076ms)
+✔ processed Apply uses the existing persisted edit path and changes only one token (14.3461ms)
+✔ non-processed and bilingual previews show processed-only guidance without Apply (30.2129ms)
+✔ stale edit, owner, run, result, caption, original text, and invariant mismatch reject before commit (73.2378ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 186.2477

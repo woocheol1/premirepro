@@ -48,12 +48,14 @@ function media(parent, overrides) {
     treePath: "Project/interview.mp4",
     getMediaPath() { return "D:/Media/interview.mp4"; },
     isSequence() { return false; },
-    isOffline() { return false; }
+    isOffline() { return false; },
+    moveCount: 0
   }, overrides || {});
   item.moveBin = function (target) {
     remove(parent.children, item);
     append(target.children, item);
     parent = target;
+    item.moveCount += 1;
     return 0;
   };
   append(parent.children, item);
@@ -79,25 +81,186 @@ function call(sandbox, name, payload) {
 
 test("repeated utility folder organization reuses one root folder", () => {
   const root = bin("Project");
-  media(root);
+  const existingVideo = media(root);
   const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
   const options = { rootBinName: "TF Organized", organizeMode: "extension", reuseExistingBins: false };
 
-  for (let run = 0; run < 2; run += 1) {
-    const preview = call(sandbox, "previewUtilityFolderOrganization", options);
-    const applied = call(sandbox, "applyUtilityFolderOrganization", {
-      ...options,
-      projectSignature: preview.projectSignature,
-      plannedMoves: preview.plannedMoves
-    });
-    assert.equal(applied.rootBinName, "TF Organized");
-  }
+  const firstPreview = call(sandbox, "previewUtilityFolderOrganization", options);
+  const firstApplied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: firstPreview.projectSignature,
+    plannedMoves: firstPreview.plannedMoves
+  });
+  existingVideo.treePath = "Fixture.prproj\\TF Organized\\MP4\\interview.mp4";
+  const secondPreview = call(sandbox, "previewUtilityFolderOrganization", options);
+  const secondApplied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: secondPreview.projectSignature,
+    plannedMoves: secondPreview.plannedMoves
+  });
+
+  assert.equal(firstApplied.rootBinName, "TF Organized");
+  assert.equal(secondApplied.rootBinName, "TF Organized");
+  assert.equal(secondPreview.plannedMoveCount, 0);
+  assert.equal(secondPreview.unchangedCount, 1);
+  assert.equal(secondApplied.moved, 0);
+  assert.equal(existingVideo.moveCount, 1);
 
   const organizationRoots = Array.from(
     { length: root.children.numItems },
     (_, index) => root.children[index]
   ).filter((item) => /^TF Organized(?:-\d+)?$/.test(item.name));
   assert.deepEqual(organizationRoots.map((item) => item.name), ["TF Organized"]);
+});
+
+test("Given an organized project, When an earlier category arrives, Then rerun keeps existing items and appends only the new category", () => {
+  const root = bin("Project");
+  const existingVideo = media(root, {
+    name: "인터뷰.mp4",
+    nodeId: "existing-video",
+    treePath: "Fixture.prproj\\인터뷰.mp4",
+    getMediaPath() { return "D:/Media/인터뷰.mp4"; }
+  });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+  const options = {
+    rootBinName: "Forder",
+    organizeMode: "numbered",
+    createEmptyBins: false,
+    skipSequences: false
+  };
+
+  const firstPreview = call(sandbox, "previewUtilityFolderOrganization", options);
+  call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: firstPreview.projectSignature,
+    plannedMoves: firstPreview.plannedMoves
+  });
+  existingVideo.treePath = "Fixture.prproj\\Forder\\1. 영상\\인터뷰.mp4";
+  const newSequence = media(root, {
+    name: "새 시퀀스",
+    nodeId: "new-sequence",
+    treePath: "Fixture.prproj\\새 시퀀스",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+
+  const secondPreview = call(sandbox, "previewUtilityFolderOrganization", options);
+
+  assert.equal(secondPreview.plannedMoveCount, 1);
+  assert.equal(secondPreview.unchangedCount, 1);
+  assert.equal(secondPreview.plannedMoves[0].name, "새 시퀀스");
+  assert.equal(secondPreview.plannedMoves[0].targetBinPath, "Forder/2. Sequences");
+  assert.deepEqual(secondPreview.targetBins.map((target) => target.name), ["1. 영상", "2. Sequences"]);
+
+  const secondApplied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: secondPreview.projectSignature,
+    plannedMoves: secondPreview.plannedMoves
+  });
+
+  assert.equal(secondApplied.moved, 1);
+  assert.equal(existingVideo.moveCount, 1);
+  assert.equal(newSequence.moveCount, 1);
+});
+
+test("Given an existing numbered category, When more files of that category arrive, Then rerun reuses its folder without duplicates", () => {
+  const root = bin("Project");
+  const existingVideo = media(root, {
+    name: "기존 영상.mp4",
+    nodeId: "existing-video-same-kind",
+    treePath: "Fixture.prproj\\기존 영상.mp4",
+    getMediaPath() { return "D:/Media/existing.mp4"; }
+  });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+  const options = { rootBinName: "Forder", organizeMode: "numbered", createEmptyBins: false };
+  const firstPreview = call(sandbox, "previewUtilityFolderOrganization", options);
+  call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: firstPreview.projectSignature,
+    plannedMoves: firstPreview.plannedMoves
+  });
+  existingVideo.treePath = "Fixture.prproj\\Forder\\1. 영상\\기존 영상.mp4";
+  const newVideo = media(root, {
+    name: "추가 영상.mp4",
+    nodeId: "new-video-same-kind",
+    treePath: "Fixture.prproj\\추가 영상.mp4",
+    getMediaPath() { return "D:/Media/new.mp4"; }
+  });
+
+  const secondPreview = call(sandbox, "previewUtilityFolderOrganization", options);
+  const secondApplied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: secondPreview.projectSignature,
+    plannedMoves: secondPreview.plannedMoves
+  });
+  const organizationRoot = Array.from({ length: root.children.numItems }, (_, index) => root.children[index])
+    .find((item) => item.name === "Forder");
+  const numberedBins = Array.from({ length: organizationRoot.children.numItems }, (_, index) => organizationRoot.children[index]);
+
+  assert.equal(secondPreview.plannedMoveCount, 1);
+  assert.equal(secondPreview.unchangedCount, 1);
+  assert.equal(secondPreview.plannedMoves[0].targetBinPath, "Forder/1. 영상");
+  assert.equal(secondApplied.moved, 1);
+  assert.equal(existingVideo.moveCount, 1);
+  assert.equal(newVideo.moveCount, 1);
+  assert.deepEqual(numberedBins.map((item) => item.name), ["1. 영상"]);
+  assert.deepEqual(
+    Array.from({ length: numberedBins[0].children.numItems }, (_, index) => numberedBins[0].children[index].name).sort(),
+    ["기존 영상.mp4", "추가 영상.mp4"].sort()
+  );
+});
+
+test("Given a reviewed preview, When an item changes without changing project counts, Then apply rejects the stale plan", () => {
+  const root = bin("Project");
+  const item = media(root, {
+    name: "인터뷰.mp4",
+    nodeId: "mutable-video",
+    treePath: "Fixture.prproj\\인터뷰.mp4",
+    getMediaPath() { return "D:/Media/interview.mp4"; }
+  });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+  const options = {
+    rootBinName: "Forder",
+    organizeMode: "numbered",
+    createEmptyBins: false
+  };
+  const preview = call(sandbox, "previewUtilityFolderOrganization", options);
+
+  item.name = "이름 변경됨.mp4";
+  item.treePath = "Fixture.prproj\\이름 변경됨.mp4";
+  const response = JSON.parse(sandbox.PremiereAgent.applyUtilityFolderOrganization(JSON.stringify({
+    ...options,
+    projectSignature: preview.projectSignature,
+    plannedMoves: preview.plannedMoves
+  })));
+
+  assert.equal(response.ok, false);
+  assert.match(response.error, /changed after preview/i);
+  assert.equal(item.moveCount, 0);
+});
+
+test("Given a reviewed preview, When organization options change, Then apply rejects the mismatched plan", () => {
+  const root = bin("Project");
+  const item = media(root, {
+    name: "인터뷰.mp4",
+    nodeId: "option-change-video",
+    treePath: "Fixture.prproj\\인터뷰.mp4"
+  });
+  const sandbox = loadHost({ name: "Fixture", path: "D:/Fixture.prproj", rootItem: root });
+  const previewOptions = { rootBinName: "Forder", organizeMode: "numbered", createEmptyBins: false };
+  const preview = call(sandbox, "previewUtilityFolderOrganization", previewOptions);
+
+  const response = JSON.parse(sandbox.PremiereAgent.applyUtilityFolderOrganization(JSON.stringify({
+    ...previewOptions,
+    rootBinName: "다른 정리 폴더",
+    projectSignature: preview.projectSignature,
+    plannedMoves: preview.plannedMoves
+  })));
+
+  assert.equal(response.ok, false);
+  assert.match(response.error, /changed after preview/i);
+  assert.equal(item.moveCount, 0);
+  assert.equal(root.children.numItems, 1);
 });
 
 test("legacy numbered root requests resolve to the canonical folder", () => {

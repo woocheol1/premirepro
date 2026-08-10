@@ -54,3 +54,4 @@ tmp/
 *.tmp
 *.temp
 *.bak
+.gstack/

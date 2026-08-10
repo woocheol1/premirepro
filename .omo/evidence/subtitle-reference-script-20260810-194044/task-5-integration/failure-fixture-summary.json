@@ -1,0 +1,6 @@
+﻿{
+    "scenario":  "worker-reference-leak",
+    "expectedExit":  "nonzero",
+    "actualExit":  1,
+    "detected":  true
+}

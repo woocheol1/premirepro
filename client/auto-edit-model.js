@@ -222,14 +222,26 @@
   function candidate(kind, group, range, destination, confidence, signals, reason) {
     var item = { version: VERSION, kind: kind, targetOccurrenceKeys: group.keys.slice(), confidence: Math.round(confidence * 1000) / 1000, sourceSignals: signals.slice().sort(), reason: reason };
     if (range) item.range = range; if (destination) item.destination = destination;
-    item.id = "cand-" + kind + "-" + stableHash([kind, item.targetOccurrenceKeys, range || null, destination || null, item.sourceSignals]).slice(4); return item;
+    item.id = "cand-" + kind + "-" + stableHash([kind, item.targetOccurrenceKeys, range || null, destination || null]).slice(4); return item;
   }
   function generateCandidates(snapshot, features) {
     var result = [], seen = {}, groupList, gapByOccurrence = {};
     if (!snapshot || snapshot.version !== VERSION || !Array.isArray(snapshot.occurrences) || snapshot.hash !== stableHash({ sequence: snapshot.sequence, tracks: snapshot.tracks, occurrences: snapshot.occurrences })) fail("AUTO_EDIT_INVALID_INPUT", "A normalized snapshot is required.");
     if (!features || features.snapshotHash !== snapshot.hash) fail("AUTO_EDIT_STALE_FEATURES", "Feature provenance does not match the current snapshot.");
     if (!["gaps", "shots", "silences", "scenes", "visual"].every(function (key) { return Array.isArray(features[key]); }) || features.hash !== stableHash({ version: features.version, snapshotHash: features.snapshotHash, gaps: features.gaps, shots: features.shots, silences: features.silences, scenes: features.scenes, visual: features.visual })) fail("AUTO_EDIT_INVALID_FEATURES", "Feature set is malformed or changed."); groupList = groups(snapshot);
-    function add(item) { var prior = seen[item.id]; if (prior) { if (canonical(prior) !== canonical(item)) fail("AUTO_EDIT_HASH_COLLISION", "Distinct candidates produced the same ID."); return; } seen[item.id] = item; result.push(item); }
+    function add(item) {
+      var prior = seen[item.id], signals = {}, priorStructure, itemStructure;
+      if (prior) {
+        priorStructure = [prior.kind, prior.targetOccurrenceKeys, prior.range || null, prior.destination || null, prior.reason];
+        itemStructure = [item.kind, item.targetOccurrenceKeys, item.range || null, item.destination || null, item.reason];
+        if (canonical(priorStructure) !== canonical(itemStructure)) fail("AUTO_EDIT_HASH_COLLISION", "Distinct candidates produced the same ID.");
+        prior.sourceSignals.concat(item.sourceSignals).forEach(function (signal) { signals[signal] = true; });
+        prior.sourceSignals = Object.keys(signals).sort();
+        prior.confidence = Math.max(prior.confidence, item.confidence);
+        return;
+      }
+      seen[item.id] = item; result.push(item);
+    }
     groupList.forEach(function (group) { var visualSignals = features.visual.filter(function (signal) { return signal.startFrame < group.endFrame && signal.endFrame > group.startFrame; }), sources = ["timeline:occurrence"].concat(visualSignals.map(function (signal) { return "analysis:visual:" + signal.id; })); add(candidate("keep", group, null, null, group.blocked ? 1 : visualSignals.length ? 0.86 : 0.82, sources, group.blocked ? "보호가 필요한 클립 묶음을 그대로 유지합니다." : visualSignals.length ? "시각 분석 신호가 있는 클립 묶음을 유지할 수 있습니다." : "원본 흐름을 유지할 수 있는 클립 묶음입니다.")); });
     features.silences.forEach(function (signal) { groupList.forEach(function (group) { var start = Math.max(signal.startFrame, group.commonStartFrame), end = Math.min(signal.endFrame, group.commonEndFrame); if (!group.blocked && end > start) add(candidate("remove", group, { startFrame: start, endFrame: end, start: start / snapshot.sequence.frameRate, end: end / snapshot.sequence.frameRate }, null, signal.confidence, ["analysis:" + signal.type + ":" + signal.id], "무음 또는 낮은 오디오 에너지 구간을 제거할 수 있습니다.")); }); });
     features.scenes.forEach(function (scene) { groupList.forEach(function (group) { var hasVideo = group.items.some(function (item) { return item.mediaType === "video"; }), insideAll = group.items.every(function (item) { return scene.timeFrame > item.timeline.startFrame && scene.timeFrame < item.timeline.endFrame; }); if (!group.blocked && hasVideo && insideAll) add(candidate("split", group, { atFrame: scene.timeFrame, at: scene.time }, null, scene.confidence, ["analysis:media-scene:" + scene.id], "장면 변화 지점에서 연결 클립을 함께 분할할 수 있습니다.")); }); });

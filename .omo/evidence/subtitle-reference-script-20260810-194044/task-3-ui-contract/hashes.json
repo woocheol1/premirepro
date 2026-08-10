@@ -1,0 +1,51 @@
+{
+  "scenario": "dirty-worktree before/after targeted Todo 3 hunks",
+  "invocation": "Get-FileHash -Algorithm SHA256 plus git hash-object on client/index.html, client/styles.css, client/i18n.js",
+  "preChange": {
+    "client/index.html": {
+      "sha256": "123554560d3d0f975a2a0d362f938c9ec09db914178138e493c10a98ebb2e4b8",
+      "gitHash": "f217e14bb67d58bed7f5e1abc1c434563193e78c",
+      "gitDiffNumstat": "85 10"
+    },
+    "client/styles.css": {
+      "sha256": "60c7a75bfa468b6a972e9adb2899198dbcb57f168d788aa8beb38d7c180350a4",
+      "gitHash": "8d23790b3d50b7e6fda684258004cf7f89e4028b",
+      "gitDiffNumstat": "735 32"
+    },
+    "client/i18n.js": {
+      "sha256": "985d548d36cb306f6781c10de8ecf7409ca450d9f6db4ba96cde5229b8873f72",
+      "gitHash": "702f514eb0452d09ad0be930aefc560088496a35",
+      "gitDiffNumstat": "46 5"
+    }
+  },
+  "postChange": {
+    "client/index.html": {
+      "sha256": "79d7b6b057e368d61f5b2298f56c413c4e2b94ab1f75e9783593aaaf7a67e598",
+      "gitHash": "8b286dd5c21c831ba6a4d4f082be7b9162b84585",
+      "gitDiffNumstat": "104 10"
+    },
+    "client/styles.css": {
+      "sha256": "d3794c7307388558e83a229a234c8e3e91d6bcf5658749c907d762aaea9b93e3",
+      "gitHash": "b1179999b42858e1ea1e8f8fbfc4c6c41b353920",
+      "gitDiffNumstat": "840 47"
+    },
+    "client/i18n.js": {
+      "sha256": "1edf9ced64ae5afc5b3b06aa34d2e98a2ef4b818ac536c3f165e0033cee03f59",
+      "gitHash": "299be02fbe6c4d2b7dcf9e4e232eb54f97efea51",
+      "gitDiffNumstat": "56 5"
+    }
+  },
+  "newTest": {
+    "path": "tests/subtitle-reference-script-ui.test.js",
+    "sha256": "DD2BCEC53F088A4A990F74411EBBF2CF2EE29CCEAA3F2F54F1E2E85E81BCFFE7"
+  },
+  "interactionController": {
+    "path": "client/index.js",
+    "preSha256": "B556A5787499CD163C104138BE4FFB057250FB515D567B99BB72A66C0BB9A76D",
+    "postSha256": "77EDC1C82E993D2FA117FD5F6A2436F11921ABA97BE5E518E52CCC299DBE36F2",
+    "preDiffNumstat": "1737 306",
+    "postDiffNumstat": "1791 307",
+    "exactOwnHunk": "index-js-own-hunk.patch"
+  },
+  "scope": "Todo 3 targeted client/index.html, client/styles.css, client/i18n.js, tests/subtitle-reference-script-ui.test.js, plus the explicitly authorized narrow client/index.js DOM registry/event/UI-state hunk; no model, persistence, analysis, snapshots, localStorage/history, plan, Boulder, ledger, or unrelated tests were edited."
+}

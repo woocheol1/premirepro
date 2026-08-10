@@ -1,0 +1,13 @@
+command: final evidence file nonempty, JSON parse, and mutation-source scan
+file_count=45
+empty_count=0
+manifest.json JSON_VALID=1
+manual-qa.json JSON_VALID=1
+adversarial-matrix.json JSON_VALID=1
+done-claim.json JSON_VALID=1
+mutation_source_clean=1
+latest_full_suite_exit=0
+latest_focused_1_exit=0
+latest_focused_2_exit=0
+EXIT_CODE=0
+

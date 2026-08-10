@@ -54,6 +54,7 @@ test("Given an active Premiere project host, When the host contract is loaded, T
 
   assert.equal(typeof sandbox.PremiereAgent.listProjectMedia, "function");
   assert.equal(typeof sandbox.PremiereAgent.selectProjectMediaItem, "function");
+  assert.equal(typeof sandbox.PremiereAgent.confirmProjectMediaItemSelection, "function");
 });
 
 test("Given media placed across project sequences, When Project Media is listed, Then every sequence track and timeline range is returned", () => {
@@ -235,20 +236,23 @@ test("Given every remaining Library-supported extension, When project media is l
   });
 });
 
-test("Given multiple open project views and a nested clip nodeId, When selection is requested, Then the deepest matching Bin tab is focused before the target ProjectItem is selected", () => {
+test("Given a nested clip nodeId, When project reveal is requested, Then the host prepares Source Monitor and confirms only Premiere's resulting Project selection", () => {
   const target = projectItem({ name: "선택할 클립.braw", nodeId: "target-node", getMediaPath: () => "D:/media/선택할 클립.braw" });
   const nested = { name: "저장소2", type: 2, children: collection([target]) };
   const parent = { name: "저장소1", type: 2, children: collection([nested]) };
   const project = fixtureProject([parent]);
   project.documentID = "active-doc";
-  const selections = [];
   const events = [];
+  let projectSelection = [];
   const sandbox = loadHost(project, {
+    findMenuCommandId: (label) => /^Bin: /.test(label) ? 77 : 0,
+    executeCommand: (commandId) => { events.push(`focus:${commandId}`); },
+    sourceMonitor: {
+      openProjectItem: (item) => { events.push(`source:${item.nodeId}`); }
+    },
     getProjectViewIDs: () => [101, 202],
     getProjectFromViewID: (viewId) => viewId === 202 ? project : { documentID: "other-doc" },
-    setProjectViewSelection: (items, viewId) => { selections.push({ items, viewId }); events.push(`selection:${viewId}`); },
-    findMenuCommandId: (label) => label === "저장소: 저장소2" ? 9001 : 0,
-    executeCommand: (commandId) => { events.push(`command:${commandId}`); }
+    getProjectViewSelection: (viewId) => viewId === 202 ? projectSelection : []
   });
 
   const response = JSON.parse(sandbox.PremiereAgent.selectProjectMediaItem(JSON.stringify({ projectItemId: "target-node" })));
@@ -257,26 +261,54 @@ test("Given multiple open project views and a nested clip nodeId, When selection
   assert.equal(response.data.type, "selectProjectMediaItem");
   assert.equal(response.data.projectItemId, "target-node");
   assert.equal(response.data.binPath, "저장소1/저장소2");
-  assert.equal(selections.length, 1);
-  assert.equal(selections[0].viewId, 202);
-  assert.equal(selections[0].items.length, 1);
-  assert.equal(selections[0].items[0], target);
-  assert.deepEqual(events, ["command:9001", "selection:202"]);
+  assert.equal(response.data.prepared, true);
+  assert.deepEqual(events, ["focus:77", "source:target-node"]);
+
+  const beforeReveal = JSON.parse(sandbox.PremiereAgent.confirmProjectMediaItemSelection(JSON.stringify({ projectItemId: "target-node" })));
+  assert.equal(beforeReveal.ok, true, beforeReveal.error);
+  assert.equal(beforeReveal.data.selected, false);
+
+  projectSelection = [target];
+  const afterReveal = JSON.parse(sandbox.PremiereAgent.confirmProjectMediaItemSelection(JSON.stringify({ projectItemId: "target-node" })));
+  assert.equal(afterReveal.ok, true, afterReveal.error);
+  assert.equal(afterReveal.data.selected, true);
+  assert.equal(afterReveal.data.viewId, 202);
+});
+
+test("Given a root clip and a saved project name, When project reveal is requested, Then the host focuses Premiere's Window Project submenu name", () => {
+  const target = projectItem({ name: "root.mp4", nodeId: "root-node", getMediaPath: () => "D:/media/root.mp4" });
+  const project = fixtureProject([target]);
+  project.name = "Fixture Project.prproj";
+  const labels = [];
+  const events = [];
+  const sandbox = loadHost(project, {
+    findMenuCommandId: (label) => {
+      labels.push(label);
+      return label === "Fixture Project.prproj" ? 88 : 0;
+    },
+    executeCommand: (commandId) => { events.push(`focus:${commandId}`); },
+    sourceMonitor: {
+      openProjectItem: (item) => { events.push(`source:${item.nodeId}`); }
+    }
+  });
+
+  const response = JSON.parse(sandbox.PremiereAgent.selectProjectMediaItem(JSON.stringify({ projectItemId: "root-node" })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.ok(labels.includes("Fixture Project.prproj"));
+  assert.deepEqual(events, ["focus:88", "source:root-node"]);
 });
 
 test("Given a stale Project Media identity, When selection is requested, Then the host returns an actionable error and changes no selection", () => {
   const project = fixtureProject([projectItem({ nodeId: "current-node" })]);
-  const selections = [];
   const sandbox = loadHost(project, {
-    getProjectViewIDs: () => [1],
-    setProjectViewSelection: (items, viewId) => { selections.push({ items, viewId }); }
+    getProjectViewIDs: () => [1]
   });
 
   const response = JSON.parse(sandbox.PremiereAgent.selectProjectMediaItem(JSON.stringify({ projectItemId: "removed-node" })));
 
   assert.equal(response.ok, false);
   assert.match(response.error, /removed-node|찾을 수|not found/i);
-  assert.equal(selections.length, 0);
 });
 
 test("Given a bounded project scan, When limit values are malformed or oversized, Then the host clamps the scan and reports truncation", () => {

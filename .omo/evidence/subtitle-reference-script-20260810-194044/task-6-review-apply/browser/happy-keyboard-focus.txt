@@ -1,0 +1,1 @@
+적용 #2 QA_NAME_A → QA_NAME_B

@@ -196,6 +196,73 @@
     return result.status === 0 && isCodexVersionText(text);
   }
 
+  function checkCodexConnection(runner, deps) {
+    return new Promise(function (resolve) {
+      var command = runner && runner.command ? runner.command : "";
+      var timeoutMs = deps && deps.connectionTimeoutMs ? deps.connectionTimeoutMs : 15000;
+      var spawnResult;
+      var child;
+      var stdout = "";
+      var stderr = "";
+      var done = false;
+      var timer;
+
+      function finish(status) {
+        if (done) {
+          return;
+        }
+        done = true;
+        clearTimeout(timer);
+        cleanupWindowsBatchWrapper(spawnResult && spawnResult.batchWrapper, deps && deps.fs);
+        resolve({ status: status });
+      }
+
+      if (!command) {
+        finish("not-installed");
+        return;
+      }
+      try {
+        spawnResult = spawnCodexChild(command, ["login", "status"], undefined, deps || {});
+        child = spawnResult.child;
+      } catch (_) {
+        finish("error");
+        return;
+      }
+      timer = setTimeout(function () {
+        killCodexProcessTree(child, deps || {});
+        finish("error");
+      }, timeoutMs);
+      if (child.stdout) {
+        child.stdout.on("data", function (chunk) {
+          stdout = appendLimitedText(stdout, chunk, 4096);
+        });
+      }
+      if (child.stderr) {
+        child.stderr.on("data", function (chunk) {
+          stderr = appendLimitedText(stderr, chunk, 4096);
+        });
+      }
+      child.on("error", function () {
+        finish("error");
+      });
+      child.on("close", function (code) {
+        var text = stdout + "\n" + stderr;
+        if (code === 0) {
+          finish("connected");
+          return;
+        }
+        if (/not logged in|login|auth|credential|unauthori[sz]ed/i.test(text)) {
+          finish("login-required");
+          return;
+        }
+        finish("error");
+      });
+      if (child.stdin && typeof child.stdin.end === "function") {
+        child.stdin.end();
+      }
+    });
+  }
+
   function killCodexProcessTree(child, deps) {
     var childProcess = deps && deps.childProcess;
     var processRef = deps && deps.process ? deps.process : (typeof process !== "undefined" ? process : null);
@@ -1284,6 +1351,7 @@
     buildImagegenAppServerPrompt: buildImagegenAppServerPrompt,
     buildThumbnailUserRequest: buildThumbnailUserRequest,
     findCodexRunner: findCodexRunner,
+    checkCodexConnection: checkCodexConnection,
     failureMessage: failureMessage,
     readCompletedOutputFile: readCompletedOutputFile,
     runCodexImagegenAppServer: runCodexImagegenAppServer,

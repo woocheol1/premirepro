@@ -1,0 +1,7 @@
+{
+    "phase":  "repair-red",
+    "sourceSha256":  "7cd572b0ebfc9dc98652c809026a0ef2b8c680378debd9d44c1b6e8063493a36",
+    "expectedPriorSha256":  "7cd572b0ebfc9dc98652c809026a0ef2b8c680378debd9d44c1b6e8063493a36",
+    "productionUnchangedBeforeRepairRed":  true,
+    "command":  "node --test --test-name-pattern=\"unit notation|one-to-one gates|6999|7000\" tests/subtitle-reference-script-model.test.js"
+}

@@ -273,6 +273,23 @@ test("Given staggered linked A/V and no valid destination track, When signals to
   assert.equal(result.candidates.some((candidate) => candidate.kind === "place"), false);
 });
 
+test("Given duplicate silence signals for the same linked range, When candidates are normalized, Then one removal keeps merged provenance", () => {
+  const result = model().analyze(fixture({
+    signals: [
+      { id: "silence-detector", type: "silence", start: 2, end: 3, confidence: 0.91 },
+      { id: "energy-detector", type: "audioEnergy", start: 2, end: 3, energyDb: -44, confidence: 0.96 }
+    ]
+  }));
+  const removals = result.candidates.filter((candidate) => candidate.kind === "remove");
+
+  assert.equal(removals.length, 1);
+  assert.deepEqual(removals[0].sourceSignals, [
+    "analysis:audioEnergy:energy-detector",
+    "analysis:silence:silence-detector"
+  ]);
+  assert.equal(removals[0].confidence, 0.96);
+});
+
 test("Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash", () => {
   const input = fixture({
     tracks: { video: [track(0, [clip({ speed: 2, sourceOut: 10 })])], audio: [] }
@@ -858,7 +875,7 @@ test("Given a supplied move whose destination overlaps occupied media, When simu
   }))));
   const move = analysis.candidates.find((candidate) => candidate.kind === "move");
   move.destination = { timelineStartFrame: 48, timelineStart: 2, deltaFrames: -72 };
-  move.id = "cand-move-" + dependency.stableHash([move.kind, move.targetOccurrenceKeys, null, move.destination, move.sourceSignals]).slice(4);
+  move.id = "cand-move-" + dependency.stableHash([move.kind, move.targetOccurrenceKeys, null, move.destination]).slice(4);
   analysis.candidateHash = dependency.stableHash(analysis.candidates);
   const plan = api.buildPlan(analysis, "빠른 전개", [move.id]);
   expectPlannerCode(() => api.simulatePlan(analysis, plan), "AUTO_EDIT_TRACK_CAPACITY");
@@ -989,7 +1006,7 @@ test("Given a move that leaves an unintended gap, When simulated, Then it fails 
   }))));
   const move = analysis.candidates.find((candidate) => candidate.kind === "move");
   move.destination = { timelineStartFrame: 96, timelineStart: 4, deltaFrames: -24 };
-  move.id = "cand-move-" + dependency.stableHash([move.kind, move.targetOccurrenceKeys, null, move.destination, move.sourceSignals]).slice(4);
+  move.id = "cand-move-" + dependency.stableHash([move.kind, move.targetOccurrenceKeys, null, move.destination]).slice(4);
   analysis.candidateHash = dependency.stableHash(analysis.candidates);
   const plan = api.buildPlan(analysis, "빠른 전개", [move.id]);
   expectPlannerCode(() => api.simulatePlan(analysis, plan), "AUTO_EDIT_UNINTENDED_GAP");
@@ -1007,7 +1024,7 @@ test("Given a place candidate for a nonexistent track, When simulated, Then trac
   }))));
   const place = analysis.candidates.find((candidate) => candidate.kind === "place");
   place.destination.tracks[0].toTrackIndex = 99;
-  place.id = "cand-place-" + dependency.stableHash([place.kind, place.targetOccurrenceKeys, null, place.destination, place.sourceSignals]).slice(4);
+  place.id = "cand-place-" + dependency.stableHash([place.kind, place.targetOccurrenceKeys, null, place.destination]).slice(4);
   analysis.candidateHash = dependency.stableHash(analysis.candidates);
   const plan = api.buildPlan(analysis, "빠른 전개", [place.id]);
   expectPlannerCode(() => api.simulatePlan(analysis, plan), "AUTO_EDIT_TRACK_CAPACITY");

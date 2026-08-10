@@ -1,0 +1,15 @@
+{
+  "ime": {
+    "value": "한글",
+    "during": "1 / 300",
+    "after": "2 / 300"
+  },
+  "tabKeyboard": [
+    "analysis",
+    "proposal"
+  ],
+  "initialFocus": "cancelAutoEditConfirmButton",
+  "backwardTrap": "applyAutoEditProposalButton",
+  "forwardTrap": "cancelAutoEditConfirmButton",
+  "returnedFocus": "openAutoEditConfirmButton"
+}

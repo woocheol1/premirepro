@@ -197,6 +197,19 @@ function Resolve-TFAgentManagedPython {
   }
 }
 
+function Test-TFAgentVenvPip {
+  param([Parameter(Mandatory = $true)][string] $PythonPath)
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = "Continue"
+    & $PythonPath -m pip --version *> $null
+    $exitCode = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+  return ($exitCode -eq 0)
+}
+
 function Ensure-TFAgentComponentVenv {
   param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
   $uv = Resolve-TFAgentUv
@@ -205,10 +218,15 @@ function Ensure-TFAgentComponentVenv {
   $python = Get-TFAgentComponentPython -Name $Name
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $venv) | Out-Null
   if (!(Test-Path -LiteralPath $python -PathType Leaf)) {
-    & $uv venv --python $managedPython $venv
+    & $uv venv --seed --python $managedPython $venv
     if ($LASTEXITCODE -ne 0) { throw "uv failed to create the $Name environment at $venv." }
   }
   if (!(Test-Path -LiteralPath $python -PathType Leaf)) { throw "$Name environment Python was not created: $python" }
+  if (!(Test-TFAgentVenvPip -PythonPath $python)) {
+    & $uv pip install --python $python "pip" "wheel" "setuptools<82"
+    if ($LASTEXITCODE -ne 0) { throw "uv failed to repair pip in the $Name environment at $venv." }
+    if (!(Test-TFAgentVenvPip -PythonPath $python)) { throw "$Name environment pip is unavailable after repair: $python" }
+  }
   return @{ Uv = $uv; Python = $python; Venv = $venv }
 }
 

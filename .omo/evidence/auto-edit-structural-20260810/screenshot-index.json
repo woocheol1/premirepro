@@ -1,0 +1,326 @@
+[
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-empty-minimum-360x520.png",
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 36732,
+    "sha256": "ac1e28978c924b332879bb13782bc75e9e2a861632775ae929d62e98aa680432"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-analyzed-minimum-360x520.png",
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 31465,
+    "sha256": "2123eeb3693fa761004a455c7bbb4e6cfbd0207afeb96d56394eec413527397d"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-preview-minimum-360x520.png",
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 35929,
+    "sha256": "3c3bab0ded33a04778b1ed611bd1ee4d7520af457268831fbef1bbbf6b5eefae"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-applying-minimum-360x520.png",
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 34481,
+    "sha256": "1c2ec255d3654228d5d21606be0f2b56a7cf105410f08769520c3d76315263ef"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-success-minimum-360x520.png",
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 35050,
+    "sha256": "d9f796b28878610cad6132ba72151ce921ac29ad5ecc2ec04952236dabd7fed8"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-long-warning-minimum-360x520.png",
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 39578,
+    "sha256": "50eb489628d8fa0ba24fd1e342540a570e3c173eea81fdef55bc4857fadaecb7"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-host-unavailable-minimum-360x520.png",
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "width": 360,
+    "height": 520,
+    "bytes": 36871,
+    "sha256": "49770d279250a4a919476d78eadacbc7a1c45064599280cf2b4ce788058a1faa"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-empty-default-420x760.png",
+    "state": "empty",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 47975,
+    "sha256": "037ac4ba52c4624171c767157ba00ea608ecf7e7a22b05aa6227a11aad8a3027"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-analyzed-default-420x760.png",
+    "state": "analyzed",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 48691,
+    "sha256": "51451b3541b0973997000cf882e68b330a4cc1bce8c39f4dc2be337532c0ee52"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-preview-default-420x760.png",
+    "state": "preview",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 57461,
+    "sha256": "70a7cbee371f89af73eac8ea90e6c295451c96e735df3d16c7aa71874a3052ea"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-applying-default-420x760.png",
+    "state": "applying",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 54362,
+    "sha256": "6a4360c8aec8930dee16aa21840389594ab570f2e5237294e8abdf294884f24c"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-success-default-420x760.png",
+    "state": "success",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56084,
+    "sha256": "814dcba67a38da69c538162bdc2beb5a38b13cdb0b1241e9a93828245e0e835a"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-long-warning-default-420x760.png",
+    "state": "long-warning",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56437,
+    "sha256": "64e103bbab06737d2bdd27275f115401385f2206cbf5d5850c97df26ae481772"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-host-unavailable-default-420x760.png",
+    "state": "host-unavailable",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 48105,
+    "sha256": "eb82c3a84e8df882e8bb5d689054fdb45754c85186d36b9393ec664d2a34645b"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-empty-concept-971x1628.png",
+    "state": "empty",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 59871,
+    "sha256": "3a56d605f5d5f55ae7153a49f97a07204ea0b1f0655e59bd6d4c36d84932ad1e"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-analyzed-concept-971x1628.png",
+    "state": "analyzed",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 69353,
+    "sha256": "d012a6d2e52d1fe9cf7eeff041b0eb7c7c940cbf5a36c938f50d3520a0400c84"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-preview-concept-971x1628.png",
+    "state": "preview",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 96671,
+    "sha256": "1ed048d0b5d874adc1003852be951429fe71387eae9ae0657df7b9c24ac17cdd"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-applying-concept-971x1628.png",
+    "state": "applying",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 96166,
+    "sha256": "d58efde5cdfc1fcacae542ace562c3b6a8d0f0555440d65404303d8a021b4dbf"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-success-concept-971x1628.png",
+    "state": "success",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 96135,
+    "sha256": "a56bdf9ded633ce878d7bf55b22742204bf2bb61f21e9522c15c19a65e9393d4"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-long-warning-concept-971x1628.png",
+    "state": "long-warning",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 103983,
+    "sha256": "afad879850ec026f3f4179f559bda332fca00c04b2c88eaa0f162c07257d8404"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-host-unavailable-concept-971x1628.png",
+    "state": "host-unavailable",
+    "viewport": "concept-971x1628",
+    "width": 971,
+    "height": 1628,
+    "bytes": 60667,
+    "sha256": "ec0cfcd5439bf5c0d28f50e3ceab2642b2ead670945230b38d1f65157cd12c46"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-empty-reference-971x1619.png",
+    "state": "empty",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 59825,
+    "sha256": "b4b33b8e03a822e89f65d9db8ed21b107e686b616af7f82a02c5b1d9a7792ebf"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-analyzed-reference-971x1619.png",
+    "state": "analyzed",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 69229,
+    "sha256": "9ae48ada1d521a2f5d3dcda2ab6aab61e5ebb08c070de3f395435ec4fb03df06"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-preview-reference-971x1619.png",
+    "state": "preview",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 96625,
+    "sha256": "0429d374c35bd54db14fd2ea289d0292ceaf2033ed5503adf97d78d9bca48fc8"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-applying-reference-971x1619.png",
+    "state": "applying",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 96120,
+    "sha256": "0701be9c9da06a1e3bb6a0259f275c894a5a26f450bbe8178e752079c8ca338c"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-success-reference-971x1619.png",
+    "state": "success",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 96089,
+    "sha256": "d805639946bd08844734753ec268bc8184109954410d25ce5f2474063e6ad4c1"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-long-warning-reference-971x1619.png",
+    "state": "long-warning",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 103937,
+    "sha256": "413c36f049ca5eff99e847767936bd4168dd506e95cc3894ba9e941bfb1f4a42"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-host-unavailable-reference-971x1619.png",
+    "state": "host-unavailable",
+    "viewport": "reference-971x1619",
+    "width": 971,
+    "height": 1619,
+    "bytes": 60620,
+    "sha256": "d2f328a03058794df6c86b83c8118c93c50ef413af18c3d514d51685a15106e9"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\state-loading-default-420x760.png",
+    "state": "loading",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 47291,
+    "sha256": "6f4bbd34cc2047853e9de04ebce0b5f2bf0e55c86a97c27522a9577c9ef99975"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\state-error-default-420x760.png",
+    "state": "error",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 49022,
+    "sha256": "f8f45a42bff620da8f47bc25d936152a6a6d3ad49415795afa350ec501e060e4"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\state-recovery-default-420x760.png",
+    "state": "recovery",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 48945,
+    "sha256": "7274a5b4302095d25742da96988a4d77f094a23aac27217fa64f2abf6bae2f75"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\state-stopping-default-420x760.png",
+    "state": "stopping",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 54134,
+    "sha256": "6c8d7ec405957c3eeb7c8c4a2d4d54137ce5de95407d033081403baa378cdbd0"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-preview-short-420x520.png",
+    "state": "preview",
+    "viewport": "short-420x520",
+    "width": 420,
+    "height": 520,
+    "bytes": 38095,
+    "sha256": "6646a030432eba9b3d7376c043d38f1d0d66e88ad58865e4e2ed4c1f490660c3"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\layout-preview-short-wide-971x620.png",
+    "state": "preview",
+    "viewport": "short-wide-971x620",
+    "width": 971,
+    "height": 620,
+    "bytes": 63620,
+    "sha256": "db0824fa805ae16690a1395280a56722a67662318ee1417eb920b80ba208fc1f"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\preview-apply-confirm.png",
+    "state": "preview",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 53843,
+    "sha256": "10713d5baf5a0780b4bd8ef6691e386a1d9589e328a1c18bfa8e63e11a646efe"
+  },
+  {
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\auto-edit-structural-20260810\\preview-apply-success.png",
+    "state": "success",
+    "viewport": "default-420x760",
+    "width": 420,
+    "height": 760,
+    "bytes": 56084,
+    "sha256": "814dcba67a38da69c538162bdc2beb5a38b13cdb0b1241e9a93828245e0e835a"
+  }
+]

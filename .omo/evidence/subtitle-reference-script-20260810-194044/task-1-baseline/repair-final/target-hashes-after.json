@@ -1,0 +1,52 @@
+[
+    {
+        "path":  "tests/subtitle-reference-script-controller.test.js",
+        "bytes":  28737,
+        "sha256":  "ecce62138bded45aa84a1c23787bcf22914345aa2b4341b8b747d1e4270fa3bd"
+    },
+    {
+        "path":  "client/index.js",
+        "bytes":  1343635,
+        "sha256":  "77edc1c82e993d2fa117fd5f6a2436f11921aba97be5e518e52ccc299dbe36f2"
+    },
+    {
+        "path":  "client/subtitle-ng-model.js",
+        "bytes":  57155,
+        "sha256":  "ff6969fdf8fc16f2be7f306ce136798d9c4aaafcec7f369719dd8e341a1ec45b"
+    },
+    {
+        "path":  "client/subtitle-history-model.js",
+        "bytes":  4788,
+        "sha256":  "b185bc1fc529880c7872304a6f19fa5c820182f3d01da4269085f7cfcec43cab"
+    },
+    {
+        "path":  "client/subtitle-codex-model.js",
+        "bytes":  22714,
+        "sha256":  "df2ce39d70ca5eef30e5e0c8b5de231340d5e8e4f4093152e61c097fb7fc9519"
+    },
+    {
+        "path":  "client/whisperx-worker.py",
+        "bytes":  6468,
+        "sha256":  "149fe4d3128aa97f007564f238180c8359c7f91b6885a161758ef4dc1b680688"
+    },
+    {
+        "path":  "host/index.jsx",
+        "bytes":  548783,
+        "sha256":  "2d7b71e3742b5ec26b9a0744bd6fafc1276d916b3752036839875678c74b238e"
+    },
+    {
+        "path":  "runtime-lock.json",
+        "bytes":  795,
+        "sha256":  "22e6afa7bd46a3eca4cdd5e96045da59991c008cfc0dcd65723fbff0c8279fc8"
+    },
+    {
+        "path":  "tests/subtitle-ng-model.test.js",
+        "bytes":  30643,
+        "sha256":  "cd8e52bd0f33896eaae43dba9094b69d9f42d321d5107e9363075bcead1de385"
+    },
+    {
+        "path":  "tests/panel-regressions.test.js",
+        "bytes":  448815,
+        "sha256":  "3ca6832192dfb2b4ed246651c3f2a8cfabf050e6e3f1aab06e725d4751d387e7"
+    }
+]

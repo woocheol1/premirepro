@@ -1,0 +1,8 @@
+Final scoped receipt
+HEAD: 458a1889d579adf77cde4570ed1f7fba916f0d91
+Assigned target status: M client/subtitle-ng-model.js; M tests/subtitle-ng-model.test.js; evidence directory untracked as expected.
+Final SHA-256: client/subtitle-ng-model.js F4FC81EAF6C2C275DBD1BBE7806EE00C3800E71D19E2020FA705E95A901F317E
+Final SHA-256: tests/subtitle-ng-model.test.js C8E75804EEC028EDD0BCA885A46A79B7AC25943CCB4DC8B63C4D227E0D60B364
+Diff stat: 289 insertions in client/subtitle-ng-model.js; 242 insertions in tests/subtitle-ng-model.test.js.
+Verifier follow-up: exact 0.2-second slots now pass with a 1e-9 floating-point tolerance; valid metadata-only timed words now preserve the complete original words array.
+Scope note: no UI/index.js, plan, ledger, or unrelated assigned files were edited by this task.

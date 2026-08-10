@@ -542,9 +542,10 @@ function createPremiereEffectHostSandbox(options = {}) {
   return { sandbox, effectCalls };
 }
 
-test("auto edit tab uses an active-snapshot bounded planner and safe compatibility apply", () => {
+test("auto edit tab uses an active-snapshot bounded planner and verified structural transaction apply", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
+  const transactionJs = read("client/auto-edit-transaction.js");
   const css = read("client/styles.css");
   const host = read("host/index.jsx");
   const frameAiIndex = html.indexOf('id="frameAiToolButton"');
@@ -554,6 +555,7 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   const autoEditMarkup = html.slice(autoEditIndex, autoEditDetailEnd);
   const modelLoaderIndex = html.indexOf('src="./auto-edit-model.js"');
   const plannerLoaderIndex = html.indexOf('src="./auto-edit-planner.js"');
+  const transactionLoaderIndex = html.indexOf('src="./auto-edit-transaction.js"');
   const controllerLoaderIndex = html.indexOf('src="./index.js"');
   const refreshSequencesMatch = js.match(/async function refreshAutoEditSequences\(options\) \{([\s\S]*?)\n  function autoEditReusableSignals/);
   const inventoryBridgeMatch = js.match(/async function readTimelineInventory\(\) \{([\s\S]*?)\n  \}\n\n  async function readAutoEditHostSnapshot/);
@@ -562,7 +564,6 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   const promptMatch = js.match(/function buildAutoEditCodexPrompt\(([\s\S]*?)\n  function autoEditCodexRootPath/);
   const generateMatch = js.match(/async function generateAutoEditProposal\(\) \{([\s\S]*?)\n  async function applyAutoEditProposal/);
   const applyMatch = js.match(/async function applyAutoEditProposal\(\) \{([\s\S]*?)\n  function renderAutoEditProposal/);
-  const compatibilityMatch = js.match(/function mapAutoEditCompatibilityActions\(([\s\S]*?)\n  async function applyAutoEditProposal/);
   const hostApplyMatch = host.match(/function applyAutoEditActions\(payload\) \{([\s\S]*?)\n  function applyAction\(/);
 
   assert.ok(autoEditIndex > frameAiIndex, "Auto Edit tab should follow Frame AI");
@@ -602,7 +603,7 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
     assert.doesNotMatch(html, new RegExp('id="' + removedStatusId + '"'), removedStatusId + " should be removed from the auto edit UI");
   }
   assert.match(html, /id="autoEditToolButton"[\s\S]*<strong>자동 편집<\/strong>/);
-  assert.ok(modelLoaderIndex >= 0 && plannerLoaderIndex > modelLoaderIndex && controllerLoaderIndex > plannerLoaderIndex);
+  assert.ok(modelLoaderIndex >= 0 && plannerLoaderIndex > modelLoaderIndex && transactionLoaderIndex > plannerLoaderIndex && controllerLoaderIndex > transactionLoaderIndex);
   assert.match(js, /on\(els\.autoEditToolButton,\s*"click",\s*openAutoEditWorkflow\)/);
   assert.match(js, /function wireAutoEditEvents/);
   assert.match(js, /on\(els\.cancelAutoEditAnalysisButton,\s*"click",\s*cancelAutoEditAnalysis\)/);
@@ -647,18 +648,19 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   assert.match(generateMatch[1], /cancelToken/);
   assert.match(generateMatch[1], /onSoftTimeout/);
   assert.doesNotMatch(generateMatch[1], /hostJsonCall\("applyAutoEditActions"|hostJsonCall\("applyActions"/);
-  assert.ok(compatibilityMatch, "safe compatibility mapping is missing");
-  assert.match(compatibilityMatch[1], /addSequenceMarker/);
-  assert.match(compatibilityMatch[1], /setSequenceInOut/);
-  assert.match(compatibilityMatch[1], /setWorkArea/);
-  assert.match(compatibilityMatch[1], /selectClip/);
-  assert.doesNotMatch(compatibilityMatch[1], /removeClip|moveClip|setClipDisabled|beginAutoEditTransaction/);
   assert.ok(applyMatch, "applyAutoEditProposal is missing");
   assert.match(applyMatch[1], /autoEditValidateLiveSnapshot/);
-  assert.match(applyMatch[1], /mapAutoEditCompatibilityActions/);
-  assert.match(applyMatch[1], /hostJsonCall\("applyAutoEditActions"/);
-  assert.doesNotMatch(applyMatch[1], /hostJsonCall\("applyActions"|beginAutoEditTransaction|applyAutoEditBatch/);
-  assert.match(applyMatch[1], /structuralApplied:\s*false/);
+  assert.match(applyMatch[1], /autoEditTransaction\.apply/);
+  assert.match(applyMatch[1], /snapshotFingerprint:\s*live\.raw\.snapshotFingerprint/);
+  assert.doesNotMatch(applyMatch[1], /mapAutoEditCompatibilityActions|hostJsonCall\("applyAutoEditActions"|hostJsonCall\("applyActions"/);
+  assert.match(transactionJs, /beginAutoEditTransaction/);
+  assert.match(transactionJs, /applyAutoEditBatch/);
+  assert.match(transactionJs, /inspectAutoEditTransaction/);
+  assert.match(transactionJs, /finalizeAutoEditTransaction/);
+  assert.match(transactionJs, /rollbackAutoEditTransaction/);
+  assert.match(transactionJs, /structuralApplied:\s*true/);
+  assert.match(transactionJs, /occurrences:\s*analysis\.snapshot\.occurrences/);
+  assert.match(transactionJs, /plan:\s*plan/);
   assert.match(js, /자동 편집 \[" \+ stage \+ "\] 단계 실패/);
   for (const stage of ["snapshot", "analysis", "planning", "validation", "preview", "apply"]) {
     assert.match(js, new RegExp('"' + stage + '"'));
@@ -671,6 +673,9 @@ test("auto edit tab uses an active-snapshot bounded planner and safe compatibili
   assert.doesNotMatch(hostApplyMatch[1], /setClipDisabled|removeClip|moveClip/);
   assert.match(host, /function validateAutoEditActionForSequence/);
   assert.match(host, /applyAutoEditActions:\s*function/);
+  for (const transactionMethod of ["authorizeAutoEditTransaction", "beginAutoEditTransaction", "applyAutoEditBatch", "inspectAutoEditTransaction", "finalizeAutoEditTransaction", "rollbackAutoEditTransaction"]) {
+    assert.match(host, new RegExp(transactionMethod + ':\\s*function'));
+  }
   assert.match(css, /\.auto-edit-workspace/);
   assert.match(css, /\.auto-edit-action-list/);
   assert.doesNotMatch(html, /ai-edit-model\.js/);
@@ -871,6 +876,20 @@ test("subtitle target discovery prioritizes selected nested timeline clips with 
   assert.equal(first.nestedSequence, true);
   assert.match(first.title, /Nested Clip/);
   assert.match(first.modeLabel, /선택/);
+});
+
+test("subtitle current-clip action immediately applies the selected range to sequence In Out", () => {
+  const { sandbox, inOutState } = createSubtitleHostSandbox();
+  const ranges = parsePremiereAgentResult(sandbox.PremiereAgent.listSubtitleRanges("{}"));
+
+  const result = parsePremiereAgentResult(sandbox.PremiereAgent.setSubtitleSelectionInOut(JSON.stringify({
+    sequenceKey: ranges.sequenceKey
+  })));
+
+  assert.equal(result.inPoint, 10);
+  assert.equal(result.outPoint, 22);
+  assert.equal(inOutState.inPoint, 10);
+  assert.equal(inOutState.outPoint, 22);
 });
 
 test("subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out", () => {
@@ -2256,6 +2275,56 @@ test("Codex adapter rejects non-Codex CODEX_BIN at runtime", () => {
   });
 
   assert.equal(runner, null);
+});
+
+test("Given an installed and authenticated Codex CLI, When connection status is checked, Then it reports connected without exposing login output", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.kill = () => {};
+
+  const resultPromise = adapter.checkCodexConnection({ command: "codex", label: "codex" }, {
+    process: { platform: "darwin", env: {} },
+    childProcess: {
+      spawn(command, args) {
+        assert.equal(command, "codex");
+        assert.deepEqual(args, ["login", "status"]);
+        process.nextTick(() => {
+          child.stdout.emit("data", "Logged in using ChatGPT as private@example.com");
+          child.emit("close", 0);
+        });
+        return child;
+      }
+    },
+    connectionTimeoutMs: 1000
+  });
+
+  assert.deepEqual(await resultPromise, { status: "connected" });
+});
+
+test("Given an installed but signed-out Codex CLI, When connection status is checked, Then it reports login required", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.kill = () => {};
+
+  const resultPromise = adapter.checkCodexConnection({ command: "codex", label: "codex" }, {
+    process: { platform: "darwin", env: {} },
+    childProcess: {
+      spawn() {
+        process.nextTick(() => {
+          child.stderr.emit("data", "Not logged in");
+          child.emit("close", 1);
+        });
+        return child;
+      }
+    },
+    connectionTimeoutMs: 1000
+  });
+
+  assert.deepEqual(await resultPromise, { status: "login-required" });
 });
 
 test("Codex adapter pins exec and app-server calls to Terra medium", () => {

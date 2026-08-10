@@ -1,0 +1,55 @@
+RUN=1
+✔ subtitle create stage preserves existing generate controls and order (0.8783ms)
+✔ subtitle reference script is an unchecked opt-in immediately before generation (0.2534ms)
+✔ reference script dependent controls start hidden or disabled with stable accessible hooks (0.3357ms)
+✔ reference script opt-in has a UI-only enable and clear binding (0.4364ms)
+✔ subtitle reference model is loaded before the controller without disturbing script order (0.2126ms)
+✔ subtitle reference copy has ko/en/ja translations for the opt-in lifecycle (0.6187ms)
+✔ subtitle reference styles are scoped and responsive without introducing overflow (0.2186ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 81.1066
+RUN_EXIT_CODE=0
+
+RUN=2
+✔ subtitle create stage preserves existing generate controls and order (0.8083ms)
+✔ subtitle reference script is an unchecked opt-in immediately before generation (0.2453ms)
+✔ reference script dependent controls start hidden or disabled with stable accessible hooks (0.3356ms)
+✔ reference script opt-in has a UI-only enable and clear binding (0.4233ms)
+✔ subtitle reference model is loaded before the controller without disturbing script order (0.1752ms)
+✔ subtitle reference copy has ko/en/ja translations for the opt-in lifecycle (0.5355ms)
+✔ subtitle reference styles are scoped and responsive without introducing overflow (0.1767ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79.9405
+RUN_EXIT_CODE=0
+
+RUN=3
+✔ subtitle create stage preserves existing generate controls and order (0.8494ms)
+✔ subtitle reference script is an unchecked opt-in immediately before generation (0.2775ms)
+✔ reference script dependent controls start hidden or disabled with stable accessible hooks (0.3292ms)
+✔ reference script opt-in has a UI-only enable and clear binding (0.4063ms)
+✔ subtitle reference model is loaded before the controller without disturbing script order (0.168ms)
+✔ subtitle reference copy has ko/en/ja translations for the opt-in lifecycle (0.6436ms)
+✔ subtitle reference styles are scoped and responsive without introducing overflow (0.3558ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77.4954
+RUN_EXIT_CODE=0
+
+ALL_EXIT_CODES=0,0,0

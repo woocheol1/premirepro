@@ -1,0 +1,10 @@
+{
+  "task": "Todo 1 baseline controller contract repair",
+  "verdict": "DONE",
+  "authoritativeEvidence": "repair-final/done-claim.json",
+  "runSummary": "repair-final/run-summary.json",
+  "requiredSuite": "repair-final/required-three-file-suite.tap",
+  "deliberateMutation": "repair-final/fixture-mutation-failure.tap",
+  "sourceHashes": "repair-final/target-hashes-after.json",
+  "supersedes": "All earlier task-1-baseline claims and receipts predate the verifier-directed repair and are non-authoritative."
+}

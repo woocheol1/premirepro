@@ -110,3 +110,13 @@ test("Premiere installer runs TTS automatic setup without making extension insta
   assert.match(text, /TTS automatic setup did not complete/);
   assert.match(text, /Install-TtsEngineIfAvailable/);
 });
+
+test("panel TTS install verifies the engine while the install busy state is active", () => {
+  const client = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const installFlow = client.match(/async function installTtsEngineFromPanel\(\) \{([\s\S]*?)\n  \}/);
+
+  assert.ok(installFlow, "installTtsEngineFromPanel is missing");
+  assert.match(installFlow[1], /engine = await detectTtsEngineAsync\(\)/);
+  assert.match(installFlow[1], /if \(!engine \|\| !engine\.ready\)/);
+  assert.doesNotMatch(installFlow[1], /await refreshTtsEngineStatus\(\)/);
+});

@@ -8,6 +8,7 @@
     "openProjectSequence",
     "seekTimeline",
     "selectProjectMediaItem",
+    "confirmProjectMediaItemSelection",
     "listProjectMedia"
   ],
   "scripts": [
@@ -16,6 +17,7 @@
     "PremiereAgent.openProjectSequence(\"{\\\"sequenceKey\\\":\\\"id:sequence-main\\\",\\\"sequenceID\\\":\\\"sequence-main\\\"}\")",
     "PremiereAgent.seekTimeline(\"{\\\"sequenceKey\\\":\\\"id:sequence-main\\\",\\\"time\\\":12.25}\")",
     "PremiereAgent.selectProjectMediaItem(\"{\\\"projectItemId\\\":\\\"int-mp4-short\\\"}\")",
+    "PremiereAgent.confirmProjectMediaItemSelection(\"{\\\"projectItemId\\\":\\\"int-mp4-short\\\"}\")",
     "PremiereAgent.listProjectMedia(\"{\\\"limit\\\":5000}\")"
   ],
   "listProjectMediaCalls": 2,

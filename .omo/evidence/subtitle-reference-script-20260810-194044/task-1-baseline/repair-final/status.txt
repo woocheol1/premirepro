@@ -1,0 +1,4 @@
+ M client/index.js
+ M host/index.jsx
+ M tests/panel-regressions.test.js
+?? tests/subtitle-reference-script-controller.test.js

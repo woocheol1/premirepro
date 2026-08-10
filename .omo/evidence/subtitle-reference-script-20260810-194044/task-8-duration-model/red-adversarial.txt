@@ -1,0 +1,4 @@
+RED adversarial regression baseline
+Invocation: node --test --test-name-pattern="subtitle duration" tests/subtitle-ng-model.test.js
+Exit code: 1
+Observed: 11 existing duration tests passed, while 3 newly added adversarial tests failed: exact 0.2-second single slot, exact 0.2-second all batch slots, and valid metadata-only timed words. This captures the independent verifier findings before the corrective implementation.

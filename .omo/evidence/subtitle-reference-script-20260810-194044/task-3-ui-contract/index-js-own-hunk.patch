@@ -1,0 +1,84 @@
+diff --git a/client/index.js b/client/index.js
+index 6c01ece..1a895f5 100644
+--- a/client/index.js
++++ b/client/index.js
+@@ -1437,6 +1437,13 @@
+       "subtitleNgSummary",
+       "subtitleNgCandidateList",
+       "createSubtitleNgMarkersButton",
++      "subtitleReferenceScriptEnabled",
++      "subtitleReferenceScriptPanel",
++      "subtitleReferenceScriptInput",
++      "subtitleReferenceScriptHelp",
++      "subtitleReferenceScriptCount",
++      "subtitleReferenceScriptStatus",
++      "clearSubtitleReferenceScriptButton",
+       "subtitleGenerateActions",
+       "generateSubtitleButton",
+       "cancelSubtitleGenerationButton",
+@@ -1650,6 +1657,48 @@
+     setBootMessage(title, message, true);
+   }
+ 
++  function syncSubtitleReferenceScriptUi() {
++    var enabled = !!(els.subtitleReferenceScriptEnabled && els.subtitleReferenceScriptEnabled.checked);
++    var input = els.subtitleReferenceScriptInput;
++    var panel = els.subtitleReferenceScriptPanel;
++    var help = els.subtitleReferenceScriptHelp;
++    var count = els.subtitleReferenceScriptCount;
++    var status = els.subtitleReferenceScriptStatus;
++    var clear = els.clearSubtitleReferenceScriptButton;
++    if (panel) {
++      panel.hidden = !enabled;
++      panel.setAttribute("aria-hidden", enabled ? "false" : "true");
++    }
++    if (els.subtitleReferenceScriptEnabled) {
++      els.subtitleReferenceScriptEnabled.setAttribute("aria-expanded", enabled ? "true" : "false");
++      els.subtitleReferenceScriptEnabled.setAttribute("aria-checked", enabled ? "true" : "false");
++    }
++    if (input) {
++      input.disabled = !enabled;
++    }
++    if (help) {
++      help.hidden = !enabled;
++    }
++    if (count) {
++      count.hidden = !enabled;
++    }
++    if (status) {
++      status.hidden = !enabled;
++    }
++    if (clear) {
++      clear.disabled = !enabled;
++    }
++  }
++
++  function clearSubtitleReferenceScript() {
++    if (els.subtitleReferenceScriptInput) {
++      els.subtitleReferenceScriptInput.value = "";
++    }
++    if (els.subtitleReferenceScriptEnabled) {
++      els.subtitleReferenceScriptEnabled.checked = false;
++    }
++    syncSubtitleReferenceScriptUi();
++  }
+ 
+   function wireEvents() {
+     wireToolNavTooltips();
+@@ -1877,6 +1926,8 @@
+     on(els.refreshSubtitleSequencesButton, "click", refreshSubtitleSequencesFromButton);
+     on(els.refreshSubtitleGateButton, "click", applySelectedSubtitleSequenceFromButton);
+     on(els.subtitleSequenceSelect, "change", handleSubtitleSequenceSelectionChange);
++    on(els.subtitleReferenceScriptEnabled, "change", syncSubtitleReferenceScriptUi);
++    on(els.clearSubtitleReferenceScriptButton, "click", clearSubtitleReferenceScript);
+     on(els.generateSubtitleButton, "click", generateSubtitleFromSelection);
+     on(els.cancelSubtitleGenerationButton, "click", cancelSubtitleGeneration);
+     on(els.recognizeSequenceCaptionsButton, "click", recognizeSequenceCaptions);
+@@ -1993,6 +2044,7 @@
+       }
+     });
+     on(els.settingsTabList, "keydown", handleSettingsTabKeydown);
++    syncSubtitleReferenceScriptUi();
+   }
+ 
+   function on(element, eventName, handler) {

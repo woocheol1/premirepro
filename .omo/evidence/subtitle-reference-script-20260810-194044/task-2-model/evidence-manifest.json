@@ -1,0 +1,158 @@
+{
+  "command": "node final evidence manifest audit",
+  "generatedAfterCleanupReceipt": true,
+  "manifestSelfExcludedFromInventory": true,
+  "artifactInventory": [
+    {
+      "name": "adversarial-matrix.json",
+      "bytes": 5339,
+      "sha256": "10e42490175e4a9b84a9b86f603629894cc761bb2f29d5684d87e8de5b3b6aaa",
+      "jsonValid": true
+    },
+    {
+      "name": "before-state.json",
+      "bytes": 567,
+      "sha256": "9edef79202adbf8c8b3ddfc7e6cb9a8e00b37ae72b607a777b5903dca9c41f8f",
+      "jsonValid": true
+    },
+    {
+      "name": "cleanup-receipt.json",
+      "bytes": 4320,
+      "sha256": "28ddb8b63e350557e578836356e0bda7c7e2c67c26ad8844ebb793ae99787f01",
+      "jsonValid": true
+    },
+    {
+      "name": "done-claim.json",
+      "bytes": 7436,
+      "sha256": "c3b907473b01beade484412d04369170d08b0162cdc1c0745dd5e6a29f1d4f62",
+      "jsonValid": true
+    },
+    {
+      "name": "fixtures-command.txt",
+      "bytes": 112,
+      "sha256": "70c6172438e57ede82630bd40af7a47f01901886b4f49cfcefc303795cf0fcb7",
+      "jsonValid": null
+    },
+    {
+      "name": "fixtures-summary.json",
+      "bytes": 2096,
+      "sha256": "aa73fb194fbabfe717f58ba6583394a5686dc7c76a5ac06d8ed9f04009a28651",
+      "jsonValid": true
+    },
+    {
+      "name": "manual-fixtures.js",
+      "bytes": 6918,
+      "sha256": "4974617e34c3b0f2bbd2bf6f92a2056ea077ac45874b4aa6cd23738e58e7a303",
+      "jsonValid": null
+    },
+    {
+      "name": "node-check.txt",
+      "bytes": 191,
+      "sha256": "d7c17b80a1c1587081b7deb76ffe16e381f4a020caadc1dfed075b4aa9524485",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-exit.txt",
+      "bytes": 77,
+      "sha256": "4797e9529c77f3f6f1e1fae74be13f203a710117fc9e64659c97e92b77907cf2",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-red-exit.txt",
+      "bytes": 12,
+      "sha256": "cd97d1ac7c97dc0236f7b111dd29bb0195bf55bf73a58410bee5a6513f2b6f82",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-red.tap",
+      "bytes": 1479,
+      "sha256": "23c6d8025f59d1075196d31c25989595810fb88c70422f181e2cfc2d440d7af7",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-repair-red-exit.txt",
+      "bytes": 12,
+      "sha256": "cd97d1ac7c97dc0236f7b111dd29bb0195bf55bf73a58410bee5a6513f2b6f82",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-repair-red.tap",
+      "bytes": 2352,
+      "sha256": "961f57cf6dd0cc81b18ea392db6713055c86e2fcecea50d4ec68fb337e3ea844",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-repeat-exit.txt",
+      "bytes": 86,
+      "sha256": "7ea8e2bddb0f38469dea813f7132eff306d0a1b97a408bb5d3adcc9cacf9bae3",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test-repeat.tap",
+      "bytes": 2345,
+      "sha256": "ec02fc10fe6191397cf8006f62fb4bb241c0661703a2c3791bb094c69cc8d2d8",
+      "jsonValid": null
+    },
+    {
+      "name": "node-test.tap",
+      "bytes": 2347,
+      "sha256": "b6d681573dd7949e0fc360eb7ae7c033c6efb15b423bded3a2762843a75ba58a",
+      "jsonValid": null
+    },
+    {
+      "name": "red-precondition.txt",
+      "bytes": 96,
+      "sha256": "d45de28970ca820840ebae4ba06b9cc197fcfb0e7faa3891532a3d70b989b94a",
+      "jsonValid": null
+    },
+    {
+      "name": "repair-red-precondition.json",
+      "bytes": 414,
+      "sha256": "5a74afb9c500c8e9b697fa984877750cb4ecb454ae094c6129d89bd7a4e801d4",
+      "jsonValid": true
+    },
+    {
+      "name": "scope-status.txt",
+      "bytes": 2234,
+      "sha256": "55d5e5d9f6d520cd19c880686a4bcb6926dafa6414cdbac3c4348aee3a17e220",
+      "jsonValid": null
+    },
+    {
+      "name": "source-hygiene.json",
+      "bytes": 949,
+      "sha256": "af93385d90c2f5014dda9fb5f66f684aa61a7014a0eebe327106487ad3111da5",
+      "jsonValid": true
+    },
+    {
+      "name": "static-boundary-audit.json",
+      "bytes": 430,
+      "sha256": "74d8d73c8859cb617cc2f7444ac6070a63e093fb05db98bb67b34226b0bc4d5e",
+      "jsonValid": true
+    }
+  ],
+  "sourceBindings": {
+    "client/subtitle-reference-model.js": "0002f09b34b399462a358c36bacb85ca08ae6f5d0858e35ea9eb36fc93a1be56",
+    "tests/subtitle-reference-script-model.test.js": "aa4934e3a3338c819d9c2b4beb7a84b74ddf32c36ae4a6f789a35fbc2b19386a",
+    ".omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js": "4974617e34c3b0f2bbd2bf6f92a2056ea077ac45874b4aa6cd23738e58e7a303"
+  },
+  "assertions": {
+    "allArtifactsNonEmpty": true,
+    "allJsonParses": true,
+    "originalRedShowsMissingModule": true,
+    "repairRedBoundToPriorSource": true,
+    "repairRedShowsTwoIntendedFailures": true,
+    "greenShowsTwentySevenPassZeroFail": true,
+    "repeatShowsTwentySevenPassZeroFail": true,
+    "bothSyntaxChecksExitZero": true,
+    "executableFixtureCommandExact": true,
+    "manualHappyAndFailuresHold": true,
+    "unitNotationAndOneToOneHold": true,
+    "rawCoverageBoundaryHolds": true,
+    "staticBoundaryAuditPasses": true,
+    "adversarialMatrixComplete": true,
+    "cleanupReceiptFinalAndMatching": true,
+    "sourceBindingsMatch": true,
+    "doneClaimFinal": true
+  },
+  "exitCode": 0
+}

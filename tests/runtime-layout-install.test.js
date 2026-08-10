@@ -36,6 +36,18 @@ test("runtime helpers isolate Python features and share only FFmpeg", () => {
   assert.match(client, /TF_AGENT_PARENT_PID/);
 });
 
+test("component venv creation seeds pip and repairs an existing unseeded environment", () => {
+  const common = fs.readFileSync(path.join(repoRoot, "runtime-common.ps1"), "utf8");
+
+  assert.match(common, /function Test-TFAgentVenvPip/);
+  assert.match(common, /\$previousErrorActionPreference = \$ErrorActionPreference/);
+  assert.match(common, /\$ErrorActionPreference = "Continue"/);
+  assert.match(common, /& \$uv venv --seed --python \$managedPython \$venv/);
+  assert.match(common, /Test-TFAgentVenvPip -PythonPath \$python/);
+  assert.match(common, /& \$uv pip install --python \$python "pip" "wheel" "setuptools<82"/);
+  assert.match(common, /pip is unavailable after repair/);
+});
+
 test("runtime removal is explicit and installer output is release-first", () => {
   const removal = fs.readFileSync(path.join(repoRoot, "remove-tf-agent-runtime.ps1"), "utf8");
   const builder = fs.readFileSync(path.join(repoRoot, "build-windows-installer.ps1"), "utf8");

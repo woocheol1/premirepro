@@ -31,7 +31,9 @@ test("auto edit exposes only the current active sequence and transcript-free met
     "autoEditClipMetric",
     "autoEditActionMetric",
     "autoEditOriginalDurationMetric",
-    "autoEditExpectedDurationMetric"
+    "autoEditExpectedDurationMetric",
+    "autoEditRemovedDurationMetric",
+    "autoEditAppliedDurationMetric"
   ]) {
     requireId(markup, id);
   }
@@ -95,6 +97,7 @@ test("auto edit preview, recovery, and explicit confirmation have accessible hoo
     "autoEditOriginalDuration",
     "autoEditExpectedDuration",
     "autoEditRemovedDuration",
+    "autoEditAppliedDuration",
     "autoEditOriginalPreservedStatus",
     "autoEditStatus",
     "cancelAutoEditAnalysisButton",

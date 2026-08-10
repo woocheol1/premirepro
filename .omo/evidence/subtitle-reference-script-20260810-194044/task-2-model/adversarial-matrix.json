@@ -1,0 +1,85 @@
+{
+  "task": "Todo 2 deterministic untimed-reference analyzer",
+  "applicable": [
+    {
+      "case": "malformed_input",
+      "status": "PASS",
+      "scenario": "Non-string reference, malformed sidecar JSON, and non-array transcript return typed fallbacks without throwing.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js",
+      "observable": "27 tests pass, including typed malformed-reference, invalid-word-sidecar, and invalid-transcript assertions.",
+      "artifact": "node-test.tap"
+    },
+    {
+      "case": "prompt_injection",
+      "status": "PASS",
+      "scenario": "Instruction-like fixed reference text is tokenized as inert text and the production source contains no execution or network primitives.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node static boundary audit",
+      "observable": "Prompt-like token assertion passes; forbiddenHits is empty.",
+      "artifacts": ["node-test.tap", "static-boundary-audit.json"]
+    },
+    {
+      "case": "stale_state",
+      "status": "PASS",
+      "scenario": "Valid, unrelated, then identical valid calls produce an identical first/third result with no retained module state.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js",
+      "observable": "The stale-state deep-equality test passes.",
+      "artifact": "node-test.tap"
+    },
+    {
+      "case": "dirty_worktree",
+      "status": "PASS",
+      "scenario": "Both assigned source files were absent at start; all task changes remain confined to the two assigned files and the assigned evidence directory.",
+      "invocation": "git status --short --untracked-files=all -- <assigned paths>",
+      "observable": "Scoped status lists only assigned task paths; SHA-256 audit binds the delivered source and test.",
+      "artifacts": ["before-state.json", "scope-status.txt", "source-hygiene.json"]
+    },
+    {
+      "case": "flaky_tests",
+      "status": "PASS",
+      "scenario": "The full focused suite is executed twice against unchanged source.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js (two fresh runs)",
+      "observable": "Both runs report 27 pass, 0 fail, exit 0.",
+      "artifacts": ["node-test.tap", "node-test-repeat.tap", "node-test-exit.txt", "node-test-repeat-exit.txt"]
+    },
+    {
+      "case": "misleading_success_output",
+      "status": "PASS",
+      "scenario": "Success is derived from process exit codes plus programmatic fixture assertions, not log wording.",
+      "invocation": "focused test, syntax check, and manual fixed-fixture driver",
+      "observable": "Exit artifacts are 0; sanitized fixture JSON asserts one high-confidence existing-caption candidate, unchanged timing, and zero suggestions with fallbacks for all failure fixtures.",
+      "artifacts": ["node-test-exit.txt", "node-check.txt", "fixtures-summary.json"]
+    },
+    {
+      "case": "resource_exhaustion",
+      "status": "PASS",
+      "scenario": "A deterministic fixture exceeds cumulative bounded-DP work and a second exceeds the 64-token local gap.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js",
+      "observable": "dp-cell-limit and token-gap-limit tests pass without suggestions.",
+      "artifact": "node-test.tap"
+    },
+    {
+      "case": "number_adjacent_unit_notation",
+      "status": "PASS",
+      "scenario": "A one-token kilometers-to-km substitution next to the same exact number is classified number-sensitive, while compact 12km to two reference tokens remains structurally rejected.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "observable": "The unit suggestion has numberSensitive=true and number-sensitive flag; compactNotationSuggestionCount is 0.",
+      "artifacts": ["node-test.tap", "fixtures-summary.json"]
+    },
+    {
+      "case": "coverage_rounding_boundary",
+      "status": "PASS",
+      "scenario": "6999/20000 exact matches display as 0.35 but gate on raw 0.34995; 7000/20000 passes exactly at 0.35.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "observable": "The below-boundary case returns low-anchor-coverage and the exact-boundary case has an empty fallbackReason.",
+      "artifacts": ["node-test.tap", "fixtures-summary.json", "static-boundary-audit.json"]
+    }
+  ],
+  "notApplicable": [
+    { "case": "network_failure", "status": "N/A", "reason": "The pure model performs no network I/O." },
+    { "case": "authentication", "status": "N/A", "reason": "The pure model has no identity, credential, or authorization boundary." },
+    { "case": "external_service_failure", "status": "N/A", "reason": "No service or subprocess is invoked by the model." },
+    { "case": "filesystem_permissions", "status": "N/A", "reason": "The production model performs no filesystem I/O." },
+    { "case": "cancellation", "status": "N/A", "reason": "All model calls are bounded and synchronous." },
+    { "case": "concurrency_race", "status": "N/A", "reason": "The module is stateless and exposes only synchronous pure functions." }
+  ]
+}

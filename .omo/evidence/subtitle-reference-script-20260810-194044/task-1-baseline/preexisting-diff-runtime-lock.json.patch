@@ -1,0 +1,3 @@
+command: git diff --binary --no-ext-diff -- runtime-lock.json
+exit: 0
+<empty diff: target was clean at baseline capture>

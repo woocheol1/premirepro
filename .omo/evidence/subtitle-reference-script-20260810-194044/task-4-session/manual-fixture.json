@@ -1,0 +1,17 @@
+{
+  "scenario": "reference-session-controller-manual-fixture",
+  "invocation": "node .omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/manual-session-fixture.js",
+  "exitCode": 0,
+  "snapshotFrozen": true,
+  "snapshotOwner": "id:sequence-a",
+  "ownerBDefaulted": true,
+  "ownerARestored": true,
+  "staleSwitchRejected": true,
+  "cancelPreservedDraft": true,
+  "cancelInvalidatedAnalysis": true,
+  "staleCancelRejected": true,
+  "unloadClearedAll": true,
+  "localStorageWriteCount": 0,
+  "historyWriteCount": 0,
+  "serializerSentinelLeak": false
+}

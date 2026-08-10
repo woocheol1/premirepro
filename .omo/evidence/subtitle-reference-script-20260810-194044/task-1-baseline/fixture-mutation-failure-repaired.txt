@@ -1,0 +1,44 @@
+scenario: temporary test-only fixture mutation adds a reference field to the managed worker request for OFF+REF_SECRET_SENTINEL
+command: $env:BASELINE_FIXTURE_MUTATION='worker-reference-leak'; node --test --test-name-pattern='reference OFF preserves' tests/subtitle-reference-script-controller.test.js
+exit: 0
+expected: non-zero because the characterization deep equality rejects the injected worker reference field
+
+✖ reference OFF preserves the audio-only subtitle generation contract (102.2172ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 179.492
+
+✖ failing tests:
+
+test at tests\subtitle-reference-script-controller.test.js:609:1
+✖ reference OFF preserves the audio-only subtitle generation contract (102.2172ms)
+  AssertionError [ERR_ASSERTION]: managed worker request must be unchanged
+  + actual - expected
+  
+    {
+      action: 'transcribe',
+      audioPath: 'C:\\Temp\\premiere-agent-subtitle-baseline\\audio.wav',
+      batchSize: 8,
+      language: 'ko',
+      model: 'large-v3-turbo',
+      outputDir: 'C:\\Temp\\premiere-agent-subtitle-baseline\\run-fixed',
+  -   reference: 'REF_SECRET_SENTINEL'
+    }
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-reference-script-controller.test.js:621:12)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { action: 'transcribe', audioPath: 'C:\\Temp\\premiere-agent-subtitle-baseline\\audio.wav', outputDir: 'C:\\Temp\\premiere-agent-subtitle-baseline\\run-fixed', model: 'large-v3-turbo', language: 'ko', batchSize: 8 },
+    expected: { action: 'transcribe', audioPath: 'C:\\Temp\\premiere-agent-subtitle-baseline\\audio.wav', outputDir: 'C:\\Temp\\premiere-agent-subtitle-baseline\\run-fixed', model: 'large-v3-turbo', language: 'ko', batchSize: 8, reference: 'REF_SECRET_SENTINEL' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+__EXIT_CODE__=1
+

@@ -376,8 +376,8 @@ function createHost(options = {}) {
     return true;
   }
 
-  function qeTrack(mediaType, index) {
-    const track = project.activeSequence[mediaType + "Tracks"][index];
+  function qeTrack(mediaType, index, sequence) {
+    const track = sequence[mediaType + "Tracks"][index];
     if (!track) return null;
     return {
       get numItems() { return track.clips.length; },
@@ -413,11 +413,14 @@ function createHost(options = {}) {
       project: {
         getActiveSequence() {
           if (options.qeUnavailable) return null;
+          const sequence = options.qeStaleSequence || options.qeStaleIdMatchingName ? original : project.activeSequence;
           return {
-            get numVideoTracks() { return project.activeSequence.videoTracks.length; },
-            get numAudioTracks() { return project.activeSequence.audioTracks.length; },
-            getVideoTrackAt(index) { return qeTrack("video", index); },
-            getAudioTrackAt(index) { return qeTrack("audio", index); }
+            sequenceID: sequence.sequenceID,
+            name: options.qeStaleIdMatchingName ? project.activeSequence.name : sequence.name,
+            get numVideoTracks() { return sequence.videoTracks.length; },
+            get numAudioTracks() { return sequence.audioTracks.length; },
+            getVideoTrackAt(index) { return qeTrack("video", index, sequence); },
+            getAudioTrackAt(index) { return qeTrack("audio", index, sequence); }
           };
         }
       }
@@ -530,14 +533,16 @@ function requestFor(host, transform) {
     type: "autoEditTransactionRequest",
     sequenceKey: boundary.sequence.key,
     snapshotFingerprint: boundary.snapshotFingerprint,
-    runHash: model.stableHash({ fixtureRun: "transaction-run-1" }),
+    sequenceHash: normalized.hash,
+    proposalHash: model.stableHash({ fixtureProposal: "transaction-proposal-1" }),
+    runHash: "",
     occurrences: normalized.occurrences,
     plan: {
       version: 1,
       type: "autoEditPlan",
       sequenceHash: normalized.hash,
       candidateHash: model.stableHash(operations.map((item) => item.candidateId)),
-      analysisHash: model.stableHash({ sequenceHash: normalized.hash }),
+      analysisHash: model.stableHash({ version: 1, sequenceHash: normalized.hash, candidateHash: model.stableHash(operations.map((item) => item.candidateId)) }),
       intent: { version: 1, kind: "preset", presetId: "fast", text: "fast" },
       operations
     }
@@ -545,7 +550,35 @@ function requestFor(host, transform) {
   if (transform) request = transform(request, { boundary, normalized, a, b, c, d }) || request;
   request.plan.planHash = model.stableHash(request.plan);
   request.planHash = request.plan.planHash;
+  request.runHash = model.stableHash({
+    type: "autoEditTransactionRun",
+    sequenceHash: request.sequenceHash,
+    snapshotFingerprint: request.snapshotFingerprint,
+    proposalHash: request.proposalHash,
+    planHash: request.planHash
+  });
   return request;
+}
+
+function refreshRunHash(request) {
+  request.runHash = model.stableHash({
+    type: "autoEditTransactionRun",
+    sequenceHash: request.sequenceHash,
+    snapshotFingerprint: request.snapshotFingerprint,
+    proposalHash: request.proposalHash,
+    planHash: request.planHash
+  });
+  return request;
+}
+
+function beginTransaction(host, request) {
+  const authorized = host.call("authorizeAutoEditTransaction", request);
+  if (!authorized.ok) return authorized;
+  return host.call("beginAutoEditTransaction", {
+    ...request,
+    authorizationId: authorized.data.authorizationId,
+    authorizationHash: authorized.data.authorizationHash
+  });
 }
 
 function orderedMutationNames(events) {
@@ -555,6 +588,7 @@ function orderedMutationNames(events) {
 test("Todo5 protocol exports are dedicated and generic Auto Edit actions remain non-structural", () => {
   const host = createHost();
   for (const name of [
+    "authorizeAutoEditTransaction",
     "beginAutoEditTransaction",
     "applyAutoEditBatch",
     "inspectAutoEditTransaction",
@@ -577,7 +611,7 @@ test("staged transaction applies split remove move and place in deterministic ba
   const host = createHost();
   const originalBefore = host.geometry();
   const request = requestFor(host);
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
 
   assert.equal(begun.ok, true, begun.error);
   assert.equal(begun.data.state, "ready");
@@ -656,20 +690,330 @@ test("staged transaction applies split remove move and place in deterministic ba
     const dRows = rows.filter((row) => row.projectItemNodeId === "source-d");
     assert.deepEqual(aRows.map((row) => [row.timelineStart, row.timelineEnd, row.sourceIn, row.sourceOut]), [[0, 2, 0, 2], [2, 4, 2, 4]]);
     assert.deepEqual(bRows.map((row) => [row.timelineStart, row.timelineEnd, row.sourceIn, row.sourceOut]), [[5, 6, 0, 1], [6, 8, 2, 4]]);
-    assert.deepEqual(dRows.map((row) => [row.trackIndex, row.timelineStart, row.timelineEnd, row.sourceIn, row.sourceOut]), [[0, 8, 10, 0, 2]]);
-    assert.deepEqual(cRows.map((row) => [row.trackIndex, row.timelineStart, row.timelineEnd, row.sourceIn, row.sourceOut]), [[2, 12, 14, 0, 2]]);
+    assert.deepEqual(dRows.map((row) => [row.trackIndex, row.timelineStart, row.timelineEnd, row.sourceIn, row.sourceOut]), [[0, 9, 11, 0, 2]]);
+    assert.deepEqual(cRows.map((row) => [row.trackIndex, row.timelineStart, row.timelineEnd, row.sourceIn, row.sourceOut]), [[2, 11, 13, 0, 2]]);
   }
+  assert.equal(staged.end.seconds, 13);
   assert.deepEqual(
     orderedMutationNames(host.events),
     [
       "razor:source-b", "razor:source-b", "remove:source-b",
       "razor:source-b", "razor:source-b", "remove:source-b",
+      "move:source-c", "move:source-c",
       "razor:source-a", "razor:source-a",
-      "move:source-d", "move:source-d",
       "place:source-c:video:2", "remove:source-c",
       "place:source-c:audio:2", "remove:source-c"
     ]
   );
+});
+
+test("wrong transaction hash is rejected without deleting the active staging sequence", () => {
+  const host = createHost();
+  const request = requestFor(host);
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+  const sequenceCount = host.project.sequences.length;
+
+  const rejected = host.call("inspectAutoEditTransaction", {
+    transactionId: begun.data.transactionId,
+    transactionHash: model.stableHash({ wrong: "transaction-hash" })
+  });
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.code, "AUTO_EDIT_TRANSACTION_HASH_MISMATCH");
+  assert.equal(rejected.rollback.attempted, false);
+  assert.equal(host.project.sequences.length, sequenceCount);
+  assert.equal(host.project.activeSequence.sequenceID, begun.data.stagingIdentity.sequenceID);
+
+  const inspected = host.call("inspectAutoEditTransaction", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash
+  });
+  assert.equal(inspected.ok, true, inspected.error);
+});
+
+test("a lost begin response is recovered without cloning a duplicate work sequence", () => {
+  const host = createHost();
+  const request = requestFor(host);
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+  const sequenceCount = host.project.sequences.length;
+
+  const recovered = beginTransaction(host, request);
+  assert.equal(recovered.ok, true, recovered.error);
+  assert.equal(recovered.data.recovered, true);
+  assert.equal(recovered.data.transactionId, begun.data.transactionId);
+  assert.equal(recovered.data.transactionHash, begun.data.transactionHash);
+  assert.equal(recovered.data.stagingIdentity.sequenceID, begun.data.stagingIdentity.sequenceID);
+  assert.equal(host.project.sequences.length, sequenceCount);
+});
+
+test("finalized run hash cannot create another work sequence for the same plan", () => {
+  const host = createHost();
+  const request = requestFor(host);
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+  let current = begun.data;
+  while (current.appliedCount < current.totalOperations) {
+    const applied = host.call("applyAutoEditBatch", {
+      transactionId: begun.data.transactionId,
+      transactionHash: begun.data.transactionHash,
+      runHash: request.runHash,
+      planHash: request.planHash,
+      expectedStagingFingerprint: current.stagingFingerprint,
+      batchSize: Math.min(current.maximumBatchSize || 4, current.totalOperations - current.appliedCount)
+    });
+    assert.equal(applied.ok, true, applied.error);
+    current = applied.data;
+  }
+  const finalized = host.call("finalizeAutoEditTransaction", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash,
+    runHash: request.runHash,
+    planHash: request.planHash,
+    expectedStagingFingerprint: current.stagingFingerprint
+  });
+  assert.equal(finalized.ok, true, finalized.error);
+  const sequenceCount = host.project.sequences.length;
+  host.project.activeSequence = host.original;
+
+  const replayed = beginTransaction(host, request);
+  assert.equal(replayed.ok, false);
+  assert.equal(replayed.code, "AUTO_EDIT_PLAN_ALREADY_APPLIED");
+  assert.equal(replayed.rollback.attempted, false);
+  assert.equal(host.project.sequences.length, sequenceCount);
+});
+
+test("run and analysis provenance must match the exact plan and snapshot", () => {
+  const wrongRunHost = createHost();
+  const wrongRun = requestFor(wrongRunHost);
+  wrongRun.runHash = model.stableHash({ forged: "run" });
+  const rejectedRun = beginTransaction(wrongRunHost, wrongRun);
+  assert.equal(rejectedRun.ok, false);
+  assert.equal(rejectedRun.code, "AUTO_EDIT_RUN_HASH_MISMATCH");
+  assert.equal(wrongRunHost.project.sequences.length, 2);
+
+  const wrongAnalysisHost = createHost();
+  const wrongAnalysis = requestFor(wrongAnalysisHost);
+  wrongAnalysis.plan.analysisHash = model.stableHash({ forged: "analysis" });
+  delete wrongAnalysis.plan.planHash;
+  wrongAnalysis.plan.planHash = model.stableHash(wrongAnalysis.plan);
+  wrongAnalysis.planHash = wrongAnalysis.plan.planHash;
+  refreshRunHash(wrongAnalysis);
+  const rejectedAnalysis = beginTransaction(wrongAnalysisHost, wrongAnalysis);
+  assert.equal(rejectedAnalysis.ok, false);
+  assert.equal(rejectedAnalysis.code, "AUTO_EDIT_ANALYSIS_HASH_MISMATCH");
+  assert.equal(wrongAnalysisHost.project.sequences.length, 2);
+});
+
+test("a fully recomputed client hash chain cannot begin without a host authorization receipt", () => {
+  const host = createHost();
+  const forged = requestFor(host);
+  forged.sequenceHash = model.stableHash({ forged: "sequence" });
+  forged.plan.sequenceHash = forged.sequenceHash;
+  forged.plan.candidateHash = model.stableHash({ forged: "candidates" });
+  forged.plan.analysisHash = model.stableHash({
+    version: 1,
+    sequenceHash: forged.plan.sequenceHash,
+    candidateHash: forged.plan.candidateHash
+  });
+  forged.proposalHash = model.stableHash({ forged: "proposal" });
+  delete forged.plan.planHash;
+  forged.plan.planHash = model.stableHash(forged.plan);
+  forged.planHash = forged.plan.planHash;
+  refreshRunHash(forged);
+
+  const rejected = host.call("beginAutoEditTransaction", forged);
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.code, "AUTO_EDIT_AUTHORIZATION_REQUIRED");
+  assert.equal(rejected.rollback.attempted, false);
+  assert.equal(host.project.sequences.length, 2);
+});
+
+test("completed run replay protection does not evict older finalized plans", () => {
+  const host = createHost();
+  let firstRequest = null;
+  for (let index = 0; index < 65; index += 1) {
+    host.project.activeSequence = host.original;
+    const request = requestFor(host, (value) => {
+      value.plan.operations = [value.plan.operations[1]];
+      return value;
+    });
+    request.proposalHash = model.stableHash({ fixtureProposal: "retained-" + index });
+    refreshRunHash(request);
+    if (!firstRequest) firstRequest = request;
+    const begun = beginTransaction(host, request);
+    assert.equal(begun.ok, true, begun.error);
+    const applied = host.call("applyAutoEditBatch", {
+      transactionId: begun.data.transactionId,
+      transactionHash: begun.data.transactionHash,
+      runHash: request.runHash,
+      planHash: request.planHash,
+      expectedStagingFingerprint: begun.data.stagingFingerprint,
+      batchSize: 1
+    });
+    assert.equal(applied.ok, true, applied.error);
+    const finalized = host.call("finalizeAutoEditTransaction", {
+      transactionId: begun.data.transactionId,
+      transactionHash: begun.data.transactionHash,
+      runHash: request.runHash,
+      planHash: request.planHash,
+      expectedStagingFingerprint: applied.data.stagingFingerprint
+    });
+    assert.equal(finalized.ok, true, finalized.error);
+  }
+  host.project.activeSequence = host.original;
+  const sequenceCount = host.project.sequences.length;
+  const replayed = beginTransaction(host, firstRequest);
+  assert.equal(replayed.ok, false);
+  assert.equal(replayed.code, "AUTO_EDIT_PLAN_ALREADY_APPLIED");
+  assert.equal(host.project.sequences.length, sequenceCount);
+});
+
+test("sequence without a stable Premiere sequence ID is rejected before cloning", () => {
+  const host = createHost();
+  const request = requestFor(host);
+  const sequenceCount = host.project.sequences.length;
+  host.original.sequenceID = "";
+  const rejected = beginTransaction(host, request);
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.code, "AUTO_EDIT_SEQUENCE_ID_UNAVAILABLE");
+  assert.equal(rejected.rollback.attempted, false);
+  assert.equal(host.project.sequences.length, sequenceCount);
+  assert.equal(host.counters.mutationCalls, 0);
+});
+
+test("stale QE active sequence is rejected before any razor mutation", () => {
+  const host = createHost({ qeStaleSequence: true });
+  const originalBefore = host.geometry();
+  const request = requestFor(host, (value) => {
+    value.plan.operations = [value.plan.operations[1]];
+    return value;
+  });
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+  const failed = host.call("applyAutoEditBatch", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash,
+    runHash: request.runHash,
+    planHash: request.planHash,
+    expectedStagingFingerprint: begun.data.stagingFingerprint,
+    batchSize: 1
+  });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.code, "AUTO_EDIT_QE_SEQUENCE_MISMATCH");
+  assert.equal(failed.rollback.ok, true);
+  assert.equal(host.counters.mutationCalls, 0);
+  assert.deepEqual(host.geometry(), originalBefore);
+});
+
+test("mismatched QE sequence ID cannot be bypassed by a matching staging name", () => {
+  const host = createHost({ qeStaleIdMatchingName: true });
+  const originalBefore = host.geometry();
+  const request = requestFor(host, (value) => {
+    value.plan.operations = [value.plan.operations[1]];
+    return value;
+  });
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+  const failed = host.call("applyAutoEditBatch", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash,
+    runHash: request.runHash,
+    planHash: request.planHash,
+    expectedStagingFingerprint: begun.data.stagingFingerprint,
+    batchSize: 1
+  });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.code, "AUTO_EDIT_QE_SEQUENCE_MISMATCH");
+  assert.equal(failed.rollback.ok, true);
+  assert.equal(host.counters.mutationCalls, 0);
+  assert.deepEqual(host.geometry(), originalBefore);
+});
+
+test("remove ripples every later unlocked timeline clip and reduces final sequence duration", () => {
+  const host = createHost();
+  const request = requestFor(host, (value) => {
+    value.plan.operations = [value.plan.operations[1]];
+    return value;
+  });
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+  const applied = host.call("applyAutoEditBatch", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash,
+    runHash: request.runHash,
+    planHash: request.planHash,
+    expectedStagingFingerprint: begun.data.stagingFingerprint,
+    batchSize: 1
+  });
+  assert.equal(applied.ok, true, applied.error);
+  const staging = host.project.activeSequence;
+  assert.equal(staging.end.seconds, 13);
+  const rows = geometry(staging);
+  for (const mediaType of ["video", "audio"]) {
+    const c = rows[mediaType].find((row) => row.projectItemNodeId === "source-c");
+    assert.deepEqual([c.timelineStart, c.timelineEnd], [11, 13]);
+  }
+});
+
+test("multiple disjoint silence removals can target the same linked occurrence back to front", () => {
+  const host = createHost();
+  const originalBefore = host.geometry();
+  const request = requestFor(host, (value, { b }) => {
+    value.plan.operations = [
+      operation("op-remove-b-late", "remove", b, {
+        range: { startFrame: 175, endFrame: 200, start: 7, end: 8 },
+        sortFrame: 175
+      }),
+      operation("op-remove-b-early", "remove", b, {
+        range: { startFrame: 135, endFrame: 150, start: 5.4, end: 6 },
+        sortFrame: 135
+      })
+    ];
+    return value;
+  });
+
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, true, begun.error);
+
+  const applied = host.call("applyAutoEditBatch", {
+    transactionId: begun.data.transactionId,
+    transactionHash: begun.data.transactionHash,
+    runHash: request.runHash,
+    planHash: request.planHash,
+    expectedStagingFingerprint: begun.data.stagingFingerprint,
+    batchSize: 2
+  });
+
+  assert.equal(applied.ok, true, applied.error);
+  assert.deepEqual(Array.from(applied.data.appliedOperationIds), ["op-remove-b-late", "op-remove-b-early"]);
+  assert.equal(applied.data.appliedCount, 2);
+  assert.deepEqual(host.geometry(), originalBefore);
+});
+
+test("overlapping removals on the same linked occurrence fail closed before staging mutation", () => {
+  const host = createHost();
+  const originalBefore = host.geometry();
+  const request = requestFor(host, (value, { b }) => {
+    value.plan.operations = [
+      operation("op-remove-b-first", "remove", b, {
+        range: { startFrame: 150, endFrame: 175, start: 6, end: 7 },
+        sortFrame: 150
+      }),
+      operation("op-remove-b-overlap", "remove", b, {
+        range: { startFrame: 165, endFrame: 190, start: 6.6, end: 7.6 },
+        sortFrame: 165
+      })
+    ];
+    return value;
+  });
+
+  const begun = beginTransaction(host, request);
+  assert.equal(begun.ok, false);
+  assert.equal(begun.code, "AUTO_EDIT_TARGET_REUSED");
+  assert.equal(begun.appliedCount, 0);
+  assert.equal(host.project.sequences.length, 2);
+  assert.deepEqual(host.geometry(), originalBefore);
 });
 
 test("nested sequence TrackItems can be removed inside the disposable staging sequence", () => {
@@ -679,7 +1023,7 @@ test("nested sequence TrackItems can be removed inside the disposable staging se
     value.plan.operations = [value.plan.operations[1]];
     return value;
   });
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
 
   assert.equal(begun.ok, true, begun.error);
   const applied = host.call("applyAutoEditBatch", {
@@ -713,22 +1057,31 @@ test("duplicate source occurrences resolve by strong occurrence identity rather 
     type: "autoEditPlan",
     sequenceHash: normalized.hash,
     candidateHash: model.stableHash(["candidate-op-remove-duplicate-a"]),
-    analysisHash: model.stableHash({ sequenceHash: normalized.hash }),
+    analysisHash: model.stableHash({ version: 1, sequenceHash: normalized.hash, candidateHash: model.stableHash(["candidate-op-remove-duplicate-a"]) }),
     intent: { version: 1, kind: "preset", presetId: "fast", text: "fast" },
     operations
   };
   plan.planHash = model.stableHash(plan);
+  const proposalHash = model.stableHash({ fixtureProposal: "duplicate-source-proposal" });
   const request = {
     version: 1,
     type: "autoEditTransactionRequest",
     sequenceKey: boundary.sequence.key,
     snapshotFingerprint: boundary.snapshotFingerprint,
-    runHash: model.stableHash({ fixtureRun: "duplicate-source-run" }),
+    sequenceHash: normalized.hash,
+    proposalHash,
+    runHash: model.stableHash({
+      type: "autoEditTransactionRun",
+      sequenceHash: normalized.hash,
+      snapshotFingerprint: boundary.snapshotFingerprint,
+      proposalHash,
+      planHash: plan.planHash
+    }),
     occurrences: normalized.occurrences,
     plan,
     planHash: plan.planHash
   };
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   const applied = host.call("applyAutoEditBatch", {
     transactionId: begun.data.transactionId,
@@ -821,9 +1174,12 @@ test("begin preflight fails closed for locked offline stale range destination co
       const host = definition.host();
       const originalBefore = host.geometry();
       const request = requestFor(host, definition.transform ? (value) => definition.transform(value) || value : null);
-      if (definition.change) definition.change(host, request);
+      if (definition.change) {
+        definition.change(host, request);
+        refreshRunHash(request);
+      }
       if (definition.afterRequest) definition.afterRequest(request);
-      const response = host.call("beginAutoEditTransaction", request);
+      const response = beginTransaction(host, request);
       assert.equal(response.ok, false);
       assert.equal(response.code, definition.code, response.error);
       assert.equal(response.rollback.attempted, false);
@@ -853,7 +1209,7 @@ test("operation count and batch maximum fail closed with exact rollback envelope
     ));
     return value;
   });
-  const rejected = tooManyHost.call("beginAutoEditTransaction", tooMany);
+  const rejected = beginTransaction(tooManyHost, tooMany);
   assert.equal(rejected.ok, false);
   assert.equal(rejected.code, "AUTO_EDIT_TOO_MANY_OPERATIONS");
   assert.equal(rejected.rollback.attempted, false);
@@ -861,7 +1217,7 @@ test("operation count and batch maximum fail closed with exact rollback envelope
   const host = createHost();
   const request = requestFor(host);
   const originalBefore = host.geometry();
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   const failed = host.call("applyAutoEditBatch", {
     transactionId: begun.data.transactionId,
@@ -885,7 +1241,7 @@ test("stale staging fingerprints roll back the exact staging sequence and reopen
   const host = createHost();
   const request = requestFor(host);
   const originalBefore = host.geometry();
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   host.mutateStaging();
   const failed = host.call("applyAutoEditBatch", {
@@ -912,11 +1268,11 @@ test("injected operation two failure never reports partial success and rolls bac
     const request = requestFor(host, (value, fixture) => {
       value.plan.operations = [
         operation("op-remove-b", "remove", fixture.b, { range: { startFrame: 150, endFrame: 175, start: 6, end: 7 }, sortFrame: 150 }),
-        operation("op-move-d", "move", fixture.d, { destination: { timelineStartFrame: 225, timelineStart: 9, deltaFrames: -25 }, sortFrame: 250 })
+        operation("op-move-d", "move", fixture.d, { destination: { timelineStartFrame: 275, timelineStart: 11, deltaFrames: 25 }, sortFrame: 250 })
       ];
       return value;
     });
-    const begun = host.call("beginAutoEditTransaction", request);
+    const begun = beginTransaction(host, request);
     assert.equal(begun.ok, true, begun.error);
     const failed = host.call("applyAutoEditBatch", {
       transactionId: begun.data.transactionId,
@@ -947,7 +1303,7 @@ test("cancel requested for an atomic batch enters stopping then finishes the bat
   const host = createHost();
   const originalBefore = host.geometry();
   const request = requestFor(host);
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   const cancelled = host.call("applyAutoEditBatch", {
     transactionId: begun.data.transactionId,
@@ -980,7 +1336,7 @@ test("protected caption structural changes are detected without reading text and
     })];
     return value;
   });
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   const failed = host.call("applyAutoEditBatch", {
     transactionId: begun.data.transactionId,
@@ -1003,11 +1359,11 @@ test("cleanup failure exposes exact identities and retry cleanup deletes only th
   const request = requestFor(host, (value, fixture) => {
     value.plan.operations = [
       operation("op-remove-b", "remove", fixture.b, { range: { startFrame: 150, endFrame: 175, start: 6, end: 7 }, sortFrame: 150 }),
-      operation("op-move-d", "move", fixture.d, { destination: { timelineStartFrame: 225, timelineStart: 9, deltaFrames: -25 }, sortFrame: 250 })
+      operation("op-move-d", "move", fixture.d, { destination: { timelineStartFrame: 275, timelineStart: 11, deltaFrames: 25 }, sortFrame: 250 })
     ];
     return value;
   });
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   const failed = host.call("applyAutoEditBatch", {
     transactionId: begun.data.transactionId,
@@ -1044,7 +1400,7 @@ test("cleanup failure exposes exact identities and retry cleanup deletes only th
 test("explicit rollback removes exact staging and records a deterministic manual transaction fixture", () => {
   const host = createHost();
   const request = requestFor(host);
-  const begun = host.call("beginAutoEditTransaction", request);
+  const begun = beginTransaction(host, request);
   assert.equal(begun.ok, true, begun.error);
   const inspected = host.call("inspectAutoEditTransaction", {
     transactionId: begun.data.transactionId,
@@ -1062,6 +1418,7 @@ test("explicit rollback removes exact staging and records a deterministic manual
     schemaVersion: 1,
     scenario: "Todo5 deterministic staged host transaction",
     protocol: [
+      "authorizeAutoEditTransaction",
       "beginAutoEditTransaction",
       "applyAutoEditBatch",
       "inspectAutoEditTransaction",

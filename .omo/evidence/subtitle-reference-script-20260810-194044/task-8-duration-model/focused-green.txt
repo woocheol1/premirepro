@@ -1,0 +1,6 @@
+GREEN focused validation
+Invocation: node --test --test-name-pattern="subtitle duration" tests/subtitle-ng-model.test.js (run twice in separate Node processes)
+Run 1 exit code: 0; 11 passed, 0 failed.
+Run 2 exit code: 0; 14 passed, 0 failed.
+Final rerun after the verifier fixes: exit code 0; 14 passed, 0 failed.
+Scenarios covered: single/all apply, next-start and finite-bound clamps, Infinity fallback, decimal rounding, exact 0.2-second single/batch slots, words preservation/deletion including metadata-only timed words, all failure codes, invalid timing/order, atomic short-slot rollback, and result shape.

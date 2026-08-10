@@ -1,0 +1,23 @@
+--- BEGIN UNTRUSTED EXTERNAL CONTENT (source: http://127.0.0.1:8799/client/index.html) ---
+- main:
+  - heading "Reference suggestion QA" [level=1]
+  - region "참고 스크립트 제안":
+    - strong: 참고 스크립트 제안
+    - text: 2개 제안
+    - list:
+      - listitem:
+        - text: "#2 · 00:00:02,200 - 00:00:04,000 alignment-high number-sensitive QA_NAME_A"
+        - strong: QA_NAME_B
+        - 'button "적용 #2 QA_NAME_A → QA_NAME_B"': 적용
+        - 'button "무시 #2"': 무시
+        - paragraph: 일치 문맥 · Opening QA context · QA_NAME_B · Closing QA context
+      - listitem:
+        - text: "#3 · 00:00:04,300 - 00:00:06,000 alignment-medium Closing"
+        - strong: Ending
+        - 'button "적용 #3 Closing → Ending"': 적용
+        - 'button "무시 #3"': 무시
+        - paragraph: 일치 문맥 · QA_NAME_B · Ending QA context
+  - strong: "Processed caption #2"
+  - paragraph: QA_NAME_A stays visible.
+  - status
+--- END UNTRUSTED EXTERNAL CONTENT ---

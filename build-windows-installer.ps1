@@ -125,7 +125,6 @@ if ($Version -and $Version -ne $manifestVersion) {
   throw "Requested installer version $Version does not match manifest version $manifestVersion."
 }
 $packageVersion = $manifestVersion
-$outputBaseFilename = "TF-agent-$packageVersion-setup"
 $packageScript = Join-Path $sourceRoot "package-premiere-agent.ps1"
 $verifyScript = Join-Path $sourceRoot "verify-premiere-agent-package.ps1"
 $powershellRunner = Get-PowerShellRunner
@@ -167,22 +166,24 @@ if (!$SkipPackageVerify) {
 
 $iscc = Get-InnoCompiler
 Write-Step "Using Inno Setup compiler: $iscc"
-$isccArgs = @(
-  "/Qp",
-  "/DSourceDir=$packageRoot",
-  "/DAppVersion=$packageVersion",
-  "/DOutputDir=$outputRootPath",
-  "/DOutputBaseFilename=$outputBaseFilename",
-  $innoScript
-)
-& $iscc @isccArgs
-if ($LASTEXITCODE -ne 0) {
-  throw "Inno Setup compiler failed with exit code $LASTEXITCODE"
-}
+foreach ($artifactKind in @("setup", "update")) {
+  $outputBaseFilename = "TF-agent-$packageVersion-$artifactKind"
+  $isccArgs = @(
+    "/Qp",
+    "/DSourceDir=$packageRoot",
+    "/DAppVersion=$packageVersion",
+    "/DOutputDir=$outputRootPath",
+    "/DOutputBaseFilename=$outputBaseFilename",
+    $innoScript
+  )
+  & $iscc @isccArgs
+  if ($LASTEXITCODE -ne 0) {
+    throw "Inno Setup compiler failed for $artifactKind with exit code $LASTEXITCODE"
+  }
 
-$installerPath = Join-Path $outputRootPath ($outputBaseFilename + ".exe")
-if (!(Test-Path -LiteralPath $installerPath -PathType Leaf)) {
-  throw "Expected installer was not created: $installerPath"
+  $installerPath = Join-Path $outputRootPath ($outputBaseFilename + ".exe")
+  if (!(Test-Path -LiteralPath $installerPath -PathType Leaf)) {
+    throw "Expected $artifactKind installer was not created: $installerPath"
+  }
+  Write-Step "Windows $artifactKind installer: $installerPath"
 }
-
-Write-Step "Windows installer: $installerPath"

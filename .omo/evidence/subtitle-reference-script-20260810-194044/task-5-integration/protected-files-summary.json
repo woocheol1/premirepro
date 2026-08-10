@@ -1,0 +1,10 @@
+﻿{
+    "changedFiles":  [
+                         "host/index.jsx"
+                     ],
+    "untouchedFiles":  [
+                           "client/whisperx-worker.py",
+                           "runtime-lock.json"
+                       ],
+    "taskKeywordHits":  0
+}

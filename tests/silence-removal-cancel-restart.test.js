@@ -97,6 +97,9 @@ test("silence removal pauses at the current range and resumes from the next unfi
           }
         });
       }
+      if (name === "refreshSilenceRemovalTransaction") {
+        return JSON.stringify({ ok: true, data: { refreshed: true, stagedSequenceKey: "staging-1" } });
+      }
       if (name === "commitSilenceRemovalTransaction") {
         commitCalls += 1;
         return JSON.stringify({

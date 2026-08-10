@@ -1,0 +1,1380 @@
+command: git diff --binary --no-ext-diff -- host/index.jsx
+exit: 0
+warning: in the working copy of 'host/index.jsx', LF will be replaced by CRLF the next time Git touches it
+diff --git a/host/index.jsx b/host/index.jsx
+index baa20e0..5623130 100644
+--- a/host/index.jsx
++++ b/host/index.jsx
+@@ -103,6 +103,57 @@
+     }, null);
+   }
+ 
++  function focusedTimelineSequence(project) {
++    var fallback = activeSequence(project);
++    var qeSequence;
++    var qeID;
++    var qeName;
++    var sequences;
++    var count;
++    var sequence;
++    var identity;
++    var nameMatch = null;
++    var nameMatchCount = 0;
++    var i;
++    safeValue(function () {
++      if (app && app.enableQE) {
++        app.enableQE();
++      }
++      return true;
++    }, false);
++    qeSequence = safeValue(function () {
++      return typeof qe !== "undefined" && qe && qe.project && qe.project.getActiveSequence
++        ? qe.project.getActiveSequence()
++        : null;
++    }, null);
++    if (!project || !qeSequence) {
++      return fallback;
++    }
++    qeID = trimText(safeValue(function () {
++      return firstValue(qeSequence, ["sequenceID", "guid", "id"], "");
++    }, ""));
++    qeName = trimText(safeValue(function () {
++      return firstValue(qeSequence, ["name", "sequenceName"], "");
++    }, ""));
++    sequences = safeValue(function () { return project.sequences || null; }, null);
++    count = sequenceCollectionCount(sequences);
++    for (i = 0; i < count; i += 1) {
++      sequence = itemAt(sequences, i);
++      if (!sequence) {
++        continue;
++      }
++      identity = sequenceIdentity(sequence);
++      if (qeID && (identity.sequenceID === qeID || identity.sequenceKey === qeID || identity.sequenceKey === "id:" + qeID)) {
++        return sequence;
++      }
++      if (qeName && identity.sequenceName === qeName) {
++        nameMatch = sequence;
++        nameMatchCount += 1;
++      }
++    }
++    return nameMatchCount === 1 ? nameMatch : fallback;
++  }
++
+   function timeDisplay(value) {
+     if (value === null || value === undefined) {
+       return null;
+@@ -836,6 +887,30 @@
+     };
+   }
+ 
++  function setSubtitleSelectionInOut(payload) {
++    var sequence = requireActiveSequence();
++    var identity = sequenceIdentity(sequence);
++    var expectedKey = String(firstValue(payload || {}, ["sequenceKey"], "") || "");
++    var selected;
++    if (expectedKey && identity.sequenceKey && expectedKey !== identity.sequenceKey) {
++      throw new Error("Active sequence changed. Refresh subtitle ranges and try again.");
++    }
++    selected = selectedTimelineRange(sequence);
++    if (!selected) {
++      throw new Error("Select a clip in the active sequence, then choose the current subtitle selection again.");
++    }
++    if (!sequence.setInPoint || !sequence.setOutPoint) {
++      throw new Error("This Premiere Pro host cannot set the active sequence In/Out range.");
++    }
++    sequence.setInPoint(Math.max(0, selected.start));
++    sequence.setOutPoint(Math.max(0, selected.end));
++    return {
++      sequenceKey: identity.sequenceKey,
++      inPoint: Math.max(0, selected.start),
++      outPoint: Math.max(0, selected.end)
++    };
++  }
++
+   function audioTimelineBounds(sequence) {
+     var tracks = safeValue(function () { return sequence.audioTracks; }, null);
+     var trackCount = collectionCount(tracks);
+@@ -1078,6 +1153,37 @@
+     };
+   }
+ 
++  function inspectTimelineSelection() {
++    var sequence = requireActiveSequence();
++    var identity = sequenceIdentity(sequence);
++    var selected = selectedTimelineRange(sequence);
++    var clips = selected && selected.selectedClips ? selected.selectedClips : [];
++    var selectionParts = [];
++    var clip;
++    var i;
++    for (i = 0; i < clips.length; i += 1) {
++      clip = clips[i] || {};
++      selectionParts.push([
++        String(clip.id || ""),
++        String(clip.projectItemNodeId || ""),
++        String(clip.mediaType || ""),
++        Math.round(Number(clip.timelineStart || 0) * 1000),
++        Math.round(Number(clip.timelineEnd || 0) * 1000)
++      ].join(":"));
++    }
++    selectionParts.sort();
++    return {
++      type: "timelineSelectionSnapshot",
++      sequenceKey: identity.sequenceKey,
++      sequenceID: identity.sequenceID,
++      sequenceName: identity.sequenceName,
++      selectionKey: identity.sequenceKey + "|" + (selectionParts.length ? selectionParts.join("|") : "none"),
++      selectedItemCount: selected ? Number(selected.selectedItemCount || 0) : 0,
++      timelineStart: selected ? Number(selected.start || 0) : 0,
++      timelineEnd: selected ? Number(selected.end || 0) : 0
++    };
++  }
++
+   function subtitleSelectedRangeLabel(selected) {
+     var name = selected && selected.selectedClipName ? selected.selectedClipName : "";
+     var count = Number(selected && selected.selectedItemCount ? selected.selectedItemCount : 0);
+@@ -1236,7 +1342,9 @@
+     var sequences;
+     var count;
+     var limit = integerNumber(firstValue(payload || {}, ["limit"], 500), 500, 1, 5000);
+-    var active = activeSequence(project);
++    var active = payload && payload.preferTimelineFocus === true
++      ? focusedTimelineSequence(project)
++      : activeSequence(project);
+     var activeIdentity = active ? sequenceIdentity(active) : null;
+     var activeKey = activeIdentity ? activeIdentity.sequenceKey : "";
+     var result = [];
+@@ -1961,8 +2069,8 @@
+     var target;
+     var i;
+     var j;
+-    if (videoItems.length !== 1 || !audioItems.length) {
+-      throw new Error("Select one linked video clip and its audio clip in the active sequence.");
++    if (!audioItems.length || videoItems.length > 1 || (!videoItems.length && audioItems.length !== 1)) {
++      throw new Error("Select one audio clip, or one linked video clip and its audio clip, in the active sequence.");
+     }
+     for (i = 0; i < videoItems.length; i += 1) {
+       for (j = 0; j < audioItems.length; j += 1) {
+@@ -2016,7 +2124,7 @@
+       selectedItemCount: items.length,
+       selectedVideoCount: videoItems.length,
+       selectedAudioCount: audioItems.length,
+-      selectedClipName: videoItems[0].clipName || audioItems[0].clipName || "Selected clip",
++      selectedClipName: (videoItems.length ? videoItems[0].clipName : "") || audioItems[0].clipName || "Selected clip",
+       timelineStart: start,
+       timelineEnd: end,
+       duration: end - start,
+@@ -2393,15 +2501,22 @@
+       }
+       return "";
+     }, "");
+-    return /^\d+[:;]\d{2}[:;]\d{2}[:;]\d{2}$/.test(formatted)
+-      ? formatted
+-      : manualTimecode(sequence, seconds);
++    var frameRate;
++    if (/^\d+[:;]\d{2}[:;]\d{2}[:;]\d{2}$/.test(formatted)) {
++      return formatted;
++    }
++    frameRate = 1 / sequenceFrameDurationSeconds(sequence);
++    if (isNaN(frameRate) || Math.abs(frameRate - Math.round(frameRate)) > 0.001) {
++      throw new Error("Premiere did not provide a formatted timecode for this fractional frame-rate sequence.");
++    }
++    return manualTimecode(sequence, seconds);
+   }
+ 
+   function qeRazorTimecode(sequence, seconds) {
+     var frameDuration = sequenceFrameDurationSeconds(sequence);
+-    var probeSeconds = Number(seconds) + (frameDuration * 0.25);
+-    return manualTimecode(sequence, probeSeconds);
++    var zeroPoint = timeSeconds(safeValue(function () { return sequence.zeroPoint; }, null), 0);
++    var probeSeconds = Number(seconds) + (isNaN(zeroPoint) ? 0 : zeroPoint) + (frameDuration * 0.25);
++    return timecodeForSequence(sequence, probeSeconds);
+   }
+ 
+   function razorTrack(track, timecode) {
+@@ -2416,6 +2531,29 @@
+     return beforeCount >= 0 && afterCount > beforeCount;
+   }
+ 
++  function ensureQeSequenceMatches(sequence, qeSequence) {
++    var identity = sequenceIdentity(sequence);
++    var qeID = trimText(safeValue(function () {
++      return firstValue(qeSequence, ["sequenceID", "guid", "id"], "");
++    }, ""));
++    var qeName = trimText(safeValue(function () {
++      return firstValue(qeSequence, ["name", "sequenceName"], "");
++    }, ""));
++    var comparable = false;
++    var matched = false;
++    if (qeID && identity.sequenceID) {
++      comparable = true;
++      matched = qeID === identity.sequenceID || qeID === identity.sequenceKey || "id:" + qeID === identity.sequenceKey;
++    }
++    if (qeName && identity.sequenceName) {
++      comparable = true;
++      matched = matched || qeName === identity.sequenceName;
++    }
++    if (comparable && !matched) {
++      throw new Error("QE active sequence does not match the silence work sequence. Refresh the timeline and try again.");
++    }
++  }
++
+   function razorAllTracks(sequence, seconds) {
+     var timecode;
+     var qeSequence;
+@@ -2434,6 +2572,7 @@
+     if (!qeSequence) {
+       throw new Error("Premiere QE timeline API is not available for razor cuts.");
+     }
++    ensureQeSequenceMatches(sequence, qeSequence);
+     timecode = qeRazorTimecode(sequence, seconds);
+     count = Number(safeValue(function () { return qeSequence.numVideoTracks; }, 0));
+     for (i = 0; i < count; i += 1) {
+@@ -2480,6 +2619,7 @@
+     if (!qeSequence) {
+       throw new Error("Premiere QE timeline API is not available for razor cuts.");
+     }
++    ensureQeSequenceMatches(sequence, qeSequence);
+     timecode = qeRazorTimecode(sequence, seconds);
+     for (id in ids) {
+       if (!ids.hasOwnProperty(id)) {
+@@ -2742,6 +2882,152 @@
+     return result;
+   }
+ 
++  function collectQeItemsFromTrack(qeTrack, mediaType, trackIndex, start, end, mode, result, seen) {
++    var tolerance = 0.04;
++    var minimumOverlap = 0.001;
++    var count = Number(safeValue(function () { return qeTrack && qeTrack.numItems; }, 0));
++    var clip;
++    var typeText;
++    var clipStart;
++    var clipEnd;
++    var include;
++    var i;
++    for (i = 0; qeTrack && i < count; i += 1) {
++      clip = safeValue(function () { return qeTrack.getItemAt ? qeTrack.getItemAt(i) : null; }, null);
++      typeText = lowerText(safeValue(function () { return String(clip && clip.type || ""); }, ""));
++      if (!clip || typeText === "transition" || typeText === "empty" || typeText === "gap" || !clip.remove) {
++        continue;
++      }
++      clipStart = timeSeconds(safeValue(function () { return clip.start; }, null), NaN);
++      clipEnd = timeSeconds(safeValue(function () { return clip.end; }, null), NaN);
++      if (isNaN(clipStart) || isNaN(clipEnd)) {
++        continue;
++      }
++      include = mode === "after"
++        ? clipStart >= end - tolerance
++        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + minimumOverlap;
++      if (include) {
++        addTrackItem(result, seen, {
++          mediaType: mediaType,
++          trackIndex: trackIndex,
++          clipIndex: i,
++          clip: clip,
++          name: safeValue(function () { return String(clip.name || ""); }, ""),
++          start: clipStart,
++          end: clipEnd
++        });
++      }
++    }
++  }
++
++  function collectQeTargetTrackItems(sequence, range, start, end, mode, targetMap) {
++    var ids = rangeTargetIdSet(range);
++    var qeSequence;
++    var result = [];
++    var seen = {};
++    var id;
++    var target;
++    var trackIndex;
++    var videoTrackIndices;
++    var videoTrackIndex;
++    var v;
++    safeValue(function () {
++      if (app.enableQE) {
++        app.enableQE();
++      }
++      return true;
++    }, false);
++    qeSequence = safeValue(function () {
++      return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
++    }, null);
++    if (!qeSequence) {
++      return result;
++    }
++    ensureQeSequenceMatches(sequence, qeSequence);
++    for (id in ids) {
++      if (!ids.hasOwnProperty(id)) {
++        continue;
++      }
++      target = targetMap && targetMap[id] ? targetMap[id] : null;
++      if (!target || (Number(target.audioTrackIndex || 0) !== 0 && String(target.workMode || "") !== "clip")) {
++        continue;
++      }
++      trackIndex = integerNumber(target.audioTrackIndex, 0, 0, 9999);
++      collectQeItemsFromTrack(
++        safeValue(function () { return qeSequence.getAudioTrackAt(trackIndex); }, null),
++        "audio",
++        trackIndex,
++        start,
++        end,
++        mode,
++        result,
++        seen
++      );
++      videoTrackIndices = targetLinkedVideoTrackIndices(sequence, target);
++      for (v = 0; v < videoTrackIndices.length; v += 1) {
++        videoTrackIndex = videoTrackIndices[v];
++        collectQeItemsFromTrack(
++          safeValue(function () { return qeSequence.getVideoTrackAt(videoTrackIndex); }, null),
++          "video",
++          videoTrackIndex,
++          start,
++          end,
++          mode,
++          result,
++          seen
++        );
++      }
++    }
++    return result;
++  }
++
++  function qeTargetTrackDiagnostics(sequence, range, targetMap) {
++    var ids = rangeTargetIdSet(range);
++    var qeSequence = safeValue(function () {
++      return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
++    }, null);
++    var seenTracks = {};
++    var details = [];
++    var id;
++    var target;
++    var trackIndex;
++    var qeTrack;
++    var count;
++    var clip;
++    var typeText;
++    var start;
++    var end;
++    var i;
++    if (!qeSequence) {
++      return "QE active sequence unavailable";
++    }
++    for (id in ids) {
++      if (!ids.hasOwnProperty(id)) {
++        continue;
++      }
++      target = targetMap && targetMap[id] ? targetMap[id] : null;
++      if (!target || (Number(target.audioTrackIndex || 0) !== 0 && String(target.workMode || "") !== "clip")) {
++        continue;
++      }
++      trackIndex = integerNumber(target.audioTrackIndex, 0, 0, 9999);
++      if (seenTracks[String(trackIndex)]) {
++        continue;
++      }
++      seenTracks[String(trackIndex)] = true;
++      qeTrack = safeValue(function () { return qeSequence.getAudioTrackAt(trackIndex); }, null);
++      count = Number(safeValue(function () { return qeTrack && qeTrack.numItems; }, 0));
++      details.push("A" + (trackIndex + 1) + " QE items=" + count);
++      for (i = 0; qeTrack && i < count && i < 8; i += 1) {
++        clip = safeValue(function () { return qeTrack.getItemAt ? qeTrack.getItemAt(i) : null; }, null);
++        typeText = safeValue(function () { return String(clip && clip.type || "unknown"); }, "unknown");
++        start = timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN);
++        end = timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN);
++        details.push("#" + i + " " + typeText + " " + start + "-" + end + " remove=" + !!(clip && clip.remove));
++      }
++    }
++    return details.join(", ");
++  }
++
+   function expectedTargetTrackKeys(sequence, range, targetMap) {
+     var ids = rangeTargetIdSet(range);
+     var result = {};
+@@ -3448,6 +3734,23 @@
+     };
+   }
+ 
++  function refreshSilenceRemovalTransaction(payload) {
++    var transaction = silenceTransaction(payload, true);
++    var project = activeProject();
++    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
++      transaction.stagedSequence;
++    if (!stagedSequence) {
++      throw new Error("The silence staging sequence is no longer available for DOM refresh.");
++    }
++    openSilenceSequence(transaction.originalSequence);
++    openSilenceSequence(stagedSequence);
++    return {
++      transactionId: transaction.transactionId,
++      refreshed: true,
++      stagedSequenceKey: sequenceIdentity(stagedSequence).sequenceKey
++    };
++  }
++
+   function rollbackSilenceRemovalTransaction(payload) {
+     var transaction = silenceTransaction(payload, true);
+     var deleted = deleteSilenceStagingSequence(transaction);
+@@ -3557,6 +3860,7 @@
+       razoredRanges: 0,
+       resumedCutRanges: 0,
+       domRefreshMisses: 0,
++      qeFallbackRanges: 0,
+       retryDiagnostics: [],
+       domRefreshRetryRanges: [],
+       failedRanges: [],
+@@ -3666,9 +3970,18 @@
+           items = [];
+         }
+       }
++      if (!items.length) {
++        items = collectQeTargetTrackItems(sequence, range, start, end, "inside", targetMap);
++        if (targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {
++          stats.qeFallbackRanges += 1;
++        } else {
++          items = [];
++        }
++      }
+       if (!items.length) {
+         stats.domRefreshMisses += 1;
+-        stats.retryDiagnostics.push("No timeline items found inside " + start + "-" + end + ".");
++        stats.retryDiagnostics.push("No timeline items found inside " + start + "-" + end + ". " +
++          qeTargetTrackDiagnostics(sequence, range, targetMap));
+         stats.domRefreshRetryRanges.push(range);
+         deferRemovals = true;
+         continue;
+@@ -3790,6 +4103,18 @@
+     return sequence;
+   }
+ 
++  function requireAudioTimelineSequence() {
++    var project = activeProject();
++    var sequence = focusedTimelineSequence(project);
++    if (!project) {
++      throw new Error("Premiere Pro project is not available.");
++    }
++    if (!sequence) {
++      throw new Error("The focused Premiere timeline is not available.");
++    }
++    return sequence;
++  }
++
+   function mediaTypeFromAction(action, fallback) {
+     var value = lowerText(firstValue(action, ["mediaType", "trackType", "kind"], fallback || "audio"));
+     if (value === "v" || value === "video" || value === "videotrack" || value === "videotracks") {
+@@ -4699,7 +5024,9 @@
+ 
+   function focusProjectPanel(project, binPath) {
+     var projectName = trimText(safeValue(function () { return String(project && project.name || ""); }, ""));
++    var projectPanelName = projectName.replace(/\.prproj$/i, "");
+     var binNames = trimText(binPath || "").replace(/\\/g, "/").split("/");
++    var normalizedBinPath = trimText(binPath || "").replace(/\//g, "\\");
+     var binName;
+     var labels = [];
+     var commandId;
+@@ -4707,6 +5034,12 @@
+     if (!app || !app.findMenuCommandId || !app.executeCommand) {
+       return false;
+     }
++    if (projectName && normalizedBinPath) {
++      labels.push(projectName + "\\" + normalizedBinPath);
++    }
++    if (projectName) {
++      labels.push(projectName);
++    }
+     for (i = binNames.length - 1; i >= 0; i -= 1) {
+       binName = trimText(binNames[i]);
+       if (binName) {
+@@ -4715,6 +5048,10 @@
+       }
+     }
+     if (projectName) {
++      if (projectPanelName && projectPanelName !== projectName) {
++        labels.push("Project: " + projectPanelName);
++        labels.push("프로젝트: " + projectPanelName);
++      }
+       labels.push("Project: " + projectName);
+       labels.push("프로젝트: " + projectName);
+     }
+@@ -4735,13 +5072,28 @@
+     return false;
+   }
+ 
++  function openProjectItemInSourceMonitor(projectItem) {
++    var sourceMonitor = safeValue(function () { return app && app.sourceMonitor; }, null);
++    var opened;
++    if (!sourceMonitor || !sourceMonitor.openProjectItem) {
++      throw new Error("현재 Premiere 호스트가 소스 모니터 열기 기능을 제공하지 않습니다.");
++    }
++    opened = safeValue(function () {
++      sourceMonitor.openProjectItem(projectItem);
++      return true;
++    }, false);
++    if (!opened) {
++      throw new Error("대상 미디어를 소스 모니터에 열지 못했습니다.");
++    }
++    return true;
++  }
++
+   function selectProjectMediaItem(payload) {
+     var projectItemId = trimText(firstValue(payload || {}, ["projectItemId", "nodeId"], ""));
+     var project = activeProject();
+     var root;
+     var scanned;
+     var entry = null;
+-    var viewId;
+     var nodeId;
+     var i;
+     if (!projectItemId || projectItemId.indexOf("index:") === 0) {
+@@ -4765,20 +5117,61 @@
+     if (!entry) {
+       throw new Error("프로젝트에서 미디어 항목을 찾을 수 없습니다: " + projectItemId);
+     }
+-    if (!app.setProjectViewSelection) {
+-      throw new Error("현재 Premiere 호스트가 프로젝트 패널 선택 API를 제공하지 않습니다.");
++    focusProjectPanel(project, entry.binPath || "");
++    openProjectItemInSourceMonitor(entry.item);
++    return {
++      type: "selectProjectMediaItem",
++      projectItemId: projectItemId,
++      name: safeValue(function () { return String(entry.item.name || ""); }, ""),
++      binPath: entry.binPath || "",
++      prepared: true
++    };
++  }
++
++  function confirmProjectMediaItemSelection(payload) {
++    var projectItemId = trimText(firstValue(payload || {}, ["projectItemId", "nodeId"], ""));
++    var project = activeProject();
++    var viewIds;
++    var viewProject;
++    var selection;
++    var selectedNodeId;
++    var i;
++    var j;
++    if (!projectItemId) {
++      throw new Error("프로젝트 미디어 선택 확인에 사용할 ProjectItem nodeId가 없습니다.");
++    }
++    if (!project || !app.getProjectViewIDs || !app.getProjectViewSelection) {
++      throw new Error("현재 Premiere 호스트가 프로젝트 패널 선택 확인 기능을 제공하지 않습니다.");
+     }
+-    focusProjectPanel(project, entry.binPath);
+-    viewId = activeProjectViewId(project);
+-    if (viewId === null || viewId === undefined) {
++    viewIds = safeValue(function () { return app.getProjectViewIDs(); }, null);
++    if (!viewIds || !viewIds.length) {
+       throw new Error("활성 프로젝트의 프로젝트 패널 보기를 찾을 수 없습니다.");
+     }
+-    app.setProjectViewSelection([entry.item], viewId);
++    for (i = 0; i < viewIds.length; i += 1) {
++      viewProject = safeValue(function () { return app.getProjectFromViewID ? app.getProjectFromViewID(viewIds[i]) : project; }, project);
++      if (!projectViewMatchesProject(viewProject, project)) {
++        continue;
++      }
++      selection = safeValue(function () { return app.getProjectViewSelection(viewIds[i]); }, null);
++      if (!selection || !selection.length) {
++        continue;
++      }
++      for (j = 0; j < selection.length; j += 1) {
++        selectedNodeId = trimText(safeValue(function () { return String(selection[j].nodeId || ""); }, ""));
++        if (selectedNodeId === projectItemId) {
++          return {
++            type: "confirmProjectMediaItemSelection",
++            projectItemId: projectItemId,
++            selected: true,
++            viewId: viewIds[i]
++          };
++        }
++      }
++    }
+     return {
+-      type: "selectProjectMediaItem",
++      type: "confirmProjectMediaItemSelection",
+       projectItemId: projectItemId,
+-      name: safeValue(function () { return String(entry.item.name || ""); }, ""),
+-      binPath: entry.binPath || ""
++      selected: false
+     };
+   }
+ 
+@@ -6687,6 +7080,69 @@
+       leftName === rightName;
+   }
+ 
++  function sameLinkedTimelineClip(sequence, left, right) {
++    var leftProjectItem = clipProjectItem(left);
++    var rightProjectItem = clipProjectItem(right);
++    var leftProjectItemNodeId;
++    var rightProjectItemNodeId;
++    var leftMediaPath;
++    var rightMediaPath;
++    var sameSource;
++    var leftStart;
++    var rightStart;
++    var leftEnd;
++    var rightEnd;
++    var tolerance;
++    if (!leftProjectItem || !rightProjectItem) {
++      return false;
++    }
++    leftProjectItemNodeId = safeValue(function () { return String(leftProjectItem.nodeId || ""); }, "");
++    rightProjectItemNodeId = safeValue(function () { return String(rightProjectItem.nodeId || ""); }, "");
++    sameSource = leftProjectItem === rightProjectItem ||
++      !!(leftProjectItemNodeId && leftProjectItemNodeId === rightProjectItemNodeId);
++    if (!sameSource) {
++      leftMediaPath = normalizeMediaPath(mediaPathFromClip(left));
++      rightMediaPath = normalizeMediaPath(mediaPathFromClip(right));
++      sameSource = leftMediaPath && rightMediaPath
++        ? leftMediaPath === rightMediaPath
++        : sameText(safeValue(function () { return String(leftProjectItem.name || ""); }, ""),
++          safeValue(function () { return String(rightProjectItem.name || ""); }, ""));
++    }
++    if (!sameSource) {
++      return false;
++    }
++    leftStart = timeSeconds(safeValue(function () { return left.start; }, null), NaN);
++    rightStart = timeSeconds(safeValue(function () { return right.start; }, null), NaN);
++    leftEnd = timeSeconds(safeValue(function () { return left.end; }, null), NaN);
++    rightEnd = timeSeconds(safeValue(function () { return right.end; }, null), NaN);
++    tolerance = Math.max(0.1, sequenceFrameDurationSeconds(sequence) * 1.5);
++    return !isNaN(leftStart) && !isNaN(rightStart) && !isNaN(leftEnd) && !isNaN(rightEnd) &&
++      timelineOverlaps(leftStart, leftEnd, rightStart, rightEnd, tolerance);
++  }
++
++  function audioClipMatchesSelectedTimelineRange(clip, selectedRange) {
++    var selectedClips = selectedRange && selectedRange.selectedClips ? selectedRange.selectedClips : [];
++    var projectItem = clipProjectItem(clip);
++    var projectItemNodeId = safeValue(function () { return String(projectItem && projectItem.nodeId || ""); }, "");
++    var clipStart = timeSeconds(safeValue(function () { return clip.start; }, null), NaN);
++    var clipEnd = timeSeconds(safeValue(function () { return clip.end; }, null), NaN);
++    var selectedClip;
++    var selectedProjectItemNodeId;
++    var i;
++    if (!projectItemNodeId || isNaN(clipStart) || isNaN(clipEnd)) {
++      return false;
++    }
++    for (i = 0; i < selectedClips.length; i += 1) {
++      selectedClip = selectedClips[i] || {};
++      selectedProjectItemNodeId = String(selectedClip.projectItemNodeId || "");
++      if (selectedProjectItemNodeId === projectItemNodeId &&
++          timelineOverlaps(clipStart, clipEnd, Number(selectedClip.timelineStart), Number(selectedClip.timelineEnd), 0.12)) {
++        return true;
++      }
++    }
++    return false;
++  }
++
+   function resolveSelectedTimelineClip(sequence, selectedClip, seen) {
+     var tracks = trackGroup(sequence, "video");
+     var trackCount = collectionCount(tracks);
+@@ -8023,22 +8479,43 @@
+ 
+   function selectedAudioClipTargets(sequence) {
+     var tracks = safeValue(function () { return sequence.audioTracks; }, null);
++    var selection = safeValue(function () { return sequence.getSelection ? sequence.getSelection() : null; }, null);
++    var selectedRange = selectedTimelineRange(sequence);
++    var selectedVideoTargets = selectedTimelineClips(sequence);
++    var selectionCount = collectionCount(selection);
+     var trackCount = collectionCount(tracks);
+     var result = [];
+     var track;
+     var clips;
+     var clip;
++    var selectedClip;
++    var selectedInSequence;
+     var clipCount;
+     var target;
+     var i;
+     var j;
++    var k;
+     for (i = 0; i < trackCount; i += 1) {
+       track = itemAt(tracks, i);
+       clips = safeValue(function () { return track.clips; }, null);
+       clipCount = collectionCount(clips);
+       for (j = 0; j < clipCount; j += 1) {
+         clip = itemAt(clips, j);
+-        if (!clip || !clipIsSelected(clip)) {
++        selectedInSequence = audioClipMatchesSelectedTimelineRange(clip, selectedRange);
++        for (k = 0; clip && k < selectionCount; k += 1) {
++          selectedClip = itemAt(selection, k);
++          if ((timelineSelectionMediaType(sequence, selectedClip) === "audio" && sameTimelineClip(clip, selectedClip)) ||
++              sameLinkedTimelineClip(sequence, clip, selectedClip)) {
++            selectedInSequence = true;
++            break;
++          }
++        }
++        for (k = 0; clip && !selectedInSequence && k < selectedVideoTargets.length; k += 1) {
++          if (sameLinkedTimelineClip(sequence, clip, selectedVideoTargets[k].clip)) {
++            selectedInSequence = true;
++          }
++        }
++        if (!clip || (!selectedInSequence && !clipIsSelected(clip))) {
+           continue;
+         }
+         try {
+@@ -8053,9 +8530,55 @@
+     return result;
+   }
+ 
++  function audioSelectionContext() {
++    var parentSequence = requireAudioTimelineSequence();
++    var targets = selectedAudioClipTargets(parentSequence);
++    var selectedRange;
++    var nestedProjectItemIds;
++    var project;
++    var sequences;
++    var count;
++    var sequence;
++    var sequenceProjectItemId;
++    var i;
++    var j;
++    if (targets.length) {
++      return { sequence: parentSequence, parentSequence: parentSequence, targets: targets, nested: false };
++    }
++    selectedRange = selectedTimelineRange(parentSequence);
++    nestedProjectItemIds = selectedRange && selectedRange.nestedSequence
++      ? (selectedRange.sourceProjectItemNodeIds || [])
++      : [];
++    project = activeProject();
++    sequences = safeValue(function () { return project && project.sequences ? project.sequences : null; }, null);
++    count = sequenceCollectionCount(sequences);
++    for (i = 0; i < count && nestedProjectItemIds.length; i += 1) {
++      sequence = itemAt(sequences, i);
++      sequenceProjectItemId = safeValue(function () {
++        return String(sequence && sequence.projectItem && sequence.projectItem.nodeId || "");
++      }, "");
++      for (j = 0; sequenceProjectItemId && j < nestedProjectItemIds.length; j += 1) {
++        if (sequenceProjectItemId !== String(nestedProjectItemIds[j] || "")) {
++          continue;
++        }
++        targets = selectedAudioClipTargets(sequence);
++        if (targets.length) {
++          return { sequence: sequence, parentSequence: parentSequence, targets: targets, nested: true };
++        }
++      }
++    }
++    return { sequence: parentSequence, parentSequence: parentSequence, targets: [], nested: !!nestedProjectItemIds.length };
++  }
++
+   function inspectSelectedAudioClips() {
+-    var sequence = requireActiveSequence();
+-    var targets = selectedAudioClipTargets(sequence);
++    var context = audioSelectionContext();
++    var sequence = context.sequence;
++    var targets = context.targets;
++    var selectedRange = targets.length ? null : selectedTimelineRange(sequence);
++    var nestedSelection = !!(context.nested || (selectedRange && selectedRange.nestedSequence));
++    var selectionMessage = nestedSelection
++      ? "선택한 중첩 클립과 연결된 오디오 트랙을 찾지 못했습니다. 중첩 클립의 비디오와 오디오가 함께 타임라인에 있는지 확인하세요."
++      : "";
+     var clips = [];
+     var speedState;
+     var pitchComponents;
+@@ -8087,6 +8610,8 @@
+     return {
+       type: "inspectSelectedAudioClips",
+       selectedCount: targets.length,
++      nestedSelection: nestedSelection,
++      selectionMessage: selectionMessage,
+       clips: clips
+     };
+   }
+@@ -8190,7 +8715,7 @@
+   }
+ 
+   function refreshAudioTargetClip(target) {
+-    var sequence = requireActiveSequence();
++    var sequence = requireAudioTimelineSequence();
+     var tracks = safeValue(function () { return sequence.audioTracks; }, null);
+     var track = itemAt(tracks, target.audioTrackIndex);
+     var clips = safeValue(function () { return track.clips; }, null);
+@@ -8693,11 +9218,13 @@
+   }
+ 
+   function applyAudioSpeedPitch(action) {
+-    var sequence = requireActiveSequence();
++    var context = audioSelectionContext();
++    var sequence = context.sequence;
+     var speedPercent = numeric(firstValue(action, ["speedPercent"], 100), 100);
+     var pitchRatio = numeric(firstValue(action, ["pitchRatio", "pitchParamValue"], 100 / speedPercent), 100 / speedPercent);
+     var pitchParamValue = numeric(firstValue(action, ["pitchParamValue"], pitchRatio), pitchRatio);
+-    var targets = selectedAudioClipTargets(sequence);
++    var targets = context.targets;
++    var selectedRange;
+     var results = [];
+     var applied = 0;
+     var skipped = 0;
+@@ -8715,8 +9242,15 @@
+     pitchRatio = Math.round(pitchRatio * 100) / 100;
+     pitchParamValue = Math.round(pitchParamValue * 100) / 100;
+     if (!targets.length) {
++      selectedRange = selectedTimelineRange(sequence);
++      if (selectedRange && selectedRange.nestedSequence) {
++        throw new Error("선택한 중첩 클립과 연결된 오디오 트랙을 찾지 못했습니다. 중첩 클립의 비디오와 오디오가 함께 타임라인에 있는지 확인하세요.");
++      }
+       throw new Error("선택된 오디오 클립이 필요합니다.");
+     }
++    if (context.nested && sequence !== context.parentSequence) {
++      openProjectSequence({ sequenceID: sequenceIdentity(sequence).sequenceID });
++    }
+     for (i = 0; i < targets.length; i += 1) {
+       target = targets[i];
+       pitchResult = applyPitchToTarget(target, pitchParamValue);
+@@ -10793,7 +11327,10 @@
+   var AUTO_EDIT_TRANSACTION_MAX_OPERATIONS = 12;
+   var AUTO_EDIT_TRANSACTION_MAX_BATCH = 4;
+   var autoEditTransactions = {};
++  var autoEditCompletedRuns = {};
++  var autoEditAuthorizations = {};
+   var autoEditTransactionCounter = 0;
++  var autoEditAuthorizationCounter = 0;
+ 
+   function autoEditTransactionError(stage, code, reason, operation, operationIndex, transaction) {
+     var error = new Error(String(reason || "Automatic-edit transaction failed."));
+@@ -11373,7 +11910,21 @@
+     }
+   }
+ 
+-  function autoEditPreflightQeTrack(target) {
++  function autoEditQeSequenceMatches(sequence, qeSequence) {
++    var identity = sequenceIdentity(sequence);
++    var qeID = trimText(safeValue(function () {
++      return firstValue(qeSequence, ["sequenceID", "guid", "id"], "");
++    }, ""));
++    var qeName = trimText(safeValue(function () {
++      return firstValue(qeSequence, ["name", "sequenceName"], "");
++    }, ""));
++    if (qeID && identity.sequenceID) {
++      return qeID === identity.sequenceID || qeID === identity.sequenceKey || "id:" + qeID === identity.sequenceKey;
++    }
++    return !!(qeName && identity.sequenceName && qeName === identity.sequenceName);
++  }
++
++  function autoEditPreflightQeTrack(sequence, target) {
+     var qeSequence;
+     safeValue(function () {
+       if (app && app.enableQE) {
+@@ -11389,6 +11940,8 @@
+     if (!qeSequence) {
+       return null;
+     }
++    autoEditRequire(autoEditQeSequenceMatches(sequence, qeSequence),
++      "transaction.preflight.capability", "AUTO_EDIT_QE_SEQUENCE_MISMATCH", "Premiere QE active sequence does not match the exact automatic-edit target sequence.");
+     return target.mediaType === "video"
+       ? safeValue(function () { return qeSequence.getVideoTrackAt(target.trackIndex); }, null)
+       : safeValue(function () { return qeSequence.getAudioTrackAt(target.trackIndex); }, null);
+@@ -11426,7 +11979,7 @@
+       for (i = 0; i < targets.length; i += 1) {
+         autoEditRequire(Number(operation.range.atFrame) > targets[i].timelineStartFrame && Number(operation.range.atFrame) < targets[i].timelineEndFrame,
+           "transaction.preflight.range", "AUTO_EDIT_RANGE_OUTSIDE_TARGET", "Split point lies outside its exact target occurrence.", operation, operationIndex);
+-        qeTrack = autoEditPreflightQeTrack(targets[i]);
++        qeTrack = autoEditPreflightQeTrack(sequence, targets[i]);
+         autoEditRequire(qeTrack && qeTrack.razor,
+           "transaction.preflight.capability", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Target occurrence does not support exact targeted razor mutation.", operation, operationIndex);
+       }
+@@ -11441,7 +11994,7 @@
+           "transaction.preflight.range", "AUTO_EDIT_RANGE_OUTSIDE_TARGET", "Removal range lies outside its exact target occurrence.", operation, operationIndex);
+         clip = targets[i].domClip;
+         autoEditRequire(clip && clip.remove, "transaction.preflight.capability", "AUTO_EDIT_REMOVE_UNSUPPORTED", "Target occurrence does not support exact removal.", operation, operationIndex);
+-        qeTrack = autoEditPreflightQeTrack(targets[i]);
++        qeTrack = autoEditPreflightQeTrack(sequence, targets[i]);
+         autoEditRequire(qeTrack && qeTrack.razor,
+           "transaction.preflight.capability", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Target occurrence does not support exact targeted razor mutation.", operation, operationIndex);
+       }
+@@ -11506,6 +12059,8 @@
+     var plan = payload && payload.plan;
+     var suppliedPlanHash = String(payload && payload.planHash || "");
+     var computedPlanHash;
++    var expectedAnalysisHash;
++    var expectedRunHash;
+     var targetMap;
+     var operations;
+     var validated = [];
+@@ -11513,9 +12068,13 @@
+     var seenOperationIds = {};
+     var usedTargets = {};
+     var details;
++    var priorUse;
++    var priorUses;
++    var reuseAllowed;
+     var key;
+     var i;
+     var j;
++    var useIndex;
+     autoEditRequire(String(payload && payload.type || "") === "autoEditTransactionRequest" && Number(payload && payload.version) === 1,
+       "transaction.preflight.request", "AUTO_EDIT_REQUEST_INVALID", "A version 1 autoEditTransactionRequest is required.");
+     autoEditRequire(/^ae2-[0-9a-f]{64}$/.test(String(payload && payload.runHash || "")),
+@@ -11525,6 +12084,26 @@
+     computedPlanHash = autoEditPlanHash(plan);
+     autoEditRequire(suppliedPlanHash && suppliedPlanHash === String(plan.planHash || "") && suppliedPlanHash === computedPlanHash,
+       "transaction.preflight.planHash", "AUTO_EDIT_PLAN_HASH_MISMATCH", "Automatic-edit plan hash does not match the exact supplied plan.");
++    autoEditRequire(String(payload.sequenceHash || "") === String(plan.sequenceHash || "") && /^ae2-[0-9a-f]{64}$/.test(String(plan.sequenceHash || "")),
++      "transaction.preflight.provenance", "AUTO_EDIT_SEQUENCE_HASH_MISMATCH", "Automatic-edit sequence hash does not match the supplied plan.");
++    expectedAnalysisHash = autoEditStableHash({
++      version: 1,
++      sequenceHash: String(plan.sequenceHash || ""),
++      candidateHash: String(plan.candidateHash || "")
++    });
++    autoEditRequire(String(plan.analysisHash || "") === expectedAnalysisHash,
++      "transaction.preflight.provenance", "AUTO_EDIT_ANALYSIS_HASH_MISMATCH", "Automatic-edit analysis hash does not match the plan provenance.");
++    autoEditRequire(/^ae2-[0-9a-f]{64}$/.test(String(payload.proposalHash || "")),
++      "transaction.preflight.provenance", "AUTO_EDIT_PROPOSAL_HASH_INVALID", "A validated automatic-edit proposal hash is required.");
++    expectedRunHash = autoEditStableHash({
++      type: "autoEditTransactionRun",
++      sequenceHash: String(payload.sequenceHash || ""),
++      snapshotFingerprint: String(payload.snapshotFingerprint || ""),
++      proposalHash: String(payload.proposalHash || ""),
++      planHash: suppliedPlanHash
++    });
++    autoEditRequire(String(payload.runHash || "") === expectedRunHash,
++      "transaction.preflight.runHash", "AUTO_EDIT_RUN_HASH_MISMATCH", "Automatic-edit run hash does not match the exact plan, proposal, and sequence snapshot.");
+     autoEditRequire(String(payload.sequenceKey || "") === snapshot.sequence.key,
+       "transaction.preflight.sequence", "AUTO_EDIT_STALE_SEQUENCE", "Active original sequence identity changed. Refresh analysis.");
+     autoEditRequire(String(payload.snapshotFingerprint || "") === snapshot.snapshotFingerprint,
+@@ -11541,8 +12120,20 @@
+       details = autoEditValidateOperation(sequence, snapshot, operations[i], targetMap, i);
+       for (j = 0; j < details.targets.length; j += 1) {
+         key = details.targets[j].key;
+-        autoEditRequire(!usedTargets[key], "transaction.preflight.operation", "AUTO_EDIT_TARGET_REUSED", "One occurrence cannot be targeted by multiple structural operations in one host transaction.", operations[i], i);
+-        usedTargets[key] = true;
++        priorUses = usedTargets[key] || [];
++        reuseAllowed = true;
++        for (useIndex = 0; useIndex < priorUses.length; useIndex += 1) {
++          priorUse = priorUses[useIndex];
++          reuseAllowed = operations[i].action === "remove" && priorUse.action === "remove" &&
++            (Number(operations[i].range.endFrame) <= Number(priorUse.range.startFrame) ||
++              Number(operations[i].range.startFrame) >= Number(priorUse.range.endFrame));
++          if (!reuseAllowed) {
++            break;
++          }
++        }
++        autoEditRequire(reuseAllowed, "transaction.preflight.operation", "AUTO_EDIT_TARGET_REUSED", "One occurrence can be reused only by disjoint removal ranges in one host transaction.", operations[i], i);
++        priorUses.push(operations[i]);
++        usedTargets[key] = priorUses;
+       }
+       validated.push(details);
+     }
+@@ -11558,6 +12149,170 @@
+     };
+   }
+ 
++  function autoEditRequireUnusedRun(runHash) {
++    var key;
++    var transaction;
++    autoEditRequire(!autoEditCompletedRuns[runHash],
++      "transaction.preflight.runHash", "AUTO_EDIT_PLAN_ALREADY_APPLIED", "This exact automatic-edit plan has already been finalized.");
++    for (key in autoEditTransactions) {
++      if (!autoEditTransactions.hasOwnProperty(key)) {
++        continue;
++      }
++      transaction = autoEditTransactions[key];
++      autoEditRequire(!transaction || transaction.runHash !== runHash,
++        "transaction.preflight.runHash", "AUTO_EDIT_RUN_ALREADY_ACTIVE", "This exact automatic-edit plan already has an active transaction.");
++    }
++  }
++
++  function autoEditTransactionByRunHash(runHash) {
++    var key;
++    for (key in autoEditTransactions) {
++      if (autoEditTransactions.hasOwnProperty(key) && autoEditTransactions[key] && autoEditTransactions[key].runHash === runHash) {
++        return autoEditTransactions[key];
++      }
++    }
++    return null;
++  }
++
++  function autoEditBeginReceipt(transaction, recovered) {
++    var orderedOperationIds = [];
++    var i;
++    for (i = 0; i < transaction.operations.length; i += 1) {
++      orderedOperationIds.push(String(transaction.operations[i].operation.id));
++    }
++    return {
++      type: "autoEditTransaction",
++      schemaVersion: 1,
++      state: transaction.state,
++      recovered: !!recovered,
++      transactionId: transaction.transactionId,
++      transactionHash: transaction.transactionHash,
++      runHash: transaction.runHash,
++      planHash: transaction.planHash,
++      originalIdentity: transaction.originalIdentity,
++      stagingIdentity: transaction.stagingIdentity,
++      originalFingerprint: transaction.originalFingerprint,
++      stagingFingerprint: transaction.stagingFingerprint,
++      orderedOperationIds: orderedOperationIds,
++      totalOperations: transaction.operations.length,
++      appliedCount: transaction.appliedCount,
++      maximumBatchSize: AUTO_EDIT_TRANSACTION_MAX_BATCH,
++      processingOrder: "split-remove-back-to-front-then-move-place",
++      rollbackMode: "delete-exact-staging-sequence",
++      nextAction: transaction.appliedCount === transaction.operations.length ? "finalize" : "apply-batch",
++      stateTransitions: autoEditStateTransitions(transaction)
++    };
++  }
++
++  function autoEditRegisterCompletedRun(transaction, snapshot) {
++    autoEditCompletedRuns[transaction.runHash] = {
++      runHash: transaction.runHash,
++      planHash: transaction.planHash,
++      originalIdentity: transaction.originalIdentity,
++      stagingIdentity: transaction.stagingIdentity,
++      finalSnapshotFingerprint: snapshot.snapshotFingerprint
++    };
++  }
++
++  function autoEditAuthorizationDigest(payload) {
++    return autoEditStableHash({
++      type: String(payload && payload.type || ""),
++      version: Number(payload && payload.version),
++      sequenceKey: String(payload && payload.sequenceKey || ""),
++      snapshotFingerprint: String(payload && payload.snapshotFingerprint || ""),
++      sequenceHash: String(payload && payload.sequenceHash || ""),
++      proposalHash: String(payload && payload.proposalHash || ""),
++      runHash: String(payload && payload.runHash || ""),
++      planHash: String(payload && payload.planHash || ""),
++      occurrences: payload && payload.occurrences ? payload.occurrences : [],
++      plan: payload && payload.plan ? payload.plan : null
++    });
++  }
++
++  function authorizeAutoEditTransaction(payload) {
++    var project = activeProject();
++    var sequence = activeSequence(project);
++    var existing = autoEditTransactionByRunHash(String(payload && payload.runHash || ""));
++    var snapshot;
++    var preflight;
++    var authorizationId;
++    var authorizationHash;
++    if (existing) {
++      autoEditRequire(String(payload && payload.planHash || "") === existing.planHash &&
++        String(payload && payload.sequenceHash || "") === existing.sequenceHash &&
++        String(payload && payload.proposalHash || "") === existing.proposalHash &&
++        String(payload && payload.snapshotFingerprint || "") === existing.originalFingerprint &&
++        String(payload && payload.sequenceKey || "") === existing.originalIdentity.sequenceKey &&
++        payload && payload.plan && autoEditPlanHash(payload.plan) === existing.planHash,
++      "transaction.authorization", "AUTO_EDIT_RUN_ALREADY_ACTIVE", "The authorization recovery request does not match the active automatic-edit transaction.");
++      return {
++        type: "autoEditTransactionAuthorization",
++        schemaVersion: 1,
++        authorizationId: existing.transactionId,
++        authorizationHash: existing.transactionHash,
++        runHash: existing.runHash,
++        planHash: existing.planHash,
++        sequenceIdentity: existing.originalIdentity,
++        snapshotFingerprint: existing.originalFingerprint,
++        authorized: true,
++        recovered: true,
++        nextAction: "begin"
++      };
++    }
++    autoEditRequire(!autoEditCompletedRuns[String(payload && payload.runHash || "")],
++      "transaction.authorization", "AUTO_EDIT_PLAN_ALREADY_APPLIED", "This exact automatic-edit plan has already been finalized.");
++    autoEditRequire(project && sequence, "transaction.authorization.sequence", "AUTO_EDIT_NO_ACTIVE_SEQUENCE", "An active sequence is required for automatic-edit authorization.");
++    snapshot = buildAutoEditSnapshot({});
++    autoEditRequire(snapshot.sequence && snapshot.sequence.id && String(snapshot.sequence.key || "").indexOf("id:") === 0,
++      "transaction.authorization.sequence", "AUTO_EDIT_SEQUENCE_ID_UNAVAILABLE", "The active Premiere sequence has no stable sequence ID.");
++    preflight = autoEditPreflight(payload || {}, sequence, snapshot);
++    autoEditRequireUnusedRun(String(payload && payload.runHash || ""));
++    autoEditAuthorizationCounter += 1;
++    authorizationId = "auto-edit-authorization-" + new Date().getTime() + "-" + autoEditAuthorizationCounter;
++    authorizationHash = autoEditStableHash({
++      authorizationId: authorizationId,
++      requestDigest: autoEditAuthorizationDigest(payload || {}),
++      sequenceIdentity: autoEditIdentityRecord(sequence),
++      snapshotFingerprint: snapshot.snapshotFingerprint,
++      planHash: preflight.planHash
++    });
++    autoEditAuthorizations[authorizationId] = {
++      authorizationId: authorizationId,
++      authorizationHash: authorizationHash,
++      requestDigest: autoEditAuthorizationDigest(payload || {}),
++      runHash: String(payload.runHash),
++      planHash: preflight.planHash,
++      sequenceIdentity: autoEditIdentityRecord(sequence),
++      snapshotFingerprint: snapshot.snapshotFingerprint
++    };
++    return {
++      type: "autoEditTransactionAuthorization",
++      schemaVersion: 1,
++      authorizationId: authorizationId,
++      authorizationHash: authorizationHash,
++      runHash: String(payload.runHash),
++      planHash: preflight.planHash,
++      sequenceIdentity: autoEditIdentityRecord(sequence),
++      snapshotFingerprint: snapshot.snapshotFingerprint,
++      authorized: true,
++      nextAction: "begin"
++    };
++  }
++
++  function autoEditAuthorizationForPayload(payload) {
++    var authorizationId = String(payload && payload.authorizationId || "");
++    var authorization = authorizationId ? autoEditAuthorizations[authorizationId] : null;
++    autoEditRequire(authorization && String(payload && payload.authorizationHash || "") === authorization.authorizationHash,
++      "transaction.authorization", "AUTO_EDIT_AUTHORIZATION_REQUIRED", "A current host-issued automatic-edit authorization is required before cloning.");
++    autoEditRequire(authorization.requestDigest === autoEditAuthorizationDigest(payload || {}) &&
++      authorization.runHash === String(payload.runHash || "") &&
++      authorization.planHash === String(payload.planHash || "") &&
++      authorization.snapshotFingerprint === String(payload.snapshotFingerprint || "") &&
++      authorization.sequenceIdentity.sequenceKey === String(payload.sequenceKey || ""),
++    "transaction.authorization", "AUTO_EDIT_AUTHORIZATION_MISMATCH", "Automatic-edit request changed after host authorization.");
++    return authorization;
++  }
++
+   function autoEditUniqueWorkName(project, transactionId) {
+     var sequences = safeValue(function () { return project && project.sequences; }, null);
+     var base = "TF Auto Edit Work " + transactionId;
+@@ -11668,18 +12423,34 @@
+   function beginAutoEditTransaction(payload) {
+     var project = activeProject();
+     var original = activeSequence(project);
++    var existing = autoEditTransactionByRunHash(String(payload && payload.runHash || ""));
+     var originalSnapshot;
+     var preflight;
++    var authorization;
+     var transactionId;
+     var transaction;
+     var staging;
+     var stagingSnapshot;
+     var originalAfterClone;
+-    var orderedOperationIds = [];
+-    var i;
++    if (existing) {
++      autoEditRequire(String(payload && payload.planHash || "") === existing.planHash &&
++        String(payload && payload.sequenceHash || "") === existing.sequenceHash &&
++        String(payload && payload.proposalHash || "") === existing.proposalHash &&
++        String(payload && payload.snapshotFingerprint || "") === existing.originalFingerprint &&
++        String(payload && payload.sequenceKey || "") === existing.originalIdentity.sequenceKey &&
++        payload && payload.plan && autoEditPlanHash(payload.plan) === existing.planHash,
++      "transaction.preflight.runHash", "AUTO_EDIT_RUN_ALREADY_ACTIVE", "An active automatic-edit transaction exists, but the recovery request does not match it exactly.");
++      return autoEditBeginReceipt(existing, true);
++    }
++    autoEditRequire(!autoEditCompletedRuns[String(payload && payload.runHash || "")],
++      "transaction.preflight.runHash", "AUTO_EDIT_PLAN_ALREADY_APPLIED", "This exact automatic-edit plan has already been finalized.");
+     autoEditRequire(project && original, "transaction.preflight.sequence", "AUTO_EDIT_NO_ACTIVE_SEQUENCE", "An active original sequence is required.");
+     originalSnapshot = buildAutoEditSnapshot({});
++    autoEditRequire(originalSnapshot.sequence && originalSnapshot.sequence.id && String(originalSnapshot.sequence.key || "").indexOf("id:") === 0,
++      "transaction.preflight.sequence", "AUTO_EDIT_SEQUENCE_ID_UNAVAILABLE", "The active Premiere sequence has no stable sequence ID. Save or recreate the sequence, then refresh analysis.");
+     preflight = autoEditPreflight(payload || {}, original, originalSnapshot);
++    autoEditRequireUnusedRun(String(payload.runHash || ""));
++    authorization = autoEditAuthorizationForPayload(payload || {});
+     autoEditTransactionCounter += 1;
+     transactionId = "auto-edit-" + new Date().getTime() + "-" + autoEditTransactionCounter;
+     transaction = {
+@@ -11687,6 +12458,8 @@
+       transactionHash: "",
+       runHash: String(payload.runHash),
+       planHash: preflight.planHash,
++      sequenceHash: String(payload.sequenceHash),
++      proposalHash: String(payload.proposalHash),
+       originalSequence: original,
+       originalIdentity: autoEditIdentityRecord(original),
+       originalSequenceName: String(original.name || ""),
+@@ -11728,36 +12501,14 @@
+         stagingFingerprint: transaction.stagingFingerprint
+       });
+       autoEditStateTransition(transaction, "ready");
++      delete autoEditAuthorizations[authorization.authorizationId];
+     } catch (error) {
+       if (!error.autoEditTransaction) {
+         error.autoEditTransaction = transaction;
+       }
+       throw error;
+     }
+-    for (i = 0; i < transaction.operations.length; i += 1) {
+-      orderedOperationIds.push(String(transaction.operations[i].operation.id));
+-    }
+-    return {
+-      type: "autoEditTransaction",
+-      schemaVersion: 1,
+-      state: transaction.state,
+-      transactionId: transaction.transactionId,
+-      transactionHash: transaction.transactionHash,
+-      runHash: transaction.runHash,
+-      planHash: transaction.planHash,
+-      originalIdentity: transaction.originalIdentity,
+-      stagingIdentity: transaction.stagingIdentity,
+-      originalFingerprint: transaction.originalFingerprint,
+-      stagingFingerprint: transaction.stagingFingerprint,
+-      orderedOperationIds: orderedOperationIds,
+-      totalOperations: transaction.operations.length,
+-      appliedCount: 0,
+-      maximumBatchSize: AUTO_EDIT_TRANSACTION_MAX_BATCH,
+-      processingOrder: "split-remove-back-to-front-then-move-place",
+-      rollbackMode: "delete-exact-staging-sequence",
+-      nextAction: "apply-batch",
+-      stateTransitions: autoEditStateTransitions(transaction)
+-    };
++    return autoEditBeginReceipt(transaction, false);
+   }
+ 
+   function autoEditTransactionForPayload(payload) {
+@@ -11765,7 +12516,7 @@
+     var transaction = transactionId ? autoEditTransactions[transactionId] : null;
+     autoEditRequire(transaction, "transaction.request", "AUTO_EDIT_TRANSACTION_NOT_FOUND", "Automatic-edit transaction was not found: " + transactionId);
+     autoEditRequire(String(payload && payload.transactionHash || "") === transaction.transactionHash,
+-      "transaction.request", "AUTO_EDIT_TRANSACTION_HASH_MISMATCH", "Automatic-edit transaction hash does not match the active transaction.", null, -1, transaction);
++      "transaction.request", "AUTO_EDIT_TRANSACTION_HASH_MISMATCH", "Automatic-edit transaction hash does not match the active transaction.");
+     return transaction;
+   }
+ 
+@@ -11935,6 +12686,8 @@
+       return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
+     }, null);
+     autoEditRequire(qeSequence, "transaction.apply.razor", "AUTO_EDIT_RAZOR_UNSUPPORTED", "Premiere QE targeted razor sequence is unavailable.", operation, operationIndex, transaction);
++    autoEditRequire(autoEditQeSequenceMatches(transaction.stagingSequence, qeSequence),
++      "transaction.apply.razor", "AUTO_EDIT_QE_SEQUENCE_MISMATCH", "Premiere QE active sequence does not match the exact automatic-edit staging sequence.", operation, operationIndex, transaction);
+     qeTrack = target.mediaType === "video"
+       ? safeValue(function () { return qeSequence.getVideoTrackAt(target.currentTrackIndex); }, null)
+       : safeValue(function () { return qeSequence.getAudioTrackAt(target.currentTrackIndex); }, null);
+@@ -11993,6 +12746,14 @@
+     var endFrame = Number(operation.range.endFrame);
+     var target;
+     var resolved;
++    var frameDuration = transaction.originalSnapshot.sequence.frameDuration;
++    var start = startFrame * frameDuration;
++    var end = endFrame * frameDuration;
++    var afterSnapshots = snapshotTimelineItems(collectTimelineItemsAfterRange(transaction.stagingSequence, end));
++    var rippleStats = { errors: [] };
++    var tolerance = Math.max(0.04, frameDuration * 1.5);
++    var currentStart;
++    var currentEnd;
+     var i;
+     for (i = 0; i < details.targets.length; i += 1) {
+       target = details.targets[i];
+@@ -12003,12 +12764,25 @@
+       resolved.clip.remove(1, 1);
+       target.completed = true;
+     }
++    closeTimelineRippleGap(transaction.stagingSequence, afterSnapshots, start, end, rippleStats);
++    autoEditRequire(rippleStats.errors.length === 0,
++      "transaction.apply.remove", "AUTO_EDIT_RIPPLE_FAILED", "Premiere could not close the full sequence-wide ripple gap: " + rippleStats.errors.join(" / "), operation, operationIndex, transaction);
++    for (i = 0; i < afterSnapshots.length; i += 1) {
++      currentStart = currentClipStartSeconds(afterSnapshots[i].clip, NaN);
++      currentEnd = currentClipEndSeconds(afterSnapshots[i].clip, NaN);
++      autoEditRequire(!isNaN(currentStart) && !isNaN(currentEnd) &&
++        Math.abs(currentStart - (afterSnapshots[i].start - (end - start))) <= tolerance &&
++        Math.abs(currentEnd - (afterSnapshots[i].end - (end - start))) <= tolerance,
++      "transaction.apply.remove", "AUTO_EDIT_RIPPLE_POSTCONDITION_FAILED", "A later timeline clip did not reach its exact sequence-wide ripple destination.", operation, operationIndex, transaction);
++    }
+   }
+ 
+   function autoEditApplyMove(transaction, details, operationIndex) {
+     var operation = details.operation;
+-    var deltaFrames = Number(operation.destination.deltaFrames);
+-    var delta = deltaFrames * transaction.originalSnapshot.sequence.frameDuration;
++    var plannedDeltaFrames = Number(operation.destination.deltaFrames);
++    var deltaFrames;
++    var delta;
++    var destinationStartFrame;
+     var target;
+     var resolved;
+     var i;
+@@ -12016,9 +12790,14 @@
+       target = details.targets[i];
+       resolved = autoEditResolveExactOccurrence(transaction, operation, operationIndex, target, "move");
+       autoEditRequire(resolved.clip && resolved.clip.move, "transaction.apply.move", "AUTO_EDIT_MOVE_UNSUPPORTED", "Resolved occurrence cannot be moved.", operation, operationIndex, transaction);
+-      resolved.clip.move(makeTime(delta));
+-      target.currentTimelineStartFrame += deltaFrames;
+-      target.currentTimelineEndFrame += deltaFrames;
++      destinationStartFrame = target.timelineStartFrame + plannedDeltaFrames;
++      deltaFrames = destinationStartFrame - target.currentTimelineStartFrame;
++      delta = deltaFrames * transaction.originalSnapshot.sequence.frameDuration;
++      if (deltaFrames !== 0) {
++        resolved.clip.move(makeTime(delta));
++        target.currentTimelineStartFrame += deltaFrames;
++        target.currentTimelineEndFrame += deltaFrames;
++      }
+       target.completed = true;
+     }
+   }
+@@ -12693,6 +13472,7 @@
+       nextAction: "done",
+       stateTransitions: autoEditStateTransitions(transaction)
+     };
++    autoEditRegisterCompletedRun(transaction, snapshot);
+     delete autoEditTransactions[transaction.transactionId];
+     return response;
+   }
+@@ -12708,9 +13488,6 @@
+     var code = String(error && error.autoEditCode || "AUTO_EDIT_TRANSACTION_FAILED");
+     var stage = String(error && error.autoEditStage || "transaction.request");
+     var nextAction = "fix-request";
+-    if (!transaction && transactionId && autoEditTransactions[transactionId]) {
+-      transaction = autoEditTransactions[transactionId];
+-    }
+     if (!transaction) {
+       observedOriginal = safeValue(function () { return activeSequence(activeProject()); }, null);
+       if (observedOriginal) {
+@@ -13017,6 +13794,14 @@
+       }
+     },
+ 
++    inspectTimelineSelection: function () {
++      try {
++        return ok(inspectTimelineSelection());
++      } catch (error) {
++        return fail(error);
++      }
++    },
++
+     getAutoEditSnapshot: function (jsonString) {
+       var payload;
+       try {
+@@ -13053,6 +13838,10 @@
+       }
+     },
+ 
++    authorizeAutoEditTransaction: function (jsonString) {
++      return autoEditProtocolResponse(jsonString, authorizeAutoEditTransaction);
++    },
++
+     beginAutoEditTransaction: function (jsonString) {
+       return autoEditProtocolResponse(jsonString, beginAutoEditTransaction);
+     },
+@@ -13157,6 +13946,14 @@
+       }
+     },
+ 
++    refreshSilenceRemovalTransaction: function (jsonString) {
++      try {
++        return ok(refreshSilenceRemovalTransaction(parseJson(jsonString || "{}")));
++      } catch (error) {
++        return fail(error);
++      }
++    },
++
+     rollbackSilenceRemovalTransaction: function (jsonString) {
+       try {
+         return ok(rollbackSilenceRemovalTransaction(parseJson(jsonString || "{}")));
+@@ -13197,6 +13994,14 @@
+       }
+     },
+ 
++    confirmProjectMediaItemSelection: function (jsonString) {
++      try {
++        return ok(confirmProjectMediaItemSelection(parseJson(jsonString || "{}")));
++      } catch (error) {
++        return fail(error);
++      }
++    },
++
+     openProjectSequence: function (jsonString) {
+       try {
+         return ok(openProjectSequence(parseJson(jsonString || "{}")));
+@@ -13269,6 +14074,14 @@
+       }
+     },
+ 
++    setSubtitleSelectionInOut: function (jsonString) {
++      try {
++        return ok(setSubtitleSelectionInOut(parseJson(jsonString || "{}")));
++      } catch (error) {
++        return fail(error);
++      }
++    },
++
+     resolveSubtitleRange: function (jsonString) {
+       try {
+         return ok(resolveSubtitleRange(parseJson(jsonString || "{}")));
+

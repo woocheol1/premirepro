@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 2,
+  "task": "Todo 1 baseline controller contract repair",
+  "verdict": "DONE",
+  "source": {
+    "head": "458a1889d579adf77cde4570ed1f7fba916f0d91",
+    "sourceStableAcrossArtifactRun": true,
+    "controllerTestSha256": "ecce62138bded45aa84a1c23787bcf22914345aa2b4341b8b747d1e4270fa3bd",
+    "hashesBefore": "target-hashes-before.json",
+    "hashesAfter": "target-hashes-after.json"
+  },
+  "ownedChanges": [
+    "tests/subtitle-reference-script-controller.test.js",
+    ".omo/evidence/subtitle-reference-script-20260810-194044/task-1-baseline/"
+  ],
+  "productFilesIntentionallyEdited": [],
+  "scenarios": [
+    {
+      "scenario": "reference OFF with empty and REF_SECRET_SENTINEL through the managed-worker VM fixture",
+      "invocation": "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit=0; managed-worker subtest ok; exactly one non-null transcribe request per fixture; exact full request shape; zero direct-CLI calls; execution order managed-worker:start -> managed-worker:complete -> srt:lookup; OFF empty/sentinel downstream deep equality",
+      "artifact": "focused-1.tap"
+    },
+    {
+      "scenario": "reference OFF with empty and REF_SECRET_SENTINEL through the forced direct-CLI VM fixture",
+      "invocation": "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit=0; forced direct-CLI subtest ok; exactly one non-null runProcess invocation per fixture; exact command, full args, cwd, UTF-8 env, 5400000ms soft timeout and 10800000ms hard timeout; zero worker calls; execution order direct-cli:start -> direct-cli:complete -> srt:lookup",
+      "artifact": "focused-2.tap"
+    },
+    {
+      "scenario": "actual OFF controller/UI seam and analyzer isolation",
+      "invocation": "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit=0; current syncSubtitleReferenceScriptUi reads the OFF checkbox, leaves the real textarea disabled, and generation records referenceTextReads=0 plus analyzerCalls=0 for both empty and sentinel fixtures",
+      "artifact": "focused-restored.tap"
+    },
+    {
+      "scenario": "valid project/sequence owner and real history persistence",
+      "invocation": "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit=0; actual extracted saveSubtitleHistoryRecord is called exactly once per fixture; returned record is non-null; record.json is written exactly once; sequenceOwnerKey=id:sequence-id-1; actual saved record and persisted record.json are deep-equal across OFF empty/sentinel; no serializer fallback",
+      "artifact": "focused-restored.tap"
+    },
+    {
+      "scenario": "processed captions, timing, history, and Premiere caption payload baseline plus existing split/merge characterization",
+      "invocation": "node --test tests/subtitle-reference-script-controller.test.js tests/subtitle-ng-model.test.js tests/panel-regressions.test.js",
+      "binaryObservable": "exit=0; tests=287; pass=287; fail=0; managed-worker, forced direct-CLI, word-timed split, proportional split, and next-caption merge subtests all ok",
+      "artifact": "required-three-file-suite.tap"
+    },
+    {
+      "scenario": "deliberate test-fixture worker reference leak",
+      "invocation": "$env:BASELINE_FIXTURE_MUTATION='worker-reference-leak'; node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit=1 as required; tests=2; pass=1; fail=1; managed-worker exact request assertion exposes the injected reference.enabled/text field",
+      "artifact": "fixture-mutation-failure.tap"
+    },
+    {
+      "scenario": "fixture restored after deliberate mutation",
+      "invocation": "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit=0; tests=2; pass=2; fail=0",
+      "artifact": "focused-restored.tap"
+    }
+  ],
+  "verification": {
+    "syntaxCheck": {
+      "invocation": "node --check tests/subtitle-reference-script-controller.test.js",
+      "exitCode": 0
+    },
+    "focusedRunCount": 2,
+    "artifactRunSummary": "run-summary.json",
+    "scopeReceipt": "scope-numstat.txt",
+    "statusReceipt": "status.txt"
+  },
+  "manualQaGate": {
+    "surface": "current client/index.js controller functions executed in isolated Node VM with observable worker, CLI, UI-input, filesystem, history-index, and caption-payload boundaries",
+    "verdict": "PASS",
+    "artifact": "focused-restored.tap"
+  },
+  "notes": [
+    "The fixed sentinel is synthetic and contains no user reference text.",
+    "The editor LSP hook could not initialize because this workspace has no TypeScript installation; Node syntax check and executable Node tests are the diagnostics used for this JavaScript-only test change.",
+    "No commit was created."
+  ]
+}

@@ -50,6 +50,15 @@ test("voice tab exposes three providers and remote catalog controls", () => {
   assert.match(html, /id="ttsVoicePager"[^>]*aria-label=/);
 });
 
+test("provider selector keeps all three engines on one row in narrow panels", () => {
+  assert.match(css, /\.tts-provider-cards\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
+  const catalogCss = css.match(/\/\* TTS provider catalog \*\/[\s\S]*?\/\* End TTS provider catalog \*\//)?.[0] || "";
+  const narrowRules = catalogCss.slice(catalogCss.indexOf("@media (max-width: 639px)"));
+  assert.doesNotMatch(narrowRules, /\.tts-provider-cards/);
+  assert.match(narrowRules, /\.tts-provider-card\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(narrowRules, /\.tts-provider-card small\s*\{\s*display:\s*none/);
+});
+
 test("provider option panels are conditional and Supertonic keeps fixed settings without favorites", () => {
   ["ttsSupertonicOptions", "ttsTypecastOptions", "ttsElevenLabsOptions"].forEach((id) =>
     assert.match(html, new RegExp(`id=["']${id}["']`), id));

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -79,6 +80,8 @@ class ClipSample(TypedDict):
     text: str
     clientWidth: int
     scrollWidth: int
+    clientHeight: int
+    scrollHeight: int
 
 
 class SurfaceResult(TypedDict):
@@ -95,6 +98,8 @@ class SurfaceResult(TypedDict):
 def select_locale(page: Page, locale: str) -> None:
     page.locator("#settingsButton").click()
     expect(page.locator("#settingsPanel")).to_have_class(re.compile(r"\bopen\b"))
+    page.locator("#settingsGeneralTab").click()
+    expect(page.locator("#uiLanguageSelect")).to_be_visible()
     _ = page.locator("#uiLanguageSelect").select_option(locale)
     expect(page.locator("html")).to_have_attribute("lang", locale)
     page.locator("#closeSettingsButton").click()
@@ -122,7 +127,16 @@ def inspect_surface(page: Page, locale: str, name: str, visible_only: bool = Tru
                 ['aria-label', 'title', 'placeholder'].forEach(attribute => push(element, attribute, element.getAttribute(attribute)));
               });
               const criticalSelectors = [
+                '.tool-nav-button',
                 '.tool-nav-copy strong',
+                '.tool-detail .section-heading strong',
+                '.tool-detail .section-heading p',
+                '.tool-detail .field > span:first-child',
+                '.tool-detail .panel-status',
+                '.utility-section-nav-heading small',
+                '.utility-subtab-copy strong',
+                '.utility-subtab-copy small',
+                '.utility-subtab',
                 '#ttsSelectedVoiceName',
                 '.tts-provider-card small',
                 '#libraryFoldersTabButton span',
@@ -136,7 +150,9 @@ def inspect_surface(page: Page, locale: str, name: str, visible_only: bool = Tru
                     element: element.id || selector,
                     text: String(element.textContent || '').trim(),
                     clientWidth: element.clientWidth,
-                    scrollWidth: element.scrollWidth
+                    scrollWidth: element.scrollWidth,
+                    clientHeight: element.clientHeight,
+                    scrollHeight: element.scrollHeight
                   }))
               );
               const statusSelect = document.querySelector('#projectMediaStatusFilter');
@@ -148,7 +164,14 @@ def inspect_surface(page: Page, locale: str, name: str, visible_only: bool = Tru
                 const label = statusSelect.selectedOptions[0]?.textContent || '';
                 const width = Math.ceil(context.measureText(label).width);
                 if (width > statusSelect.clientWidth - 30) {
-                  clipped.push({ element: statusSelect.id, text: label, clientWidth: statusSelect.clientWidth, scrollWidth: width + 30 });
+                  clipped.push({
+                    element: statusSelect.id,
+                    text: label,
+                    clientWidth: statusSelect.clientWidth,
+                    scrollWidth: width + 30,
+                    clientHeight: statusSelect.clientHeight,
+                    scrollHeight: statusSelect.scrollHeight
+                  });
                 }
               }
               const latinSentence = /(?:[A-Za-z][A-Za-z0-9-]*\s+){3,}[A-Za-z][A-Za-z0-9-]*/;
@@ -174,6 +197,17 @@ def inspect_surface(page: Page, locale: str, name: str, visible_only: bool = Tru
 
 def run(page: Page) -> None:
     results: list[SurfaceResult] = []
+    clipping_only = "--clipping-only" in sys.argv
+    viewports = [
+        (1280, 820, "1280"),
+        (768, 820, "768"),
+        (375, 820, "375"),
+    ]
+    if clipping_only:
+        viewports.extend([
+            (768, 600, "768x600"),
+            (375, 600, "375x600"),
+        ])
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     _ = page.wait_for_selector("body.app-ready")
     for locale in ("ko", "en", "ja"):
@@ -185,10 +219,10 @@ def run(page: Page) -> None:
             button.click()
             expect(button).to_have_attribute("aria-pressed", "true")
             page.wait_for_timeout(80)
-            for width in (1280, 768, 375):
-                page.set_viewport_size({"width": width, "height": 820})
-                results.append(inspect_surface(page, locale, f"{name}-{width}"))
-                _ = page.screenshot(path=locale_dir / f"{name}-{width}.png")
+            for width, height, viewport_label in viewports:
+                page.set_viewport_size({"width": width, "height": height})
+                results.append(inspect_surface(page, locale, f"{name}-{viewport_label}"))
+                _ = page.screenshot(path=locale_dir / f"{name}-{viewport_label}.png")
             page.set_viewport_size({"width": 1280, "height": 820})
             action = page.locator(f"#{ACTIONS[name]}")
             if action.is_enabled():
@@ -197,13 +231,16 @@ def run(page: Page) -> None:
                 results.append(inspect_surface(page, locale, f"{name}-action"))
                 _ = page.screenshot(path=locale_dir / f"{name}-action-1280.png")
         results.append(inspect_surface(page, locale, "all-dom", False))
-    failures = [
-        result
-        for result in results
-        if (result["locale"] != "ko" and result["hangul"])
-        or result["latinLeakage"]
-        or result["clipped"]
-    ]
+    if clipping_only:
+        failures = [result for result in results if result["clipped"]]
+    else:
+        failures = [
+            result
+            for result in results
+            if (result["locale"] != "ko" and result["hangul"])
+            or result["latinLeakage"]
+            or result["clipped"]
+        ]
     _ = (EVIDENCE / "actions.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
     _ = (EVIDENCE / "untranslated.json").write_text(json.dumps(failures, ensure_ascii=False, indent=2), encoding="utf-8")
     assert not failures, {

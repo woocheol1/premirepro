@@ -1,0 +1,43 @@
+{
+  "verdict": "PASS",
+  "channel": "manual-qa",
+  "scenario": "VM/fixture data-shaped controller boundary: reference OFF with empty text versus reference OFF with REF_SECRET_SENTINEL",
+  "invocation": "node --test tests/subtitle-reference-script-controller.test.js",
+  "boundaryExecution": "The VM/fixture controller executes the current UI sync seam, wraps the real subtitle-reference-model analyzer methods, runs separate managed-worker and forced-direct-CLI generation fixtures, and captures the real history save; repaired full-suite receipt records exit=0.",
+  "binaryObservables": {
+    "emptyAnalyzerCalls": 0,
+    "sentinelAnalyzerCalls": 0,
+    "subtitlePayloadDeepEqual": true,
+    "workerRequestDeepEqual": true,
+    "directCliArgsDeepEqual": true,
+    "processedEntriesAndTimingsDeepEqual": true,
+    "processedSrtDeepEqual": true,
+    "historySerializationDeepEqual": true,
+    "finalCaptionPayloadDeepEqual": true,
+    "sentinelAbsentFromSerializedOutputs": true,
+    "splitMergeBaselinePass": true,
+    "managedWorkerInvocationCountPerFixture": 1,
+    "directCliInvocationCountPerFixture": 1,
+    "workerRequestFullShape": true,
+    "directCliArgsFullShape": true,
+    "transcribeSoftTimeoutMs": 5400000,
+    "transcribeHardTimeoutMs": 10800000,
+    "srtLookupOnlyAfterSuccessfulExecution": true,
+    "realHistorySaveCallCountPerFixture": 1,
+    "realHistoryRecordCaptured": true,
+    "referenceAnalyzerSeamCalls": 0
+  },
+  "sanitization": {
+    "rawPrivateTextIncluded": false,
+    "fixedSentinel": "REF_SECRET_SENTINEL"
+  },
+  "capturedArtifacts": [
+    "full-suite-repaired.txt",
+    "full-suite-tap-current.txt",
+    "focused-repaired-1.txt",
+    "focused-repaired-2.txt",
+    "fixture-mutation-failure-repaired.txt",
+    "target-hashes-repaired-final.txt",
+    "preexisting-diff-client-index-repaired-final.patch"
+  ]
+}

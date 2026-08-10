@@ -1,0 +1,33 @@
+✔ subtitle guided workbench waits for explicit sequence apply (7.7743ms)
+✔ subtitle review integrates actions with preview and isolates secondary tabs (5.1646ms)
+✖ subtitle delivery stage exclusively exposes caption and file export controls (1.6374ms)
+✔ subtitle sequence refresh follows a changed active timeline and invalidates stale work (5.0624ms)
+✔ subtitle range refresh verifies selected, returned, and currently active sequence keys (4.7348ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92.3419
+
+✖ failing tests:
+
+test at tests\subtitle-sequence-sync.test.js:57:1
+✖ subtitle delivery stage exclusively exposes caption and file export controls (1.6374ms)
+  AssertionError [ERR_ASSERTION]: subtitle delivery stage markup is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-sequence-sync.test.js:61:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

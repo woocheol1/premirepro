@@ -1,0 +1,3 @@
+1791	307	client/index.js
+879	66	host/index.jsx
+117	21	tests/panel-regressions.test.js

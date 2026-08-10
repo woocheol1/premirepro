@@ -1,0 +1,17 @@
+﻿{
+    "scenario":  "downstream subtitle-sequence-sync command-dock assertion",
+    "currentMarkup":  "\u003cdiv id=\"subtitleCommandDock\" class=\"subtitle-command-dock\"\u003e",
+    "headMarkup":  "\u003cdiv id=\"subtitleCommandDock\" class=\"subtitle-command-dock\"\u003e",
+    "headMatchesCurrent":  true,
+    "currentTodo3DiffMentionsCommandDock":  false,
+    "todo3OwnPatch":  "focused-diff-after-interaction.patch and index-js-own-hunk.patch contain no subtitleCommandDock change",
+    "invocation":  "node --test tests/subtitle-sequence-sync.test.js",
+    "exitCode":  1,
+    "observable":  "one pre-existing assertion fails because it requires exact \u003cdiv class=\"subtitle-command-dock\"\u003e while live/HEAD markup includes id=\"subtitleCommandDock\"",
+    "safestTestCompatibleResolution":  "The owner of tests/subtitle-sequence-sync.test.js should allow the existing optional id, for example \u003cdiv(?: id=\"subtitleCommandDock\")? class=\"subtitle-command-dock\"\u003e; no Todo 3 production change is justified.",
+    "artifacts":  [
+                      "sequence-sync-attribution-focused-diff.txt",
+                      "sequence-sync-attribution-test-output.txt",
+                      "task-1-baseline/preexisting-diff-client-index.js.patch"
+                  ]
+}

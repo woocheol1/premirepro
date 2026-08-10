@@ -1,0 +1,3 @@
+command=node --test tests/subtitle-reference-script-model.test.js
+repeat=2
+exitCode=0

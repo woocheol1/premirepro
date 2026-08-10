@@ -1,0 +1,4 @@
+Full model validation
+Invocation: node --check client/subtitle-ng-model.js; node --check tests/subtitle-ng-model.test.js; node --test tests/subtitle-ng-model.test.js
+Exit codes: model syntax 0; test syntax 0; full model suite 0.
+Observed: final rerun: 55 tests passed, 0 failed, 0 cancelled; focused duration run passed 14/14 twice.

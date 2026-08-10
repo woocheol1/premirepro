@@ -1,0 +1,113 @@
+{
+  "task": 6,
+  "title": "Reference suggestion review and safe per-item apply",
+  "status": "DONE",
+  "head": "458a1889d579adf77cde4570ed1f7fba916f0d91",
+  "sourceSha256": {
+    "client/index.html": "80b2d9bb9edced94c864983b5a49dc300b7cfa0d693c6d5ddd97af4c9c7c3b6e",
+    "client/styles.css": "b164da065446129910e076999ef1edb2b852918ce11cac24034a937ed67c4883",
+    "client/index.js": "a4a1ee56b1edc7e312852b44539c787f082182c0fd615fc9976d984c87603ac8",
+    "tests/subtitle-reference-script-controller.test.js": "926397f67830f9bb6276befbcc93cc07c0786e2c2efc02c3946f18b3753e356d",
+    "tests/subtitle-reference-suggestion-controller.test.js": "ea28d3752e66c56d44c3b6ee034b081972e3a1af12ffedb2722b6a307c4da1dd",
+    "tests/panel-regressions.test.js": "db08e2ca6f4c1fada5eb559ab441e2355cd021b10deb773a8630f9452b97a848"
+  },
+  "implementation": [
+    "Processed single-language suggestion panel with caption/time, recognized/candidate, confidence, number-sensitive marker, matched context, Apply and Ignore",
+    "Owner/run/result/variant/fingerprint/original-text validation before mutation",
+    "Cloned one-token replacement with count/order/start/end invariant checks",
+    "Exact existing commit boundary options: render true, persist true, source reference-suggestion",
+    "Per-item applied/ignored lifecycle with processed-fingerprint restoration and zero full re-analysis",
+    "Corrected, translated and bilingual processed-only guidance with no actionable buttons",
+    "Session-only review state; no raw reference script persistence, logging or result/history fields"
+  ],
+  "verification": [
+    {
+      "id": "focused",
+      "invocation": "node --test tests/subtitle-reference-suggestion-controller.test.js",
+      "exitCode": 0,
+      "observable": "4/4 pass",
+      "artifact": "focused-tests.log"
+    },
+    {
+      "id": "controller-combined",
+      "invocation": "node --test tests/subtitle-reference-suggestion-controller.test.js tests/subtitle-reference-script-controller.test.js",
+      "exitCode": 0,
+      "observable": "19/19 pass",
+      "artifact": "controller-combined-tests.log"
+    },
+    {
+      "id": "relevant",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js tests/subtitle-reference-script-controller.test.js tests/subtitle-reference-script-ui.test.js tests/subtitle-reference-suggestion-controller.test.js tests/subtitle-codex-model.test.js tests/subtitle-history-model.test.js tests/subtitle-ng-model.test.js",
+      "exitCode": 0,
+      "observable": "131/131 pass",
+      "artifact": "relevant-tests.log"
+    },
+    {
+      "id": "panel-layout",
+      "invocation": "node --test --test-name-pattern='subtitle result workbench integrates preview and actions with a responsive rail' tests/panel-regressions.test.js",
+      "exitCode": 0,
+      "observable": "1/1 pass",
+      "artifact": "panel-layout-regression.log"
+    },
+    {
+      "id": "browser-happy",
+      "invocation": "gstack browse eval browser-fixture.js; focus native Apply; browse press Enter; save state",
+      "exitCode": 0,
+      "observable": "one exact commit/history/SRT write, only target applied, unchanged timings, analyzer calls 0",
+      "artifact": "browser/actions.json"
+    },
+    {
+      "id": "browser-stale",
+      "invocation": "gstack browse eval browser-fixture.js; prepare fixed-sentinel manual edit; focus native Apply; browse press Enter; save state",
+      "exitCode": 0,
+      "observable": "manual edit retained, zero commit/history/SRT writes, stale guidance and error status",
+      "artifact": "browser/stale-after.json"
+    },
+    {
+      "id": "browser-assertions",
+      "invocation": "node assertion over saved browser JSON, console files, metrics and screenshots",
+      "exitCode": 0,
+      "observable": "PASS browser happy/apply/variant/ignore/stale/ARIA/responsive invariants",
+      "artifact": "browser/assertions.log"
+    },
+    {
+      "id": "static",
+      "invocation": "node --check product/test/fixture and git diff --check Todo 6 targets",
+      "exitCode": 0,
+      "observable": "PASS syntax and diff checks",
+      "artifact": "static-validation.log"
+    }
+  ],
+  "sharedSuiteNotes": [
+    {
+      "suite": "relevant plus panel-regressions",
+      "observable": "373/374 pass",
+      "foreignFailure": "Todo 7 prompt regex omits the newly added referenceContext option",
+      "artifact": "relevant-with-shared-panel.log"
+    },
+    {
+      "suite": "expanded full Node tests",
+      "observable": "993/997 pass, 1 skipped, 3 failures",
+      "foreignFailures": [
+        "Todo 7 prompt regex expectation",
+        "unrelated silence range markup expectation",
+        "unrelated subtitle delivery markup expectation"
+      ],
+      "artifact": "full-node-tests-expanded.log"
+    }
+  ],
+  "privacy": {
+    "qaData": "fixed non-sensitive sentinel only",
+    "rawReferencePersisted": false,
+    "rawReferenceLogged": false,
+    "rawReferenceInResultOrHistory": false
+  },
+  "exactPatchEvidence": [
+    "shared-worktree-targets.patch",
+    "focused-test.patch",
+    "owned-source-excerpts.txt",
+    "owned-symbols.txt",
+    "target-hashes-after.sha256",
+    "evidence-hashes.sha256"
+  ]
+}

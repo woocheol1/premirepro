@@ -1,0 +1,96 @@
+{
+  "claimType": "DoneClaim",
+  "task": "Todo 2 - deterministic untimed-reference-script analyzer",
+  "status": "DONE",
+  "scope": {
+    "source": "client/subtitle-reference-model.js",
+    "test": "tests/subtitle-reference-script-model.test.js",
+    "evidenceRoot": ".omo/evidence/subtitle-reference-script-20260810-194044/task-2-model",
+    "otherProductFilesEdited": false,
+    "commitCreated": false
+  },
+  "successCriteria": [
+    {
+      "criterion": "TDD RED precedes production implementation",
+      "scenario": "Run the complete wished-for API suite while the production model path is absent.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js",
+      "binaryObservable": "Exit 1 with MODULE_NOT_FOUND; red-precondition records productionModelExists=False.",
+      "artifacts": ["red-precondition.txt", "node-test-red.tap", "node-test-red-exit.txt"]
+    },
+    {
+      "criterion": "Verifier repair follows a fresh RED-before-production cycle",
+      "scenario": "With the prior production SHA unchanged, run only unit notation, compact one-to-one, 6999/20000, and 7000/20000 repair tests.",
+      "invocation": "node --test --test-name-pattern=\"unit notation|one-to-one gates|6999|7000\" tests/subtitle-reference-script-model.test.js",
+      "binaryObservable": "Exit 1 with exactly the missing number-sensitive unit classification and incorrectly accepted rounded 0.34995 gate failing; the compact one-to-one and exact 0.35 controls pass.",
+      "artifacts": ["repair-red-precondition.json", "node-test-repair-red.tap", "node-test-repair-red-exit.txt"]
+    },
+    {
+      "criterion": "Browser/CommonJS export and deterministic normalization/tokenization contract",
+      "scenario": "Load the UMD file through CommonJS and a browser-like VM; exercise empty, malformed, BOM/CRLF/NFC, exact code-point bounds, and multilingual code-point offsets.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "binaryObservable": "27 focused tests pass; both module surfaces expose seven API keys.",
+      "artifacts": ["node-test.tap", "fixtures-summary.json"]
+    },
+    {
+      "criterion": "Bounded monotonic analyzer and review-only suggestion safety",
+      "scenario": "Exercise Korean, English, Japanese/CJK, number mismatch, duplicate/reordered anchors, missing/extra/adlib tokens, absent score, low coverage, 64-token gap, 65,536-cell cap, and eight-token anchor distance.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js",
+      "binaryObservable": "27 pass, 0 fail; only alignment-high/alignment-medium labels exist; structural/reorder/low-coverage/cap cases emit no suggestions.",
+      "artifacts": ["node-test.tap", "static-boundary-audit.json"]
+    },
+    {
+      "criterion": "Number-adjacent unit notation is review-only and does not weaken structural gates",
+      "scenario": "Align kilometers to km beside the same exact 12 token, then compare compact 12km against two reference tokens.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "binaryObservable": "The 1:1 unit substitution has numberSensitive=true and number-sensitive flag; compact 1:2 notation emits zero suggestions.",
+      "artifacts": ["node-test.tap", "fixtures-summary.json", "static-boundary-audit.json"]
+    },
+    {
+      "criterion": "Coverage gating uses the unrounded ratio",
+      "scenario": "Align 6999 and 7000 exact deterministic tokens out of 20000 while both display values round to 0.35.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "binaryObservable": "Raw 0.34995 returns low-anchor-coverage; exact 0.35 has no fallback; both display anchorCoverage=0.35.",
+      "artifacts": ["node-test.tap", "fixtures-summary.json", "static-boundary-audit.json"]
+    },
+    {
+      "criterion": "Caption count/order/timing/words remain immutable and no reference-only captions are returned",
+      "scenario": "Analyze deep-frozen two-caption input and the fixed Korean manual fixture.",
+      "invocation": "node --test tests/subtitle-reference-script-model.test.js; node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "binaryObservable": "Deep-frozen input remains byte-equal; manual timing before/after is equal; caption count is unchanged; returnedEntries=false.",
+      "artifacts": ["node-test.tap", "fixtures-summary.json"]
+    },
+    {
+      "criterion": "Happy and failure manual data-channel QA",
+      "scenario": "Fixed Korean one-token mismatch between exact anchors; reference-only, reordered, and below-0.35 coverage failures.",
+      "invocation": "node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "binaryObservable": "Happy has exactly one alignment-high candidate attached to caption 4 with unchanged timing; every failure has zero suggestions plus a non-empty fallbackReason.",
+      "artifacts": ["fixtures-command.txt", "fixtures-summary.json"]
+    },
+    {
+      "criterion": "Syntax and repeatability",
+      "scenario": "Parse production JavaScript and repeat the unchanged focused suite.",
+      "invocation": "node --check client/subtitle-reference-model.js; node --test tests/subtitle-reference-script-model.test.js",
+      "binaryObservable": "Model and executable fixture syntax exit 0; both focused runs report 27 pass, 0 fail, exit 0.",
+      "artifacts": ["node-check.txt", "node-test.tap", "node-test-repeat.tap", "node-test-exit.txt", "node-test-repeat-exit.txt"]
+    },
+    {
+      "criterion": "Adversarial and cleanup gates",
+      "scenario": "Verify malformed input, prompt-like inert text, stale-state isolation, dirty-worktree scope, flaky-test repeat, output-backed success, and bounded work; inventory all artifacts.",
+      "invocation": "focused test, static boundary audit, scoped git status, source SHA-256 audit, cleanup receipt",
+      "binaryObservable": "All applicable adversarial cases PASS; all other listed cases are N/A with reasons; no unexpected scoped changes, empty evidence, temporary files, or stale failed-audit artifact remain.",
+      "artifacts": ["adversarial-matrix.json", "scope-status.txt", "source-hygiene.json", "cleanup-receipt.json"]
+    }
+  ],
+  "sourceBinding": {
+    "client/subtitle-reference-model.js": "sha256:0002f09b34b399462a358c36bacb85ca08ae6f5d0858e35ea9eb36fc93a1be56",
+    "tests/subtitle-reference-script-model.test.js": "sha256:aa4934e3a3338c819d9c2b4beb7a84b74ddf32c36ae4a6f789a35fbc2b19386a",
+    ".omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js": "sha256:4974617e34c3b0f2bbd2bf6f92a2056ea077ac45874b4aa6cd23738e58e7a303"
+  },
+  "diagnostics": {
+    "nodeSyntax": "PASS",
+    "focusedTests": "PASS",
+    "manualDataChannel": "PASS",
+    "lsp": "UNAVAILABLE - repository has no valid TypeScript installation for tsserver initialization; node --check and executable tests are the authoritative JavaScript diagnostics."
+  },
+  "privacy": "Evidence contains sanitized summaries and fixed test strings only; no raw user reference data is recorded."
+}

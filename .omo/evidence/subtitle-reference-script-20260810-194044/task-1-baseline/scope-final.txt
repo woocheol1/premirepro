@@ -1,0 +1,45 @@
+captured after final restored test
+exit: 0
+command: git status --short -- tests/subtitle-reference-script-controller.test.js .omo/evidence/subtitle-reference-script-20260810-194044/task-1-baseline
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-1-baseline/
+?? tests/subtitle-reference-script-controller.test.js
+command: git diff --name-only -- client/whisperx-worker.py host/index.jsx runtime-lock.json installer runtime-common.ps1 setup-tf-agent.ps1 build-windows-installer.ps1 package-premiere-agent.ps1 dist
+warning: in the working copy of 'build-windows-installer.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'host/index.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'installer/TF-agent.iss', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package-premiere-agent.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'runtime-common.ps1', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'setup-tf-agent.ps1', LF will be replaced by CRLF the next time Git touches it
+build-windows-installer.ps1
+dist/release/TF-agent-0.1.9-setup.exe
+host/index.jsx
+installer/TF-agent.iss
+package-premiere-agent.ps1
+runtime-common.ps1
+setup-tf-agent.ps1
+command: git diff --numstat -- tests/subtitle-reference-script-controller.test.js
+command: Get-ChildItem evidence task-1-baseline
+
+Name                                                    Length
+----                                                    ------
+adversarial-matrix.json                                   1977
+fixture-mutation-failure.txt                              2054
+focused-run-1.txt                                          350
+focused-run-2.txt                                          350
+full-suite.txt                                           26346
+HEAD.txt                                                    78
+manual-qa.json                                             965
+preexisting-diff-client-index.js.patch                  129668
+preexisting-diff-client-subtitle-codex-model.js.patch      134
+preexisting-diff-client-subtitle-history-model.js.patch    136
+preexisting-diff-client-subtitle-ng-model.js.patch         131
+preexisting-diff-client-whisperx-worker.py.patch           129
+preexisting-diff-host-index.jsx.patch                    60414
+preexisting-diff-runtime-lock.json.patch                   121
+preexisting-diff-tests-panel-regressions.test.js.patch   21968
+preexisting-diff-tests-subtitle-ng-model.test.js.patch     135
+status-before.txt                                        35079
+target-hashes-before.txt                                   891
+
+
+

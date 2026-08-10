@@ -1,0 +1,32 @@
+{
+  "waveformCards": 3,
+  "pausedAt": 0.678,
+  "resumedAt": 0.819,
+  "seekRatio": 0.774,
+  "singlePlayback": true,
+  "endedWithoutLoop": true,
+  "completedRehoverRestarted": true,
+  "replayStartedNearZero": true,
+  "viewports": [
+    1280,
+    768,
+    375
+  ],
+  "listWaveformWidths": [
+    262,
+    176,
+    120
+  ],
+  "listHoverFilenameWidths": [
+    278,
+    76,
+    25
+  ],
+  "formats": [
+    "mp3",
+    "wav",
+    "wav"
+  ],
+  "pageErrors": [],
+  "consoleErrors": []
+}

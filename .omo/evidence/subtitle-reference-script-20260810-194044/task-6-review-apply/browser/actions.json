@@ -1,0 +1,303 @@
+{
+  "fixture": "fixed-non-sensitive-sentinel",
+  "sourceControllerSha256": "a4a1ee56b1edc7e312852b44539c787f082182c0fd615fc9976d984c87603ac8",
+  "happy": {
+    "before": {
+      "panelVisible": true,
+      "listVisible": true,
+      "guidanceVisible": false,
+      "suggestionRows": 2,
+      "applyButtons": 2,
+      "ignoreButtons": 2,
+      "itemStatuses": [
+        "pending",
+        "pending"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": false,
+      "manualEditPreserved": false,
+      "historyWrites": 0,
+      "srtWrites": 0,
+      "analyzerCalls": 0,
+      "commitCalls": [],
+      "lastStatusWasError": false
+    },
+    "afterApply": {
+      "panelVisible": true,
+      "listVisible": true,
+      "guidanceVisible": false,
+      "suggestionRows": 2,
+      "applyButtons": 1,
+      "ignoreButtons": 1,
+      "itemStatuses": [
+        "applied",
+        "pending"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": true,
+      "manualEditPreserved": false,
+      "historyWrites": 1,
+      "srtWrites": 1,
+      "analyzerCalls": 0,
+      "commitCalls": [
+        {
+          "entryCount": 3,
+          "options": {
+            "render": true,
+            "persist": true,
+            "source": "reference-suggestion"
+          }
+        }
+      ],
+      "lastStatusWasError": false
+    },
+    "correctedGuidance": {
+      "panelVisible": true,
+      "listVisible": false,
+      "guidanceVisible": true,
+      "suggestionRows": 0,
+      "applyButtons": 0,
+      "ignoreButtons": 0,
+      "itemStatuses": [
+        "applied",
+        "pending"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": true,
+      "manualEditPreserved": false,
+      "historyWrites": 1,
+      "srtWrites": 1,
+      "analyzerCalls": 0,
+      "commitCalls": [
+        {
+          "entryCount": 3,
+          "options": {
+            "render": true,
+            "persist": true,
+            "source": "reference-suggestion"
+          }
+        }
+      ],
+      "lastStatusWasError": false
+    },
+    "processedRestored": {
+      "panelVisible": true,
+      "listVisible": true,
+      "guidanceVisible": false,
+      "suggestionRows": 2,
+      "applyButtons": 1,
+      "ignoreButtons": 1,
+      "itemStatuses": [
+        "applied",
+        "pending"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": true,
+      "manualEditPreserved": false,
+      "historyWrites": 1,
+      "srtWrites": 1,
+      "analyzerCalls": 0,
+      "commitCalls": [
+        {
+          "entryCount": 3,
+          "options": {
+            "render": true,
+            "persist": true,
+            "source": "reference-suggestion"
+          }
+        }
+      ],
+      "lastStatusWasError": false
+    },
+    "afterIgnore": {
+      "panelVisible": true,
+      "listVisible": true,
+      "guidanceVisible": false,
+      "suggestionRows": 2,
+      "applyButtons": 0,
+      "ignoreButtons": 0,
+      "itemStatuses": [
+        "applied",
+        "ignored"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": true,
+      "manualEditPreserved": false,
+      "historyWrites": 1,
+      "srtWrites": 1,
+      "analyzerCalls": 0,
+      "commitCalls": [
+        {
+          "entryCount": 3,
+          "options": {
+            "render": true,
+            "persist": true,
+            "source": "reference-suggestion"
+          }
+        }
+      ],
+      "lastStatusWasError": false
+    }
+  },
+  "staleManualEdit": {
+    "beforeClick": {
+      "panelVisible": true,
+      "listVisible": true,
+      "guidanceVisible": false,
+      "suggestionRows": 2,
+      "applyButtons": 2,
+      "ignoreButtons": 2,
+      "itemStatuses": [
+        "pending",
+        "pending"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": false,
+      "manualEditPreserved": true,
+      "historyWrites": 0,
+      "srtWrites": 0,
+      "analyzerCalls": 0,
+      "commitCalls": [],
+      "lastStatusWasError": false
+    },
+    "afterRejectedClick": {
+      "panelVisible": true,
+      "listVisible": false,
+      "guidanceVisible": true,
+      "suggestionRows": 0,
+      "applyButtons": 0,
+      "ignoreButtons": 0,
+      "itemStatuses": [
+        "pending",
+        "pending"
+      ],
+      "captionCount": 3,
+      "timing": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          2.2,
+          4
+        ],
+        [
+          3,
+          4.3,
+          6
+        ]
+      ],
+      "expectedTokenApplied": false,
+      "manualEditPreserved": true,
+      "historyWrites": 0,
+      "srtWrites": 0,
+      "analyzerCalls": 0,
+      "commitCalls": [],
+      "lastStatusWasError": true
+    }
+  }
+}

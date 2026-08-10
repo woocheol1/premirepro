@@ -1,0 +1,54 @@
+{
+  "dirty_worktree": {
+    "verdict": "PASS",
+    "reason": "HEAD, repaired final full porcelain status, before/repaired-final target SHA-256 hashes, scope receipt, and per-target pre-existing diff receipts captured; shared client/index.js hash drift is explicitly recorded as concurrent.",
+    "artifacts": [
+      "HEAD-final.txt",
+      "status-repaired-final.txt",
+      "target-hashes-before.txt",
+      "target-hashes-repaired-final.txt",
+      "scope-repaired-final.txt",
+      "preexisting-diff-client-index-repaired-final.patch",
+      "preexisting-diff-host-index.jsx.patch",
+      "preexisting-diff-tests-panel-regressions.test.js.patch"
+    ]
+  },
+  "misleading_success_output": {
+    "verdict": "PASS",
+    "reason": "Receipts record process exit codes and Node assertion pass/fail counts; log text is not used as the success predicate.",
+    "artifacts": [
+      "focused-repaired-1.txt",
+      "focused-repaired-2.txt",
+      "full-suite-repaired.txt",
+      "fixture-mutation-failure-repaired.txt"
+    ]
+  },
+  "flaky_tests": {
+    "verdict": "PASS",
+    "reason": "The focused characterization invocation passed twice in separate processes.",
+    "artifacts": [
+      "focused-repaired-1.txt",
+      "focused-repaired-2.txt"
+    ]
+  },
+  "malformed_input": {
+    "verdict": "PASS",
+    "reason": "The executable fixture covers OFF+empty and OFF+REF_SECRET_SENTINEL; both are analyzer-free and deep-equal.",
+    "fixedSentinel": "REF_SECRET_SENTINEL",
+    "artifacts": [
+      "manual-qa.json",
+      "full-suite-repaired.txt"
+    ]
+  },
+  "other_ultraqa_classes": {
+    "verdict": "N/A",
+    "reasons": {
+      "network": "No network boundary is exercised by this local VM characterization.",
+      "browser_visual": "No browser or visual surface is in scope for the audio-only baseline.",
+      "premiere_hardware": "No live Premiere host is required for this data-shaped controller boundary.",
+      "permissions": "The fake filesystem is deterministic and does not request external permissions.",
+      "installer_runtime": "Installer and runtime files are explicitly outside this todo.",
+      "load_performance": "The baseline assertion is contract equality, not throughput benchmarking."
+    }
+  }
+}

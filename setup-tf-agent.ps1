@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-  [ValidateSet("Menu", "Status", "InstallPanel", "SetupRequired", "SetupAll", "Links")]
-  [string] $Mode = "Menu",
+  [ValidateSet("Menu", "Status", "RuntimeStatus", "RepairRuntimes", "InstallPanel", "SetupRequired", "SetupAll", "Links")]
+  [string] $Mode = "SetupAll",
 
   [switch] $NoInstall
 )
@@ -254,10 +254,31 @@ function Get-ComponentVenvPythonPath {
   return Get-TFAgentComponentPython -Name $Name
 }
 
-function Test-PythonModulesInstalled {
-  param([string[]] $Modules, [ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Component)
+function Get-LegacyManagedPythonPath {
+  $root = Get-LocalDataRoot
+  if (!$root) { return "" }
+  if ($env:OS -eq "Windows_NT") {
+    return Join-Path $root "tools\python\.venv\Scripts\python.exe"
+  }
+  return Join-Path $root "tools/python/.venv/bin/python"
+}
 
-  $venvPython = Get-ComponentVenvPythonPath -Name $Component
+function Get-WhisperXPythonCandidates {
+  $candidates = @(
+    (Get-ComponentVenvPythonPath -Name "whisperx"),
+    (Get-LegacyManagedPythonPath)
+  )
+  return @($candidates | Where-Object { $_ } | Select-Object -Unique)
+}
+
+function Test-PythonModulesInstalled {
+  param(
+    [string[]] $Modules,
+    [ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Component,
+    [string] $PythonPath = ""
+  )
+
+  $venvPython = if ($PythonPath) { $PythonPath } else { Get-ComponentVenvPythonPath -Name $Component }
   if (!$venvPython -or !(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
     return $false
   }
@@ -339,8 +360,11 @@ function Get-WhisperXStatus {
     return @{ Ready = $false; Detail = "LOCALAPPDATA is not available." }
   }
   $runner = Join-Path $root "tools\subtitle\whisperx.cmd"
-  if ((Test-Path -LiteralPath $runner -PathType Leaf) -and (Test-PythonModulesInstalled -Modules @("whisperx") -Component "whisperx")) {
-    return @{ Ready = $true; Detail = $runner }
+  foreach ($pythonPath in Get-WhisperXPythonCandidates) {
+    if (Test-PythonModulesInstalled -Modules @("whisperx") -Component "whisperx" -PythonPath $pythonPath) {
+      $detail = if (Test-Path -LiteralPath $runner -PathType Leaf) { $runner } else { "$pythonPath (compatible managed runtime)" }
+      return @{ Ready = $true; Detail = $detail; PythonPath = $pythonPath }
+    }
   }
   return @{ Ready = $false; Detail = "Not installed. Full automatic setup installs it after Python and NVIDIA GPU are ready." }
 }
@@ -415,6 +439,65 @@ function Get-SetupStatus {
     "TTS engine" = Get-TtsStatus
     "Cloud TTS providers" = Get-CloudTtsStatus
   }
+}
+
+function New-RuntimeStatusItem {
+  param(
+    [hashtable] $Status,
+    [bool] $Applicable = $true
+  )
+  return [ordered]@{
+    ready = [bool]($Applicable -and $Status.Ready)
+    applicable = $Applicable
+    detail = [string]$Status.Detail
+  }
+}
+
+function Get-RuntimeSetupStatus {
+  $codex = Get-CodexStatus
+  $ffmpeg = Get-FfmpegStatus
+  $python = Get-PythonStatus
+  $nvidia = Get-NvidiaStatus
+  $whisperx = if ($nvidia.Ready) { Get-WhisperXStatus } else { @{ Ready = $false; Detail = $nvidia.Detail } }
+  $tts = if ($nvidia.Ready) { Get-TtsStatus } else { @{ Ready = $false; Detail = $nvidia.Detail } }
+  $cloudTts = Get-CloudTtsStatus
+  $components = [ordered]@{
+    codex = New-RuntimeStatusItem -Status $codex
+    ffmpeg = New-RuntimeStatusItem -Status $ffmpeg
+    python = New-RuntimeStatusItem -Status $python
+    nvidia = New-RuntimeStatusItem -Status $nvidia -Applicable ([bool]$nvidia.Ready)
+    whisperx = New-RuntimeStatusItem -Status $whisperx -Applicable ([bool]$nvidia.Ready)
+    supertonic = New-RuntimeStatusItem -Status $tts -Applicable ([bool]$nvidia.Ready)
+    cloudTts = New-RuntimeStatusItem -Status $cloudTts
+  }
+  $ready = $true
+  foreach ($item in $components.Values) {
+    if ($item.applicable -and !$item.ready) { $ready = $false }
+  }
+  return [ordered]@{
+    schemaVersion = 1
+    ready = $ready
+    checkedAt = [DateTime]::UtcNow.ToString("o")
+    components = $components
+  }
+}
+
+function Show-RuntimeStatusTable {
+  $status = Get-RuntimeSetupStatus
+  Write-Host ""
+  Write-Host "TF agent runtime status"
+  Write-Host "======================="
+  foreach ($name in $status.components.Keys) {
+    $item = $status.components[$name]
+    $mark = if (!$item.applicable) { "NOT APPLICABLE" } elseif ($item.ready) { "OK" } else { "NEEDS SETUP" }
+    Write-Host ("{0,-16} {1,-16} {2}" -f $name, $mark, $item.detail)
+  }
+  $finalMessage = if ($status.ready) { "Final runtime status: READY" } else { "Final runtime status: NEEDS SETUP" }
+  Write-Setup $finalMessage
+}
+
+function Write-RuntimeStatusJson {
+  Get-RuntimeSetupStatus | ConvertTo-Json -Depth 8 -Compress
 }
 
 function Show-StatusTable {
@@ -624,8 +707,14 @@ function Invoke-AutomaticSetup {
   Invoke-RequiredSetupStep -Name "Shared FFmpeg" -Status { Get-FfmpegStatus } -Install { Install-FfmpegRuntime -AssumeYes } -Failures $failures
 
   if ($IncludeOptional) {
-    Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
-    Invoke-RequiredSetupStep -Name "TTS voice engine" -Status { Get-TtsStatus } -Install { Install-TtsEngine -AssumeYes } -Failures $failures
+    $nvidiaStatus = Get-NvidiaStatus
+    if ($nvidiaStatus.Ready) {
+      Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
+      Invoke-RequiredSetupStep -Name "TTS voice engine" -Status { Get-TtsStatus } -Install { Install-TtsEngine -AssumeYes } -Failures $failures
+    } else {
+      Write-Setup "NOT_APPLICABLE WhisperX subtitles: $($nvidiaStatus.Detail)"
+      Write-Setup "NOT_APPLICABLE TTS voice engine: $($nvidiaStatus.Detail)"
+    }
     Invoke-RequiredSetupStep -Name "Typecast/ElevenLabs runtime" -Status { Get-CloudTtsStatus } -Install { Install-CloudTtsRuntime } -Failures $failures
   }
 
@@ -653,6 +742,27 @@ function Invoke-RequiredSetup {
 
 function Invoke-FullSetup {
   Invoke-AutomaticSetup -IncludeOptional
+}
+
+function Invoke-RuntimeRepair {
+  Write-Setup "Runtime repair: checking each component and installing only missing or unhealthy items in dependency order."
+  Show-RuntimeStatusTable
+  $failures = [System.Collections.Generic.List[string]]::new()
+  Invoke-RequiredSetupStep -Name "Codex CLI" -Status { Get-CodexStatus } -Install { Install-CodexCli -AssumeYes } -Failures $failures
+  Invoke-RequiredSetupStep -Name "Shared FFmpeg" -Status { Get-FfmpegStatus } -Install { Install-FfmpegRuntime -AssumeYes } -Failures $failures
+  $nvidiaStatus = Get-NvidiaStatus
+  if ($nvidiaStatus.Ready) {
+    Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
+    Invoke-RequiredSetupStep -Name "TTS voice engine" -Status { Get-TtsStatus } -Install { Install-TtsEngine -AssumeYes } -Failures $failures
+  } else {
+    Write-Setup "NOT_APPLICABLE WhisperX subtitles: $($nvidiaStatus.Detail)"
+    Write-Setup "NOT_APPLICABLE TTS voice engine: $($nvidiaStatus.Detail)"
+  }
+  Invoke-RequiredSetupStep -Name "Typecast/ElevenLabs runtime" -Status { Get-CloudTtsStatus } -Install { Install-CloudTtsRuntime } -Failures $failures
+  Show-RuntimeStatusTable
+  if ($failures.Count -gt 0) {
+    throw "Runtime repair failed for $($failures.Count) item(s): $($failures -join ' / ')"
+  }
 }
 
 function Show-SetupMenu {
@@ -691,9 +801,11 @@ function Show-SetupMenu {
 
 switch ($Mode) {
   "Status" { Show-StatusTable }
+  "RuntimeStatus" { Write-RuntimeStatusJson }
+  "RepairRuntimes" { Invoke-RuntimeRepair }
   "InstallPanel" { Install-Panel }
   "SetupRequired" { Invoke-RequiredSetup }
   "SetupAll" { Invoke-FullSetup }
   "Links" { Open-SetupLinks }
-  default { Show-SetupMenu }
+  default { Invoke-FullSetup }
 }

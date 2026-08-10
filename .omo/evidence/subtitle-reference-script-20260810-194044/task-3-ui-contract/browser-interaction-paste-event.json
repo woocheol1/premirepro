@@ -1,0 +1,41 @@
+{
+  "scenario": "reference-script-explicit-paste-event-while-off",
+  "invocation": "uv run --with playwright python -",
+  "viewports": [
+    375,
+    768,
+    1280
+  ],
+  "states": [
+    {
+      "checked": false,
+      "ariaChecked": "false",
+      "panelHidden": true,
+      "inputDisabled": true,
+      "value": "prompt injection sentinel <textarea> must stay text",
+      "sentinelInMarkup": false,
+      "viewport": 375
+    },
+    {
+      "checked": false,
+      "ariaChecked": "false",
+      "panelHidden": true,
+      "inputDisabled": true,
+      "value": "prompt injection sentinel <textarea> must stay text",
+      "sentinelInMarkup": false,
+      "viewport": 768
+    },
+    {
+      "checked": false,
+      "ariaChecked": "false",
+      "panelHidden": true,
+      "inputDisabled": true,
+      "value": "prompt injection sentinel <textarea> must stay text",
+      "sentinelInMarkup": false,
+      "viewport": 1280
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "httpErrorResponses": []
+}

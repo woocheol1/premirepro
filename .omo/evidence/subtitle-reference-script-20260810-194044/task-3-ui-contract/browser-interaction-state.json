@@ -1,0 +1,716 @@
+{
+  "scenario": "reference-script-ui-state-interactions",
+  "viewports": [
+    375,
+    768,
+    1280
+  ],
+  "states": [
+    {
+      "phase": "initial-off",
+      "viewport": 375,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 127,
+        "right": 348,
+        "top": 1089.875,
+        "bottom": 1160.0625,
+        "width": 221,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 127,
+        "right": 348,
+        "top": 1182.0625,
+        "bottom": 1224.0625,
+        "width": 221,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 375,
+      "docWidth": 375,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "off-after-paste",
+      "viewport": 375,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 127,
+        "right": 348,
+        "top": 1089.875,
+        "bottom": 1160.0625,
+        "width": 221,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 127,
+        "right": 348,
+        "top": 1182.0625,
+        "bottom": 1224.0625,
+        "width": 221,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 375,
+      "docWidth": 375,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": true
+    },
+    {
+      "phase": "on-enabled",
+      "viewport": 375,
+      "switch": {
+        "checked": true,
+        "disabled": false,
+        "ariaChecked": "true",
+        "ariaExpanded": "true"
+      },
+      "panel": {
+        "hidden": false,
+        "ariaHidden": "false",
+        "visible": true
+      },
+      "textarea": {
+        "disabled": false,
+        "visible": true,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": false,
+      "countHidden": false,
+      "countText": "0 / 50,000",
+      "statusHidden": false,
+      "clearDisabled": false,
+      "controls": {
+        "left": 127,
+        "right": 348,
+        "top": 544.875,
+        "bottom": 892.625,
+        "width": 221,
+        "height": 347.75
+      },
+      "generate": {
+        "left": 127,
+        "right": 348,
+        "top": 914.625,
+        "bottom": 956.625,
+        "width": 221,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 375,
+      "docWidth": 375,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": true
+    },
+    {
+      "phase": "clear-off-empty",
+      "viewport": 375,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 127,
+        "right": 348,
+        "top": 544.875,
+        "bottom": 615.0625,
+        "width": 221,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 127,
+        "right": 348,
+        "top": 637.0625,
+        "bottom": 679.0625,
+        "width": 221,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 375,
+      "docWidth": 375,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "reload-initial-off",
+      "viewport": 375,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 127,
+        "right": 348,
+        "top": 1089.875,
+        "bottom": 1160.0625,
+        "width": 221,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 127,
+        "right": 348,
+        "top": 1182.0625,
+        "bottom": 1224.0625,
+        "width": 221,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 375,
+      "docWidth": 375,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "initial-off",
+      "viewport": 768,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 737,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 578,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 455,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 296,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 768,
+      "docWidth": 768,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "off-after-paste",
+      "viewport": 768,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 737,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 578,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 455,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 296,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 768,
+      "docWidth": 768,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": true
+    },
+    {
+      "phase": "on-enabled",
+      "viewport": 768,
+      "switch": {
+        "checked": true,
+        "disabled": false,
+        "ariaChecked": "true",
+        "ariaExpanded": "true"
+      },
+      "panel": {
+        "hidden": false,
+        "ariaHidden": "false",
+        "visible": true
+      },
+      "textarea": {
+        "disabled": false,
+        "visible": true,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": false,
+      "countHidden": false,
+      "countText": "0 / 50,000",
+      "statusHidden": false,
+      "clearDisabled": false,
+      "controls": {
+        "left": 159,
+        "right": 737,
+        "top": 505.03125,
+        "bottom": 802,
+        "width": 578,
+        "height": 296.96875
+      },
+      "generate": {
+        "left": 159,
+        "right": 455,
+        "top": 824,
+        "bottom": 866,
+        "width": 296,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 768,
+      "docWidth": 768,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": true
+    },
+    {
+      "phase": "clear-off-empty",
+      "viewport": 768,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 737,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 578,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 455,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 296,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 768,
+      "docWidth": 768,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "reload-initial-off",
+      "viewport": 768,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 737,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 578,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 455,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 296,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 768,
+      "docWidth": 768,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "initial-off",
+      "viewport": 1280,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 1249,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 1090,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 711,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 552,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 1280,
+      "docWidth": 1280,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "off-after-paste",
+      "viewport": 1280,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 1249,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 1090,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 711,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 552,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 1280,
+      "docWidth": 1280,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": true
+    },
+    {
+      "phase": "on-enabled",
+      "viewport": 1280,
+      "switch": {
+        "checked": true,
+        "disabled": false,
+        "ariaChecked": "true",
+        "ariaExpanded": "true"
+      },
+      "panel": {
+        "hidden": false,
+        "ariaHidden": "false",
+        "visible": true
+      },
+      "textarea": {
+        "disabled": false,
+        "visible": true,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": false,
+      "countHidden": false,
+      "countText": "0 / 50,000",
+      "statusHidden": false,
+      "clearDisabled": false,
+      "controls": {
+        "left": 159,
+        "right": 1249,
+        "top": 505.03125,
+        "bottom": 802,
+        "width": 1090,
+        "height": 296.96875
+      },
+      "generate": {
+        "left": 159,
+        "right": 711,
+        "top": 824,
+        "bottom": 866,
+        "width": 552,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 1280,
+      "docWidth": 1280,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": true
+    },
+    {
+      "phase": "clear-off-empty",
+      "viewport": 1280,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 1249,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 1090,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 711,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 552,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 1280,
+      "docWidth": 1280,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    },
+    {
+      "phase": "reload-initial-off",
+      "viewport": 1280,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false",
+        "ariaExpanded": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": ""
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "countText": "0 / 50,000",
+      "statusHidden": true,
+      "clearDisabled": true,
+      "controls": {
+        "left": 159,
+        "right": 1249,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 1090,
+        "height": 70.1875
+      },
+      "generate": {
+        "left": 159,
+        "right": 711,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 552,
+        "height": 42
+      },
+      "controlsBeforeGenerate": true,
+      "noHorizontalOverflow": true,
+      "bodyWidth": 1280,
+      "docWidth": 1280,
+      "containsSentinelMarkup": false,
+      "sentinelValueOnly": false
+    }
+  ],
+  "httpErrorResponses": []
+}

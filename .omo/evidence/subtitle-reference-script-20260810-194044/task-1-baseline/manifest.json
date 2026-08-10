@@ -1,0 +1,20 @@
+{
+  "task": "Todo 1 baseline controller contract repair",
+  "verdict": "DONE",
+  "authoritativeEvidenceRoot": "repair-final/",
+  "doneClaim": "repair-final/done-claim.json",
+  "runSummary": "repair-final/run-summary.json",
+  "artifactIntegrity": "repair-final/artifact-integrity.json",
+  "head": "repair-final/HEAD.txt",
+  "status": "repair-final/status.txt",
+  "hashesBefore": "repair-final/target-hashes-before.json",
+  "hashesAfter": "repair-final/target-hashes-after.json",
+  "focused": [
+    "repair-final/focused-1.tap",
+    "repair-final/focused-2.tap"
+  ],
+  "deliberateMutation": "repair-final/fixture-mutation-failure.tap",
+  "restoredFocused": "repair-final/focused-restored.tap",
+  "requiredSuite": "repair-final/required-three-file-suite.tap",
+  "supersedes": "All sibling task-1-baseline receipts outside repair-final predate the verifier-directed repair and must not be used as completion evidence."
+}

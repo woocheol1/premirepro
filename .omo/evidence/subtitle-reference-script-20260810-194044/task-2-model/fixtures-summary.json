@@ -1,0 +1,83 @@
+{
+  "command": "node .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+  "channel": "manual-node-data-channel",
+  "sanitized": true,
+  "fixedFixtureDataOnly": true,
+  "sourceSha256": "0002f09b34b399462a358c36bacb85ca08ae6f5d0858e35ea9eb36fc93a1be56",
+  "happy": {
+    "fixtureId": "ko-one-token-substitution",
+    "suggestionCount": 1,
+    "confidences": [
+      "alignment-high"
+    ],
+    "attachedToExistingCaption": true,
+    "reviewOnly": true,
+    "beforeTiming": [
+      {
+        "index": 4,
+        "start": 9.125,
+        "end": 12.75
+      }
+    ],
+    "afterTiming": [
+      {
+        "index": 4,
+        "start": 9.125,
+        "end": 12.75
+      }
+    ],
+    "timingUnchanged": true,
+    "captionCountUnchanged": true,
+    "returnedEntries": false
+  },
+  "unitNotation": {
+    "fixtureId": "number-adjacent-unit-notation",
+    "suggestionCount": 1,
+    "numberSensitive": true,
+    "flags": [
+      "number-sensitive"
+    ],
+    "reviewOnly": true,
+    "compactNotationSuggestionCount": 0
+  },
+  "coverageBoundary": {
+    "below": {
+      "ratio": 0.34995,
+      "display": 0.35,
+      "fallbackReason": "low-anchor-coverage"
+    },
+    "exact": {
+      "ratio": 0.35,
+      "display": 0.35,
+      "fallbackReason": ""
+    }
+  },
+  "failures": [
+    {
+      "fixtureId": "reference-only",
+      "suggestionCount": 0,
+      "fallbackReason": "low-anchor-coverage",
+      "anchorCoverage": 0,
+      "returnedEntries": false
+    },
+    {
+      "fixtureId": "reordered",
+      "suggestionCount": 0,
+      "fallbackReason": "reordered-reference",
+      "anchorCoverage": 0,
+      "returnedEntries": false
+    },
+    {
+      "fixtureId": "coverage-below-threshold",
+      "suggestionCount": 0,
+      "fallbackReason": "low-anchor-coverage",
+      "anchorCoverage": 0.1429,
+      "returnedEntries": false
+    }
+  ],
+  "moduleSurfaces": {
+    "commonJsExportCount": 7,
+    "browserGlobalExportCount": 7,
+    "browserGlobalName": "TFAgentSubtitleReferenceModel"
+  }
+}

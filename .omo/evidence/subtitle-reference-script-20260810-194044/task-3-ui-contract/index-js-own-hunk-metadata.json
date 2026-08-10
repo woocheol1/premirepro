@@ -1,0 +1,9 @@
+﻿{
+    "method":  "Derived from current source by removing only the seven registry IDs, sync helper, two event registrations, and initial sync call",
+    "actualBefore":  "index-js-diff-before-interaction.txt and index-js-hash-before-interaction.json",
+    "derivedBefore":  ".omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\index-js-own-hunk-reconstructed-before.js",
+    "ownPatch":  ".omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\index-js-own-hunk.patch",
+    "after":  "index-js-diff-after-interaction.txt and index-js-hash-after-interaction.json",
+    "reconstructedHash":  "171318AB0A2C9E303B8BBE49285620960EFEDEA631D3588109AB0AAB61BE28E6",
+    "afterHash":  "77EDC1C82E993D2FA117FD5F6A2436F11921ABA97BE5E518E52CCC299DBE36F2"
+}

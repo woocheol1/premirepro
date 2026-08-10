@@ -1,0 +1,267 @@
+command: git diff --binary --no-ext-diff -- tests/panel-regressions.test.js
+exit: 0
+warning: in the working copy of 'tests/panel-regressions.test.js', LF will be replaced by CRLF the next time Git touches it
+diff --git a/tests/panel-regressions.test.js b/tests/panel-regressions.test.js
+index a3ccac6..c63716e 100644
+--- a/tests/panel-regressions.test.js
++++ b/tests/panel-regressions.test.js
+@@ -43,15 +43,17 @@ test("Premiere host script has valid JavaScript syntax", () => {
+   });
+ });
+ 
+-test("tool sidebar labels can ellipsize inside the tab width", () => {
++test("tool sidebar labels wrap fully inside content-height tabs", () => {
+   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+-  const ruleMatch = css.match(/\.tool-nav-copy strong,\s*\.tool-nav-copy small\s*\{([\s\S]*?)\}/);
++  const labelRule = css.match(/(?:^|\n)\.tool-nav-copy strong\s*\{([\s\S]*?)\}/);
++  const tabRule = css.match(/(?:^|\n)\.tool-nav-button\s*\{([\s\S]*?)\}/);
+ 
+-  assert.ok(ruleMatch, "tool sidebar text rule is missing");
+-  assert.match(ruleMatch[1], /display:\s*block;/);
+-  assert.match(ruleMatch[1], /min-width:\s*0;/);
+-  assert.match(ruleMatch[1], /text-overflow:\s*ellipsis;/);
+-  assert.match(ruleMatch[1], /white-space:\s*nowrap;/);
++  assert.ok(labelRule, "tool sidebar label rule is missing");
++  assert.ok(tabRule, "tool sidebar tab rule is missing");
++  assert.match(labelRule[1], /overflow:\s*visible;/);
++  assert.match(labelRule[1], /text-overflow:\s*clip;/);
++  assert.match(labelRule[1], /white-space:\s*normal;/);
++  assert.match(tabRule[1], /height:\s*max-content;/);
+ });
+ 
+ test("tool sidebar tabs stack icon above text and use the wider default rail", () => {
+@@ -226,6 +228,26 @@ test("subtitle Codex runner uses the shared portable CLI discovery policy", () =
+   );
+ });
+ 
++test("Given the settings panel, When it opens, Then Codex CLI is included in the unified installation status", () => {
++  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
++  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
++
++  assert.match(html, /data-runtime-component="codex"/);
++  assert.doesNotMatch(html, /id="codexConnectionStatus"|id="checkCodexConnectionButton"/);
++  assert.doesNotMatch(html, /class="settings-section codex-connection-settings"/);
++  assert.match(js, /function openSettingsPanel\(\)[\s\S]*refreshRuntimeSetupStatus\(\)/);
++  assert.doesNotMatch(js, /function openSettingsPanel\(\)[\s\S]*checkCodexConnectionStatus\(\)/);
++});
++
++test("Given a narrow localized settings header, When the close label is rendered, Then it stays on one line", () => {
++  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
++  const rule = css.match(/#closeSettingsButton\s*\{([\s\S]*?)\}/);
++
++  assert.ok(rule, "settings close button rule is missing");
++  assert.match(rule[1], /white-space:\s*nowrap/);
++  assert.match(rule[1], /flex:\s*0 0 auto/);
++});
++
+ test("legacy bridge Codex batch runners avoid injectable cmd command strings", () => {
+   const bridge = fs.readFileSync(path.join(repoRoot, "bridge", "server.js"), "utf8");
+   const spawnWrappedMatch = bridge.match(/function spawnWrapped\(command,\s*args,\s*options\) \{([\s\S]*?)\n\}/);
+@@ -1103,8 +1125,8 @@ test("audio pitch value guide renders with speed controls on the same utility au
+   assert.ok(audioWorkspaceRule, "audio workspace CSS is missing");
+   assert.match(audioWorkspaceRule[1], /grid-template-columns:\s*minmax\(0,\s*1\.35fr\)\s+minmax\(248px,\s*0\.65fr\);/);
+   assert.match(audioWorkspaceRule[1], /grid-template-areas:[\s\S]*?"control result"[\s\S]*?"guide guide";/);
+-  assert.match(audioWorkspaceRule[1], /grid-template-areas:\s*"selection selection"\s*"control result"\s*"guide guide";/);
+-  assert.match(audioWorkspaceRule[1], /grid-template-rows:\s*auto auto auto;/);
++  assert.match(audioWorkspaceRule[1], /grid-template-areas:\s*"sequence sequence"\s*"selection selection"\s*"control result"\s*"guide guide";/);
++  assert.match(audioWorkspaceRule[1], /grid-template-rows:\s*repeat\(4,\s*max-content\);/);
+   assert.doesNotMatch(html, /속도 조절 \+ 피치 자동 적용/);
+   assert.doesNotMatch(html, /id="audioSelectionSummary"/);
+   assert.doesNotMatch(html, /id="audioApiStatus"/);
+@@ -1134,7 +1156,7 @@ test("audio pitch value guide renders with speed controls on the same utility au
+   assert.doesNotMatch(resultEmptyRule[1], /min-height:\s*120px;/);
+ });
+ 
+-test("audio tab reports the selected clip speed and applied Pitch Shifter ratio", () => {
++test("audio tab summarizes selected clips without repeated detail rows", () => {
+   // Given: the audio utility surface and Premiere host implementation.
+   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+@@ -1143,7 +1165,7 @@ test("audio tab reports the selected clip speed and applied Pitch Shifter ratio"
+   const inspectMatch = host.match(/function inspectSelectedAudioClips\(\) \{([\s\S]*?)\n  \}/);
+ 
+   // When: a user opens the audio tab and changes the timeline clip selection.
+-  // Then: the panel exposes each selected clip's current speed and Pitch Shifter state.
++  // Then: the panel exposes one compact selection summary while the host keeps exact clip state.
+   assert.match(html, /id="audioSelectedClipList"[^>]*aria-live="polite"/);
+   assert.doesNotMatch(html, /id="refreshAudioSelectionButton"/);
+   assert.match(html, /class="audio-selection-auto-status"[^>]*>자동 감지</);
+@@ -1154,8 +1176,8 @@ test("audio tab reports the selected clip speed and applied Pitch Shifter ratio"
+   assert.match(js, /function startAudioSelectionWatcher\(\)/);
+   assert.match(js, /function stopAudioSelectionWatcher\(\)/);
+   assert.match(js, /setInterval\([\s\S]*?refreshAudioSelectionStatus\(\{ silent: true \}\)/);
+-  assert.match(js, /audio-selected-clip-identity/);
+-  assert.match(js, /audio-selected-clip-value/);
++  assert.match(js, /개 오디오 클립 선택됨/);
++  assert.doesNotMatch(js, /audio-selected-clip-identity/);
+   assert.match(css, /\.audio-selection-panel\s*\{[^}]*padding:\s*7px 9px;/);
+   assert.match(css, /\.audio-selected-clip-item\s*\{[^}]*min-height:\s*35px;/);
+   assert.doesNotMatch(js, /on\(els\.refreshAudioSelectionButton/);
+@@ -1227,7 +1249,9 @@ test("Premiere host exposes audio speed pitch action without fake success or dup
+       ensureMatch[1].indexOf("addAudioPitchEffectWithQe") < ensureMatch[1].indexOf("findPitchComponentAfterAdd"),
+     "host must re-resolve components after adding Pitch Shifter"
+   );
+-  assert.match(applyMatch[1], /selectedAudioClipTargets\(sequence\)/);
++  assert.match(applyMatch[1], /context = audioSelectionContext\(\)/);
++  assert.match(applyMatch[1], /targets = context\.targets/);
++  assert.match(applyMatch[1], /openProjectSequence\(\{ sequenceID: sequenceIdentity\(sequence\)\.sequenceID \}\)/);
+   assert.match(applyMatch[1], /선택된 오디오 클립이 필요합니다/);
+   assert.match(applyMatch[1], /unsupported:\s*skipped > 0/);
+   assert.doesNotMatch(applyMatch[1], /applied:\s*targets\.length/);
+@@ -2390,6 +2414,16 @@ test("library asset info actions add to the timeline or reveal the source file w
+   assert.match(css, /@media screen and \(max-width:\s*620px\)[\s\S]*?\.timeline-add-label-full\s*\{[\s\S]*?display:\s*none;[\s\S]*?\.timeline-add-label-short\s*\{[\s\S]*?display:\s*inline;/);
+ });
+ 
++test("Given a library asset card, When it is hovered, Then no native filename or path tooltip covers the preview", () => {
++  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
++  const cardFn = js.match(/function libraryAssetButton\(asset\)[\s\S]*?\n  function libraryCardHoverPreviewEnabled/);
++
++  assert.ok(cardFn, "library asset card renderer is missing");
++  assert.match(cardFn[0], /button\.setAttribute\("aria-label",/);
++  assert.doesNotMatch(cardFn[0], /\bbutton\.title\s*=/);
++  assert.doesNotMatch(cardFn[0], /\bbutton\.title\s*\+=/);
++});
++
+ test("library location action passes the exact source path as a separate Windows Explorer select argument", () => {
+   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+   const revealFn = js.match(/function revealPathInExplorer\(filePath,\s*statusFn\)[\s\S]*?\n  function requireAudioAnalyzer/);
+@@ -2482,6 +2516,8 @@ test("library size control and bottom view switch support card and list views",
+   assert.doesNotMatch(toolbar[1], /id="libraryThumbSizeRange"/);
+   assert.ok(pager, "library pager is missing");
+   assert.match(pager[0], /id="libraryThumbSizeRange"/);
++  assert.match(pager[0], /id="libraryContainPreviewButton"[^>]*>전체<\/button>/);
++  assert.match(pager[0], /id="libraryCoverPreviewButton"[^>]*>채움<\/button>/);
+   assert.match(pager[0], /id="libraryCardViewButton"[^>]*>카드형<\/button>/);
+   assert.match(pager[0], /id="libraryListViewButton"[^>]*>리스트형<\/button>/);
+   assert.doesNotMatch(html, /id="libraryViewModeInput"|<option value="compact">/);
+@@ -2490,8 +2526,8 @@ test("library size control and bottom view switch support card and list views",
+   assert.match(js, /libraryListViewButton[\s\S]*?aria-pressed/);
+   assert.doesNotMatch(html, /id="libraryPageSizeInput"|>60개<|>120개<|>240개</);
+   assert.match(css, /\.library-pager\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(132px,\s*220px\)/);
+-  assert.match(css, /\.library-view-switch\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*auto\)/);
+-  assert.match(css, /\.library-view-switch button\[aria-pressed="true"\]\s*\{[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--accent\)/);
++  assert.match(css, /\.library-view-switch,\s*\.library-preview-fit-switch\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*auto\)/);
++  assert.match(css, /\.library-view-switch button\[aria-pressed="true"\],\s*\.library-preview-fit-switch button\[aria-pressed="true"\]\s*\{[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--accent\)/);
+   assert.match(html, /id="libraryCurrentPathLabel" class="library-path-label"/);
+   assert.doesNotMatch(html, /id="libraryAssetSummary"/);
+   assert.doesNotMatch(js, /libraryAssetSummaryText|els\.libraryAssetSummary/);
+@@ -2525,8 +2561,9 @@ test("library catalog keeps the asset browser usable in narrow and short windows
+ 
+   assert.ok(shortStart > narrowStart, "short-window library breakpoint is missing");
+   assert.match(narrowCss, /\.library-toolbar-controls\s*\{[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+-  assert.match(narrowCss, /\.library-pager\s*\{[\s\S]*?grid-template-rows:\s*30px 20px;[\s\S]*?min-height:\s*70px/);
+-  assert.match(narrowCss, /\.library-size-field\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?grid-row:\s*2/);
++  assert.match(narrowCss, /\.library-pager\s*\{[\s\S]*?grid-template-rows:\s*30px 30px 20px;[\s\S]*?min-height:\s*100px/);
++  assert.match(narrowCss, /\.library-preview-fit-switch\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?grid-row:\s*2/);
++  assert.match(narrowCss, /\.library-size-field\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?grid-row:\s*3/);
+   assert.match(shortCss, /grid-template-rows:\s*clamp\(132px,\s*23vh,\s*148px\)\s+minmax\(0,\s*1fr\)/);
+ });
+ 
+@@ -3247,7 +3284,7 @@ test("silence target list collapses split source fragments and scans each origin
+   assert.match(css, /\.silence-chip\.disabled-chip/);
+ });
+ 
+-test("silence target list syncs once on tab activation and then only by manual refresh", () => {
++test("silence target list syncs on tab activation and follows the current timeline clip", () => {
+   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+@@ -3262,6 +3299,9 @@ test("silence target list syncs once on tab activation and then only by manual r
+   assert.doesNotMatch(js, /handleSilenceHostFocus|startSilenceTargetAutoRefresh|stopSilenceTargetAutoRefresh/);
+   assert.doesNotMatch(js, /window\.addEventListener\("focus",\s*handleSubtitleHostFocus\)/);
+   assert.match(js, /document\.addEventListener\("visibilitychange",\s*handleSubtitleHostFocus\)/);
++  assert.match(js, /function currentTimelineSelectionWatcherIsActive\(\)/);
++  assert.match(js, /hostJsonCall\("inspectTimelineSelection"/);
++  assert.match(js, /selectSilenceCurrentClipRange\(\{ automatic: true \}\)/);
+   assert.ok(openFn, "openSilenceWorkflow is missing");
+   assert.match(openFn[1], /syncSilenceTargetsOnTabOpen\(\)/);
+   assert.ok(syncFn, "one-time silence tab sync function is missing");
+@@ -3720,6 +3760,7 @@ test("WhisperX installer output maps to deterministic user-facing stages", () =>
+     ["[WhisperX Install] Installing torch torchvision torchaudio", "torch", 50],
+     ["[WhisperX Install] Installing WhisperX", "whisperx", 70],
+     ["[WhisperX Install] Downloading FFmpeg from https://example.test/ffmpeg.zip", "ffmpeg", 85],
++    ["[WhisperX Install] Prefetching and verifying the default Korean WhisperX models", "verify", 95],
+     ["[WhisperX Install] Installation verification", "verify", 95],
+     ["[WhisperX Install] WhisperX installation completed.", "complete", 100]
+   ];
+@@ -3733,6 +3774,42 @@ test("WhisperX installer output maps to deterministic user-facing stages", () =>
+   }
+ });
+ 
++test("WhisperX detection falls back to a healthy legacy managed venv during runtime migration", () => {
++  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
++  const functionMatch = js.match(/function managedWhisperxRunner\(\) \{[\s\S]*?\n  \}/);
++  const preferred = "C:\\TFAgent\\envs\\whisperx\\.venv\\Scripts\\python.exe";
++  const legacy = "C:\\TFAgent\\tools\\python\\.venv\\Scripts\\python.exe";
++  const staleRunner = "C:\\TFAgent\\tools\\subtitle\\whisperx.cmd";
++  let candidates = [preferred, legacy];
++  let healthyPaths = new Set([legacy]);
++  const sandbox = {
++    managedWhisperxPythonPath: () => preferred,
++    managedWhisperxPythonPaths: () => candidates,
++    managedWhisperxCommandPath: () => staleRunner,
++    quickCommandOk: (pythonPath) => healthyPaths.has(pythonPath)
++  };
++
++  assert.ok(functionMatch, "managedWhisperxRunner is missing");
++  vm.runInNewContext(`${functionMatch[0]}; result = managedWhisperxRunner;`, sandbox);
++
++  let result = sandbox.result();
++  assert.ok(result, "healthy legacy WhisperX should remain usable during migration");
++  assert.equal(result.pythonCommand, legacy);
++  assert.equal(result.command, legacy, "legacy fallback must not execute a stale isolated-venv wrapper");
++  assert.deepEqual(Array.from(result.args), ["-m", "whisperx"]);
++  assert.equal(result.kind, "managed");
++
++  healthyPaths = new Set([preferred, legacy]);
++  result = sandbox.result();
++  assert.equal(result.pythonCommand, preferred, "healthy isolated venv should take precedence");
++
++  healthyPaths = new Set();
++  assert.equal(sandbox.result(), null, "broken candidates must trigger repair instead of being trusted");
++
++  candidates = [];
++  assert.equal(sandbox.result(), null, "a fresh machine must report WhisperX as missing");
++});
++
+ test("WhisperX installer unlocks after exit even when close never arrives", async () => {
+   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+   const start = js.indexOf("  function runWhisperxInstaller(scriptPath)");
+@@ -6192,8 +6269,15 @@ test("project media explorer exposes an ordered accessible host-backed inventory
+   requireContract(!!rowsMatch && /projectMediaTextCell\("project-media-name", item\.name \|\| "이름 없음", ""\)/.test(rowsMatch[1]), "name uses a two-line primary value without ProjectItem ID secondary copy");
+   requireContract(!!rowsMatch && /projectMediaFormatCell\(item\)/.test(rowsMatch[1]) && /projectMediaTextCell\("project-media-duration", formatProjectMediaSourceRange\(item\.durationSeconds\), ""\)/.test(rowsMatch[1]), "colored extension cell and caption-free m:ss source range");
+   requireContract(!!rowsMatch && /projectMediaPreviewEnabled\(item\)/.test(rowsMatch[1]) && /project-media-name-button/.test(rowsMatch[1]) && /project-media-name-static/.test(rowsMatch[1]) && /data-project-media-preview/.test(rowsMatch[1]) && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "non-video name previews and static video names keep Premiere selection independent");
+-  requireContract(!!rowsMatch && /project-media-location-button/.test(rowsMatch[1]) && /data-project-media-reveal/.test(rowsMatch[1]) && /textContent = "위치"/.test(rowsMatch[1]), "every Project Media row exposes an accessible source-file location button");
+-  requireContract(/function handleProjectMediaListClick\(event\)[\s\S]*?data-project-media-reveal[\s\S]*?revealPathInExplorer\(item\.mediaPath/.test(js), "Project Media location click reuses the Library Explorer reveal helper before row selection");
++  requireContract(!!rowsMatch && /project-media-location-button/.test(rowsMatch[1]) && /data-project-media-location-toggle/.test(rowsMatch[1]) && /aria-expanded/.test(rowsMatch[1]) && /textContent = "위치"/.test(rowsMatch[1]), "every Project Media row exposes an accessible location disclosure button");
++  requireContract(!!rowsMatch && /project-media-location-control/.test(rowsMatch[1]) && /project-media-location-menu/.test(rowsMatch[1]) && /data-project-media-location-explorer/.test(rowsMatch[1]) && /textContent = "탐색기에서 보기"/.test(rowsMatch[1]) && /data-project-media-location-source/.test(rowsMatch[1]) && /textContent = "소스패널 보기"/.test(rowsMatch[1]), "Project Media location disclosure anchors compact Explorer and Premiere Source actions below the trigger");
++  requireContract(!/\.project-media-location-menu button\[data-project-media-location-source\]/.test(css), "Project Media location actions share the same default button styling");
++  requireContract(/\.project-media-location-control\s*\{[\s\S]*?position:\s*relative[\s\S]*?\}/.test(css) && /\.project-media-location-menu\s*\{[\s\S]*?position:\s*absolute[\s\S]*?z-index:\s*var\(--z-popover\)[\s\S]*?flex-direction:\s*column[\s\S]*?\}/.test(css), "Project Media location actions render as a compact overlay without reserving row space");
++  requireContract(/function handleProjectMediaListClick\(event\)[\s\S]*?data-project-media-location-explorer[\s\S]*?revealPathInExplorer\(item\.mediaPath[\s\S]*?data-project-media-location-toggle/.test(js), "Project Media Explorer location reuses the Library reveal helper independently");
++  const sourceOpenMatch = js.match(/function openProjectMediaInSource\(projectItemId\)([\s\S]*?)\n  function /);
++  requireContract(/data-project-media-location-source[\s\S]*?openProjectMediaInSource\(sourceLocationId\)/.test(js) && !!sourceOpenMatch && /hostJsonCall\("selectProjectMediaItem"/.test(sourceOpenMatch[1]) && /state\.projectMediaSelectionStatus = "소스 패널에서 열었습니다\."/.test(sourceOpenMatch[1]), "Project Media Source location opens the item through the Premiere host");
++  requireContract(!!sourceOpenMatch && !/revealProjectMediaThroughPremiereMenu|confirmProjectMediaItemSelection/.test(sourceOpenMatch[1]), "Project Media Source location never drives the Source Monitor context menu or Project selection confirmation");
++  requireContract(/function revealProjectMediaThroughPremiereMenu\(\)[\s\S]*?extensionRoot = state\.extensionRoot \|\| normalizePath\(extensionRootPath\(\)\)/.test(js), "Project Media Premiere reveal resolves its helper from the normalized CEP extension root");
+   requireContract(/id="projectMediaPreviewModal"[^>]*role="dialog"[^>]*aria-modal="true"/.test(html) && /function openProjectMediaPreview\(/.test(js) && /function closeProjectMediaPreview\(/.test(js) && /function handleProjectMediaPreviewKeydown\(/.test(js), "accessible preview modal open close and keyboard controller");
+   requireContract(/function projectMediaPreviewKind\([\s\S]*?"design"[\s\S]*?"mogrt"[\s\S]*?"svg"[\s\S]*?"text"[\s\S]*?"image"[\s\S]*?"audio"[\s\S]*?"video"/.test(js), "extension-aware design MOGRT SVG text image audio and video preview routing");
+   requireContract(/imageExtensions\.indexOf\(extension\)[\s\S]*?audioExtensions\.indexOf\(extension\)[\s\S]*?videoExtensions\.indexOf\(extension\)[\s\S]*?item && item\.mediaClass === "image"/.test(js), "Project Media preview trusts recognized extensions before conflicting host media classes");
+@@ -6221,6 +6305,18 @@ test("project media explorer exposes an ordered accessible host-backed inventory
+   assert.deepEqual(missing, [], `missing Project Media contract:\n- ${missing.join("\n- ")}`);
+ });
+ 
++test("Project Media Premiere reveal helper is safe for Windows PowerShell 5.1 script decoding", () => {
++  const helper = fs.readFileSync(path.join(repoRoot, "client", "reveal-project-media.ps1"), "utf8");
++
++  assert.doesNotMatch(helper, /[^\x00-\x7f]/, "helper must stay ASCII-safe because Windows PowerShell 5.1 treats BOM-less scripts as ANSI");
++  assert.match(helper, /GetWindowRect/);
++  assert.match(helper, /SetCursorPos/);
++  assert.match(helper, /mouse_event\(8[\s\S]*?mouse_event\(16/);
++  assert.match(helper, /mouse_event\(16[\s\S]*?SetCursorPos\(\$windowRect\.Right - 20, \$windowRect\.Top \+ 20\)[\s\S]*?Send-ExtendedKey/);
++  assert.match(helper, /keybd_event\(\$Key, 0, 1[\s\S]*?keybd_event\(\$Key, 0, 3[\s\S]*?Start-Sleep -Milliseconds 100/);
++  assert.match(helper, /Send-ExtendedKey -Key 0x24[\s\S]*?Send-ExtendedKey -Key 0x28[\s\S]*?Send-ExtendedKey -Key 0x28[\s\S]*?Send-KeyChord -Keys @\(0x0D\)/);
++});
++
+ test("project media rows show one representative usage per sequence and navigate to it", () => {
+   // Given: the Project Media host, normalized client model, controller, and responsive styles.
+   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
+

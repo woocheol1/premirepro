@@ -1,0 +1,362 @@
+{
+  "strategy": "fast",
+  "plan": {
+    "hash": "fixture-plan-v1",
+    "before": 872.6,
+    "after": 438.7,
+    "operations": [
+      "remove-01",
+      "move-02",
+      "remove-03"
+    ]
+  },
+  "result": {
+    "planHash": "fixture-plan-v1",
+    "applied": 3,
+    "originalPreserved": true
+  },
+  "actions": [
+    {
+      "type": "state",
+      "name": "empty"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "analyzed"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "modal-open"
+    },
+    {
+      "type": "modal-close",
+      "reason": "escape"
+    },
+    {
+      "type": "state",
+      "name": "empty"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "analyzed"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "applying"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "success"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "long-warning"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "host-unavailable"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "empty"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "analyzed"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "applying"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "success"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "long-warning"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "host-unavailable"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "empty"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "analyzed"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "applying"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "success"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "long-warning"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "host-unavailable"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "empty"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "analyzed"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "applying"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "success"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "long-warning"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "host-unavailable"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "loading"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "error"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "recovery"
+    },
+    {
+      "type": "view",
+      "view": "analysis"
+    },
+    {
+      "type": "state",
+      "name": "stopping"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "state",
+      "name": "analyzed"
+    },
+    {
+      "type": "view",
+      "view": "proposal"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "modal-open"
+    },
+    {
+      "type": "state",
+      "name": "preview"
+    },
+    {
+      "type": "view",
+      "view": "apply"
+    },
+    {
+      "type": "confirm-apply",
+      "planHash": "fixture-plan-v1"
+    }
+  ]
+}

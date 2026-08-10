@@ -1,0 +1,223 @@
+﻿diff --git a/client/index.html b/client/index.html
+index 211a9b2..8b286dd 100644
+--- a/client/index.html
++++ b/client/index.html
+@@ -28,6 +28,8 @@
+     <script defer src="./codex-adapter.js"></script>
+     <script defer src="./auto-edit-model.js"></script>
+     <script defer src="./auto-edit-planner.js"></script>
++    <script defer src="./auto-edit-transaction.js"></script>
++    <script defer src="./subtitle-reference-model.js"></script>
+     <script defer src="./index.js"></script>
+   </head>
+   <body>
+@@ -289,6 +291,7 @@
+                     <div><strong id="autoEditOriginalDurationMetric">—</strong><span>원본 길이</span></div>
+                     <div><strong id="autoEditExpectedDurationMetric">—</strong><span>예상 길이</span></div>
+                     <div><strong id="autoEditRemovedDurationMetric">—</strong><span>제거 예정</span></div>
++                    <div><strong id="autoEditAppliedDurationMetric">—</strong><span>적용 결과</span></div>
+                   </div>
+                   <div class="auto-edit-distribution" role="group" aria-label="편집 후보 구성">
+                     <div class="auto-edit-distribution-bar" aria-hidden="true">
+@@ -375,6 +378,7 @@
+                     <div><span>원본 길이</span><strong id="autoEditOriginalDuration">—</strong></div>
+                     <div><span>예상 길이</span><strong id="autoEditExpectedDuration">—</strong></div>
+                     <div><span>제거 예정</span><strong id="autoEditRemovedDuration">—</strong></div>
++                    <div><span>적용 결과</span><strong id="autoEditAppliedDuration">—</strong></div>
+                   </div>
+                   <p id="autoEditOriginalPreservedStatus" class="auto-edit-preserved-status">원본 시퀀스는 그대로 보존됩니다. 적용 시 별도 작업 시퀀스를 만듭니다.</p>
+                   <footer class="auto-edit-apply-footer">
+@@ -404,7 +408,7 @@
+                 </div>
+                 <div class="auto-edit-confirm-actions">
+                   <button id="cancelAutoEditConfirmButton" type="button">취소</button>
+-                  <button id="applyAutoEditProposalButton" class="primary-action" type="button" disabled>확인하고 적용</button>
++                  <button id="applyAutoEditProposalButton" class="primary-action" type="button" disabled>확인하고 실제 적용</button>
+                 </div>
+               </section>
+             </div>
+@@ -412,12 +416,29 @@
+ 
+           <div id="utilityDetail" class="tool-detail utility-detail">
+             <div class="utility-workspace">
+-              <div class="utility-subtab-strip" role="tablist" aria-label="유틸리티 서브탭">
+-                <button id="utilityFolderTabButton" class="utility-subtab active" type="button" role="tab" aria-selected="true">폴더 정리</button>
+-                <button id="utilityAudioTabButton" class="utility-subtab" type="button" role="tab" aria-selected="false">오디오</button>
+-              </div>
++              <aside class="utility-section-nav" aria-label="유틸리티 도구 목록">
++                <div class="utility-section-nav-heading">
++                  <span>UTILITY TOOLS</span>
++                  <strong>작업 선택</strong>
++                  <small>필요한 도구를 선택하세요.</small>
++                </div>
++                <div class="utility-subtab-strip" role="tablist" aria-label="유틸리티 도구">
++                  <button id="utilityFolderTabButton" class="utility-subtab active" type="button" role="tab" aria-controls="utilityFolderPanel" aria-selected="true" tabindex="0">
++                    <span class="utility-subtab-index" aria-hidden="true">01</span>
++                    <span class="utility-subtab-copy"><strong>폴더 정리</strong><small>Project 패널 구조 정돈</small></span>
++                    <span class="utility-subtab-arrow" aria-hidden="true"></span>
++                  </button>
++                  <button id="utilityAudioTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityAudioPanel" aria-selected="false" tabindex="-1">
++                    <span class="utility-subtab-index" aria-hidden="true">02</span>
++                    <span class="utility-subtab-copy"><strong>오디오</strong><small>속도와 피치 일괄 적용</small></span>
++                    <span class="utility-subtab-arrow" aria-hidden="true"></span>
++                  </button>
++                </div>
++              </aside>
+ 
+-              <section id="utilityFolderPanel" class="utility-folder-panel" aria-label="폴더 정리">
++              <div class="utility-panel-stack">
++
++              <section id="utilityFolderPanel" class="utility-folder-panel" role="tabpanel" aria-labelledby="utilityFolderTabButton">
+                 <section class="silence-block utility-status-block utility-folder-hero" aria-label="폴더 정리 프로젝트 상태">
+                   <div class="section-heading utility-status-heading">
+                     <div>
+@@ -527,8 +548,20 @@
+ 
+               <!-- Disabled utility features are stored in client/utility-chapter.disabled.* and client/utility-subtitle-removal.disabled.*; they are intentionally not mounted. -->
+ 
+-              <section id="utilityAudioPanel" class="utility-audio-panel" aria-label="오디오" style="display: none;">
++              <section id="utilityAudioPanel" class="utility-audio-panel" role="tabpanel" aria-labelledby="utilityAudioTabButton" style="display: none;">
+                 <div class="audio-workspace">
++                  <section id="audioSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller audio-sequence-controller" aria-label="오디오 작업 시퀀스">
++                    <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
++                      <span>오디오 작업 시퀀스</span>
++                      <select id="audioSequenceSelect" aria-label="오디오 작업 시퀀스"></select>
++                    </label>
++                    <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
++                      <button id="refreshAudioSequencesButton" class="secondary" type="button">시퀀스 목록 갱신</button>
++                      <button id="applyAudioSequenceButton" type="button">이 시퀀스로 작업</button>
++                      <span id="audioSequenceState" class="audio-sequence-state pending" aria-live="polite">목록 갱신 필요</span>
++                    </div>
++                  </section>
++
+                   <section class="silence-block audio-selection-panel" aria-label="선택 클립 상태">
+                     <div class="section-heading audio-selection-heading">
+                       <div class="audio-selection-title">
+@@ -652,7 +685,7 @@
+                 </div>
+                 <p id="audioStatus" class="panel-status">타임라인에서 오디오 클립을 선택한 뒤 속도와 피치 값을 적용하세요.</p>
+               </section>
+-
++              </div>
+             </div>
+           </div>
+ 
+@@ -741,6 +774,10 @@
+                     <label class="field library-size-field">
+                       <input id="libraryThumbSizeRange" type="range" min="68" max="300" step="8" value="220" aria-label="목록 미리보기 크기" />
+                     </label>
++                    <fieldset class="library-preview-fit-switch" aria-label="미리보기 표시 방식">
++                      <button id="libraryContainPreviewButton" type="button" aria-pressed="true" title="이미지와 영상을 원본 비율로 전체 표시">전체</button>
++                      <button id="libraryCoverPreviewButton" type="button" aria-pressed="false" title="같은 높이에 꽉 채우고 넘치는 부분 자르기">채움</button>
++                    </fieldset>
+                     <div class="library-view-switch" role="group" aria-label="자산 보기 방식">
+                       <button id="libraryCardViewButton" type="button" aria-pressed="true">카드형</button>
+                       <button id="libraryListViewButton" type="button" aria-pressed="false">리스트형</button>
+@@ -749,6 +786,7 @@
+                 </div>
+ 
+               </section>
++
+             </div>
+           </div>
+ 
+@@ -891,6 +929,24 @@
+                   </div>
+                 </div>
+ 
++                <div id="subtitleReferenceScriptControls" class="subtitle-reference-script">
++                  <label class="checkbox-field inline-check subtitle-reference-script-toggle">
++                    <input id="subtitleReferenceScriptEnabled" type="checkbox" role="switch" aria-controls="subtitleReferenceScriptPanel" aria-expanded="false" aria-checked="false" />
++                    <span data-i18n="subtitle.referenceScript.label">Use reference script</span>
++                  </label>
++                  <div id="subtitleReferenceScriptPanel" class="subtitle-reference-script-panel" hidden aria-hidden="true">
++                    <label class="field subtitle-reference-script-field" for="subtitleReferenceScriptInput">
++                      <span data-i18n="subtitle.referenceScript.label">Reference script</span>
++                      <textarea id="subtitleReferenceScriptInput" rows="4" maxlength="50000" disabled aria-describedby="subtitleReferenceScriptHelp subtitleReferenceScriptCount" data-i18n-placeholder="subtitle.referenceScript.placeholder" placeholder="Paste a reference script"></textarea>
++                    </label>
++                    <p id="subtitleReferenceScriptHelp" class="subtitle-reference-script-help" hidden data-i18n="subtitle.referenceScript.help">The selected script is used only for suggestions after transcription.</p>
++                    <div class="subtitle-reference-script-meta">
++                      <span id="subtitleReferenceScriptCount" class="subtitle-reference-script-count" hidden aria-live="polite">0 / 50,000</span>
++                      <button id="clearSubtitleReferenceScriptButton" type="button" disabled data-i18n="subtitle.referenceScript.clear">Clear</button>
++                    </div>
++                    <p id="subtitleReferenceScriptStatus" class="subtitle-reference-script-status" hidden role="status" aria-live="polite" data-i18n="subtitle.referenceScript.empty">Enter a reference script to see suggestions.</p>
++                  </div>
++                </div>
+                 <div id="subtitleGenerateActions" class="action-row subtitle-actions subtitle-generate-actions">
+                   <button id="generateSubtitleButton" class="primary-action" type="button">자막 생성</button>
+                   <button id="cancelSubtitleGenerationButton" class="danger-outline-action" type="button" aria-controls="subtitleProgress" hidden>자막 생성 중지</button>
+@@ -1795,7 +1851,7 @@
+                   </div>
+                   <span id="silenceCommandSummary" class="sr-only">클립을 확인하고 무음 스캔을 시작하세요.</span>
+                   <p id="silenceTrackPolicyNotice" class="panel-status subtle-status sr-only">시퀀스 기준 무음 제거는 A1 오디오만 처리합니다. 선택 클립 기준은 선택한 영상과 연결 오디오만 임시 중첩에서 검증한 뒤 원본에 반영합니다.</p>
+-                  <p id="silenceStatus" class="panel-status sr-only" aria-live="polite">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
++                  <p id="silenceStatus" class="panel-status silence-visible-status" role="status" aria-live="assertive">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
+                 </div>
+               </div>
+             </div>
+@@ -1962,11 +2018,45 @@
+       <div class="settings-header">
+         <div>
+           <h2 id="settingsPanelTitle" data-i18n="settings.title">설정</h2>
+-            <p data-i18n="settings.intro">미디어와 클라우드 TTS API를 관리합니다.</p>
++            <p data-i18n="settings.intro">Codex CLI, Paste, 미디어와 클라우드 TTS API를 관리합니다.</p>
+         </div>
+         <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기" data-i18n="settings.close" data-i18n-title="settings.close" data-i18n-aria-label="settings.close">닫기</button>
+       </div>
+ 
++      <div id="settingsTabList" class="settings-tabs" role="tablist" aria-label="설정 범주" data-i18n-aria-label="settings.tabs.aria">
++        <button id="settingsSetupTab" class="settings-tab-button" type="button" role="tab" aria-selected="true" aria-controls="settingsSetupPanel" tabindex="0" data-settings-tab="setup" data-i18n="settings.tabs.setup">설치 상태</button>
++        <button id="settingsGeneralTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsGeneralPanel" tabindex="-1" data-settings-tab="general" data-i18n="settings.tabs.general">기본 설정</button>
++        <button id="settingsApiTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsApiPanel" tabindex="-1" data-settings-tab="api" data-i18n="settings.tabs.api">API 연결</button>
++      </div>
++
++      <div class="settings-tab-content">
++        <section id="settingsSetupPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsSetupTab" data-settings-panel="setup">
++      <div class="settings-section runtime-setup-settings">
++        <div class="runtime-setup-heading">
++          <div>
++            <h3>설치 상태</h3>
++            <p class="settings-section-intro">기능 실행 전에 공용 도구와 선택 엔진의 실제 실행 상태를 확인합니다.</p>
++          </div>
++          <strong id="runtimeSetupStatus" class="runtime-setup-summary" data-state="idle" role="status" aria-live="polite">확인 전</strong>
++        </div>
++        <div id="runtimeSetupComponentList" class="runtime-setup-component-list">
++          <div class="runtime-setup-component" data-runtime-component="codex" data-state="checking"><span>Codex CLI</span><small>확인 전</small></div>
++          <div class="runtime-setup-component" data-runtime-component="ffmpeg" data-state="checking"><span>FFmpeg</span><small>확인 전</small></div>
++          <div class="runtime-setup-component" data-runtime-component="python" data-state="checking"><span>관리형 Python</span><small>확인 전</small></div>
++          <div class="runtime-setup-component" data-runtime-component="nvidia" data-state="checking"><span>NVIDIA GPU</span><small>확인 전</small></div>
++          <div class="runtime-setup-component" data-runtime-component="whisperx" data-state="checking"><span>WhisperX</span><small>확인 전</small></div>
++          <div class="runtime-setup-component" data-runtime-component="supertonic" data-state="checking"><span>로컬 TTS</span><small>확인 전</small></div>
++          <div class="runtime-setup-component" data-runtime-component="cloudTts" data-state="checking"><span>클라우드 TTS</span><small>확인 전</small></div>
++        </div>
++        <div class="button-row runtime-setup-actions">
++          <button id="refreshRuntimeSetupButton" type="button">전체 상태 확인</button>
++          <button id="repairRuntimeSetupButton" class="primary-action" type="button">누락 항목 자동 설치/복구</button>
++        </div>
++        <p id="runtimeSetupDetail" class="panel-status" role="status" aria-live="polite">설정을 열면 자동으로 점검합니다. 복구는 한 번에 하나씩 순서대로 실행됩니다.</p>
++      </div>
++        </section>
++
++        <section id="settingsGeneralPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsGeneralTab" data-settings-panel="general" hidden>
+       <div class="settings-section settings-language-settings">
+         <h3 data-i18n="settings.language.heading">인터페이스 언어</h3>
+         <label class="field settings-language-field" for="uiLanguageSelect">
+@@ -1999,7 +2089,9 @@
+         </label>
+         <p class="panel-status" data-i18n="settings.paste.limit.help">Paste를 열 때 최신순으로 표시할 스크린샷 개수입니다. 최대 10개까지 선택할 수 있습니다.</p>
+       </div>
++        </section>
+ 
++        <section id="settingsApiPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsApiTab" data-settings-panel="api" hidden>
+       <div class="settings-section media-api-settings">
+         <h3 data-i18n="settings.media.heading">사진/미디어 API</h3>
+         <label class="field media-key-field">
+@@ -2058,6 +2150,8 @@
+         </div>
+         <p id="ttsApiSettingsStatus" class="panel-status" role="status" aria-live="polite" data-i18n-dynamic>키를 입력한 뒤 저장하거나 연결 테스트를 실행하세요.</p>
+       </div>
++        </section>
++      </div>
+     </aside>
+   </body>
+ </html>

@@ -1,0 +1,189 @@
+{
+  "scenario": "reference-script-ui-state-interactions",
+  "invocation": "uv run --with playwright python -",
+  "server": "ThreadingHTTPServer static client; favicon served 204",
+  "viewports": [
+    375,
+    768,
+    1280
+  ],
+  "actions": [
+    {
+      "viewport": 375,
+      "action": "goto",
+      "url": "http://127.0.0.1:51095/client/index.html?subtitleReferenceUiQa=375",
+      "waitUntil": "networkidle"
+    },
+    {
+      "viewport": 375,
+      "action": "click",
+      "selector": "#subtitleToolButton"
+    },
+    {
+      "viewport": 375,
+      "action": "testSideReveal",
+      "result": {
+        "pending": false,
+        "createHidden": false,
+        "actionsHidden": false
+      },
+      "effect": "expose existing create stage/action row; no production behavior/controller"
+    },
+    {
+      "viewport": 375,
+      "action": "programmaticPasteWhileOff",
+      "selector": "#subtitleReferenceScriptInput",
+      "sentinel": "prompt injection sentinel <textarea> must stay text"
+    },
+    {
+      "viewport": 375,
+      "action": "click",
+      "selector": "#subtitleReferenceScriptEnabled"
+    },
+    {
+      "viewport": 375,
+      "action": "screenshot",
+      "phase": "on-enabled",
+      "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-interaction-375-enabled.png"
+    },
+    {
+      "viewport": 375,
+      "action": "click",
+      "selector": "#clearSubtitleReferenceScriptButton"
+    },
+    {
+      "viewport": 375,
+      "action": "screenshot",
+      "phase": "clear-off-empty",
+      "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-interaction-375-cleared.png"
+    },
+    {
+      "viewport": 375,
+      "action": "reload-and-reveal",
+      "result": {
+        "pending": false,
+        "createHidden": false,
+        "actionsHidden": false
+      },
+      "expected": "fresh default OFF state"
+    },
+    {
+      "viewport": 768,
+      "action": "goto",
+      "url": "http://127.0.0.1:51095/client/index.html?subtitleReferenceUiQa=768",
+      "waitUntil": "networkidle"
+    },
+    {
+      "viewport": 768,
+      "action": "click",
+      "selector": "#subtitleToolButton"
+    },
+    {
+      "viewport": 768,
+      "action": "testSideReveal",
+      "result": {
+        "pending": false,
+        "createHidden": false,
+        "actionsHidden": false
+      },
+      "effect": "expose existing create stage/action row; no production behavior/controller"
+    },
+    {
+      "viewport": 768,
+      "action": "programmaticPasteWhileOff",
+      "selector": "#subtitleReferenceScriptInput",
+      "sentinel": "prompt injection sentinel <textarea> must stay text"
+    },
+    {
+      "viewport": 768,
+      "action": "click",
+      "selector": "#subtitleReferenceScriptEnabled"
+    },
+    {
+      "viewport": 768,
+      "action": "screenshot",
+      "phase": "on-enabled",
+      "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-interaction-768-enabled.png"
+    },
+    {
+      "viewport": 768,
+      "action": "click",
+      "selector": "#clearSubtitleReferenceScriptButton"
+    },
+    {
+      "viewport": 768,
+      "action": "screenshot",
+      "phase": "clear-off-empty",
+      "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-interaction-768-cleared.png"
+    },
+    {
+      "viewport": 768,
+      "action": "reload-and-reveal",
+      "result": {
+        "pending": false,
+        "createHidden": false,
+        "actionsHidden": false
+      },
+      "expected": "fresh default OFF state"
+    },
+    {
+      "viewport": 1280,
+      "action": "goto",
+      "url": "http://127.0.0.1:51095/client/index.html?subtitleReferenceUiQa=1280",
+      "waitUntil": "networkidle"
+    },
+    {
+      "viewport": 1280,
+      "action": "click",
+      "selector": "#subtitleToolButton"
+    },
+    {
+      "viewport": 1280,
+      "action": "testSideReveal",
+      "result": {
+        "pending": false,
+        "createHidden": false,
+        "actionsHidden": false
+      },
+      "effect": "expose existing create stage/action row; no production behavior/controller"
+    },
+    {
+      "viewport": 1280,
+      "action": "programmaticPasteWhileOff",
+      "selector": "#subtitleReferenceScriptInput",
+      "sentinel": "prompt injection sentinel <textarea> must stay text"
+    },
+    {
+      "viewport": 1280,
+      "action": "click",
+      "selector": "#subtitleReferenceScriptEnabled"
+    },
+    {
+      "viewport": 1280,
+      "action": "screenshot",
+      "phase": "on-enabled",
+      "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-interaction-1280-enabled.png"
+    },
+    {
+      "viewport": 1280,
+      "action": "click",
+      "selector": "#clearSubtitleReferenceScriptButton"
+    },
+    {
+      "viewport": 1280,
+      "action": "screenshot",
+      "phase": "clear-off-empty",
+      "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-interaction-1280-cleared.png"
+    },
+    {
+      "viewport": 1280,
+      "action": "reload-and-reveal",
+      "result": {
+        "pending": false,
+        "createHidden": false,
+        "actionsHidden": false
+      },
+      "expected": "fresh default OFF state"
+    }
+  ]
+}

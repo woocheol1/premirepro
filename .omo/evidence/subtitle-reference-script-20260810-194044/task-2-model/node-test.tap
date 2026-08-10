@@ -1,0 +1,35 @@
+✔ exports the deterministic reference analyzer contract and frozen limits (1.4808ms)
+✔ normalizes BOM, CRLF, CR, trim, and NFC before tokenization (0.6014ms)
+✔ returns typed empty and malformed reference fallbacks (0.2913ms)
+✔ enforces the 50,000 code-point bound before normalization (8.0196ms)
+✔ tokenizes Hangul, Japanese/CJK, Latin, and astral-prefix offsets deterministically (0.3545ms)
+✔ reads optional WhisperX word scores as an immutable sidecar (0.3544ms)
+✔ suggests one Korean proper-noun substitution between exact anchors (1.4435ms)
+✔ suggests an English product term without treating ASR score as acoustic proof (0.4861ms)
+✔ supports Japanese and CJK substitutions with deterministic character tokens (1.3029ms)
+✔ marks numeric mismatches number-sensitive and review-only (0.2971ms)
+✔ marks differing unit notation beside an exact number as number-sensitive (0.2722ms)
+✔ does not weaken one-to-one gates for compact number-unit notation (0.1363ms)
+✔ does not turn missing, extra, or adlib tokens into suggestions (0.4902ms)
+✔ rejects reordered reference sections instead of proposing reorder substitutions (0.2182ms)
+✔ rejects a mixed local reorder instead of disguising it as substitutions (0.1373ms)
+✔ ignores duplicate anchors and falls back when safe unique coverage is absent (0.1266ms)
+✔ produces the same suggestion when every ASR word score is absent (0.2953ms)
+✔ returns low-coverage fallback and no reference-only output (0.101ms)
+✔ gates 6999 of 20000 exact matches on the unrounded 0.34995 ratio (97.8765ms)
+✔ accepts exactly 7000 of 20000 exact matches at the 0.35 boundary (130.4061ms)
+✔ caps cumulative bounded-DP work at 65,536 cells (4.7483ms)
+✔ rejects local token gaps above 64 without attempting unbounded DP (0.5572ms)
+✔ requires exact anchors on both sides within eight tokens (0.3917ms)
+✔ never mutates entries, count, order, timing, or words and never returns captions (0.4594ms)
+✔ bounds matched reference context to 2,000 code points (8.8788ms)
+✔ treats prompt-like reference text as inert tokens and retains no stale state (0.8752ms)
+✔ returns a typed fallback for malformed transcript input (0.1608ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 363.7846

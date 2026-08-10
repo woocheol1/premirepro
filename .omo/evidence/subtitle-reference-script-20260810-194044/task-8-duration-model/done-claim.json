@@ -1,0 +1,60 @@
+{
+  "todo": 8,
+  "status": "done",
+  "scope": [
+    "client/subtitle-ng-model.js",
+    "tests/subtitle-ng-model.test.js"
+  ],
+  "implementation": {
+    "exports": [
+      "normalizeSubtitleDurationSeconds",
+      "setSubtitleEntryDuration",
+      "setAllSubtitleDurations"
+    ],
+    "observed": [
+      "fixed starts and preserved metadata",
+      "millisecond-rounded ends with next-start/finite-bound clamps",
+      "Infinity bound fallback to original maximum end",
+      "whole words-property deletion for invalid/out-of-span timed words",
+      "floating-point-safe acceptance of exact 0.2-second slots",
+      "preservation of valid metadata-only timed words without text tokens",
+      "typed failures with atomic batch rollback"
+    ]
+  },
+  "evidence": [
+    {
+      "scenario": "RED baseline before implementation",
+      "invocation": "node --test --test-name-pattern=\"subtitle duration\" tests/subtitle-ng-model.test.js",
+      "exitCode": 1,
+      "artifact": "red-focused.txt"
+    },
+    {
+      "scenario": "focused duration tests, repeated",
+      "invocation": "node --test --test-name-pattern=\"subtitle duration\" tests/subtitle-ng-model.test.js",
+      "exitCode": 0,
+      "observable": "14 passed, 0 failed, including adversarial exact-slot and metadata-only-word cases",
+      "artifact": "focused-green.txt"
+    },
+    {
+      "scenario": "syntax and full model regression",
+      "invocation": "node --check client/subtitle-ng-model.js; node --check tests/subtitle-ng-model.test.js; node --test tests/subtitle-ng-model.test.js",
+      "exitCode": 0,
+      "observable": "55 passed, 0 failed",
+      "artifact": "full-model-suite.txt"
+    },
+    {
+      "scenario": "independent verifier regressions RED then GREEN",
+      "invocation": "node --test --test-name-pattern=\"subtitle duration\" tests/subtitle-ng-model.test.js",
+      "exitCode": 0,
+      "observable": "3 adversarial failures before fix; 14 passed after fix",
+      "artifact": "red-adversarial.txt and green-adversarial.txt"
+    },
+    {
+      "scenario": "manual happy, rollback, decimal, and word fallback fixtures",
+      "invocation": "node -e <duration fixture driver>",
+      "exitCode": 0,
+      "artifact": "manual-fixture.txt"
+    }
+  ],
+  "finalReceipt": "final-receipt.txt"
+}

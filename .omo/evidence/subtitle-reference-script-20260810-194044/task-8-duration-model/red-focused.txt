@@ -1,0 +1,5 @@
+RED baseline
+Invocation: node --test --test-name-pattern="subtitle duration" tests/subtitle-ng-model.test.js
+Exit code: 1
+Observed: 11 duration tests failed before implementation. The first failure was TypeError: subtitle.setSubtitleEntryDuration is not a function at tests/subtitle-ng-model.test.js:857:27; the remaining failures likewise reported missing duration API exports.
+This artifact captures the required failing baseline before changing client/subtitle-ng-model.js.

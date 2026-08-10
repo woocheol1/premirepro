@@ -1,0 +1,69 @@
+{
+  "task": "Todo 3 - subtitle reference-script opt-in UI",
+  "status": "DONE",
+  "scope": [
+    "client/index.html",
+    "client/styles.css",
+    "client/i18n.js",
+    "client/index.js",
+    "tests/subtitle-reference-script-ui.test.js"
+  ],
+  "uiState": {
+    "default": "unchecked, hidden, disabled",
+    "on": "switch change reveals panel and enables textarea/help/count/status/clear",
+    "offPaste": "programmatic paste leaves switch OFF and dependent controls unavailable",
+    "clear": "Clear empties textarea, unchecks switch, and restores hidden/disabled state",
+    "persistence": "none"
+  },
+  "red": {
+    "invocation": "node --test tests/subtitle-reference-script-ui.test.js",
+    "exitCode": 1,
+    "artifact": "red-interaction-output.txt"
+  },
+  "green": {
+    "invocation": "node --test tests/subtitle-reference-script-ui.test.js tests/panel-regressions.test.js",
+    "exitCode": 0,
+    "testsPassed": 250,
+    "testsFailed": 0,
+    "artifact": "green-interaction-suite-output.txt"
+  },
+  "repeat": {
+    "invocation": "node --test tests/subtitle-reference-script-ui.test.js (three consecutive runs)",
+    "exitCodes": [0, 0, 0],
+    "artifact": "focused-repeat-interaction-output.txt"
+  },
+  "browser": {
+    "invocation": "uv run --with playwright python -",
+    "viewports": [375, 768, 1280],
+    "snapshots": 15,
+    "pageErrors": [],
+    "consoleErrors": [],
+    "httpErrorResponses": [],
+    "stateArtifact": "browser-interaction-state.json",
+    "actionsArtifact": "browser-interaction-actions.json",
+    "explicitPasteEventArtifact": "browser-interaction-paste-event.json",
+    "screenshots": [
+      "reference-interaction-375-enabled.png",
+      "reference-interaction-375-cleared.png",
+      "reference-interaction-768-enabled.png",
+      "reference-interaction-768-cleared.png",
+      "reference-interaction-1280-enabled.png",
+      "reference-interaction-1280-cleared.png"
+    ]
+  },
+  "patchEvidence": {
+    "actualBeforeDiff": "index-js-diff-before-interaction.txt",
+    "actualAfterDiff": "index-js-diff-after-interaction.txt",
+    "ownHunk": "index-js-own-hunk.patch",
+    "metadata": "index-js-own-hunk-metadata.json",
+    "task1Baseline": "../task-1-baseline/preexisting-diff-client-index.js.patch"
+  },
+  "downstreamAttribution": {
+    "commandDockIdPredatesTodo3": true,
+    "headAndCurrentMarkup": "<div id=\"subtitleCommandDock\" class=\"subtitle-command-dock\">",
+    "todo3DiffMentionsCommandDock": false,
+    "sequenceSyncExitCode": 1,
+    "evidence": "sequence-sync-attribution.json",
+    "safeResolution": "Update the owning sequence-sync assertion to allow the existing id; do not remove the pre-existing production id."
+  }
+}

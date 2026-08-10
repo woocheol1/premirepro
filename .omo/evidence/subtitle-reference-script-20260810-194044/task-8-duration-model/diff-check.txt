@@ -1,0 +1,4 @@
+Whitespace validation
+Invocation: git diff --check -- client/subtitle-ng-model.js tests/subtitle-ng-model.test.js
+Exit code: 0
+Observed: no whitespace errors; Git only reported the repository's LF-to-CRLF warning.

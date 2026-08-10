@@ -1,0 +1,25 @@
+command=git status --short --untracked-files=all -- <assigned paths>
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/adversarial-matrix.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/before-state.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/cleanup-receipt.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/done-claim.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/evidence-manifest.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/fixtures-command.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/fixtures-summary.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-check.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-exit.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-red-exit.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-red.tap
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-repair-red-exit.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-repair-red.tap
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-repeat-exit.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test-repeat.tap
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/node-test.tap
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/red-precondition.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/repair-red-precondition.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/scope-status.txt
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/source-hygiene.json
+?? .omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/static-boundary-audit.json
+?? client/subtitle-reference-model.js
+?? tests/subtitle-reference-script-model.test.js

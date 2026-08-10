@@ -1,0 +1,102 @@
+{
+  "scenario": "reference-script-default-off-responsive-real-model",
+  "invocation": "uv run --with playwright python -",
+  "actions": [
+    {
+      "viewport": 375,
+      "actions": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:62236/client/index.html",
+          "waitUntil": "networkidle"
+        },
+        {
+          "action": "click",
+          "selector": "#subtitleToolButton"
+        },
+        {
+          "action": "testSideReveal",
+          "effect": "expose existing create panel/action row; no production behavior/controller"
+        },
+        {
+          "action": "programmaticPaste",
+          "selector": "#subtitleReferenceScriptInput",
+          "sentinel": "prompt injection sentinel <textarea> must stay text",
+          "expected": "switch remains unchecked; sentinel remains value only"
+        },
+        {
+          "action": "scrollIntoView",
+          "selector": "#subtitleGenerateActions"
+        },
+        {
+          "action": "screenshot",
+          "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-default-off-375.png"
+        }
+      ]
+    },
+    {
+      "viewport": 768,
+      "actions": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:62236/client/index.html",
+          "waitUntil": "networkidle"
+        },
+        {
+          "action": "click",
+          "selector": "#subtitleToolButton"
+        },
+        {
+          "action": "testSideReveal",
+          "effect": "expose existing create panel/action row; no production behavior/controller"
+        },
+        {
+          "action": "programmaticPaste",
+          "selector": "#subtitleReferenceScriptInput",
+          "sentinel": "prompt injection sentinel <textarea> must stay text",
+          "expected": "switch remains unchecked; sentinel remains value only"
+        },
+        {
+          "action": "scrollIntoView",
+          "selector": "#subtitleGenerateActions"
+        },
+        {
+          "action": "screenshot",
+          "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-default-off-768.png"
+        }
+      ]
+    },
+    {
+      "viewport": 1280,
+      "actions": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:62236/client/index.html",
+          "waitUntil": "networkidle"
+        },
+        {
+          "action": "click",
+          "selector": "#subtitleToolButton"
+        },
+        {
+          "action": "testSideReveal",
+          "effect": "expose existing create panel/action row; no production behavior/controller"
+        },
+        {
+          "action": "programmaticPaste",
+          "selector": "#subtitleReferenceScriptInput",
+          "sentinel": "prompt injection sentinel <textarea> must stay text",
+          "expected": "switch remains unchecked; sentinel remains value only"
+        },
+        {
+          "action": "scrollIntoView",
+          "selector": "#subtitleGenerateActions"
+        },
+        {
+          "action": "screenshot",
+          "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\subtitle-reference-script-20260810-194044\\task-3-ui-contract\\reference-default-off-1280.png"
+        }
+      ]
+    }
+  ]
+}

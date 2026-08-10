@@ -26,6 +26,29 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 def cep_script() -> str:
+    parent_sequence = {
+        "sequenceID": "sequence-parent",
+        "sequenceKey": "id:sequence-parent",
+        "sequenceName": "부모 시퀀스",
+        "name": "부모 시퀀스",
+        "active": True,
+    }
+    nested_sequence = {
+        "sequenceID": "sequence-nested",
+        "sequenceKey": "id:sequence-nested",
+        "sequenceName": "중첩 시퀀스 작업본",
+        "name": "중첩 시퀀스 작업본",
+        "active": True,
+    }
+    selected_audio = {
+        "clipName": "중첩 시퀀스 오디오",
+        "audioTrackIndex": 0,
+        "clipIndex": 4,
+        "timelineStart": 12,
+        "timelineEnd": 22,
+        "speedPercent": 100,
+        "pitchApplied": False,
+    }
     preview = {
         "type": "previewUtilityFolderOrganization",
         "organizeMode": "numbered",
@@ -59,10 +82,14 @@ def cep_script() -> str:
     return f"""(() => {{
       const preview={json.dumps(preview, ensure_ascii=False)};
       const scan={json.dumps(scan, ensure_ascii=False)};
-      const state={{calls:[],previewPayload:null}};
+      const parentSequence={json.dumps(parent_sequence, ensure_ascii=False)};
+      const nestedSequence={json.dumps(nested_sequence, ensure_ascii=False)};
+      const selectedAudio={json.dumps(selected_audio, ensure_ascii=False)};
+      const state={{calls:[],previewPayload:null,activeSequence:parentSequence,nestedSequence:nestedSequence}};
       const ok=data=>JSON.stringify({{ok:true,data}});
       const payload=source=>{{try{{const raw=source.slice(source.indexOf("(")+1,-1);return JSON.parse(JSON.parse(raw));}}catch(_){{return {{}};}}}};
       window.__utilityFolderHarness=state;
+      window.__TF_AGENT_DEV_PREVIEW__=true;
       window.__adobe_cep__={{getSystemPath:()=>"",evalScript:(script,callback)=>{{
         const source=String(script||"");
         const match=source.match(/PremiereAgent\\.([A-Za-z0-9_]+)\\(/);
@@ -71,6 +98,18 @@ def cep_script() -> str:
         if(name==="previewUtilityFolderOrganization"){{state.previewPayload=payload(source);setTimeout(()=>callback(ok(preview)),80);return;}}
         if(name==="scanUtilityProjectLibrary"){{callback(ok(scan));return;}}
         if(name==="ping"){{callback(ok({{premiereHost:true,utilityOrganizationRootPolicy:"canonical-reuse-v2"}}));return;}}
+        if(name==="listProjectSequences"){{
+          const sequences=[parentSequence,nestedSequence].map(item=>({{...item,active:item.sequenceKey===state.activeSequence.sequenceKey}}));
+          callback(ok({{sequences,activeSequence:{{...state.activeSequence,active:true}}}}));return;
+        }}
+        if(name==="openProjectSequence"){{callback(ok({{...state.activeSequence,activeSequence:state.activeSequence,opened:true}}));return;}}
+        if(name==="applyActions"){{
+          const action=(payload(source).actions||[])[0]||{{}};
+          if(action.type==="applyAudioSpeedPitch"){{
+            callback(ok({{results:[{{type:"applyAudioSpeedPitch",applied:1,skipped:0,results:[{{ok:true,clipName:selectedAudio.clipName}}]}}]}}));return;
+          }}
+          callback(ok({{results:[{{type:"inspectSelectedAudioClips",clips:[selectedAudio],selectedCount:1}}]}}));return;
+        }}
         if(name==="listMulticamSequence"){{callback(ok({{sequenceName:"Fixture",videoTracks:{{count:0,tracks:[]}},audioTracks:{{count:0,tracks:[]}}}}));return;}}
         callback(ok({{}}));
       }}}};
@@ -90,6 +129,40 @@ def assert_no_overflow(page: Page, width: int) -> dict[str, int]:
     assert metrics["bodyWidth"] <= width, metrics
     assert metrics["folderWidth"] <= metrics["folderClientWidth"] + 1, metrics
     return metrics
+
+
+def assert_utility_copy_not_clipped(page: Page) -> None:
+    clipped = page.evaluate(r"""() => {
+      const visible = element => {
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+      };
+      const selectors = [
+        '.utility-section-nav-heading strong',
+        '.utility-section-nav-heading small',
+        '.utility-subtab-copy strong',
+        '.utility-subtab-copy small',
+        '.utility-folder-panel .section-heading strong',
+        '.utility-folder-panel .section-heading p',
+        '.utility-audio-panel .section-heading strong',
+        '.utility-audio-panel .section-heading p'
+      ];
+      return selectors.flatMap(selector =>
+        Array.from(document.querySelectorAll(selector))
+          .filter(visible)
+          .filter(element => element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1)
+          .map(element => ({
+            selector,
+            text: String(element.textContent || '').replace(/\s+/g, ' ').trim(),
+            clientWidth: element.clientWidth,
+            scrollWidth: element.scrollWidth,
+            clientHeight: element.clientHeight,
+            scrollHeight: element.scrollHeight
+          }))
+      );
+    }""")
+    assert not clipped, clipped
 
 
 def assert_responsive_layout(
@@ -136,8 +209,9 @@ def assert_compact_density(page: Page) -> None:
       const optionHeights = Array.from(document.querySelectorAll('#utilityFolderCriteriaPanel .utility-option-card'), item => item.getBoundingClientRect().height);
       return {
         heroTitleFont: fontSize('.utility-folder-hero .utility-status-heading strong'),
+        navWidth: document.querySelector('.utility-section-nav').getBoundingClientRect().width,
         subtabHeight: height('.utility-subtab'),
-        subtabFont: fontSize('.utility-subtab'),
+        subtabFont: fontSize('.utility-subtab-copy strong'),
         statusCardHeight: height('.utility-folder-panel .utility-status-card'),
         sectionTitleFont: fontSize('.utility-folder-settings-card .section-heading strong'),
         optionCardHeight: Math.max(...optionHeights),
@@ -146,13 +220,38 @@ def assert_compact_density(page: Page) -> None:
       };
     }""")
     assert metrics["heroTitleFont"] <= 13, metrics
-    assert metrics["subtabHeight"] <= 30, metrics
-    assert metrics["subtabFont"] <= 11, metrics
+    assert metrics["navWidth"] >= 168, metrics
+    assert metrics["subtabHeight"] >= 60, metrics
+    assert metrics["subtabFont"] >= 12, metrics
     assert metrics["statusCardHeight"] <= 48, metrics
     assert metrics["sectionTitleFont"] <= 12, metrics
     assert metrics["optionCardHeight"] <= 48, metrics
     assert metrics["optionTitleFont"] <= 11, metrics
     assert metrics["actionButtonHeight"] <= 36, metrics
+
+
+def assert_audio_mobile_stack(page: Page) -> None:
+    metrics = page.evaluate("""() => {
+      const box = selector => {
+        const element = document.querySelector(selector);
+        const rect = element.getBoundingClientRect();
+        return {
+          top: rect.top,
+          bottom: rect.bottom,
+          clientHeight: element.clientHeight,
+          scrollHeight: element.scrollHeight
+        };
+      };
+      return {
+        sequence: box('#audioSequenceController'),
+        selection: box('.audio-selection-panel'),
+        control: box('#audioSpeedPanel')
+      };
+    }""")
+    assert metrics["sequence"]["scrollHeight"] <= metrics["sequence"]["clientHeight"] + 1, metrics
+    assert metrics["selection"]["top"] >= metrics["sequence"]["bottom"], metrics
+    assert metrics["selection"]["scrollHeight"] <= metrics["selection"]["clientHeight"] + 1, metrics
+    assert metrics["control"]["top"] >= metrics["selection"]["bottom"], metrics
 
 
 def run(page: Page) -> None:
@@ -161,7 +260,9 @@ def run(page: Page) -> None:
     page.locator("#utilityToolButton").click()
     expect(page.locator("#utilityDetail")).to_have_class("tool-detail utility-detail active")
     expect(page.locator(".utility-subtab-strip .utility-subtab")).to_have_count(2)
-    assert page.locator(".utility-subtab-strip .utility-subtab").all_text_contents() == ["폴더 정리", "오디오"]
+    assert page.locator(".utility-subtab-copy strong").all_text_contents() == ["폴더 정리", "오디오"]
+    assert page.locator("#utilityShortcutTabButton").count() == 0
+    assert page.locator("#utilityShortcutPanel").count() == 0
     assert page.locator("#utilityChapterTabButton").count() == 0
     assert page.locator("#utilitySubtitleRemovalTabButton").count() == 0
     expect(page.locator("#utilityFolderCriteriaPanel")).to_be_visible()
@@ -182,6 +283,7 @@ def run(page: Page) -> None:
         (375, 1, 1, 1),
     ):
         assert_responsive_layout(page, width, setting_columns, action_columns, option_columns)
+        assert_utility_copy_not_clipped(page)
         page.screenshot(path=EVIDENCE / f"criteria-{width}.png")
     page.set_viewport_size({"width": 1280, "height": 820})
     page.locator("#openUtilityOrganizationMethodButton").click()
@@ -245,16 +347,49 @@ def run(page: Page) -> None:
     page.locator("#utilityAudioTabButton").click()
     expect(page.locator("#utilityAudioPanel")).to_be_visible()
     expect(page.locator("#audioSpeedPanel")).to_be_visible()
+    expect(page.locator("#audioSequenceState")).to_have_text("작업 적용 완료")
+    expect(page.locator("#applyAudioSequenceButton")).to_have_text("작업 적용 완료")
+    expect(page.locator("#audioSequenceSelect")).to_have_value("id:sequence-parent")
+    page.evaluate("window.__utilityFolderHarness.activeSequence = window.__utilityFolderHarness.nestedSequence")
+    page.locator("#applyAudioSpeedPitchButton").click()
+    expect(page.locator("#audioSequenceSelect")).to_have_value("id:sequence-nested")
+    expect(page.locator("#audioSequenceState")).to_have_text("작업 적용 완료")
+    expect(page.locator("#audioStatus")).to_contain_text("1개 클립에 속도")
+    expect(page.locator("#audioSelectionCount")).to_have_text("1개 선택")
+    expect(page.locator("#audioSelectedClipList")).to_have_text("1개 오디오 클립 선택됨 · 현재 설정을 선택 전체에 적용합니다.")
+    expect(page.locator("#audioSelectedClipList .audio-selected-clip-item")).to_have_count(0)
     assert page.locator("#audioSelectionSummary").count() == 0
     assert page.locator("#audioApiStatus").count() == 0
     assert page.locator("#refreshAudioSelectionButton").count() == 0
     audio_layout = page.evaluate("""() => {
       const workspace = document.querySelector('.audio-workspace').getBoundingClientRect();
+      const sequence = document.getElementById('audioSequenceController').getBoundingClientRect();
       const control = document.getElementById('audioSpeedPanel').getBoundingClientRect();
-      return { workspaceTop: workspace.top, controlTop: control.top };
+      return {
+        workspaceTop: workspace.top,
+        sequenceTop: sequence.top,
+        sequenceBottom: sequence.bottom,
+        controlTop: control.top
+      };
     }""")
-    assert abs(audio_layout["controlTop"] - audio_layout["workspaceTop"]) <= 1, audio_layout
-    page.screenshot(path=EVIDENCE / "audio-1280.png")
+    assert abs(audio_layout["sequenceTop"] - audio_layout["workspaceTop"]) <= 1, audio_layout
+    assert audio_layout["controlTop"] >= audio_layout["sequenceBottom"], audio_layout
+    for width in (1280, 768, 375):
+        page.set_viewport_size({"width": width, "height": 820})
+        assert_no_overflow(page, width)
+        page.evaluate("document.querySelector('.audio-workspace').scrollTop = 0")
+        assert_utility_copy_not_clipped(page)
+        if width == 375:
+            assert_audio_mobile_stack(page)
+        page.screenshot(path=EVIDENCE / f"audio-{width}.png")
+    page.locator("#utilityAudioTabButton").focus()
+    page.keyboard.press("ArrowUp")
+    expect(page.locator("#utilityFolderTabButton")).to_be_focused()
+    expect(page.locator("#utilityFolderPanel")).to_be_visible()
+    expect(page.locator("#utilityAudioPanel")).to_be_hidden()
+    page.keyboard.press("ArrowDown")
+    expect(page.locator("#utilityAudioTabButton")).to_be_focused()
+    expect(page.locator("#utilityAudioPanel")).to_be_visible()
 
 
 def main() -> None:

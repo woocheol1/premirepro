@@ -1,0 +1,2 @@
+command=node --test tests/subtitle-reference-script-model.test.js
+productionModelExists=False

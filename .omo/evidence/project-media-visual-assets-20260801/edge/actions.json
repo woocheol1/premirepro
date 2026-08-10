@@ -28,6 +28,11 @@
     "details": "layout-800.json;layout-800.png 800x720"
   },
   {
+    "action": "location-disclosure-responsive",
+    "value": "768px",
+    "details": "768x720"
+  },
+  {
     "action": "intermediate-layout",
     "value": "768px",
     "details": "layout-768.json;layout-768.png 768x720"
@@ -36,6 +41,11 @@
     "action": "intermediate-layout",
     "value": "761px",
     "details": "layout-761.json;layout-761.png 761x720"
+  },
+  {
+    "action": "location-disclosure-responsive",
+    "value": "375px",
+    "details": "267x184"
   },
   {
     "action": "long-text-clamped-wrapped",

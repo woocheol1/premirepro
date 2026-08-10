@@ -1,0 +1,30 @@
+{
+  "command": "node source hygiene and SHA-256 audit",
+  "files": [
+    {
+      "path": "client/subtitle-reference-model.js",
+      "bytes": 32328,
+      "lines": 966,
+      "sha256": "0002f09b34b399462a358c36bacb85ca08ae6f5d0858e35ea9eb36fc93a1be56",
+      "finalNewline": true,
+      "trailingWhitespaceLines": []
+    },
+    {
+      "path": "tests/subtitle-reference-script-model.test.js",
+      "bytes": 18385,
+      "lines": 500,
+      "sha256": "aa4934e3a3338c819d9c2b4beb7a84b74ddf32c36ae4a6f789a35fbc2b19386a",
+      "finalNewline": true,
+      "trailingWhitespaceLines": []
+    },
+    {
+      "path": ".omo/evidence/subtitle-reference-script-20260810-194044/task-2-model/manual-fixtures.js",
+      "bytes": 6918,
+      "lines": 185,
+      "sha256": "4974617e34c3b0f2bbd2bf6f92a2056ea077ac45874b4aa6cd23738e58e7a303",
+      "finalNewline": true,
+      "trailingWhitespaceLines": []
+    }
+  ],
+  "exitCode": 0
+}

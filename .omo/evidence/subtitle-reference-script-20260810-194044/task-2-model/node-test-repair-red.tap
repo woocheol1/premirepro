@@ -1,0 +1,58 @@
+✖ marks differing unit notation beside an exact number as number-sensitive (2.9938ms)
+✔ does not weaken one-to-one gates for compact number-unit notation (0.4198ms)
+✖ gates 6999 of 20000 exact matches on the unrounded 0.34995 ratio (139.2281ms)
+✔ accepts exactly 7000 of 20000 exact matches at the 0.35 boundary (113.2165ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 339.7259
+
+✖ failing tests:
+
+test at tests\subtitle-reference-script-model.test.js:251:1
+✖ marks differing unit notation beside an exact number as number-sensitive (2.9938ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-reference-script-model.test.js:259:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\subtitle-reference-script-model.test.js:360:1
+✖ gates 6999 of 20000 exact matches on the unrounded 0.34995 ratio (139.2281ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + ''
+  - 'low-anchor-coverage'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-reference-script-model.test.js:365:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at node:internal/test_runner/test:1228:31
+      at node:internal/process/task_queues:151:7
+      at AsyncResource.runInAsyncScope (node:async_hooks:227:14)
+      at AsyncResource.runMicrotask (node:internal/process/task_queues:148:8) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'low-anchor-coverage',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

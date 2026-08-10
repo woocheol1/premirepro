@@ -1,0 +1,27 @@
+✔ reference session starts OFF, paste stays opt-out, uncheck retains text, and clear resets the owner (32.058ms)
+✔ reference sessions restore only the exact strong owner and reject superseded regenerate analysis (28.5719ms)
+✔ cancel preserves the current draft, rejects late analysis, and unload removes every session (28.5736ms)
+✔ enabled Generate captures one owner-bound snapshot without leaking the sentinel to storage or history (34.4663ms)
+✔ reference OFF preserves the managed-worker audio-only generation contract (59.1762ms)
+✔ reference OFF preserves the forced direct-CLI audio-only generation contract (60.5097ms)
+✔ reference ON publishes typed empty and oversize skips only after the audio-only result (59.529ms)
+✔ reference ON valid analysis stays post-reflow, single-pass, in-memory, and ASR-unhinted (118.8233ms)
+✔ analyzer throw and low coverage publish sanitized audio-only warnings without changing output (87.3541ms)
+✔ cancel while reference analysis is pending preserves the prior result and publishes no sidecar (29.5966ms)
+✔ owner switch while reference analysis is pending rolls back without history or late analysis (30.1494ms)
+✔ ASR and history failures preserve rollback and never publish pending reference analysis (58.0996ms)
+✔ manual Codex correction context is owner-bound, ready-only, quoted, and capped (35.1797ms)
+✔ reference context reaches Codex only after explicit manual correction (29.8224ms)
+✔ existing subtitle split and merge operations preserve the baseline timing contract (0.6063ms)
+✔ reference suggestion section exposes an accessible processed-review surface (0.8661ms)
+✔ processed Apply uses the existing persisted edit path and changes only one token (14.1725ms)
+✔ non-processed and bilingual previews show processed-only guidance without Apply (30.529ms)
+✔ stale edit, owner, run, result, caption, original text, and invariant mismatch reject before commit (72.3833ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 765.6247

@@ -1,0 +1,333 @@
+ M .gitignore
+ D .gstack/browse-startup-error.log
+ M .omo/boulder.json
+ M .omo/evidence/project-media-visual-assets-20260801/edge/actions.json
+ M .omo/evidence/project-media-visual-assets-20260801/edge/cjk-375.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/cjk-row-visible-375.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/empty.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/error.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/extension-chip-focus-375.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/extensions-open-375.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/host-state.json
+ M .omo/evidence/project-media-visual-assets-20260801/edge/layout-761.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/layout-768.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/layout-800.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/loading.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/no-media.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/page-errors.json
+ M .omo/evidence/project-media-visual-assets-20260801/edge/project-media-row-focus-375.png
+ M .omo/evidence/project-media-visual-assets-20260801/edge/selection-error.png
+ M .omo/evidence/project-media-visual-assets-20260801/evidence-manifest.md
+ M .omo/evidence/project-media-visual-assets-20260801/happy/actions.json
+ M .omo/evidence/project-media-visual-assets-20260801/happy/host-state.json
+ M .omo/evidence/project-media-visual-assets-20260801/happy/project-media-1280.png
+ M .omo/evidence/project-media-visual-assets-20260801/happy/project-panel-selection-1280.png
+ M .omo/evidence/project-media-visual-assets-20260801/regression/host-state.json
+ M .omo/evidence/project-media-visual-assets-20260801/regression/page-errors.json
+ M .omo/evidence/ui-language-20260804/en/navigation-1280.png
+ M .omo/evidence/ui-language-20260804/en/navigation-375.png
+ M .omo/evidence/ui-language-20260804/en/navigation-768.png
+ M .omo/evidence/ui-language-20260804/en/settings-1280.png
+ M .omo/evidence/ui-language-20260804/en/settings-375.png
+ M .omo/evidence/ui-language-20260804/en/settings-768.png
+ M .omo/evidence/ui-language-20260804/fallback-ko-768.png
+ M .omo/evidence/ui-language-20260804/ja/navigation-1280.png
+ M .omo/evidence/ui-language-20260804/ja/navigation-375.png
+ M .omo/evidence/ui-language-20260804/ja/navigation-768.png
+ M .omo/evidence/ui-language-20260804/ja/settings-1280.png
+ M .omo/evidence/ui-language-20260804/ja/settings-375.png
+ M .omo/evidence/ui-language-20260804/ja/settings-768.png
+ M .omo/evidence/ui-language-20260804/ko/navigation-1280.png
+ M .omo/evidence/ui-language-20260804/ko/navigation-375.png
+ M .omo/evidence/ui-language-20260804/ko/navigation-768.png
+ M .omo/evidence/ui-language-20260804/ko/settings-1280.png
+ M .omo/evidence/ui-language-20260804/ko/settings-375.png
+ M .omo/evidence/ui-language-20260804/ko/settings-768.png
+ M .omo/evidence/ui-language-20260804/regression/api-key-ja-768.png
+ M .omo/evidence/ui-language-20260804/regression/media-save-en-768.png
+ M .omo/evidence/ui-language-20260804/regression/tts-error-ja-768.png
+ M .omo/evidence/ui-language-20260804/tabs/actions.json
+ M .omo/evidence/ui-language-20260804/tabs/en/auto-edit-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/auto-edit-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/auto-edit-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/auto-edit-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/frame-ai-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/frame-ai-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/frame-ai-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/frame-ai-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/library-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/library-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/library-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/library-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/multicam-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/multicam-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/multicam-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/multicam-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/photos-media-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/photos-media-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/photos-media-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/photos-media-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/project-media-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/project-media-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/project-media-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/project-media-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/silence-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/silence-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/silence-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/silence-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/subtitles-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/subtitles-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/subtitles-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/subtitles-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/tts-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/tts-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/tts-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/tts-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/utilities-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/en/utilities-375.png
+ M .omo/evidence/ui-language-20260804/tabs/en/utilities-768.png
+ M .omo/evidence/ui-language-20260804/tabs/en/utilities-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/auto-edit-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/auto-edit-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/auto-edit-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/auto-edit-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/frame-ai-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/frame-ai-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/frame-ai-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/frame-ai-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/library-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/library-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/library-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/library-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/multicam-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/multicam-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/multicam-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/multicam-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/photos-media-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/photos-media-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/photos-media-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/photos-media-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/project-media-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/project-media-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/project-media-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/project-media-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/silence-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/silence-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/silence-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/silence-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/subtitles-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/subtitles-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/subtitles-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/subtitles-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/tts-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/tts-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/tts-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/tts-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/utilities-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/utilities-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/utilities-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ja/utilities-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/auto-edit-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/auto-edit-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/auto-edit-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/auto-edit-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/frame-ai-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/frame-ai-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/frame-ai-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/frame-ai-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/library-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/library-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/library-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/library-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/multicam-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/multicam-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/multicam-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/multicam-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/photos-media-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/photos-media-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/photos-media-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/photos-media-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/project-media-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/project-media-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/project-media-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/project-media-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/silence-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/silence-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/silence-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/silence-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/subtitles-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/subtitles-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/subtitles-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/subtitles-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/tts-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/tts-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/tts-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/tts-action-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/utilities-1280.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/utilities-375.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/utilities-768.png
+ M .omo/evidence/ui-language-20260804/tabs/ko/utilities-action-1280.png
+ M .omo/evidence/utility-folder-organizer-20260801/audio-1280.png
+ M .omo/evidence/utility-folder-organizer-20260801/criteria-1280.png
+ M .omo/evidence/utility-folder-organizer-20260801/criteria-375.png
+ M .omo/evidence/utility-folder-organizer-20260801/criteria-620.png
+ M .omo/evidence/utility-folder-organizer-20260801/criteria-768.png
+ M .omo/evidence/utility-folder-organizer-20260801/criteria-980.png
+ M .omo/evidence/utility-folder-organizer-20260801/criteria-focus-375.png
+ M .omo/evidence/utility-folder-organizer-20260801/method-modal-1280.png
+ M .omo/evidence/utility-folder-organizer-20260801/method-modal-375.png
+ M .omo/evidence/utility-folder-organizer-20260801/preview-1280.png
+ M .omo/evidence/utility-folder-organizer-20260801/preview-375.png
+ M .omo/evidence/utility-folder-organizer-20260801/preview-620.png
+ M .omo/evidence/utility-folder-organizer-20260801/preview-768.png
+ M .omo/evidence/utility-folder-organizer-20260801/preview-980.png
+ M .omo/start-work/ledger.jsonl
+ M CSXS/manifest.xml
+ M DESIGN.md
+ M README.md
+ M build-windows-installer.ps1
+ M client/auto-edit-model.js
+ M client/auto-edit-planner.js
+ M client/codex-adapter.js
+ M client/i18n.js
+ M client/index.html
+ M client/index.js
+ M client/styles.css
+ M client/subtitle-codex-model.js
+ M client/subtitle-ng-model.js
+ D dist/release/TF-agent-0.1.9-setup.exe
+ M docs/DISTRIBUTION_GUIDE.md
+ M docs/INSTALL-MANUAL-KO.md
+ M docs/INSTALL-MANUAL-MAC-KO.md
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/library-size-220-768.png
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/library-size-300-1280.png
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/library-size-68-375.png
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/paste-modal-preview.png
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/paste-title-preview-1280.png
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/paste-title-preview-375.png
+ M harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/paste-title-preview-768.png
+ M host/index.jsx
+ M installer/TF-agent.iss
+ M package-premiere-agent.ps1
+ M runtime-common.ps1
+ M setup-tf-agent.ps1
+ M tests/ai-edit-panel.test.js
+ M tests/auto-edit-controller.test.js
+ M tests/auto-edit-host-transaction.test.js
+ M tests/auto-edit-model.test.js
+ M tests/auto-edit-ui-contract.test.js
+ M tests/auto_edit_ui_harness.py
+ M tests/install-scripts.test.js
+ M tests/panel-regressions.test.js
+ M tests/paste_ui_harness.py
+ M tests/project-media-host.test.js
+ M tests/project_media_browser_fixture.py
+ M tests/project_media_explorer_ui_harness.py
+ M tests/runtime-layout-install.test.js
+ M tests/sequence_workflow_ui_harness.py
+ M tests/settings_navigation_ui_harness.py
+ M tests/silence-clip-workflow.test.js
+ M tests/silence-removal-cancel-restart.test.js
+ M tests/silence-removal-dom-refresh.test.js
+ M tests/subtitle-codex-model.test.js
+ M tests/subtitle-ng-model.test.js
+ M tests/tab_localization_ui_harness.py
+ M tests/tts-engine-install.test.js
+ M tests/tts-panel-provider-ui.test.js
+ M tests/utility_folder_ui_harness.py
+?? .omo/drafts/untimed-reference-script-subtitles.md
+?? .omo/evidence/auto-edit-code-review.md
+?? .omo/evidence/auto-edit-structural-20260810/
+?? .omo/evidence/library-thumbnail-full-stage-gate-review.md
+?? .omo/evidence/library-thumbnail-full-stage/
+?? .omo/evidence/project-media-live-20260809/
+?? .omo/evidence/project-media-visual-assets-20260801/edge/project-media-location-menu-375.png
+?? .omo/evidence/project-media-visual-assets-20260801/edge/project-media-location-menu-768.png
+?? .omo/evidence/project-media-visual-assets-20260801/happy/project-media-location-menu-1280.png
+?? .omo/evidence/subtitle-reference-script-20260810-194044/
+?? .omo/evidence/ui-language-20260804/regression/runtime-health-error-768.png
+?? .omo/evidence/ui-language-20260804/tabs/en/auto-edit-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/auto-edit-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/frame-ai-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/frame-ai-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/library-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/library-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/multicam-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/multicam-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/photos-media-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/photos-media-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/project-media-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/project-media-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/silence-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/silence-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/subtitles-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/subtitles-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/tts-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/tts-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/utilities-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/en/utilities-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/auto-edit-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/auto-edit-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/frame-ai-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/frame-ai-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/library-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/library-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/multicam-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/multicam-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/photos-media-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/photos-media-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/project-media-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/project-media-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/silence-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/silence-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/subtitles-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/subtitles-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/tts-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/tts-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/utilities-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ja/utilities-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/auto-edit-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/auto-edit-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/frame-ai-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/frame-ai-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/library-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/library-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/multicam-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/multicam-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/photos-media-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/photos-media-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/project-media-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/project-media-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/silence-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/silence-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/subtitles-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/subtitles-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/tts-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/tts-768x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/utilities-375x600.png
+?? .omo/evidence/ui-language-20260804/tabs/ko/utilities-768x600.png
+?? .omo/evidence/utility-folder-organizer-20260801/audio-375.png
+?? .omo/evidence/utility-folder-organizer-20260801/audio-768.png
+?? .omo/plans/untimed-reference-script-subtitles.md
+?? .omo/start-work-current-attempt.txt
+?? client/auto-edit-transaction.js
+?? client/reveal-project-media.ps1
+?? client/subtitle-reference-model.js
+?? dist/release/TF-agent-0.1.10-setup.exe
+?? dist/release/TF-agent-0.1.10-update.exe
+?? harnesses/plugin-install-update/
+?? harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/library-cover-220-768.png
+?? harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/library-cover-300-1280.png
+?? harnesses/premiere-agent-runtime-qa/runs/paste-ui-harness-latest/library-cover-68-375.png
+?? tests/audio-selection-host.test.js
+?? tests/audio-sequence-workflow.test.js
+?? tests/current-clip-live-sync.test.js
+?? tests/library-image-thumbnail.test.js
+?? tests/library-mouse-navigation.test.js
+?? tests/runtime-settings-ui.test.js
+?? tests/silence-ffmpeg-scan.test.js
+?? tests/silence-media-interactions.test.js
+?? tests/subtitle-reference-script-controller.test.js
+?? tests/subtitle-reference-script-model.test.js
+?? tests/subtitle-reference-script-ui.test.js
+?? tests/subtitle-reference-suggestion-controller.test.js

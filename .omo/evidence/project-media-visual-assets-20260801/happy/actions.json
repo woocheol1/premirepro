@@ -42,13 +42,18 @@
     "details": "1280x820"
   },
   {
-    "action": "location-button-does-not-select-project-row",
+    "action": "location-disclosure",
     "target": "int-mp4-short",
-    "count": 0,
+    "details": "1280x820"
+  },
+  {
+    "action": "project-location-opens-and-selects",
+    "target": "int-mp4-short",
+    "count": 1,
     "ok": true
   },
   {
-    "action": "select-in-premiere-project-panel",
+    "action": "explorer-location-remains-separate",
     "target": "int-mp4-short",
     "count": 1,
     "ok": true

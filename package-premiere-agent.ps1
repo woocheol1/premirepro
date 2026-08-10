@@ -107,6 +107,10 @@ function Copy-PackageEntry {
 
   $sourcePath = Join-Path $sourceRoot $Entry
   $destinationPath = Join-Path $PackageRoot $Entry
+  $sourceItem = Get-Item -LiteralPath $sourcePath
+  if ($sourceItem.PSIsContainer -and (Test-Path -LiteralPath $destinationPath -PathType Container)) {
+    return
+  }
   $destinationParent = Split-Path -Parent $destinationPath
   if ($destinationParent -and !(Test-Path -LiteralPath $destinationParent)) {
     New-Item -ItemType Directory -Force -Path $destinationParent | Out-Null

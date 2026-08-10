@@ -1,0 +1,582 @@
+[
+  {
+    "state": "empty",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 130,
+    "content_exceeds": true,
+    "reached": 2,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "analyzed",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 205,
+    "content_exceeds": true,
+    "reached": 6,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 765,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업",
+      "시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "applying",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 809,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업",
+      "시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "success",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 765,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업",
+      "시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "long-warning",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 909,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업",
+      "시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "minimum-360x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 180,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "empty",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 2,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "analyzed",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 6,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 478,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "applying",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 522,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "success",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 478,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "long-warning",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 580,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "empty",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 2,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "analyzed",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 6,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "applying",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "success",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "long-warning",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "concept-971x1628",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "empty",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 2,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "analyzed",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 6,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "applying",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "success",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "long-warning",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "host-unavailable",
+    "viewport": "reference-971x1619",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "loading",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "error",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "recovery",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 0,
+    "content_exceeds": false,
+    "reached": 3,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "stopping",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "true",
+    "scroll_range": 522,
+    "content_exceeds": true,
+    "reached": 12,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "short-420x520",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 718,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "short-wide-971x620",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 253,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "preview",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 478,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  },
+  {
+    "state": "success",
+    "viewport": "default-420x760",
+    "overflow": 0,
+    "primary_visible": true,
+    "aria_busy": "false",
+    "scroll_range": 478,
+    "content_exceeds": true,
+    "reached": 11,
+    "clipping_violations": [],
+    "footer_lines": [
+      "최종 적용",
+      "검증한 편집안을 별도 작업 시퀀스에만 반영합니다."
+    ],
+    "korean_word_splits": []
+  }
+]

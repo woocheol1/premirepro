@@ -1,0 +1,4 @@
+GREEN adversarial regression validation
+Invocation: node --test --test-name-pattern="subtitle duration" tests/subtitle-ng-model.test.js
+Exit code: 0
+Observed: 14 duration tests passed, 0 failed, including exact 0.2-second single/batch slots and metadata-only timed-word preservation.

@@ -22,6 +22,9 @@
   };
   var MIN_MAX_CHARS = 8;
   var MAX_MAX_CHARS = 120;
+  var SUBTITLE_MIN_DURATION_SECONDS = 0.2;
+  var SUBTITLE_MAX_DURATION_SECONDS = 30;
+  var SUBTITLE_DURATION_FLOAT_EPSILON = 1e-9;
   var KOREAN_NOUN_PARTICLES = ["으로부터", "로부터", "에게서", "한테서", "에서는", "께서는", "으로", "에게", "한테", "께서", "에서", "까지", "부터", "처럼", "보다", "조차", "마저", "이나", "나", "과", "와", "이", "가", "을", "를", "은", "는", "도", "만", "의", "에", "께", "로"];
   var KOREAN_NON_NOUN_TOKENS = [
     "꼭", "매우", "아주", "정말", "너무", "잘", "빨리", "많이", "조금", "거의", "바로", "다시", "이미", "아직", "함께", "더욱", "가장", "서로", "자주", "늘", "항상", "갑자기", "천천히",
@@ -964,6 +967,289 @@
     return Math.round(Number(value || 0) * 1000) / 1000;
   }
 
+  function normalizeSubtitleDurationSeconds(value) {
+    var seconds;
+    if (value === null || value === undefined || value === "" || typeof value === "boolean") {
+      return null;
+    }
+    seconds = Number(value);
+    if (!isFinite(seconds) || seconds < SUBTITLE_MIN_DURATION_SECONDS || seconds > SUBTITLE_MAX_DURATION_SECONDS) {
+      return null;
+    }
+    return roundSubtitleTime(seconds);
+  }
+
+  function subtitleDurationNumber(value) {
+    if (value === null || value === undefined || value === "" || typeof value === "boolean") {
+      return NaN;
+    }
+    return Number(value);
+  }
+
+  function cloneSubtitleDurationEntry(entry) {
+    var source = entry;
+    var next = {};
+    var key;
+    var i;
+    var word;
+    var clonedWord;
+    if (!source || typeof source !== "object") {
+      return source;
+    }
+    for (key in source) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) {
+        next[key] = source[key];
+      }
+    }
+    if (Array.isArray(source.words)) {
+      next.words = [];
+      for (i = 0; i < source.words.length; i += 1) {
+        word = source.words[i];
+        if (word && typeof word === "object") {
+          clonedWord = {};
+          for (key in word) {
+            if (Object.prototype.hasOwnProperty.call(word, key)) {
+              clonedWord[key] = word[key];
+            }
+          }
+          next.words.push(clonedWord);
+        } else {
+          next.words.push(word);
+        }
+      }
+    }
+    return next;
+  }
+
+  function cloneSubtitleDurationEntries(entries) {
+    var source = Array.isArray(entries) ? entries : [];
+    return source.map(function (entry) {
+      return cloneSubtitleDurationEntry(entry);
+    });
+  }
+
+  function subtitleDurationFailure(entries, code, error) {
+    return {
+      ok: false,
+      code: code,
+      error: error,
+      entries: cloneSubtitleDurationEntries(entries)
+    };
+  }
+
+  function subtitleDurationError(code) {
+    if (code === "INVALID_DURATION") {
+      return "Subtitle duration must be between 0.2 and 30 seconds.";
+    }
+    if (code === "INVALID_INDEX") {
+      return "Subtitle entry index is invalid.";
+    }
+    if (code === "EMPTY_ENTRIES") {
+      return "At least one subtitle entry is required.";
+    }
+    if (code === "INSUFFICIENT_SLOT") {
+      return "Requested duration does not fit the available subtitle slot.";
+    }
+    return "Subtitle timing bounds are invalid.";
+  }
+
+  function normalizeSubtitleDurationBounds(bounds) {
+    var start;
+    var end;
+    if (!bounds || typeof bounds !== "object" || Array.isArray(bounds)) {
+      return null;
+    }
+    start = subtitleDurationNumber(bounds.start);
+    end = subtitleDurationNumber(bounds.end);
+    if (!isFinite(start) || start < 0 || (!isFinite(end) && end !== Infinity) || end <= start) {
+      return null;
+    }
+    return {
+      start: start,
+      end: end
+    };
+  }
+
+  function validateSubtitleDurationEntries(entries, bounds) {
+    var previousStart = -Infinity;
+    var previousEnd = -Infinity;
+    var maxEnd = -Infinity;
+    var entry;
+    var start;
+    var end;
+    var i;
+    if (!Array.isArray(entries) || !entries.length) {
+      return { code: "EMPTY_ENTRIES" };
+    }
+    for (i = 0; i < entries.length; i += 1) {
+      entry = entries[i];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return { code: "INVALID_BOUNDS" };
+      }
+      start = subtitleDurationNumber(entry.start);
+      end = subtitleDurationNumber(entry.end);
+      if (!isFinite(start) || !isFinite(end) || start < 0 || end <= start) {
+        return { code: "INVALID_BOUNDS" };
+      }
+      if (start < bounds.start || start > bounds.end) {
+        return { code: "INVALID_BOUNDS" };
+      }
+      if (i > 0 && (start <= previousStart || previousEnd > start)) {
+        return { code: "INVALID_BOUNDS" };
+      }
+      previousStart = start;
+      previousEnd = end;
+      maxEnd = Math.max(maxEnd, end);
+    }
+    return {
+      maxEnd: maxEnd
+    };
+  }
+
+  function subtitleDurationWordsFit(entry, captionStart, newEnd) {
+    var words;
+    var word;
+    var start;
+    var end;
+    var i;
+    if (!Object.prototype.hasOwnProperty.call(entry, "words")) {
+      return true;
+    }
+    words = entry.words;
+    if (!Array.isArray(words)) {
+      return false;
+    }
+    for (i = 0; i < words.length; i += 1) {
+      word = words[i];
+      start = subtitleDurationNumber(word && word.start);
+      end = subtitleDurationNumber(word && word.end);
+      if (!word || typeof word !== "object" || !isFinite(start) || !isFinite(end) || end <= start ||
+          start < captionStart || end < captionStart || start > newEnd || end > newEnd) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function roundedSubtitleDurationEnd(value, cap) {
+    var result = roundSubtitleTime(value);
+    if (isFinite(cap) && result > cap) {
+      result = Math.floor(cap * 1000) / 1000;
+    }
+    return result;
+  }
+
+  function planSubtitleDurationEnds(entries, indexes, requestedSeconds, bounds, maxEnd) {
+    var effectiveEnd = isFinite(bounds.end) ? bounds.end : maxEnd;
+    var plans = [];
+    var index;
+    var entry;
+    var start;
+    var requestedEnd;
+    var nextStart;
+    var cap;
+    var actualEnd;
+    var i;
+    for (i = 0; i < indexes.length; i += 1) {
+      index = indexes[i];
+      entry = entries[index];
+      start = subtitleDurationNumber(entry.start);
+      requestedEnd = start + requestedSeconds;
+      nextStart = index < entries.length - 1 ? subtitleDurationNumber(entries[index + 1].start) : Infinity;
+      cap = Math.min(nextStart, effectiveEnd);
+      actualEnd = roundedSubtitleDurationEnd(Math.min(requestedEnd, cap), cap);
+      if (!isFinite(actualEnd) || actualEnd - start < SUBTITLE_MIN_DURATION_SECONDS - SUBTITLE_DURATION_FLOAT_EPSILON) {
+        return {
+          code: "INSUFFICIENT_SLOT"
+        };
+      }
+      plans.push({
+        index: index,
+        start: start,
+        requestedEnd: requestedEnd,
+        end: actualEnd,
+        clamped: actualEnd < requestedEnd - SUBTITLE_DURATION_FLOAT_EPSILON
+      });
+    }
+    return {
+      plans: plans
+    };
+  }
+
+  function applySubtitleDurationEntries(entries, indexes, seconds, bounds) {
+    var requestedSeconds;
+    var normalizedBounds;
+    var validation;
+    var plan;
+    var resultEntries;
+    var entry;
+    var i;
+    var clampedCount = 0;
+    requestedSeconds = normalizeSubtitleDurationSeconds(seconds);
+    if (requestedSeconds === null) {
+      return subtitleDurationFailure(entries, "INVALID_DURATION", subtitleDurationError("INVALID_DURATION"));
+    }
+    normalizedBounds = normalizeSubtitleDurationBounds(bounds);
+    if (!normalizedBounds) {
+      return subtitleDurationFailure(entries, "INVALID_BOUNDS", subtitleDurationError("INVALID_BOUNDS"));
+    }
+    validation = validateSubtitleDurationEntries(entries, normalizedBounds);
+    if (validation.code) {
+      return subtitleDurationFailure(entries, validation.code, subtitleDurationError(validation.code));
+    }
+    plan = planSubtitleDurationEnds(entries, indexes, requestedSeconds, normalizedBounds, validation.maxEnd);
+    if (plan.code) {
+      return subtitleDurationFailure(entries, plan.code, subtitleDurationError(plan.code));
+    }
+    resultEntries = cloneSubtitleDurationEntries(entries);
+    for (i = 0; i < plan.plans.length; i += 1) {
+      entry = resultEntries[plan.plans[i].index];
+      entry.end = plan.plans[i].end;
+      if (!subtitleDurationWordsFit(entries[plan.plans[i].index], plan.plans[i].start, plan.plans[i].end)) {
+        delete entry.words;
+      }
+      if (plan.plans[i].clamped) {
+        clampedCount += 1;
+      }
+    }
+    return {
+      ok: true,
+      entries: resultEntries,
+      requestedSeconds: requestedSeconds,
+      appliedCount: plan.plans.length,
+      clampedCount: clampedCount
+    };
+  }
+
+  function setSubtitleEntryDuration(entries, index, seconds, bounds) {
+    var source = Array.isArray(entries) ? entries : [];
+    var numericIndex;
+    if (!source.length) {
+      return subtitleDurationFailure(source, "EMPTY_ENTRIES", subtitleDurationError("EMPTY_ENTRIES"));
+    }
+    if (index === null || index === undefined || index === "" || typeof index === "boolean") {
+      return subtitleDurationFailure(source, "INVALID_INDEX", subtitleDurationError("INVALID_INDEX"));
+    }
+    numericIndex = Number(index);
+    if (!isFinite(numericIndex) || Math.floor(numericIndex) !== numericIndex || numericIndex < 0 || numericIndex >= source.length) {
+      return subtitleDurationFailure(source, "INVALID_INDEX", subtitleDurationError("INVALID_INDEX"));
+    }
+    return applySubtitleDurationEntries(source, [numericIndex], seconds, bounds);
+  }
+
+  function setAllSubtitleDurations(entries, seconds, bounds) {
+    var source = Array.isArray(entries) ? entries : [];
+    var indexes = [];
+    var i;
+    if (!source.length) {
+      return subtitleDurationFailure(source, "EMPTY_ENTRIES", subtitleDurationError("EMPTY_ENTRIES"));
+    }
+    for (i = 0; i < source.length; i += 1) {
+      indexes.push(i);
+    }
+    return applySubtitleDurationEntries(source, indexes, seconds, bounds);
+  }
+
   function cloneSubtitleEditEntry(entry, index, start, end, text) {
     var source = entry || {};
     var next = {};
@@ -1690,6 +1976,9 @@
     subtitleWordBoundaryTime: subtitleWordBoundaryTime,
     splitSubtitleEntryAtWordBoundary: splitSubtitleEntryAtWordBoundary,
     mergeSubtitleEntryWithNext: mergeSubtitleEntryWithNext,
+    normalizeSubtitleDurationSeconds: normalizeSubtitleDurationSeconds,
+    setSubtitleEntryDuration: setSubtitleEntryDuration,
+    setAllSubtitleDurations: setAllSubtitleDurations,
     detectNgCandidates: detectNgCandidates,
     setNgCandidateExcluded: setNgCandidateExcluded,
     ngCandidatesForPayload: ngCandidatesForPayload,

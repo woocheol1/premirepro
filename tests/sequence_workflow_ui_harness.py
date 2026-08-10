@@ -78,6 +78,7 @@ def inject_harness(index_js: Path) -> str:
     refreshSubtitleActionAvailability: refreshSubtitleActionAvailability,
     setSubtitleEngineStatus: setSubtitleEngineStatus,
     renderSilenceRefreshGate: renderSilenceRefreshGate,
+    renderSilenceAnalysisRanges: renderSilenceAnalysisRanges,
     syncSilenceTargetsOnTabOpen: syncSilenceTargetsOnTabOpen
   };
 """
@@ -137,36 +138,38 @@ def cep_mock_script() -> str:
     };
   }
   function selectedTargetFor(sequence, count) {
+    const selectedClips = [
+      {
+        id: "selected-video-1",
+        clipName: "인터뷰 클립 1",
+        fileName: "인터뷰 클립 1",
+        timelineStart: 6,
+        timelineEnd: 15,
+        duration: 9
+      },
+      {
+        id: "selected-video-2",
+        clipName: "인터뷰 클립 2",
+        fileName: "인터뷰 클립 2",
+        timelineStart: 18,
+        timelineEnd: 28,
+        duration: 10
+      }
+    ].slice(0, count);
+    const timelineEnd = count > 1 ? 28 : 15;
     return {
-      id: `selected-${sequence.sequenceID}-s6000-e28000`,
+      id: `selected-${sequence.sequenceID}-s6000-e${timelineEnd * 1000}`,
       mode: "selected",
       title: `현재 선택 클립 ${count}개`,
       selected: true,
       selectedItemCount: count,
       selectedClipName: "인터뷰 클립 1",
-      selectedClipNames: ["인터뷰 클립 1", "인터뷰 클립 2"],
-      selectedClips: [
-        {
-          id: "selected-video-1",
-          clipName: "인터뷰 클립 1",
-          fileName: "인터뷰 클립 1",
-          timelineStart: 6,
-          timelineEnd: 15,
-          duration: 9
-        },
-        {
-          id: "selected-video-2",
-          clipName: "인터뷰 클립 2",
-          fileName: "인터뷰 클립 2",
-          timelineStart: 18,
-          timelineEnd: 28,
-          duration: 10
-        }
-      ],
+      selectedClipNames: selectedClips.map(clip => clip.clipName),
+      selectedClips,
       timelineStart: 6,
-      timelineEnd: 28,
-      duration: 22,
-      segmentCount: 2,
+      timelineEnd,
+      duration: timelineEnd - 6,
+      segmentCount: count,
       sequenceKey: sequence.sequenceKey,
       sequenceID: sequence.sequenceID,
       sequenceName: sequence.sequenceName,
@@ -232,6 +235,14 @@ def cep_mock_script() -> str:
         }));
         return;
       }
+      if (name === "inspectTimelineSelection") {
+        const active = activeSequence();
+        respond(ok({
+          sequenceKey: active.sequenceKey,
+          selectionKey: `${active.sequenceKey}|selection-${window.__sequenceHost.selectedClipCount}`
+        }));
+        return;
+      }
       if (name === "listProjectSequences") {
         const active = activeSequence();
         respond(ok({
@@ -269,6 +280,7 @@ def cep_mock_script() -> str:
       }
       if (name === "listSilenceTargets") {
         const active = activeSequence();
+        const count = Number(window.__sequenceHost.selectedClipCount || 0);
         const target = {
           id: `audio-${active.sequenceID}`,
           audioTrackIndex: 0,
@@ -285,9 +297,23 @@ def cep_mock_script() -> str:
         respond(ok({
           targets: [target],
           defaultTargetIds: [target.id],
+          analysisRanges: count > 0 ? [selectedTargetFor(active, count)] : [],
           sequenceKey: active.sequenceKey,
           sequenceID: active.sequenceID,
           sequenceName: active.sequenceName
+        }));
+        return;
+      }
+      if (name === "setSilenceSelectionInOut") {
+        respond(ok({ sequenceKey: activeSequence().sequenceKey }));
+        return;
+      }
+      if (name === "setSubtitleSelectionInOut") {
+        const count = Number(window.__sequenceHost.selectedClipCount || 0);
+        respond(ok({
+          sequenceKey: activeSequence().sequenceKey,
+          inPoint: 6,
+          outPoint: count > 1 ? 28 : 15
         }));
         return;
       }
@@ -859,6 +885,87 @@ def verify_silence_refresh_after_tab_sync(page) -> None:
     assert silence_dock_position == "static", silence_dock_position
 
 
+def verify_live_current_clip_sync(page, artifact_dir: Path) -> None:
+    seed_subtitle_ready(page)
+    page.evaluate("window.__sequenceHost.selectedClipCount = 1")
+    page.locator(
+        '#subtitleSourceList input[data-subtitle-target-mode="selected"]'
+    ).click()
+    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
+        "현재 선택 클립 1개"
+    )
+    page.wait_for_function(
+        "window.__sequenceHost.calls.some(call => call.name === 'setSubtitleSelectionInOut')"
+    )
+    page.wait_for_function(
+        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-1')"
+    )
+    page.evaluate("window.__sequenceHost.selectedClipCount = 0")
+    page.wait_for_function(
+        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-0')"
+    )
+    expect(page.locator("#subtitleStatus")).to_contain_text(
+        "타임라인에서 클립을 선택하면 자동으로 반영됩니다", timeout=3000
+    )
+    expect(page.locator("#subtitleStatus")).not_to_contain_text("다시 누르세요")
+    assert "error-text" not in (page.locator("#subtitleStatus").get_attribute("class") or "")
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    page.screenshot(
+        path=artifact_dir / "subtitle-empty-selection-idle.png",
+        full_page=False,
+    )
+    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
+    expect(page.locator("#subtitleSourceSummary")).to_contain_text(
+        "현재 선택 클립 2개", timeout=3000
+    )
+    page.wait_for_function(
+        "window.__sequenceHost.calls.filter(call => call.name === 'setSubtitleSelectionInOut').length >= 2"
+    )
+
+    page.evaluate("window.__sequenceHost.selectedClipCount = 1")
+    seed_silence_ready(page)
+    page.evaluate(
+        """() => {
+          const h = window.__sequenceWorkflowHarness;
+          h.state.silenceAnalysisRangeMode = "selected";
+          h.state.silenceAnalysisRanges = [{
+            id: "selected-sequence-a-s6000-e15000",
+            mode: "selected",
+            title: "현재 선택 클립 1개",
+            selectedItemCount: 1,
+            timelineStart: 6,
+            timelineEnd: 15,
+            duration: 9,
+            segmentCount: 1,
+            sequenceKey: "id:sequence-a",
+            sequenceID: "sequence-a",
+            sequenceName: "인터뷰 A"
+          }];
+          h.state.timelineSelectionWatchKey = "";
+          h.renderSilenceAnalysisRanges();
+        }"""
+    )
+    page.wait_for_function(
+        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-1')"
+    )
+    page.evaluate("window.__sequenceHost.selectedClipCount = 0")
+    page.wait_for_function(
+        "window.__sequenceWorkflowHarness.state.timelineSelectionWatchKey.endsWith('selection-0')"
+    )
+    expect(page.locator("#silenceStatus")).to_contain_text(
+        "분석할 클립을 하나 이상 선택", timeout=3000
+    )
+    page.evaluate("window.__sequenceHost.selectedClipCount = 2")
+    expect(
+        page.locator("#silenceAnalysisRangeList .silence-row strong").first
+    ).to_have_text("현재 선택 클립 2개", timeout=3000)
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    page.screenshot(
+        path=artifact_dir / "current-clip-live-sync.png",
+        full_page=False,
+    )
+
+
 def verify_responsive_layout(page, artifact_dir: Path) -> None:
     seed_subtitle_ready(page)
     page.evaluate(
@@ -1046,6 +1153,8 @@ def main() -> None:
             verify_sequence_list_refresh_adopts_active_sequence(page, artifact_dir)
         elif scenario == "current-clip":
             verify_current_selected_clip_range(page, artifact_dir)
+        elif scenario == "live-current-clip":
+            verify_live_current_clip_sync(page, artifact_dir)
         else:
             verify_subtitle_first_click_after_focus(page)
             verify_current_selected_clip_range(page, artifact_dir)

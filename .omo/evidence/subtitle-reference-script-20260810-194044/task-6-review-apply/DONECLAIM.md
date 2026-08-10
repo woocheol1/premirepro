@@ -1,0 +1,18 @@
+# Todo 6 DoneClaim
+
+Status: DONE for Todo 6. Shared-suite failures are recorded separately and do not exercise Todo 6.
+
+| Success criterion | Exact scenario and invocation | Binary observable | Captured artifact |
+| --- | --- | --- | --- |
+| Processed review surface | `node --test tests/subtitle-reference-suggestion-controller.test.js` plus real Chromium at 1280 and 375 | 2 semantic list rows expose caption/time, recognized/candidate, confidence, number marker, context, Apply and Ignore | `focused-tests.log`, `browser/happy-before-1280.png`, `browser/happy-before-375.png`, `browser/accessibility-tree.txt` |
+| Safe Apply through existing edit boundary | Focus native Apply button, `browse press Enter`, then assert `window.__subtitleReferenceQa.snapshot()` | One commit with `{render:true,persist:true,source:"reference-suggestion"}`; one SRT/history write; caption payload and history contain only the expected token edit; count/order/start/end deep-equal; only item 0 applied; analyzer calls 0 | `browser/actions.json`, `browser/happy-after-1280.png`, `browser/assertions.log`, `focused-tests.log` |
+| Ignore is non-mutating | Restore processed preview, focus native Ignore, `browse press Enter` | Item 1 becomes ignored while commit/history/SRT counts stay at 1 from the prior Apply | `browser/actions.json`, `browser/ignore-after.json`, `browser/assertions.log` |
+| Processed-only variants | Switch fixture to corrected then back to processed using live renderer | Corrected has guidance, zero buttons, hidden list; returning to unchanged processed fingerprint restores the pending item | `browser/corrected-guidance.json`, `browser/processed-restored.json`, `browser/processed-only-guidance-1280.png` |
+| Stale rejection matrix | Focused Node matrix mutates fingerprint, owner, run, result, caption, original text and invariant; browser simulates a last-moment manual edit before native Apply | Every Node case rejects before commit/history; browser retains manual edit with 0 commit/history/SRT writes and announces an error | `focused-tests.log`, `browser/stale-before.json`, `browser/stale-after.json`, `browser/stale-rejected-375.png`, `browser/assertions.log` |
+| ARIA, keyboard and narrow layout | Native Enter activation; Chromium 375x812 DOM metrics and accessibility tree | UL/OUTPUT semantics, polite live guidance, labelled region, every native button has aria-label and 142x32 computed size, no page-console errors | `browser/a11y-responsive-metrics.json`, `browser/accessibility-tree.txt`, `browser/happy-keyboard-focus.txt`, `browser/a11y-console-errors.txt` |
+| Relevant regression and privacy | Run 7 subtitle model/controller/UI suites | 131/131 pass, including session-only reference/privacy and no-ASR-bias contracts | `relevant-tests.log`, `controller-combined-tests.log` |
+| Layout and static checks | Run named panel layout regression; `node --check`; `git diff --check` | 1/1 layout pass; syntax/diff exit 0 | `panel-layout-regression.log`, `static-validation.log` |
+
+The broader shared panel suite is 373/374 with only the Todo 7-owned obsolete prompt regex failing. The expanded full Node run is 993/997 pass with three shared failures: that Todo 7 regex plus unrelated silence-range and subtitle-delivery markup expectations. Exact outputs and exit codes are in `relevant-with-shared-panel.log`, `relevant-with-shared-panel.exit-code`, `full-node-tests-expanded.log`, and `full-node-tests-expanded.exit-code`.
+
+Because this is a shared dirty worktree, `shared-worktree-targets.patch` intentionally contains neighboring agents' hunks. Todo 6 ownership is delimited by `owned-source-excerpts.txt`, `owned-symbols.txt`, the focused-test patch, and target SHA-256 values.

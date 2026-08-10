@@ -1,0 +1,16 @@
+{
+  "command": "node static forbidden-boundary, confidence, unit, and raw-coverage audit",
+  "forbiddenHits": [],
+  "confidenceNames": [
+    "alignment-high",
+    "alignment-medium"
+  ],
+  "unexpectedConfidenceNames": [],
+  "checks": {
+    "unitClassifierPresent": true,
+    "rawCoverageGatePresent": true,
+    "roundedCoverageGateAbsent": true,
+    "insertionDeletionStillStructural": true
+  },
+  "exitCode": 0
+}

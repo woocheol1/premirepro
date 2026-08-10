@@ -1,0 +1,4 @@
+Syntax validation
+Invocation: node --check client/subtitle-ng-model.js; node --check tests/subtitle-ng-model.test.js
+Exit code: 0
+Observed: both assigned JavaScript files parsed successfully after the verifier fixes.

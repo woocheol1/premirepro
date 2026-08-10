@@ -1,23 +1,24 @@
 # TF agent 수동 설치 방법
 
-Windows 설치본은 검증된 payload를 푼 뒤 기본 Premiere CEP 패널을 자동으로 설치하고, 마지막에 `TF agent Setup Center`를 한 번 열 수 있게 안내합니다. 시스템 전역 Python이나 Node.js는 설치하지 않습니다.
+Windows 설치본은 검증된 payload를 푼 뒤 기본 Premiere CEP 패널을 설치하고 `TF agent Setup Center`의 전체 자동 설치를 바로 시작합니다. 번호를 선택할 필요가 없으며 시스템 전역 Python이나 Node.js는 설치하지 않습니다.
 
 ## 설치할 파일
 
 | 구분 | 파일명 또는 항목 | 링크 |
 | --- | --- | --- |
-| TF agent 설치본 | `TF-agent-0.1.9-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.9-setup.exe` |
+| TF agent 최초 설치/전체 복구 | `TF-agent-0.1.10-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.10-setup.exe` |
+| TF agent 업데이트 | `TF-agent-0.1.10-update.exe` | 배포 파일: `dist\release\TF-agent-0.1.10-update.exe` |
 | Premiere Pro | Adobe Premiere Pro | https://www.adobe.com/creativecloud/desktop-app.html |
 | Codex CLI | OpenAI 공식 Windows 설치 스크립트 | https://developers.openai.com/codex/cli |
 | NVIDIA driver | GPU에 맞는 공식 드라이버 | https://www.nvidia.com/Download/index.aspx |
 
-Python 기능을 선택하면 Setup Center가 해시로 검증한 전용 `uv`와 비공개 Python 3.11을 `%LOCALAPPDATA%\TFAgent` 아래에 준비합니다. 사용자가 Python이나 `uv`를 미리 설치할 필요가 없습니다.
+Python 기능이 현재 PC에 적용 가능하면 Setup Center가 해시로 검증한 전용 `uv`와 비공개 Python 3.11을 `%LOCALAPPDATA%\TFAgent` 아래에 자동 준비합니다. 사용자가 Python이나 `uv`를 미리 설치하거나 번호를 선택할 필요가 없습니다.
 
 ## 처음 설치할 때 알아둘 점
 
-기본 패널 설치에는 Python이 필요하지 않습니다. 따라서 새 컴퓨터에서 Python이나 CUDA가 없어도 기본 패널 설치는 완료됩니다. Setup Center의 권장 설치는 패널, Codex CLI, 공유 FFmpeg만 확인·설치하고, 전체 설치를 선택했을 때만 Python 기반 기능을 준비합니다.
+기본 패널 설치에는 Python이 필요하지 않습니다. Setup Center는 패널, Codex CLI, 공유 FFmpeg, Cloud TTS, 그리고 NVIDIA GPU가 있는 경우 WhisperX와 Supertonic을 자동 확인합니다. 이미 정상인 항목은 건너뛰고 누락되거나 호환되지 않는 항목만 설치합니다.
 
-선택 기능은 기본 패널이 정상적으로 열린 것을 확인한 뒤 별도로 설치하세요.
+NVIDIA GPU가 없는 PC에서는 GPU 전용 항목을 `NOT_APPLICABLE`로 표시하고 나머지 설치를 계속합니다.
 
 - WhisperX와 로컬 Supertonic TTS: NVIDIA GPU와 최신 NVIDIA driver가 필요합니다.
 - 로컬 TTS 설치기는 PyTorch CUDA 12.6과 호환되는 ONNX Runtime GPU 1.26.0을 사용합니다. `onnxruntime-gpu`를 1.27 이상으로 수동 업그레이드하지 마세요.
@@ -29,9 +30,9 @@ Python 기능을 선택하면 Setup Center가 해시로 검증한 전용 `uv`와
 ## 설치 순서
 
 1. Premiere Pro를 완전히 종료합니다.
-2. `TF-agent-0.1.9-setup.exe`를 실행합니다.
-3. 설치 완료 화면에서 `TF agent Setup Center` 실행을 선택합니다.
-4. 권장 설치 또는 전체 설치를 선택합니다. 이미 준비된 항목은 건너뛰고, 실패하면 정확한 단계와 오류를 표시합니다.
+2. 처음 설치하거나 전체 복구할 때 `TF-agent-0.1.10-setup.exe`를 실행합니다. 기존 설치를 패치할 때는 `TF-agent-0.1.10-update.exe`를 실행합니다.
+3. 설치 완료 화면에서 자동 설치/복구 실행을 유지합니다.
+4. 상태 점검과 필요한 설치가 자동 진행됩니다. 이미 준비된 항목은 건너뛰고, 실패하면 정확한 단계와 오류를 표시합니다.
 5. Premiere Pro를 다시 실행하고 `Window > Extensions (Legacy) > TF agent`를 엽니다.
 
 자동 기본 설치가 실패했을 때만 아래 복구 명령을 사용합니다.

@@ -159,6 +159,7 @@ def capture_locale(page: Page, locale: str, actions: list[LocaleAction]) -> None
         _ = page.screenshot(path=locale_dir / f"navigation-{width}.png")
         page.locator("#settingsButton").click()
         wait_for_settings_panel(page)
+        page.locator("#settingsGeneralTab").click()
         snapshot = assert_locale(page, locale)
         _ = page.screenshot(path=locale_dir / f"settings-{width}.png")
         actions.append({"locale": locale, "width": width, **snapshot})
@@ -167,6 +168,7 @@ def capture_locale(page: Page, locale: str, actions: list[LocaleAction]) -> None
     page.set_viewport_size({"width": 768, "height": 820})
     page.locator("#settingsButton").click()
     wait_for_settings_panel(page)
+    page.locator("#settingsGeneralTab").click()
 
 
 def run(page: Page) -> None:
@@ -188,6 +190,17 @@ def run(page: Page) -> None:
     expect(settings).to_be_focused()
     settings.click()
     wait_for_settings_panel(page)
+    expect(page.locator("#runtimeSetupComponentList [data-runtime-component]")).to_have_count(7)
+    expect(page.locator("#repairRuntimeSetupButton")).to_be_visible()
+    expect(page.locator("#runtimeSetupStatus")).to_have_text("확인 실패")
+    expect(page.locator("#runtimeSetupDetail")).to_contain_text("CEP Node 연동")
+    expect(page.locator("#settingsSetupTab")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#settingsGeneralPanel")).to_be_hidden()
+    _ = page.screenshot(path=EVIDENCE / "regression" / "runtime-health-error-768.png")
+    page.locator("#settingsSetupTab").focus()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#settingsGeneralTab")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#settingsSetupPanel")).to_be_hidden()
     expect(language).to_be_visible()
     _ = assert_locale(page, "ko")
     capture_locale(page, "ko", actions)
@@ -197,9 +210,11 @@ def run(page: Page) -> None:
     expect(page.locator("#defaultSilencePaddingInput")).to_have_count(0)
     expect(page.locator("#saveFeatureDefaultsButton")).to_have_count(0)
     expect(page.locator("#resetFeatureDefaultsButton")).to_have_count(0)
+    page.locator("#settingsApiTab").click()
     expect(page.locator("#pexelsApiKeyInput")).to_be_visible()
     expect(page.locator("#typecastApiKeyInput")).to_be_visible()
 
+    page.locator("#settingsGeneralTab").click()
     language.focus()
     _ = language.select_option("en")
     expect(language).to_be_focused()
@@ -207,6 +222,7 @@ def run(page: Page) -> None:
     _ = assert_locale(page, "en")
     capture_locale(page, "en", actions)
 
+    page.locator("#settingsApiTab").click()
     page.locator("#pexelsApiKeyInput").fill(PERSISTENCE_KEY)
     page.locator("#saveMediaApiKeysButton").click()
     assert page.evaluate("""() => JSON.parse(localStorage.getItem('premiereAgent.mediaApiKeys')).pexels""") == PERSISTENCE_KEY
@@ -214,6 +230,7 @@ def run(page: Page) -> None:
     _ = page.screenshot(path=EVIDENCE / "regression" / "media-save-en-768.png")
     expect(page.locator("#pexelsApiKeyMask")).to_have_class(re.compile(r"\bconfigured\b"))
 
+    page.locator("#settingsGeneralTab").click()
     _ = language.select_option("ja")
     _ = assert_locale(page, "ja")
     _ = page.reload(wait_until="networkidle")
@@ -222,6 +239,7 @@ def run(page: Page) -> None:
     wait_for_settings_panel(page)
     _ = assert_locale(page, "ja")
     capture_locale(page, "ja", actions)
+    page.locator("#settingsApiTab").click()
     page.locator("#testTtsApiKeysButton").click()
     expect(page.locator("#ttsApiSettingsStatus")).to_have_text("テストするAPIキーがありません。先にキーを入力してください。")
     _ = page.screenshot(path=EVIDENCE / "regression" / "tts-error-ja-768.png")
@@ -253,6 +271,7 @@ def run(page: Page) -> None:
     _ = page.wait_for_selector("body.app-ready")
     page.locator("#settingsButton").click()
     wait_for_settings_panel(page)
+    page.locator("#settingsGeneralTab").click()
     fallback_snapshot = assert_locale(page, "ko")
     _ = page.screenshot(path=EVIDENCE / "fallback-ko-768.png")
     actions.append({"locale": "fallback-ko", "width": 768, **fallback_snapshot})

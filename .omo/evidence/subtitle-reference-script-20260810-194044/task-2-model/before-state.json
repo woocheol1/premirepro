@@ -1,0 +1,11 @@
+{
+  "task": "Todo 2 deterministic reference model",
+  "workspace": "F:/CursorDevelopment/app/premirepro",
+  "attemptStatus": "omo CLI unavailable; explicit task evidence directory used",
+  "assignedFilesBefore": {
+    "client/subtitle-reference-model.js": "absent",
+    "tests/subtitle-reference-script-model.test.js": "absent",
+    ".omo/evidence/subtitle-reference-script-20260810-194044/task-2-model": "absent before evidence setup"
+  },
+  "dirtyWorktreePolicy": "Pre-existing changes outside the three assigned paths are preserved and excluded from this task."
+}

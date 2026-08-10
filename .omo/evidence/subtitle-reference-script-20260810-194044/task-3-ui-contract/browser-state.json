@@ -1,0 +1,146 @@
+{
+  "scenario": "reference-script-default-off-responsive-real-model",
+  "invocation": "uv run --with playwright python -",
+  "testSideSetup": "remove subtitle sequence pending gate and expose existing create-stage/action row; no production behavior added",
+  "viewports": [
+    375,
+    768,
+    1280
+  ],
+  "states": [
+    {
+      "viewport": 375,
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "statusHidden": true,
+      "clearDisabled": true,
+      "generate": {
+        "left": 127,
+        "right": 348,
+        "top": 1182.0625,
+        "bottom": 1224.0625,
+        "width": 221,
+        "height": 42
+      },
+      "controls": {
+        "left": 127,
+        "right": 348,
+        "top": 1089.875,
+        "bottom": 1160.0625,
+        "width": 221,
+        "height": 70.1875
+      },
+      "controlsBeforeGenerate": true,
+      "containsSentinelMarkup": false,
+      "overflow": true
+    },
+    {
+      "viewport": 768,
+      "docWidth": 768,
+      "bodyWidth": 768,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "statusHidden": true,
+      "clearDisabled": true,
+      "generate": {
+        "left": 159,
+        "right": 455,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 296,
+        "height": 42
+      },
+      "controls": {
+        "left": 159,
+        "right": 737,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 578,
+        "height": 70.1875
+      },
+      "controlsBeforeGenerate": true,
+      "containsSentinelMarkup": false,
+      "overflow": true
+    },
+    {
+      "viewport": 1280,
+      "docWidth": 1280,
+      "bodyWidth": 1280,
+      "switch": {
+        "checked": false,
+        "disabled": false,
+        "ariaChecked": "false"
+      },
+      "panel": {
+        "hidden": true,
+        "ariaHidden": "true",
+        "visible": false
+      },
+      "textarea": {
+        "disabled": true,
+        "visible": false,
+        "value": "prompt injection sentinel <textarea> must stay text"
+      },
+      "helpHidden": true,
+      "countHidden": true,
+      "statusHidden": true,
+      "clearDisabled": true,
+      "generate": {
+        "left": 159,
+        "right": 711,
+        "top": 597.21875,
+        "bottom": 639.21875,
+        "width": 552,
+        "height": 42
+      },
+      "controls": {
+        "left": 159,
+        "right": 1249,
+        "top": 505.03125,
+        "bottom": 575.21875,
+        "width": 1090,
+        "height": 70.1875
+      },
+      "controlsBeforeGenerate": true,
+      "containsSentinelMarkup": false,
+      "overflow": true
+    }
+  ],
+  "httpErrorResponses": {
+    "375": [],
+    "768": [],
+    "1280": []
+  }
+}

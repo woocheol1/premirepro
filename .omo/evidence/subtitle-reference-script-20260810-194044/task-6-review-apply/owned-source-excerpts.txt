@@ -1,0 +1,1465 @@
+client/index.html:1018
+                    <section id="subtitleReferenceSuggestionsPanel" class="subtitle-reference-suggestions" aria-labelledby="subtitleReferenceSuggestionsTitle" hidden>
+                      <div class="subtitle-reference-suggestions-heading">
+                        <strong id="subtitleReferenceSuggestionsTitle" data-i18n="subtitle.referenceScript.suggestion">참고 스크립트 제안</strong>
+                        <span id="subtitleReferenceSuggestionsSummary" aria-live="polite"></span>
+                      </div>
+                      <output id="subtitleReferenceSuggestionsGuidance" class="subtitle-reference-suggestions-guidance" aria-live="polite" hidden></output>
+                      <ul id="subtitleReferenceSuggestionList" class="subtitle-reference-suggestion-list"></ul>
+                    </section>
+                    <div id="subtitlePreview" class="subtitle-preview empty" role="list" aria-label="자막 미리보기">아직 생성된 자막이 없습니다.</div>
+
+client/styles.css:grid
+#subtitlePreviewPanel {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  grid-template-rows: auto auto auto auto minmax(320px, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+client/styles.css:suggestion rules
+.subtitle-reference-suggestions {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  margin-bottom: 8px;
+  padding: 9px;
+  border: 1px solid rgba(86, 199, 216, 0.24);
+  border-radius: var(--subtitle-editor-radius-6);
+  background: rgba(86, 199, 216, 0.055);
+}
+
+.subtitle-reference-suggestions[hidden],
+.subtitle-reference-suggestions-guidance[hidden],
+.subtitle-reference-suggestion-list[hidden] {
+  display: none;
+}
+
+.subtitle-reference-suggestions-heading,
+.subtitle-reference-suggestion-meta,
+.subtitle-reference-suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.subtitle-reference-suggestions-heading {
+  justify-content: space-between;
+}
+
+.subtitle-reference-suggestions-heading strong {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.subtitle-reference-suggestions-heading span,
+.subtitle-reference-suggestion-meta,
+.subtitle-reference-suggestions-guidance,
+.subtitle-reference-suggestion-context {
+  color: var(--muted);
+  font-size: var(--subtitle-editor-label-size);
+  line-height: 1.4;
+}
+
+.subtitle-reference-suggestions-guidance,
+.subtitle-reference-suggestion-context {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.subtitle-reference-suggestion-list {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subtitle-reference-suggestion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 10px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--subtitle-editor-row-border);
+  border-radius: var(--subtitle-editor-radius-5);
+  background: var(--subtitle-editor-row-surface);
+}
+
+.subtitle-reference-suggestion-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.subtitle-reference-suggestion-caption {
+  color: var(--accent);
+  font-family: var(--subtitle-editor-mono);
+  font-size: var(--subtitle-editor-label-size);
+  font-weight: 800;
+}
+
+.subtitle-reference-suggestion-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--subtitle-editor-text-size);
+}
+
+.subtitle-reference-suggestion-recognized {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.subtitle-reference-suggestion-candidate {
+  color: var(--cyan);
+}
+
+.subtitle-reference-suggestion-marker,
+.subtitle-reference-suggestion-state {
+  padding: 2px 5px;
+  border: 1px solid rgba(255, 176, 58, 0.32);
+  border-radius: 999px;
+  color: var(--accent);
+  font-family: var(--subtitle-editor-mono);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.subtitle-reference-suggestion-context {
+  grid-column: 1 / -1;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.subtitle-reference-suggestion-actions {
+  align-self: center;
+  justify-content: flex-end;
+}
+
+.subtitle-reference-suggestion-actions button {
+  width: auto;
+  min-width: 58px;
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: var(--subtitle-editor-label-size);
+}
+
+.subtitle-reference-suggestion-actions button:focus-visible {
+  outline: 2px solid var(--subtitle-editor-focus-ring);
+  outline-offset: 2px;
+}
+
+client/styles.css:responsive rules
+  .subtitle-reference-suggestion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .subtitle-reference-suggestion-actions {
+    justify-content: stretch;
+  }
+
+  .subtitle-reference-suggestion-actions button {
+    flex: 1 1 0;
+  }
+
+client/index.js:DOM hooks
+      "subtitleResultSummary",
+      "subtitlePreviewHint",
+      "subtitlePreviewVariantTabs",
+      "subtitlePreviewModeSwitch",
+      "subtitleReferenceSuggestionsPanel",
+      "subtitleReferenceSuggestionsSummary",
+      "subtitleReferenceSuggestionsGuidance",
+      "subtitleReferenceSuggestionList",
+      "showSubtitleCorrectionDiffButton",
+      "subtitlePreview",
+      "subtitleInsightStatus",
+
+client/index.js:session lifecycle
+    return {
+      enabled: false,
+      text: "",
+      analysis: null,
+      runToken: null,
+      review: null
+    };
+  }
+
+  function subtitleReferenceSessionForOwner(ownerKey, createIfMissing) {
+    var key = String(ownerKey || "");
+    if (!key) {
+      return null;
+    }
+    if (!Object.prototype.hasOwnProperty.call(subtitleReferenceSessionByOwner, key) && createIfMissing) {
+      subtitleReferenceSessionByOwner[key] = createSubtitleReferenceSessionState();
+    }
+    return subtitleReferenceSessionByOwner[key] || null;
+  }
+
+  function invalidateSubtitleReferenceOwnerRun(ownerKey) {
+    var session = subtitleReferenceSessionForOwner(ownerKey, false);
+    if (!session) {
+      return;
+    }
+    session.analysis = null;
+    session.runToken = null;
+    session.review = null;
+  }
+
+  function invalidateSubtitleReferenceRun(runToken) {
+    var ownerKey;
+    var session;
+    if (!runToken) {
+      return;
+    }
+    for (ownerKey in subtitleReferenceSessionByOwner) {
+      if (Object.prototype.hasOwnProperty.call(subtitleReferenceSessionByOwner, ownerKey)) {
+        session = subtitleReferenceSessionByOwner[ownerKey];
+        if (session && session.runToken === runToken) {
+          session.analysis = null;
+          session.runToken = null;
+          session.review = null;
+        }
+      }
+    }
+  }
+
+  function captureSubtitleReferenceScriptInput() {
+    var ownerKey = subtitleReferenceOwnerKey();
+    var session = subtitleReferenceSessionForOwner(ownerKey, !!ownerKey);
+    var text;
+    if (!session || !els.subtitleReferenceScriptInput) {
+      return session;
+    }
+    text = String(els.subtitleReferenceScriptInput.value || "");
+    if (session.text !== text) {
+      session.text = text;
+      session.analysis = null;
+      session.runToken = null;
+      session.review = null;
+    }
+    return session;
+  }
+
+  function restoreSubtitleReferenceScriptSession() {
+    var ownerKey = subtitleReferenceOwnerKey();
+    var session = subtitleReferenceSessionForOwner(ownerKey, !!ownerKey);
+    if (els.subtitleReferenceScriptInput) {
+      els.subtitleReferenceScriptInput.value = session ? session.text : "";
+    }
+    if (els.subtitleReferenceScriptEnabled) {
+      els.subtitleReferenceScriptEnabled.checked = !!(session && session.enabled === true);
+    }
+    syncSubtitleReferenceScriptUi();
+    renderSubtitleReferenceSuggestions();
+    return session;
+  }
+
+  function snapshotSubtitleReferenceRun(cancelToken) {
+    var ownerKey = subtitleReferenceOwnerKey();
+    var session;
+    var enabled;
+    syncSubtitleReferenceScriptUi();
+    session = subtitleReferenceSessionForOwner(ownerKey, !!ownerKey);
+    enabled = !!(session && session.enabled === true);
+    if (session) {
+      session.analysis = null;
+      session.runToken = cancelToken || null;
+      session.review = null;
+    }
+    return Object.freeze({
+      enabled: enabled,
+      text: enabled && session ? String(session.text || "") : "",
+      ownerKey: ownerKey,
+      runToken: cancelToken || null
+
+client/index.js:review controller
+    var session;
+    if (!snapshot || snapshot.enabled !== true || !snapshot.ownerKey || !snapshot.runToken || snapshot.runToken.cancelled ||
+        !analysis || !generatedSubtitleResult || state.subtitleResult !== generatedSubtitleResult) {
+      return false;
+    }
+    if (subtitleReferenceOwnerKey() !== snapshot.ownerKey) {
+      return false;
+    }
+    session = subtitleReferenceSessionForOwner(snapshot.ownerKey, false);
+    if (!session || session.runToken !== snapshot.runToken) {
+      return false;
+    }
+    session.analysis = analysis === undefined ? null : analysis;
+    session.review = createSubtitleReferenceReviewState(
+      snapshot.ownerKey,
+      snapshot.runToken,
+      session.analysis,
+      generatedSubtitleResult
+    );
+    renderSubtitleReferenceSuggestions();
+    return true;
+  }
+
+  function subtitleReferenceProcessedEntries(result) {
+    var variants = result && result.subtitleVariants && typeof result.subtitleVariants === "object"
+      ? result.subtitleVariants
+      : {};
+    if (result && Array.isArray(result.processedEntries) && result.processedEntries.length) {
+      return cloneSubtitleEntries(result.processedEntries);
+    }
+    if (variants.processed && Array.isArray(variants.processed.entries)) {
+      return cloneSubtitleEntries(variants.processed.entries);
+    }
+    return [];
+  }
+
+  function subtitleReferenceEntriesFingerprint(entries) {
+    var source = JSON.stringify((entries || []).map(function (entry, order) {
+      return [
+        order,
+        entry && entry.index !== undefined ? entry.index : order + 1,
+        entry && entry.start !== undefined ? entry.start : null,
+        entry && entry.end !== undefined ? entry.end : null,
+        String(entry && entry.text || "")
+      ];
+    }));
+    var hash = 0;
+    var i;
+    if (node && node.crypto && typeof node.crypto.createHash === "function") {
+      return node.crypto.createHash("sha1").update(source, "utf8").digest("hex");
+    }
+    for (i = 0; i < source.length; i += 1) {
+      hash = ((hash << 5) - hash) + source.charCodeAt(i);
+      hash |= 0;
+    }
+    return String(source.length) + ":" + String(hash >>> 0);
+  }
+
+  function subtitleReferenceEntryInvariant(entries) {
+    return JSON.stringify((entries || []).map(function (entry, order) {
+      return [
+        order,
+        entry && entry.index !== undefined ? entry.index : order + 1,
+        entry && entry.start !== undefined ? entry.start : null,
+        entry && entry.end !== undefined ? entry.end : null
+      ];
+    }));
+  }
+
+  function createSubtitleReferenceReviewState(ownerKey, runToken, analysis, result) {
+    var entries;
+    var suggestions;
+    var items;
+    if (!ownerKey || !runToken || !analysis || analysis.status !== "ready" ||
+        !Array.isArray(analysis.suggestions) || !analysis.suggestions.length || !result) {
+      return null;
+    }
+    entries = subtitleReferenceProcessedEntries(result);
+    suggestions = analysis.suggestions;
+    items = suggestions.map(function (suggestion, index) {
+      var entryOffset = Number(suggestion && suggestion.entryOffset);
+      var entry = isFiniteNumber(entryOffset) && Math.floor(entryOffset) === entryOffset &&
+        entryOffset >= 0 && entryOffset < entries.length ? entries[entryOffset] : null;
+      return {
+        id: String(suggestion && suggestion.id || "reference-suggestion-" + index),
+        status: "pending",
+        entryOffset: entryOffset,
+        tokenStart: Number(suggestion && suggestion.tokenStart),
+        tokenEnd: Number(suggestion && suggestion.tokenEnd),
+        originalText: entry ? String(entry.text || "") : null
+      };
+    });
+    return {
+      ownerKey: ownerKey,
+      runToken: runToken,
+      result: result,
+      entriesFingerprint: subtitleReferenceEntriesFingerprint(entries),
+      entryInvariant: subtitleReferenceEntryInvariant(entries),
+      items: items
+    };
+  }
+
+  function subtitleReferenceReviewAvailability() {
+    var ownerKey = subtitleReferenceOwnerKey();
+    var session = subtitleReferenceSessionForOwner(ownerKey, false);
+    var review = session && session.review;
+    var analysis = session && session.analysis;
+    var entries;
+    if (!session || !review || !analysis || analysis.status !== "ready" ||
+        !Array.isArray(analysis.suggestions) || !analysis.suggestions.length) {
+      return { ok: false, code: "UNAVAILABLE", session: session || null, review: review || null, entries: [] };
+    }
+    if (state.subtitlePreviewDisplayMode === "bilingual" ||
+        subtitleCodexModel.normalizeSubtitleVariant(state.subtitlePreviewVariant || "processed") !== "processed") {
+      return { ok: false, code: "PROCESSED_ONLY", session: session, review: review, entries: [] };
+    }
+    if (review.ownerKey !== ownerKey || review.runToken !== session.runToken ||
+        !session.runToken || session.runToken.cancelled || review.result !== state.subtitleResult) {
+      return { ok: false, code: "STALE_REVIEW", session: session, review: review, entries: [] };
+    }
+    entries = subtitleReferenceProcessedEntries(state.subtitleResult);
+    if (review.entriesFingerprint !== subtitleReferenceEntriesFingerprint(entries)) {
+      return { ok: false, code: "STALE_ENTRIES", session: session, review: review, entries: entries };
+    }
+    return {
+      ok: true,
+      code: "READY",
+      session: session,
+      review: review,
+      analysis: analysis,
+      entries: entries
+    };
+  }
+
+  function subtitleReferenceRejectSuggestion(message) {
+    setSubtitleStatus(message || "참고 대본 제안이 현재 자막과 일치하지 않습니다. 자막을 다시 생성해 주세요.", true);
+    renderSubtitleReferenceSuggestions();
+    return false;
+  }
+
+  function advanceSubtitleReferenceReviewAfterApply(review, suggestions, suggestionIndex, beforeText, afterText, entries) {
+    var appliedItem = review.items[suggestionIndex];
+    var entryOffset = Number(appliedItem && appliedItem.entryOffset);
+    var end = Number(appliedItem && appliedItem.tokenEnd);
+    var delta = String(afterText || "").length - String(beforeText || "").length;
+    var i;
+    var item;
+    if (!appliedItem) {
+      return;
+    }
+    appliedItem.status = "applied";
+    for (i = 0; i < review.items.length; i += 1) {
+      item = review.items[i];
+      if (i === suggestionIndex || !item || item.status !== "pending" || Number(item.entryOffset) !== entryOffset) {
+        continue;
+      }
+      if (Number(item.tokenStart) >= end) {
+        item.tokenStart = Number(item.tokenStart) + delta;
+        item.tokenEnd = Number(item.tokenEnd) + delta;
+      }
+      item.originalText = entries[entryOffset] ? String(entries[entryOffset].text || "") : null;
+    }
+    review.entriesFingerprint = subtitleReferenceEntriesFingerprint(entries);
+    review.entryInvariant = subtitleReferenceEntryInvariant(entries);
+  }
+
+  function applySubtitleReferenceSuggestion(suggestionIndex) {
+    var availability = subtitleReferenceReviewAvailability();
+    var index = Number(suggestionIndex);
+    var suggestion;
+    var item;
+    var entryOffset;
+    var entry;
+    var originalText;
+    var recognized;
+    var replacement;
+    var tokenStart;
+    var tokenEnd;
+    var entries;
+    var nextEntries;
+    var nextText;
+    var committedEntries;
+    var i;
+    if (!availability.ok) {
+      return subtitleReferenceRejectSuggestion(availability.code === "PROCESSED_ONLY"
+        ? "참고 대본 제안은 원본 단일 언어 미리보기에서만 적용할 수 있습니다."
+        : "참고 대본 제안이 현재 자막과 일치하지 않습니다. 자막을 다시 생성해 주세요.");
+    }
+    if (!isFiniteNumber(index) || Math.floor(index) !== index || index < 0 ||
+        index >= availability.analysis.suggestions.length) {
+      return subtitleReferenceRejectSuggestion();
+    }
+    suggestion = availability.analysis.suggestions[index] || {};
+    item = availability.review.items[index];
+    if (!item || item.status !== "pending") {
+      return subtitleReferenceRejectSuggestion("이미 검수한 참고 대본 제안입니다.");
+    }
+    entryOffset = Number(item.entryOffset);
+    entries = availability.entries;
+    entry = isFiniteNumber(entryOffset) && Math.floor(entryOffset) === entryOffset &&
+      entryOffset >= 0 && entryOffset < entries.length ? entries[entryOffset] : null;
+    if (!entry || Number(suggestion.captionIndex) !== Number(entry.index)) {
+      return subtitleReferenceRejectSuggestion("제안에 해당하는 자막을 찾지 못했습니다. 자막을 다시 생성해 주세요.");
+    }
+    originalText = String(entry.text || "");
+    if (item.originalText === null || originalText !== item.originalText) {
+      return subtitleReferenceRejectSuggestion();
+    }
+    recognized = String(suggestion.recognized || "");
+    replacement = String(suggestion.replacement || "");
+    tokenStart = Number(item.tokenStart);
+    tokenEnd = Number(item.tokenEnd);
+    if (!recognized || !replacement || /\s/.test(recognized) || /\s/.test(replacement) ||
+        !isFiniteNumber(tokenStart) || Math.floor(tokenStart) !== tokenStart ||
+        !isFiniteNumber(tokenEnd) || Math.floor(tokenEnd) !== tokenEnd ||
+        tokenStart < 0 || tokenEnd <= tokenStart || tokenEnd > originalText.length ||
+        originalText.slice(tokenStart, tokenEnd) !== recognized) {
+      return subtitleReferenceRejectSuggestion();
+    }
+    nextEntries = cloneSubtitleEntries(entries);
+    nextText = originalText.slice(0, tokenStart) + replacement + originalText.slice(tokenEnd);
+    nextEntries[entryOffset].text = nextText;
+    if (!nextText || nextText === originalText ||
+        subtitleReferenceEntryInvariant(entries) !== subtitleReferenceEntryInvariant(nextEntries)) {
+      return subtitleReferenceRejectSuggestion("제안 적용 시 자막 순서나 타임코드를 유지할 수 없습니다.");
+    }
+    for (i = 0; i < entries.length; i += 1) {
+      if (i !== entryOffset && String(entries[i].text || "") !== String(nextEntries[i].text || "")) {
+        return subtitleReferenceRejectSuggestion("제안 적용 범위가 한 자막을 초과했습니다.");
+      }
+    }
+    if (!commitSubtitlePreviewEntries(nextEntries, {
+      render: true,
+      persist: true,
+      source: "reference-suggestion"
+    })) {
+      return false;
+    }
+    committedEntries = subtitleReferenceProcessedEntries(state.subtitleResult);
+    if (subtitleReferenceEntryInvariant(entries) !== subtitleReferenceEntryInvariant(committedEntries) ||
+        !committedEntries[entryOffset] || String(committedEntries[entryOffset].text || "") !== nextText) {
+      return subtitleReferenceRejectSuggestion("제안 적용 후 자막 순서나 타임코드가 달라졌습니다.");
+    }
+    advanceSubtitleReferenceReviewAfterApply(
+      availability.review,
+      availability.analysis.suggestions,
+      index,
+      recognized,
+      replacement,
+      committedEntries
+    );
+    renderSubtitleReferenceSuggestions();
+    setSubtitleStatus("참고 대본 제안을 적용했습니다. 자막 개수와 타임코드는 유지됩니다.");
+    return true;
+  }
+
+  function ignoreSubtitleReferenceSuggestion(suggestionIndex) {
+    var availability = subtitleReferenceReviewAvailability();
+    var index = Number(suggestionIndex);
+    var item;
+    if (!availability.ok) {
+      return subtitleReferenceRejectSuggestion(availability.code === "PROCESSED_ONLY"
+        ? "참고 대본 제안은 원본 단일 언어 미리보기에서만 검수할 수 있습니다."
+        : "참고 대본 제안이 현재 자막과 일치하지 않습니다. 자막을 다시 생성해 주세요.");
+    }
+    if (!isFiniteNumber(index) || Math.floor(index) !== index || index < 0 ||
+        index >= availability.review.items.length) {
+      return subtitleReferenceRejectSuggestion();
+    }
+    item = availability.review.items[index];
+    if (!item || item.status !== "pending") {
+      return subtitleReferenceRejectSuggestion("이미 검수한 참고 대본 제안입니다.");
+    }
+    item.status = "ignored";
+    renderSubtitleReferenceSuggestions();
+    setSubtitleStatus("참고 대본 제안을 무시했습니다. 자막과 기록은 변경되지 않았습니다.");
+    return true;
+  }
+
+  function subtitleReferenceSuggestionUiText(key, fallback) {
+    var translated;
+    var language = document.documentElement
+      ? String(document.documentElement.lang || "ko").toLowerCase().slice(0, 2)
+      : "ko";
+    var messages = {
+      ko: {
+        processedOnly: "참고 대본 제안은 원본 단일 언어 미리보기에서만 적용할 수 있습니다.",
+        stale: "원본 자막이 변경되어 참고 대본 제안을 다시 생성해야 합니다.",
+        context: "일치 문맥",
+        recognized: "인식",
+        candidate: "후보",
+        applied: "적용됨",
+        ignored: "무시됨",
+        count: "개 제안",
+        apply: "적용",
+        ignore: "무시"
+      },
+      en: {
+        processedOnly: "Reference suggestions are available only in the processed single-language preview.",
+        stale: "The processed captions changed. Generate again to refresh reference suggestions.",
+        context: "Matched context",
+        recognized: "Recognized",
+        candidate: "Candidate",
+        applied: "Applied",
+        ignored: "Ignored",
+        count: " suggestions",
+        apply: "Apply",
+        ignore: "Ignore"
+      },
+      ja: {
+        processedOnly: "参照提案は処理済みの単一言語プレビューでのみ適用できます。",
+        stale: "処理済み字幕が変更されました。参照提案を更新するには再生成してください。",
+        context: "一致した文脈",
+        recognized: "認識",
+        candidate: "候補",
+        applied: "適用済み",
+        ignored: "無視済み",
+        count: "件の提案",
+        apply: "適用",
+        ignore: "無視"
+      }
+    };
+    if ((key === "apply" || key === "ignore") && window.TFAgentI18n &&
+        typeof window.TFAgentI18n.translate === "function") {
+      translated = window.TFAgentI18n.translate("subtitle.referenceScript." + key);
+      if (translated) {
+        return translated;
+      }
+    }
+    return (messages[language] && messages[language][key]) || messages.ko[key] || fallback || "";
+  }
+
+  function renderSubtitleReferenceSuggestions() {
+    var panel = els.subtitleReferenceSuggestionsPanel;
+    var list = els.subtitleReferenceSuggestionList;
+    var summary = els.subtitleReferenceSuggestionsSummary;
+    var guidance = els.subtitleReferenceSuggestionsGuidance;
+    var ownerKey;
+    var session;
+    var suggestions;
+    var availability;
+    var entry;
+    var item;
+    var row;
+    var main;
+    var caption;
+    var meta;
+    var confidence;
+    var marker;
+    var tokens;
+    var recognized;
+    var arrow;
+    var candidate;
+    var context;
+    var actions;
+    var button;
+    var stateLabel;
+    var captionNumber;
+    var i;
+    if (!panel || !list) {
+      return;
+    }
+    panel.hidden = true;
+    panel.setAttribute("aria-hidden", "true");
+    list.hidden = true;
+    list.innerHTML = "";
+    if (summary) {
+      summary.textContent = "";
+    }
+    if (guidance) {
+      guidance.hidden = true;
+      guidance.textContent = "";
+    }
+    ownerKey = subtitleReferenceOwnerKey();
+    session = subtitleReferenceSessionForOwner(ownerKey, false);
+    suggestions = session && session.analysis && session.analysis.status === "ready" &&
+      Array.isArray(session.analysis.suggestions) ? session.analysis.suggestions : [];
+    if (!suggestions.length || !session.review || !Array.isArray(session.review.items)) {
+      return;
+    }
+    panel.hidden = false;
+    panel.setAttribute("aria-hidden", "false");
+    availability = subtitleReferenceReviewAvailability();
+    if (!availability.ok) {
+      if (guidance) {
+        guidance.hidden = false;
+        guidance.textContent = subtitleReferenceSuggestionUiText(
+          availability.code === "PROCESSED_ONLY" ? "processedOnly" : "stale",
+          "참고 대본 제안은 원본 단일 언어 미리보기에서만 적용할 수 있습니다."
+        );
+      }
+      return;
+    }
+    list.hidden = false;
+    if (summary) {
+      summary.textContent = String(suggestions.length) + subtitleReferenceSuggestionUiText("count", "개 제안");
+    }
+    for (i = 0; i < suggestions.length; i += 1) {
+      item = availability.review.items[i] || {};
+      entry = availability.entries[Number(item.entryOffset)] || null;
+      captionNumber = Number(suggestions[i] && suggestions[i].captionIndex);
+      row = document.createElement("li");
+      row.className = "subtitle-reference-suggestion";
+      row.setAttribute("data-subtitle-reference-suggestion-index", String(i));
+      main = document.createElement("div");
+      main.className = "subtitle-reference-suggestion-main";
+      caption = document.createElement("span");
+      caption.className = "subtitle-reference-suggestion-caption";
+      caption.textContent = "#" + String(isFiniteNumber(captionNumber) ? captionNumber : i + 1) + " · " + subtitlePreviewTimecode(entry);
+      meta = document.createElement("div");
+      meta.className = "subtitle-reference-suggestion-meta";
+      confidence = document.createElement("span");
+      confidence.textContent = String(suggestions[i].confidence || "alignment-medium");
+      meta.appendChild(confidence);
+      if (suggestions[i].numberSensitive === true ||
+          (Array.isArray(suggestions[i].flags) && suggestions[i].flags.indexOf("number-sensitive") >= 0)) {
+        marker = document.createElement("span");
+        marker.className = "subtitle-reference-suggestion-marker";
+        marker.textContent = "number-sensitive";
+        meta.appendChild(marker);
+      }
+      tokens = document.createElement("div");
+      tokens.className = "subtitle-reference-suggestion-tokens";
+      tokens.setAttribute("aria-label",
+        subtitleReferenceSuggestionUiText("recognized", "인식") + " " + String(suggestions[i].recognized || "") + ", " +
+        subtitleReferenceSuggestionUiText("candidate", "후보") + " " + String(suggestions[i].replacement || ""));
+      recognized = document.createElement("span");
+      recognized.className = "subtitle-reference-suggestion-recognized";
+      recognized.textContent = String(suggestions[i].recognized || "");
+      arrow = document.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      candidate = document.createElement("strong");
+      candidate.className = "subtitle-reference-suggestion-candidate";
+      candidate.textContent = String(suggestions[i].replacement || "");
+      tokens.appendChild(recognized);
+      tokens.appendChild(arrow);
+      tokens.appendChild(candidate);
+      main.appendChild(caption);
+      main.appendChild(meta);
+      main.appendChild(tokens);
+      row.appendChild(main);
+      actions = document.createElement("div");
+      actions.className = "subtitle-reference-suggestion-actions";
+      if (item.status === "pending") {
+        button = document.createElement("button");
+        button.type = "button";
+        button.textContent = subtitleReferenceSuggestionUiText("apply", "적용");
+        button.setAttribute("data-subtitle-reference-suggestion-action", "apply");
+        button.setAttribute("data-subtitle-reference-suggestion-index", String(i));
+        button.setAttribute("aria-label", button.textContent + " #" + String(captionNumber || i + 1) + " " +
+          String(suggestions[i].recognized || "") + " → " + String(suggestions[i].replacement || ""));
+        actions.appendChild(button);
+        button = document.createElement("button");
+        button.type = "button";
+        button.textContent = subtitleReferenceSuggestionUiText("ignore", "무시");
+        button.setAttribute("data-subtitle-reference-suggestion-action", "ignore");
+        button.setAttribute("data-subtitle-reference-suggestion-index", String(i));
+        button.setAttribute("aria-label", button.textContent + " #" + String(captionNumber || i + 1));
+        actions.appendChild(button);
+      } else {
+        stateLabel = document.createElement("span");
+        stateLabel.className = "subtitle-reference-suggestion-state";
+        stateLabel.textContent = subtitleReferenceSuggestionUiText(
+          item.status === "applied" ? "applied" : "ignored",
+          item.status
+        );
+        actions.appendChild(stateLabel);
+      }
+      row.appendChild(actions);
+      context = document.createElement("p");
+      context.className = "subtitle-reference-suggestion-context";
+      context.textContent = subtitleReferenceSuggestionUiText("context", "일치 문맥") + " · " +
+        String(suggestions[i].matchedContext || "");
+      row.appendChild(context);
+      list.appendChild(row);
+    }
+  }
+
+  function handleSubtitleReferenceSuggestionClick(event) {
+    var target = event && event.target ? event.target : null;
+    var control;
+    var action;
+    var index;
+    if (target && target.nodeType === 3) {
+      target = target.parentNode;
+    }
+    if (!target || !target.closest || !els.subtitleReferenceSuggestionList) {
+      return;
+    }
+    control = target.closest("[data-subtitle-reference-suggestion-action]");
+    if (!control || control.disabled || !els.subtitleReferenceSuggestionList.contains(control)) {
+      return;
+    }
+    action = control.getAttribute("data-subtitle-reference-suggestion-action");
+    index = Number(control.getAttribute("data-subtitle-reference-suggestion-index"));
+    event.preventDefault();
+    event.stopPropagation();
+    if (action === "apply") {
+      applySubtitleReferenceSuggestion(index);
+    } else if (action === "ignore") {
+      ignoreSubtitleReferenceSuggestion(index);
+    }
+  }
+
+
+client/index.js:UI invalidation
+
+  function syncSubtitleReferenceScriptUi() {
+    var enabled = !!(els.subtitleReferenceScriptEnabled && els.subtitleReferenceScriptEnabled.checked);
+    var input = els.subtitleReferenceScriptInput;
+    var panel = els.subtitleReferenceScriptPanel;
+    var help = els.subtitleReferenceScriptHelp;
+    var count = els.subtitleReferenceScriptCount;
+    var status = els.subtitleReferenceScriptStatus;
+    var clear = els.clearSubtitleReferenceScriptButton;
+    var ownerKey = subtitleReferenceOwnerKey();
+    var session = subtitleReferenceSessionForOwner(ownerKey, !!ownerKey);
+    var text;
+    if (session) {
+      if (session.enabled !== enabled) {
+        session.analysis = null;
+        session.runToken = null;
+        session.review = null;
+      }
+      session.enabled = enabled;
+      if (enabled && input) {
+        text = String(input.value || "");
+        if (session.text !== text) {
+          session.text = text;
+          session.analysis = null;
+          session.runToken = null;
+          session.review = null;
+        }
+      }
+    }
+    if (panel) {
+      panel.hidden = !enabled;
+      panel.setAttribute("aria-hidden", enabled ? "false" : "true");
+    }
+    if (els.subtitleReferenceScriptEnabled) {
+      els.subtitleReferenceScriptEnabled.setAttribute("aria-expanded", enabled ? "true" : "false");
+      els.subtitleReferenceScriptEnabled.setAttribute("aria-checked", enabled ? "true" : "false");
+    }
+    if (input) {
+      input.disabled = !enabled;
+    }
+    if (help) {
+      help.hidden = !enabled;
+    }
+    if (count) {
+      count.hidden = !enabled;
+    }
+    if (status) {
+      status.hidden = !enabled;
+    }
+    if (clear) {
+      clear.disabled = !enabled;
+    }
+    renderSubtitleReferenceSuggestions();
+  }
+
+  function clearSubtitleReferenceScript() {
+    var ownerKey = subtitleReferenceOwnerKey();
+    var session = subtitleReferenceSessionForOwner(ownerKey, !!ownerKey);
+    if (session) {
+      session.enabled = false;
+      session.text = "";
+      session.analysis = null;
+      session.runToken = null;
+      session.review = null;
+    }
+    if (els.subtitleReferenceScriptInput) {
+      els.subtitleReferenceScriptInput.value = "";
+    }
+
+client/index.js:event
+    on(els.subtitleCleanupFillersButton, "click", toggleSubtitleCleanupFillers);
+    on(els.subtitleTranslationLanguageInput, "change", handleSubtitleTranslationLanguageChange);
+    on(els.translateSubtitleButton, "click", translateCurrentSubtitleWithCodex);
+    on(els.subtitleCaptionModeInput, "change", handleSubtitleCaptionModeChange);
+    on(els.subtitlePreviewVariantTabs, "click", handleSubtitlePreviewVariantTabClick);
+    on(els.subtitlePreviewModeSwitch, "click", handleSubtitlePreviewModeClick);
+    on(els.subtitleReferenceSuggestionList, "click", handleSubtitleReferenceSuggestionClick);
+    on(els.showSubtitleCorrectionDiffButton, "click", showSubtitleCorrectionDiffModal);
+    on(els.analyzeSubtitleInsightsButton, "click", analyzeCurrentSubtitleInsights);
+
+client/index.js:variant render
+    }
+    if (els.subtitleResultSummary && result) {
+      els.subtitleResultSummary.textContent = bilingual
+        ? "이중 언어 · " + subtitleCodexModel.subtitleVariantLabel(kind, variant && variant.language) + " + " + subtitleCodexModel.subtitleVariantLabel("translated", variants.translated && variants.translated.language) + " · " + subtitleSplitSummary(result.splitSettings, entries.length)
+        : subtitleCodexModel.subtitleVariantLabel(state.subtitlePreviewVariant, variant && variant.language) + " · " + subtitleSplitSummary(result.splitSettings, entries.length);
+    }
+    renderSubtitleReferenceSuggestions();
+    refreshSubtitleActionAvailability();
+  }
+
+tests/subtitle-reference-script-controller.test.js:review state
+  assert.equal(capture.peekReferenceText(), "", "initial panel load must discard stray DOM text");
+  assert.deepEqual(api.sessionOwnerKeys(), [], "no session is created without a strong owner");
+
+  api.setSubtitleSelectedSequence(ownerA);
+  assert.equal(capture.peekReferenceEnabled(), false, "a new owner must start explicitly OFF");
+  assert.equal(capture.peekReferenceText(), "", "a new owner must not inherit DOM text");
+  assert.deepEqual(api.sessionOwnerKeys(), ["id:sequence-a"]);
+  assert.deepEqual(Object.keys(api.sessionForOwner("id:sequence-a")).sort(), ["analysis", "enabled", "review", "runToken", "text"]);
+
+  sandbox.els.subtitleReferenceScriptInput.value = REF_SECRET_SENTINEL;
+  api.captureSubtitleReferenceScriptInput();
+  assert.equal(capture.peekReferenceEnabled(), false, "pasting alone must not opt in");
+  assert.equal(api.sessionForOwner("id:sequence-a").enabled, false);
+  assert.equal(api.sessionForOwner("id:sequence-a").text, REF_SECRET_SENTINEL);
+
+  const offToken = { cancelled: false };
+  const offSnapshot = api.snapshotSubtitleReferenceRun(offToken);
+  assert.equal(Object.isFrozen(offSnapshot), true, "the run snapshot must be immutable");
+  assert.equal(offSnapshot.enabled, false);
+  assert.equal(offSnapshot.text, "", "OFF snapshots must force text empty");
+  assert.equal(offSnapshot.ownerKey, "id:sequence-a");
+  assert.equal(offSnapshot.runToken, offToken);
+
+  sandbox.els.subtitleReferenceScriptEnabled.checked = true;
+  api.syncSubtitleReferenceScriptUi();
+  const onToken = { cancelled: false };
+  const onSnapshot = api.snapshotSubtitleReferenceRun(onToken);
+  assert.equal(onSnapshot.enabled, true);
+  assert.equal(onSnapshot.text, REF_SECRET_SENTINEL);
+  assert.equal(onSnapshot.runToken, onToken);
+
+  sandbox.els.subtitleReferenceScriptEnabled.checked = false;
+  api.syncSubtitleReferenceScriptUi();
+  assert.equal(api.sessionForOwner("id:sequence-a").enabled, false);
+  assert.equal(api.sessionForOwner("id:sequence-a").text, REF_SECRET_SENTINEL, "uncheck must retain the draft");
+  assert.equal(api.sessionForOwner("id:sequence-a").analysis, null);
+  assert.equal(api.sessionForOwner("id:sequence-a").runToken, null, "draft changes invalidate the prior run");
+
+  api.clearSubtitleReferenceScript();
+  assert.equal(capture.peekReferenceEnabled(), false);
+  assert.equal(capture.peekReferenceText(), "");
+  assert.deepEqual(clone(api.sessionForOwner("id:sequence-a")), {
+    enabled: false,
+    text: "",
+    analysis: null,
+    runToken: null,
+    review: null
+  });
+  assert.deepEqual(capture.localStorageWrites, [], "session controls must not persist a draft");
+});
+
+tests/panel-regressions.test.js:layout contract
+  assert.match(resultRule[1], /max-height:\s*none;/);
+  assert.match(resultRule[1], /overflow:\s*hidden;/);
+  assert.match(nextActionsRule[1], /max-height:\s*none;/);
+  assert.match(nextActionsRule[1], /overflow-y:\s*visible;/);
+  assert.match(actionPanelRule[1], /grid-column:\s*1\s*\/\s*-1;/);
+  assert.match(actionPanelRule[1], /grid-row:\s*4;/);
+  assert.match(panelRule[1], /grid-template-rows:\s*auto auto auto auto minmax\(320px,\s*1fr\) auto;/);
+  assert.match(panelRule[1], /min-height:\s*0;/);
+  assert.match(panelRule[1], /overflow:\s*hidden;/);
+  assert.match(previewRule[1], /min-height:\s*320px;/);
+  assert.match(previewRule[1], /max-height:\s*min\(580px,\s*calc\(100vh - 170px\)\);/);
+  assert.match(previewRule[1], /overflow-y:\s*auto;/);
+  assert.doesNotMatch(previewRule[1], /max-height:\s*260px;/);
+
+tests/subtitle-reference-suggestion-controller.test.js
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const repoRoot = path.resolve(__dirname, "..");
+const clientSource = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+const clientHtml = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+const clientStyles = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+const subtitleNgModel = require(path.join(repoRoot, "client", "subtitle-ng-model.js"));
+const subtitleCodexModel = require(path.join(repoRoot, "client", "subtitle-codex-model.js"));
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function extractFunction(source, name) {
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = source.match(new RegExp(
+    "(?:async\\s+)?function\\s+" + escapedName + "\\s*\\([^\\r\\n]*\\)\\s*\\{[\\s\\S]*?\\r?\\n  \\}"
+  ));
+  assert.ok(match, `source function ${name} is missing`);
+  return match[0];
+}
+
+class FakeElement {
+  constructor(tagName) {
+    this.tagName = String(tagName || "div").toUpperCase();
+    this.children = [];
+    this.parentNode = null;
+    this.attributes = Object.create(null);
+    this.className = "";
+    this.hidden = false;
+    this.disabled = false;
+    this.type = "";
+    this._textContent = "";
+    this.classList = {
+      add: (...names) => {
+        const values = new Set(this.className.split(/\s+/).filter(Boolean));
+        names.forEach((name) => values.add(String(name)));
+        this.className = Array.from(values).join(" ");
+      },
+      toggle: (name, force) => {
+        const values = new Set(this.className.split(/\s+/).filter(Boolean));
+        const shouldAdd = force === undefined ? !values.has(name) : !!force;
+        if (shouldAdd) values.add(name);
+        else values.delete(name);
+        this.className = Array.from(values).join(" ");
+        return shouldAdd;
+      }
+    };
+  }
+
+  get textContent() {
+    return this._textContent + this.children.map((child) => child.textContent).join("");
+  }
+
+  set textContent(value) {
+    this._textContent = String(value == null ? "" : value);
+    this.children = [];
+  }
+
+  get innerHTML() {
+    return "";
+  }
+
+  set innerHTML(value) {
+    assert.equal(String(value), "", "fixture only permits safe DOM clearing");
+    this._textContent = "";
+    this.children = [];
+  }
+
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  setAttribute(name, value) {
+    this.attributes[String(name)] = String(value);
+  }
+
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attributes, String(name))
+      ? this.attributes[String(name)]
+      : null;
+  }
+
+  contains(candidate) {
+    if (candidate === this) return true;
+    return this.children.some((child) => child.contains(candidate));
+  }
+
+  closest(selector) {
+    if (/^\[[^\]]+\]$/.test(selector)) {
+      const attribute = selector.slice(1, -1).split("=")[0];
+      if (this.getAttribute(attribute) !== null) return this;
+    }
+    return this.parentNode ? this.parentNode.closest(selector) : null;
+  }
+}
+
+function descendants(root) {
+  return root.children.reduce((items, child) => items.concat(child, descendants(child)), []);
+}
+
+function elementsWithAttribute(root, name, value) {
+  return descendants(root).filter((element) => {
+    const attributeValue = element.getAttribute(name);
+    return attributeValue !== null && (value === undefined || attributeValue === value);
+  });
+}
+
+function makeEntries() {
+  return [
+    { index: 1, start: 0, end: 2, text: "Alpha first line." },
+    { index: 2, start: 2.2, end: 4, text: "Beta second line." },
+    { index: 3, start: 4.3, end: 6, text: "Gamma final line." }
+  ];
+}
+
+function makeAnalysis() {
+  return {
+    status: "ready",
+    fallbackReason: "",
+    suggestions: [
+      {
+        id: "reference-1-2-5",
+        captionIndex: 2,
+        entryOffset: 1,
+        tokenStart: 12,
+        tokenEnd: 16,
+        recognized: "line",
+        replacement: "lane",
+        confidence: "alignment-high",
+        numberSensitive: true,
+        matchedContext: "Alpha first line … Beta second lane … Gamma final line"
+      },
+      {
+        id: "reference-2-0-8",
+        captionIndex: 3,
+        entryOffset: 2,
+        tokenStart: 0,
+        tokenEnd: 5,
+        recognized: "Gamma",
+        replacement: "Gama",
+        confidence: "alignment-medium",
+        numberSensitive: false,
+        matchedContext: "Beta second lane … Gama final line"
+      }
+    ]
+  };
+}
+
+function makeFixture() {
+  const capture = {
+    commitCalls: [],
+    historyWrites: 0,
+    historySnapshots: [],
+    srtWrites: [],
+    statuses: [],
+    renderCalls: 0,
+    cloneFault: false,
+    cloneCallCount: 0,
+    analyzerCalls: 0
+  };
+  const runToken = { cancelled: false };
+  const result = {
+    splitSettings: { mode: "semantic", maxChars: 42 },
+    processedEntries: makeEntries(),
+    processedSrt: subtitleNgModel.formatSrtEntries(makeEntries()),
+    processedSrtPath: "C:\\Temp\\tf-agent-reflowed.srt",
+    srtPath: "C:\\Temp\\tf-agent-reflowed.srt",
+    subtitleVariants: {
+      processed: {
+        kind: "processed",
+        entries: makeEntries(),
+        srt: subtitleNgModel.formatSrtEntries(makeEntries()),
+        path: "C:\\Temp\\tf-agent-reflowed.srt"
+      }
+    }
+  };
+  const session = {
+    enabled: true,
+    text: "PRIVATE_REFERENCE_SENTINEL",
+    analysis: makeAnalysis(),
+    runToken,
+    review: null
+  };
+  let currentOwner = "id:sequence-a";
+  const els = {
+    subtitleReferenceSuggestionsPanel: new FakeElement("section"),
+    subtitleReferenceSuggestionsSummary: new FakeElement("span"),
+    subtitleReferenceSuggestionsGuidance: new FakeElement("p"),
+    subtitleReferenceSuggestionList: new FakeElement("div"),
+    subtitleResultSummary: new FakeElement("span")
+  };
+  const state = {
+    subtitleResult: result,
+    subtitlePreviewVariant: "processed",
+    subtitlePreviewDisplayMode: "single",
+    subtitleTranslationLanguage: "en",
+    subtitleCaptionApplied: false
+  };
+  const sandbox = {
+    Array,
+    Boolean,
+    Date,
+    Error,
+    JSON,
+    Math,
+    Number,
+    Object,
+    RegExp,
+    String,
+    console,
+    document: { createElement: (tagName) => new FakeElement(tagName) },
+    els,
+    isFinite,
+    node: { available: false, crypto: null },
+    state,
+    subtitleCodexModel,
+    subtitleNgModel,
+    window: {},
+    __capture: capture,
+    subtitleReferenceOwnerKey() {
+      return currentOwner;
+    },
+    subtitleReferenceSessionForOwner(ownerKey) {
+      return ownerKey === "id:sequence-a" ? session : null;
+    },
+    writeProcessedSubtitleSrt(targetResult, srt) {
+      capture.srtWrites.push(String(srt));
+      return targetResult.processedSrtPath;
+    },
+    writeSubtitleCodexVariantSrt() {
+      throw new Error("reference suggestions must never write a non-processed variant");
+    },
+    persistCurrentSubtitleHistoryRecord() {
+      capture.historyWrites += 1;
+      capture.historySnapshots.push(clone(result.processedEntries));
+    },
+    refreshSubtitleCommandDock() {},
+    subtitleSplitSummary(settings, count) {
+      return `${settings.mode}:${count}`;
+    },
+    renderSubtitleWordList() {},
+    refreshSubtitleNgCandidates() {},
+    renderSubtitlePreviewForSelectedVariant() {
+      capture.renderCalls += 1;
+    },
+    updateSubtitlePreviewActiveRow() {},
+    setSubtitleStatus(message, isError) {
+      capture.statuses.push({ message: String(message || ""), isError: !!isError });
+    },
+    errorMessage(error) {
+      return String(error && error.message ? error.message : error || "");
+    }
+  };
+
+  const names = [
+    "trimText",
+    "isFiniteNumber",
+    "normalizeSubtitlePreviewEntries",
+    "cloneSubtitleEntries",
+    "ensureSubtitleVariants",
+    "syncSubtitlePreviewVariantFromEntries",
+    "commitSubtitlePreviewEntries",
+    "subtitleVariantHasEntries",
+    "subtitleEntriesForVariant",
+    "subtitlePreferredKoreanVariant",
+    "captionEntriesForImport",
+    "subtitlePreviewTimecode",
+    "subtitlePreviewTime",
+    "subtitleReferenceProcessedEntries",
+    "subtitleReferenceEntriesFingerprint",
+    "subtitleReferenceEntryInvariant",
+    "createSubtitleReferenceReviewState",
+    "subtitleReferenceReviewAvailability",
+    "subtitleReferenceRejectSuggestion",
+    "advanceSubtitleReferenceReviewAfterApply",
+    "applySubtitleReferenceSuggestion",
+    "ignoreSubtitleReferenceSuggestion",
+    "subtitleReferenceSuggestionUiText",
+    "renderSubtitleReferenceSuggestions",
+    "handleSubtitleReferenceSuggestionClick"
+  ];
+  const program = [
+    names.map((name) => extractFunction(clientSource, name)).join("\n"),
+    "var __baseCloneSubtitleEntries = cloneSubtitleEntries;",
+    "cloneSubtitleEntries = function (entries) { var cloned = __baseCloneSubtitleEntries(entries); if (__capture.cloneFault) { __capture.cloneCallCount += 1; if (__capture.cloneCallCount === 2 && cloned[0]) { cloned[0].end += 0.25; } } return cloned; };",
+    "var __baseCommitSubtitlePreviewEntries = commitSubtitlePreviewEntries;",
+    "commitSubtitlePreviewEntries = function (entries, options) { __capture.commitCalls.push({ entries: JSON.parse(JSON.stringify(entries)), options: JSON.parse(JSON.stringify(options || {})) }); return __baseCommitSubtitlePreviewEntries(entries, options); };",
+    "controllerApi = { subtitleReferenceEntriesFingerprint, subtitleReferenceEntryInvariant, createSubtitleReferenceReviewState, subtitleReferenceReviewAvailability, applySubtitleReferenceSuggestion, ignoreSubtitleReferenceSuggestion, renderSubtitleReferenceSuggestions, handleSubtitleReferenceSuggestionClick, captionEntriesForImport };"
+  ].join("\n");
+  vm.runInNewContext(program, sandbox, { filename: "client/index.js#reference-suggestion-fixture" });
+  session.review = sandbox.controllerApi.createSubtitleReferenceReviewState(
+    "id:sequence-a",
+    runToken,
+    session.analysis,
+    result
+  );
+
+  return {
+    api: sandbox.controllerApi,
+    capture,
+    els,
+    result,
+    runToken,
+    sandbox,
+    session,
+    setCurrentOwner(value) {
+      currentOwner = String(value || "");
+    }
+  };
+}
+
+function timingShape(entries) {
+  return entries.map((entry) => ({ index: entry.index, start: entry.start, end: entry.end }));
+}
+
+function clickEvent(target) {
+  return {
+    target,
+    prevented: false,
+    stopped: false,
+    preventDefault() { this.prevented = true; },
+    stopPropagation() { this.stopped = true; }
+  };
+}
+
+test("reference suggestion section exposes an accessible processed-review surface", () => {
+  assert.match(clientHtml, /id="subtitleReferenceSuggestionsPanel"[^>]*aria-labelledby="subtitleReferenceSuggestionsTitle"[^>]*hidden/);
+  assert.match(clientHtml, /<ul id="subtitleReferenceSuggestionList"/);
+  assert.match(clientHtml, /<output id="subtitleReferenceSuggestionsGuidance"[^>]*aria-live="polite"/);
+  assert.match(clientStyles, /\.subtitle-reference-suggestions/);
+  assert.match(clientStyles, /\.subtitle-reference-suggestion-actions\s+button/);
+  assert.match(clientStyles, /@media\s*\(max-width:\s*620px\)[\s\S]*\.subtitle-reference-suggestion/);
+});
+
+test("processed Apply uses the existing persisted edit path and changes only one token", () => {
+  const fixture = makeFixture();
+  const { api, capture, els, result, session } = fixture;
+  const beforeEntries = clone(result.processedEntries);
+  const beforeTiming = timingShape(beforeEntries);
+
+  api.renderSubtitleReferenceSuggestions();
+  assert.equal(els.subtitleReferenceSuggestionsPanel.hidden, false);
+  assert.equal(els.subtitleReferenceSuggestionList.hidden, false);
+  assert.equal(els.subtitleReferenceSuggestionsGuidance.hidden, true);
+  assert.equal(els.subtitleReferenceSuggestionList.children.length, 2);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /#2/);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /00:00:02,200/);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /line/);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /lane/);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /alignment-high/);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /number-sensitive/);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /Alpha first line/);
+
+  const applyButton = elementsWithAttribute(
+    els.subtitleReferenceSuggestionList,
+    "data-subtitle-reference-suggestion-action",
+    "apply"
+  )[0];
+  assert.ok(applyButton);
+  assert.equal(applyButton.type, "button");
+  assert.match(applyButton.getAttribute("aria-label"), /#2/);
+  const event = clickEvent(applyButton);
+  api.handleSubtitleReferenceSuggestionClick(event);
+
+  assert.equal(event.prevented, true);
+  assert.equal(event.stopped, true);
+  assert.equal(capture.commitCalls.length, 1);
+  assert.deepEqual(capture.commitCalls[0].options, {
+    render: true,
+    persist: true,
+    source: "reference-suggestion"
+  });
+  assert.equal(capture.historyWrites, 1);
+  assert.equal(capture.historySnapshots[0][1].text, "Beta second lane.");
+  assert.deepEqual(clone(timingShape(capture.historySnapshots[0])), beforeTiming);
+  assert.equal(capture.srtWrites.length, 1);
+  assert.equal(result.processedEntries[1].text, "Beta second lane.");
+  assert.deepEqual(clone(timingShape(result.processedEntries)), beforeTiming);
+  assert.deepEqual(clone(result.processedEntries.map((entry) => entry.text)), [
+    beforeEntries[0].text,
+    "Beta second lane.",
+    beforeEntries[2].text
+  ]);
+  assert.deepEqual(clone(session.review.items.map((item) => item.status)), ["applied", "pending"]);
+  assert.equal(capture.analyzerCalls, 0, "Apply must not start full reference analysis");
+  const captionPayload = api.captionEntriesForImport(result);
+  assert.equal(captionPayload[1].text, "Beta second lane.");
+  assert.deepEqual(clone(captionPayload.map(({ start, end }, index) => ({
+    index: index + 1,
+    start,
+    end
+  }))), beforeTiming);
+  assert.match(els.subtitleReferenceSuggestionList.textContent, /적용됨/);
+
+  fixture.sandbox.state.subtitlePreviewVariant = "corrected";
+  api.renderSubtitleReferenceSuggestions();
+  assert.equal(els.subtitleReferenceSuggestionList.hidden, true);
+  assert.equal(els.subtitleReferenceSuggestionsGuidance.hidden, false);
+  assert.match(els.subtitleReferenceSuggestionsGuidance.textContent, /원본.*단일 언어/);
+  assert.equal(elementsWithAttribute(els.subtitleReferenceSuggestionList, "data-subtitle-reference-suggestion-action").length, 0);
+
+  fixture.sandbox.state.subtitlePreviewVariant = "processed";
+  api.renderSubtitleReferenceSuggestions();
+  assert.equal(els.subtitleReferenceSuggestionList.hidden, false, "unchanged processed fingerprint restores suggestions");
+
+  const ignoredBefore = clone(result.processedEntries);
+  const ignoreButton = elementsWithAttribute(
+    els.subtitleReferenceSuggestionList,
+    "data-subtitle-reference-suggestion-action",
+    "ignore"
+  )[0];
+  api.handleSubtitleReferenceSuggestionClick(clickEvent(ignoreButton));
+  assert.equal(capture.commitCalls.length, 1, "Ignore must not enter the caption commit path");
+  assert.equal(capture.historyWrites, 1, "Ignore must not write history");
+  assert.deepEqual(clone(result.processedEntries), ignoredBefore, "Ignore must not mutate captions");
+  assert.deepEqual(clone(session.review.items.map((item) => item.status)), ["applied", "ignored"]);
+});
+
+test("non-processed and bilingual previews show processed-only guidance without Apply", () => {
+  for (const variant of ["corrected", "translated"]) {
+    const fixture = makeFixture();
+    fixture.sandbox.state.subtitlePreviewVariant = variant;
+    fixture.api.renderSubtitleReferenceSuggestions();
+    assert.equal(fixture.els.subtitleReferenceSuggestionList.hidden, true);
+    assert.equal(fixture.els.subtitleReferenceSuggestionsGuidance.hidden, false);
+    assert.equal(elementsWithAttribute(fixture.els.subtitleReferenceSuggestionList, "data-subtitle-reference-suggestion-action", "apply").length, 0);
+  }
+
+  const bilingual = makeFixture();
+  bilingual.sandbox.state.subtitlePreviewDisplayMode = "bilingual";
+  bilingual.api.renderSubtitleReferenceSuggestions();
+  assert.equal(bilingual.els.subtitleReferenceSuggestionList.hidden, true);
+  assert.equal(bilingual.els.subtitleReferenceSuggestionsGuidance.hidden, false);
+  assert.equal(elementsWithAttribute(bilingual.els.subtitleReferenceSuggestionList, "data-subtitle-reference-suggestion-action", "apply").length, 0);
+});
+
+test("stale edit, owner, run, result, caption, original text, and invariant mismatch reject before commit", () => {
+  const cases = [
+    {
+      name: "processed fingerprint changed by manual edit",
+      mutate(fixture) {
+        fixture.result.processedEntries[1].text = "Manual edit wins.";
+        fixture.result.subtitleVariants.processed.entries[1].text = "Manual edit wins.";
+      }
+    },
+    {
+      name: "owner switched",
+      mutate(fixture) {
+        fixture.setCurrentOwner("id:sequence-b");
+      }
+    },
+    {
+      name: "run superseded",
+      mutate(fixture) {
+        fixture.session.runToken = { cancelled: false };
+      }
+    },
+    {
+      name: "result replaced",
+      mutate(fixture) {
+        fixture.sandbox.state.subtitleResult = clone(fixture.result);
+      }
+    },
+    {
+      name: "caption missing",
+      mutate(fixture) {
+        fixture.result.processedEntries = [fixture.result.processedEntries[0]];
+        fixture.result.subtitleVariants.processed.entries = [fixture.result.subtitleVariants.processed.entries[0]];
+        fixture.session.review.entriesFingerprint = fixture.api.subtitleReferenceEntriesFingerprint(fixture.result.processedEntries);
+      }
+    },
+    {
+      name: "original text mismatched",
+      mutate(fixture) {
+        fixture.result.processedEntries[1].text = "Manual edit wins.";
+        fixture.result.subtitleVariants.processed.entries[1].text = "Manual edit wins.";
+        fixture.session.review.entriesFingerprint = fixture.api.subtitleReferenceEntriesFingerprint(fixture.result.processedEntries);
+      }
+    },
+    {
+      name: "candidate clone changes timing invariant",
+      mutate(fixture) {
+        fixture.capture.cloneFault = true;
+        fixture.capture.cloneCallCount = 0;
+      }
+    }
+  ];
+
+  for (const scenario of cases) {
+    const fixture = makeFixture();
+    const before = clone(fixture.result.processedEntries);
+    scenario.mutate(fixture);
+    const beforeAttempt = clone(fixture.sandbox.state.subtitleResult && fixture.sandbox.state.subtitleResult.processedEntries);
+    assert.equal(fixture.api.applySubtitleReferenceSuggestion(0), false, scenario.name);
+    assert.equal(fixture.capture.commitCalls.length, 0, `${scenario.name}: commit must not run`);
+    assert.equal(fixture.capture.historyWrites, 0, `${scenario.name}: history must not run`);
+    assert.deepEqual(
+      clone(fixture.sandbox.state.subtitleResult && fixture.sandbox.state.subtitleResult.processedEntries),
+      beforeAttempt,
+      `${scenario.name}: rejected action must preserve current captions`
+    );
+    assert.notEqual(fixture.session.review.items[0].status, "applied", scenario.name);
+    assert.ok(fixture.capture.statuses.some((status) => status.isError), `${scenario.name}: rejection must be announced`);
+    assert.ok(before.length > 0);
+  }
+});

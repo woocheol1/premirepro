@@ -1,0 +1,3 @@
+command: git diff --binary --no-ext-diff -- client/subtitle-ng-model.js
+exit: 0
+<empty diff: target was clean at baseline capture>

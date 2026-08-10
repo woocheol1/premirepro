@@ -11,7 +11,9 @@ function createStaleDomHost(options = {}) {
   const ticksPerSecond = 254016000000;
   const razorCalls = [];
   const playerPositionWrites = [];
+  const qeRemoved = [];
   let qeItemCount = 1;
+  const qeItems = [];
   let playerTicks = String(5 * ticksPerSecond);
   function qeTimecode(seconds) {
     const totalFrames = Math.max(0, Math.round(Number(seconds || 0) * 60));
@@ -35,12 +37,13 @@ function createStaleDomHost(options = {}) {
   };
   const videoTrack = { clips: [] };
   const sequence = {
-    name: "Sequence 1",
+    name: options.sequenceName || "Sequence 1",
     sequenceID: "sequence-1",
-    timebase: 30,
+    zeroPoint: { seconds: Number(options.zeroPointSeconds || 0) },
+    timebase: options.sequenceTimebase || 30,
     getSettings() {
       return {
-        videoFrameRate: { seconds: 1 / 60 },
+        videoFrameRate: { seconds: Number(options.frameDurationSeconds || (1 / 60)) },
         videoDisplayFormat: options.frameDisplay ? 109 : 108
       };
     },
@@ -57,15 +60,46 @@ function createStaleDomHost(options = {}) {
     audioTracks: [audioTrack],
     videoTracks: [videoTrack]
   };
+  function makeQeItem(start, end) {
+    const item = {
+      type: options.qeItemType || "Clip",
+      start: { seconds: start },
+      end: { seconds: end },
+      remove(ripple, alignToVideo) {
+        const index = qeItems.indexOf(item);
+        qeRemoved.push({ start, end, ripple, alignToVideo });
+        if (index >= 0) {
+          qeItems.splice(index, 1);
+        }
+      }
+    };
+    return item;
+  }
+  qeItems.push(makeQeItem(0, 10));
   const qeTrack = {
     get numItems() {
-      return qeItemCount;
+      return options.qeRemove ? qeItems.length : qeItemCount;
+    },
+    getItemAt(index) {
+      return options.qeRemove ? qeItems[index] || null : null;
     },
     razor(timecode, firstFlag, secondFlag) {
       const argumentCount = arguments.length;
       razorCalls.push({ timecode, firstFlag, secondFlag, argumentCount });
       if (argumentCount === 1) {
-        qeItemCount += 1;
+        if (options.qeRemove) {
+          const seconds = Number(timecode.split(":").pop()) / 60 +
+            Number(timecode.split(":")[2]) +
+            (Number(timecode.split(":")[1]) * 60) +
+            (Number(timecode.split(":")[0]) * 3600) - Number(options.zeroPointSeconds || 0);
+          const index = qeItems.findIndex((item) => item.start.seconds < seconds && item.end.seconds > seconds);
+          if (index >= 0) {
+            const item = qeItems[index];
+            qeItems.splice(index, 1, makeQeItem(item.start.seconds, seconds), makeQeItem(seconds, item.end.seconds));
+          }
+        } else {
+          qeItemCount += 1;
+        }
       }
     }
   };
@@ -84,6 +118,12 @@ function createStaleDomHost(options = {}) {
       return qeTrack;
     }
   };
+  if (options.qeSequenceName !== undefined) {
+    qeSequence.name = String(options.qeSequenceName);
+  }
+  if (options.qeSequenceId !== undefined) {
+    qeSequence.sequenceID = String(options.qeSequenceId);
+  }
   const sandbox = {
     app: {
       enableQE() {},
@@ -118,6 +158,9 @@ function createStaleDomHost(options = {}) {
         }
       });
       this.getFormatted = function getFormatted() {
+        if (options.formattedTimecode) {
+          return qeTimecode(seconds).replace(/:/g, ";");
+        }
         return options.frameDisplay ? String(Math.round(Number(this.ticks) * 60 / ticksPerSecond)) : "";
       };
     },
@@ -125,7 +168,7 @@ function createStaleDomHost(options = {}) {
     Folder: function Folder() {}
   };
   vm.runInNewContext(read("host/index.jsx"), sandbox, { filename: "host/index.jsx" });
-  return { sandbox, razorCalls, playerPositionWrites, audioTrack, videoTrack, sequence };
+  return { sandbox, razorCalls, playerPositionWrites, qeRemoved, audioTrack, videoTrack, sequence };
 }
 
 test("sequence silence clip list does not auto-check a clip Premiere did not select", () => {
@@ -170,6 +213,38 @@ test("silence removal requests a second host pass when QE cuts are not visible i
   assert.equal(response.data.needsDomRefreshRetry, true);
 });
 
+test("silence removal offsets QE razor timecode by the sequence zero point", () => {
+  const { sandbox, qeRemoved } = createStaleDomHost({
+    qeRemove: true,
+    qeItemType: "Audio",
+    zeroPointSeconds: 10 / 60
+  });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      start: 2,
+      end: 3,
+      targetId: "target-1"
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.removedRanges, 1, JSON.stringify(response.data));
+  assert.equal(response.data.qeFallbackRanges, 1);
+  assert.equal(qeRemoved.length, 1);
+  assert.ok(Math.abs(qeRemoved[0].start - 2) < 0.0001);
+  assert.ok(Math.abs(qeRemoved[0].end - 3) < 0.0001);
+  assert.equal(qeRemoved[0].ripple, 1);
+  assert.equal(qeRemoved[0].alignToVideo, 1);
+  assert.equal(response.data.needsDomRefreshRetry, false);
+});
+
 test("Premiere 25.6 QE razor uses the one-argument contract and verifies a real split", () => {
   const { sandbox, razorCalls } = createStaleDomHost();
   const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
@@ -212,6 +287,76 @@ test("Frames display mode never sends a numeric frame count to Premiere QE razor
 
   assert.equal(response.ok, true, response.error);
   assert.deepEqual(razorCalls.map((call) => call.timecode), ["00:00:03:00", "00:00:02:00"]);
+});
+
+test("QE razor uses Premiere formatted timecode for the sequence display rate", () => {
+  const { sandbox, razorCalls } = createStaleDomHost({ formattedTimecode: true });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      start: 2,
+      end: 3,
+      targetId: "target-1"
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.deepEqual(razorCalls.map((call) => call.timecode), ["00;00;03;00", "00;00;02;00"]);
+});
+
+test("silence removal refuses to razor when QE is focused on another sequence", () => {
+  const { sandbox, razorCalls } = createStaleDomHost({ qeSequenceName: "Another sequence" });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      start: 2,
+      end: 3,
+      targetId: "target-1"
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.failedRanges.length, 1);
+  assert.match(response.data.errors.join(" / "), /QE active sequence/i);
+  assert.equal(razorCalls.length, 0);
+});
+
+test("fractional frame-rate silence removal fails closed without Premiere formatted timecode", () => {
+  const { sandbox, razorCalls } = createStaleDomHost({
+    frameDurationSeconds: 1001 / 24000,
+    sequenceTimebase: (1001 / 24000) * 254016000000
+  });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      start: 2,
+      end: 3,
+      targetId: "target-1"
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.failedRanges.length, 1);
+  assert.match(response.data.errors.join(" / "), /formatted timecode/i);
+  assert.equal(razorCalls.length, 0);
 });
 
 test("60 fps silence cuts generate QE timecodes without moving the timeline playhead", () => {
@@ -542,7 +687,8 @@ test("sequence silence removal keeps retrying only DOM-hidden ranges and rejects
   assert.match(apply[1], /applyPayload\.ranges = batchRanges/);
   assert.match(apply[1], /passData\.domRefreshRetryRanges/);
   assert.match(client, /SILENCE_DOM_REFRESH_DELAY_MS\s*=\s*1000/);
-  assert.match(apply[1], /await delay\(retryRanges\.length \? SILENCE_DOM_REFRESH_DELAY_MS : 0\)/);
+  assert.match(apply[1], /await delay\(SILENCE_DOM_REFRESH_DELAY_MS\)/);
+  assert.match(apply[1], /hostJsonCall\("refreshSilenceRemovalTransaction"/);
   assert.match(apply[1], /stalledPasses < 3/);
   assert.match(apply[1], /Number\(result\.data\.removedRanges \|\| 0\) !== ranges\.length/);
 });
@@ -831,6 +977,7 @@ function createDelayedMultiRangeHost(options = {}) {
         throw new Error("sequence not found: " + sequenceID);
       }
       activateSequence(found);
+      flushPublicDom();
     },
     deleteSequence(sequenceToDelete) {
       const index = this.sequences.indexOf(sequenceToDelete);
@@ -1018,7 +1165,13 @@ test("60 fps linked A/V removes dozens of delayed-DOM ranges across two source c
     remainingRanges = response.data.needsDomRefreshRetry
       ? response.data.domRefreshRetryRanges
       : [];
-    host.flushPublicDom();
+    if (remainingRanges.length) {
+      const refreshed = JSON.parse(host.sandbox.PremiereAgent.refreshSilenceRemovalTransaction(JSON.stringify({
+        transactionId: begun.data.transactionId
+      })));
+      assert.equal(refreshed.ok, true, refreshed.error);
+      assert.equal(refreshed.data.refreshed, true);
+    }
     hostPasses += 1;
   }
 

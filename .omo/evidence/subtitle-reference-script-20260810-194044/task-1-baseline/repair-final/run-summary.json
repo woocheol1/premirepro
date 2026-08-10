@@ -1,0 +1,39 @@
+{
+    "startedAt":  "2026-08-10T20:29:19.3726429+09:00",
+    "completedAt":  "2026-08-10T20:29:22.5105912+09:00",
+    "head":  "458a1889d579adf77cde4570ed1f7fba916f0d91",
+    "node":  "v24.18.0",
+    "sourceStableAcrossRun":  true,
+    "commands":  {
+                     "syntaxCheck":  {
+                                         "exitCode":  0,
+                                         "invocation":  "node --check tests/subtitle-reference-script-controller.test.js"
+                                     },
+                     "focused1":  {
+                                      "exitCode":  0,
+                                      "invocation":  "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+                                      "artifact":  "focused-1.tap"
+                                  },
+                     "focused2":  {
+                                      "exitCode":  0,
+                                      "invocation":  "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+                                      "artifact":  "focused-2.tap"
+                                  },
+                     "deliberateMutation":  {
+                                                "exitCode":  1,
+                                                "expectedExitCode":  1,
+                                                "mutation":  "worker-reference-leak",
+                                                "artifact":  "fixture-mutation-failure.tap"
+                                            },
+                     "restoredFocused":  {
+                                             "exitCode":  0,
+                                             "invocation":  "node --test --test-name-pattern=\"reference OFF preserves\" tests/subtitle-reference-script-controller.test.js",
+                                             "artifact":  "focused-restored.tap"
+                                         },
+                     "requiredSuite":  {
+                                           "exitCode":  0,
+                                           "invocation":  "node --test tests/subtitle-reference-script-controller.test.js tests/subtitle-ng-model.test.js tests/panel-regressions.test.js",
+                                           "artifact":  "required-three-file-suite.tap"
+                                       }
+                 }
+}

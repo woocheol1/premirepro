@@ -68,6 +68,51 @@ function createSelectedClipHost() {
   return { sandbox, audioClip };
 }
 
+function createAudioOnlySelectedClipHost() {
+  const projectItem = {
+    name: "Voice.wav",
+    nodeId: "audio-project-item-1",
+    getMediaPath() {
+      return "C:\\media\\Voice.wav";
+    }
+  };
+  const audioClip = {
+    name: "Voice",
+    nodeId: "audio-only-1",
+    projectItem,
+    start: { seconds: 3 },
+    end: { seconds: 13 },
+    inPoint: { seconds: 0 },
+    outPoint: { seconds: 10 },
+    isSelected() {
+      return true;
+    }
+  };
+  const sequence = {
+    name: "Voice edit",
+    sequenceID: "audio-sequence-1",
+    timebase: "1001",
+    zeroPoint: { seconds: 0 },
+    end: { seconds: 30 },
+    videoTracks: [{ name: "Video 1", clips: [] }],
+    audioTracks: [{ name: "Audio 1", clips: [audioClip] }]
+  };
+  const sandbox = {
+    app: {
+      enableQE() {},
+      project: { activeSequence: sequence }
+    },
+    Time: function Time() {
+      this.seconds = 0;
+      this.ticks = "0";
+    },
+    File: function File() {},
+    Folder: function Folder() {}
+  };
+  vm.runInNewContext(read("host/index.jsx"), sandbox, { filename: "host/index.jsx" });
+  return { sandbox };
+}
+
 test("silence tab omits the duplicate work-mode switch while retaining clip automation internals", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
@@ -137,4 +182,35 @@ test("selected-clip host confirms one linked group and rejects stale selection",
   })));
   assert.equal(stale.ok, false);
   assert.match(stale.error, /selection changed/i);
+});
+
+
+test("selected-clip silence scan accepts one audio-only timeline clip", () => {
+  const { sandbox } = createAudioOnlySelectedClipHost();
+  const inspected = JSON.parse(sandbox.PremiereAgent.inspectSilenceClipSelection("{}"));
+
+  assert.equal(inspected.ok, true, inspected.error);
+  assert.equal(inspected.data.selectedVideoCount, 0);
+  assert.equal(inspected.data.selectedAudioCount, 1);
+  assert.equal(inspected.data.selectedClipName, "Voice");
+  assert.equal(inspected.data.targets.length, 1);
+
+  const resolved = JSON.parse(sandbox.PremiereAgent.resolveSilenceClipSelection(JSON.stringify({
+    sequenceKey: inspected.data.sequenceKey,
+    selectionKey: inspected.data.selectionKey
+  })));
+  assert.equal(resolved.ok, true, resolved.error);
+  assert.equal(resolved.data.targets[0].mediaPath, "C:\\media\\Voice.wav");
+});
+
+test("silence removal refreshes the staging timeline after QE razor DOM misses", () => {
+  const client = read("client/index.js");
+  const host = read("host/index.jsx");
+  const apply = client.match(/async function applySilenceRemoval\(\) \{([\s\S]*?)\n  function silenceRemovalPayload/);
+
+  assert.ok(apply, "applySilenceRemoval is missing");
+  assert.match(apply[1], /retryRanges\.length[\s\S]*?hostJsonCall\("refreshSilenceRemovalTransaction"/);
+  assert.match(host, /function refreshSilenceRemovalTransaction\(/);
+  assert.match(host, /openSilenceSequence\(transaction\.originalSequence\)[\s\S]*?openSilenceSequence\(stagedSequence\)/);
+  assert.match(host, /refreshSilenceRemovalTransaction:\s*function/);
 });

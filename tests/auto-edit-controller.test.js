@@ -11,6 +11,7 @@ const html = fs.readFileSync(path.join(root, "client", "index.html"), "utf8");
 const controllerSource = fs.readFileSync(path.join(root, "client", "index.js"), "utf8");
 const model = require(path.join(root, "client", "auto-edit-model.js"));
 const planner = require(path.join(root, "client", "auto-edit-planner.js"));
+const transaction = require(path.join(root, "client", "auto-edit-transaction.js"));
 const timelineInventoryModel = require(path.join(root, "client", "timeline-inventory-model.js"));
 
 function clone(value) {
@@ -213,12 +214,15 @@ function createFixture(options = {}) {
     autoEditProposal: null,
     autoEditProposalHash: "",
     autoEditSimulation: null,
-    autoEditCompatibilityAppliedHash: "",
+    autoEditAppliedProposalHash: "",
     autoEditLastResult: null,
     autoEditErrorStage: "",
     autoEditFeatureCapabilities: capabilities,
     activeTool: "autoEdit"
   };
+  let transactionAppliedCount = 0;
+  let transactionTotalOperations = 0;
+  let stagingFingerprint = "staging-0";
   async function hostJsonCall(name, payload) {
     hostCalls.push({ name, payload: clone(payload || {}) });
     if (name === "getTimelineInventory") {
@@ -232,6 +236,103 @@ function createFixture(options = {}) {
       safeApplyCalls.push(clone(payload));
       const result = typeof options.applyResult === "function" ? options.applyResult(payload) : options.applyResult;
       return JSON.stringify(result || { ok: true, data: { applied: payload.actions.length, failed: 0 } });
+    }
+    if (name === "authorizeAutoEditTransaction") {
+      if (options.transactionBeginResult) return JSON.stringify(options.transactionBeginResult);
+      return JSON.stringify({ ok: true, data: {
+        authorized: true,
+        authorizationId: "auto-edit-authorization-fixture-1",
+        authorizationHash: model.stableHash({ authorization: "fixture-1" }),
+        runHash: payload.runHash,
+        planHash: payload.planHash
+      } });
+    }
+    if (name === "beginAutoEditTransaction") {
+      transactionTotalOperations = payload.plan.operations.length;
+      transactionAppliedCount = 0;
+      stagingFingerprint = "staging-0";
+      return JSON.stringify({ ok: true, data: {
+        state: "ready",
+        transactionId: "auto-edit-fixture-1",
+        transactionHash: model.stableHash({ transaction: "fixture-1" }),
+        runHash: payload.runHash,
+        planHash: payload.planHash,
+        stagingFingerprint,
+        totalOperations: transactionTotalOperations,
+        appliedCount: 0,
+        maximumBatchSize: 4
+      } });
+    }
+    if (name === "applyAutoEditBatch") {
+      if (options.transactionBatchResult) return JSON.stringify(options.transactionBatchResult);
+      const appliedInBatch = Math.min(payload.batchSize, transactionTotalOperations - transactionAppliedCount);
+      transactionAppliedCount += appliedInBatch;
+      stagingFingerprint = `staging-${transactionAppliedCount}`;
+      if (payload.cancelRequested) {
+        return JSON.stringify({ ok: true, data: {
+          state: "rolledBack",
+          cancelled: true,
+          transactionId: payload.transactionId,
+          appliedCount: transactionAppliedCount,
+          totalOperations: transactionTotalOperations,
+          rollback: { attempted: true, ok: true, stagingDeleted: true, originalReopened: true }
+        } });
+      }
+      return JSON.stringify({ ok: true, data: {
+        state: transactionAppliedCount === transactionTotalOperations ? "applied" : "ready",
+        transactionId: payload.transactionId,
+        transactionHash: payload.transactionHash,
+        runHash: payload.runHash,
+        planHash: payload.planHash,
+        stagingFingerprint,
+        appliedCount: transactionAppliedCount,
+        totalOperations: transactionTotalOperations
+      } });
+    }
+    if (name === "inspectAutoEditTransaction") {
+      return JSON.stringify({ ok: true, data: {
+        state: "applied",
+        transactionId: payload.transactionId,
+        transactionHash: payload.transactionHash,
+        stagingFingerprint,
+        originalUnchanged: true,
+        originalNameUnchanged: true,
+        protectedCaptionFingerprintUnchanged: true,
+        stagingExists: true,
+        stagingActive: true,
+        appliedCount: transactionAppliedCount,
+        totalOperations: transactionTotalOperations
+      } });
+    }
+    if (name === "finalizeAutoEditTransaction") {
+      return JSON.stringify({ ok: true, data: {
+        state: "finalized",
+        transactionId: payload.transactionId,
+        transactionHash: payload.transactionHash,
+        originalIdentity: { sequenceKey: "seq-active" },
+        stagingIdentity: { sequenceKey: "seq-work" },
+        originalUnchanged: true,
+        stagingRetained: true,
+        stagingActive: true,
+        appliedCount: transactionAppliedCount,
+        totalOperations: transactionTotalOperations,
+        finalSnapshot: { sequence: { duration: options.finalDuration === undefined ? 13 : options.finalDuration } }
+      } });
+    }
+    if (name === "rollbackAutoEditTransaction") {
+      return JSON.stringify({ ok: true, data: {
+        state: "rolledBack",
+        transactionId: payload.transactionId,
+        rollback: { attempted: true, ok: true, stagingDeleted: true, originalReopened: true }
+      } });
+    }
+    if (name === "retryAutoEditCleanup") {
+      return JSON.stringify({ ok: true, data: {
+        state: "rolledBack",
+        transactionId: payload.transactionId,
+        cleanupRetried: true,
+        rollback: { attempted: true, ok: true, stagingDeleted: true, originalReopened: true }
+      } });
     }
     throw new Error(`forbidden host action: ${name}`);
   }
@@ -266,9 +367,10 @@ function createFixture(options = {}) {
     setTimeout,
     clearTimeout,
     document,
-    window: { TFAutoEditModel: model, TFAutoEditPlanner: fixturePlanner, TFAgentTimelineInventoryModel: timelineInventoryModel },
+    window: { TFAutoEditModel: model, TFAutoEditPlanner: fixturePlanner, TFAutoEditTransaction: transaction, TFAgentTimelineInventoryModel: timelineInventoryModel },
     autoEditModel: model,
     autoEditPlanner: fixturePlanner,
+    autoEditTransaction: transaction,
     timelineInventoryModel,
     timelineInventoryStore: timelineInventoryModel.createStore(),
     state,
@@ -278,7 +380,7 @@ function createFixture(options = {}) {
     HOST_ACTION_TIMEOUT_MS: 720000,
     SUBTITLE_CODEX_TIMEOUT_MS: 480000,
     SUBTITLE_CODEX_HARD_TIMEOUT_MS: 1800000,
-    SILENCE_DEFAULT_DB: -35,
+    SILENCE_DEFAULT_DB: -30,
     SILENCE_DEFAULT_MIN_DURATION: 0.5,
     hostJsonCall,
     parseHostResult: JSON.parse,
@@ -304,7 +406,7 @@ function createFixture(options = {}) {
     agentLocalRoot() { return "/tmp/tf-agent"; },
     result: null
   };
-  vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={openAutoEditWorkflow,wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,mapAutoEditCompatibilityActions,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
+  vm.runInNewContext(`${controllerSource.slice(blockStart, blockEnd)}\nresult={openAutoEditWorkflow,wireAutoEditEvents,scanAutoEditSequence,refreshAutoEditSequences,generateAutoEditProposal,cancelAutoEditAnalysis,applyAutoEditProposal,renderAutoEditPanel,buildAutoEditCodexPrompt};`, context, { filename: "client/index.js:auto-edit-controller" });
   context.result.wireAutoEditEvents();
   return { api: context.result, state, elements, hostCalls, safeApplyCalls, schemaWrites, codexCalls, cancelCalls, audioExportCalls, silenceAnalysisCalls, deletedFiles };
 }
@@ -339,6 +441,8 @@ test("Given a nested-only active sequence, When analysis starts, Then it waits f
   assert.equal(fixture.state.autoEditAnalysis, null);
   assert.equal(fixture.audioExportCalls.length, 1);
   assert.equal(fixture.silenceAnalysisCalls.length, 1);
+  assert.equal(fixture.silenceAnalysisCalls[0].thresholdDb, -30);
+  assert.equal(fixture.silenceAnalysisCalls[0].minDuration, 0.5);
 
   silence.resolve([{ start: 2, end: 4 }]);
   await running;
@@ -576,7 +680,7 @@ test("Given Codex ranks cuts that would leave a tiny retained island, When previ
   assert.equal(fixture.state.autoEditSimulation.valid, true);
 });
 
-test("Given Codex selects a keep-only review plan, When preview and apply run, Then the controller creates review markers without an empty-plan failure", async () => {
+test("Given Codex selects a keep-only review plan, When preview runs, Then structural apply stays disabled without fake marker success", async () => {
   const fixture = createFixture({
     codexRun({ prompt }) {
       const request = JSON.parse(prompt.slice(prompt.indexOf("{"))).selectionRequest;
@@ -599,10 +703,12 @@ test("Given Codex selects a keep-only review plan, When preview and apply run, T
   assert.doesNotMatch(fixture.elements.autoEditStatus.textContent, /AUTO_EDIT_EMPTY_PLAN/);
   assert.equal(fixture.state.autoEditProposal.status, "ready");
   assert.equal(fixture.state.autoEditProposal.plan.operations[0].action, "keep");
+  assert.equal(fixture.elements.applyAutoEditProposalButton.disabled, true);
   await fixture.api.applyAutoEditProposal();
-  assert.equal(fixture.safeApplyCalls.length, 1);
-  assert.equal(fixture.safeApplyCalls[0].actions.some((action) => action.type === "addSequenceMarker"), true);
-  assert.equal(fixture.state.autoEditLastResult.structuralApplied, false);
+  assert.equal(fixture.safeApplyCalls.length, 0);
+  assert.equal(fixture.hostCalls.some((call) => call.name === "beginAutoEditTransaction"), false);
+  assert.equal(fixture.state.autoEditLastResult, null);
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[preview\].*검증된 편집안/);
 });
 
 test("Given a free-form direction, When the controller writes the Codex output schema, Then all const properties retain explicit types", async () => {
@@ -743,16 +849,89 @@ test("Given duplicate scan clicks and an IME composition, When events race, Then
   assert.equal(fixture.elements.autoEditInstructionCount.textContent, "1 / 300");
 });
 
-test("Given a ready proposal, When compatibility apply runs, Then only mapped safe actions reach the host and false success is rejected", async () => {
-  const fixture = createFixture({ applyResult: { ok: true, data: { applied: 0, failed: 0 } } });
+test("Given a ready proposal, When structural preflight fails, Then the exact host stage is visible and success is not reported", async () => {
+  const fixture = createFixture({
+    transactionBeginResult: {
+      ok: false,
+      stage: "transaction.preflight.track",
+      code: "AUTO_EDIT_TRACK_LOCKED",
+      reason: "fixture track is locked",
+      error: "fixture track is locked"
+    }
+  });
   await scan(fixture);
   await fixture.api.generateAutoEditProposal();
   await fixture.api.applyAutoEditProposal();
-  const actions = fixture.safeApplyCalls[0].actions;
-  assert.equal(actions.length > 0, true);
-  assert.equal(actions.every((action) => ["addSequenceMarker", "setSequenceInOut", "setWorkArea", "selectClip"].includes(action.type)), true);
-  assert.equal(actions.some((action) => ["removeClip", "moveClip", "setClipDisabled"].includes(action.type)), false);
-  assert.match(fixture.elements.autoEditStatus.textContent, /\[apply\].*(0|불일치|완료)/);
+
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[apply\].*transaction\.preflight\.track.*AUTO_EDIT_TRACK_LOCKED.*fixture track is locked/);
   assert.equal(fixture.state.autoEditLastResult, null);
   assert.equal(fixture.state.autoEditProposal.status, "ready");
+  assert.equal(fixture.safeApplyCalls.length, 0);
+});
+
+test("Given a serialized proposal clone, When apply starts, Then the runtime planner receipt rejects it before host authorization", async () => {
+  const fixture = createFixture();
+  await scan(fixture);
+  await fixture.api.generateAutoEditProposal();
+  fixture.state.autoEditProposal = clone(fixture.state.autoEditProposal);
+  await fixture.api.applyAutoEditProposal();
+
+  assert.equal(fixture.hostCalls.some((call) => call.name === "authorizeAutoEditTransaction"), false);
+  assert.equal(fixture.state.autoEditLastResult, null);
+  assert.match(fixture.elements.autoEditStatus.textContent, /Proposal does not match the current analysis/);
+});
+
+test("Given a validated structural plan, When apply runs, Then the panel starts the host transaction instead of review markers", async () => {
+  const fixture = createFixture();
+  await scan(fixture);
+  await fixture.api.generateAutoEditProposal();
+  await fixture.api.applyAutoEditProposal();
+
+  const mutationCalls = fixture.hostCalls.filter((call) => call.name !== "getTimelineInventory");
+  assert.deepEqual(mutationCalls.map((call) => call.name), [
+    "authorizeAutoEditTransaction",
+    "beginAutoEditTransaction",
+    "applyAutoEditBatch",
+    "inspectAutoEditTransaction",
+    "finalizeAutoEditTransaction"
+  ]);
+  assert.equal(fixture.safeApplyCalls.length, 0);
+  assert.equal(fixture.state.autoEditLastResult.structuralApplied, true);
+  assert.equal(fixture.state.autoEditLastResult.actualDuration, 13);
+  assert.equal(fixture.state.autoEditLastResult.actualRemovedDuration, 2);
+  assert.equal(fixture.state.autoEditAppliedProposalHash, fixture.state.autoEditProposalHash);
+  assert.equal(fixture.elements.autoEditAppliedDuration.textContent, "13.0");
+  assert.equal(fixture.elements.autoEditAppliedDurationMetric.textContent, "13.0");
+  assert.match(fixture.elements.autoEditActionList.children[0].textContent, /3\.0 – 5\.0/);
+
+  const appliedCallCount = mutationCalls.length;
+  await fixture.api.applyAutoEditProposal();
+  assert.equal(fixture.hostCalls.filter((call) => call.name !== "getTimelineInventory").length, appliedCallCount);
+  assert.match(fixture.elements.autoEditStatus.textContent, /이미 작업 시퀀스에 적용/);
+  assert.equal(fixture.elements.applyAutoEditProposalButton.disabled, true);
+});
+
+test("Given a failed batch cleanup, When the host requests cleanup retry, Then the exact retry endpoint runs and success is not reported", async () => {
+  const fixture = createFixture({
+    transactionBatchResult: {
+      ok: false,
+      stage: "transaction.cleanup",
+      code: "AUTO_EDIT_CLEANUP_FAILED",
+      reason: "fixture staging delete failed",
+      error: "fixture staging delete failed",
+      rollback: { attempted: true, ok: false },
+      nextAction: "retry-cleanup"
+    }
+  });
+  await scan(fixture);
+  await fixture.api.generateAutoEditProposal();
+  await fixture.api.applyAutoEditProposal();
+
+  assert.deepEqual(
+    fixture.hostCalls.filter((call) => call.name !== "getTimelineInventory").map((call) => call.name),
+    ["authorizeAutoEditTransaction", "beginAutoEditTransaction", "applyAutoEditBatch", "retryAutoEditCleanup"]
+  );
+  assert.match(fixture.elements.autoEditStatus.textContent, /\[apply\].*transaction\.cleanup.*AUTO_EDIT_CLEANUP_FAILED.*fixture staging delete failed/);
+  assert.equal(fixture.state.autoEditLastResult, null);
+  assert.equal(fixture.state.autoEditAppliedProposalHash, "");
 });

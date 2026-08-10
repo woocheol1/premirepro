@@ -1,0 +1,62 @@
+[
+    {
+        "name":  "done-claim.json",
+        "bytes":  5145,
+        "sha256":  "41f3c167aeac94bcb935acb7fb711299f5e231529482ca479f76b630fb9c4a56"
+    },
+    {
+        "name":  "fixture-mutation-failure.tap",
+        "bytes":  2202,
+        "sha256":  "00f4cc870dfe02b5cbf6b42b386c8e2c2ae5413aed7b0830496bf175f08cbfb1"
+    },
+    {
+        "name":  "focused-1.tap",
+        "bytes":  554,
+        "sha256":  "6029f66777aa56b6c45134ba0311f2026b490def7e9c88038cb86c1fc8baacad"
+    },
+    {
+        "name":  "focused-2.tap",
+        "bytes":  555,
+        "sha256":  "7238c7f7612f2de6ffb662aba5654f9b7320c45a9bae444a257280c50bda8da3"
+    },
+    {
+        "name":  "focused-restored.tap",
+        "bytes":  555,
+        "sha256":  "be7e753fe7060695775ba4df9078956ee285eec75c58f5bb0e4fead8e39337a2"
+    },
+    {
+        "name":  "HEAD.txt",
+        "bytes":  42,
+        "sha256":  "b425591cb41358a959f774cea01a3c47ca427a5954b134cb895c4151bacfde2a"
+    },
+    {
+        "name":  "required-three-file-suite.tap",
+        "bytes":  63537,
+        "sha256":  "36f841c48d25168f5ba25877bf09e40c7b6f8221cdbc6324507b08db1d5885f4"
+    },
+    {
+        "name":  "run-summary.json",
+        "bytes":  2518,
+        "sha256":  "eced3203ce2259aae72d9e60cd296fa4de378cf54d8b1fe831a407e497eef925"
+    },
+    {
+        "name":  "scope-numstat.txt",
+        "bytes":  89,
+        "sha256":  "7981888e4deb066f7a04c2bc0bb9cdb55d0c11d8444c06e420b26e0934d5d42f"
+    },
+    {
+        "name":  "status.txt",
+        "bytes":  130,
+        "sha256":  "4121ed7d219a21a2d7c99643b306ee95c89b3eb65e4e5851d76ca783c12f3649"
+    },
+    {
+        "name":  "target-hashes-after.json",
+        "bytes":  1777,
+        "sha256":  "79a5ea3d54875ecf48a17656b3823fe4ff7839c300e6ad3ab6ac2edec635d01e"
+    },
+    {
+        "name":  "target-hashes-before.json",
+        "bytes":  1777,
+        "sha256":  "79a5ea3d54875ecf48a17656b3823fe4ff7839c300e6ad3ab6ac2edec635d01e"
+    }
+]

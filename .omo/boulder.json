@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "active_work_id": "premiere-openmontage-auto-edit",
+  "active_work_id": "untimed-reference-script-subtitles",
   "works": {
     "tts-typecast-elevenlabs-catalog": {
       "work_id": "tts-typecast-elevenlabs-catalog",
@@ -18,6 +18,16 @@
       "plan_name": "premiere-openmontage-auto-edit",
       "session_ids": [
         "codex:root-premiere-openmontage-auto-edit-20260802"
+      ],
+      "status": "paused",
+      "worktree_path": null
+    },
+    "untimed-reference-script-subtitles": {
+      "work_id": "untimed-reference-script-subtitles",
+      "active_plan": ".omo/plans/untimed-reference-script-subtitles.md",
+      "plan_name": "untimed-reference-script-subtitles",
+      "session_ids": [
+        "codex:019feaea-109d-7c03-8b11-9be59739fe2a"
       ],
       "status": "active",
       "worktree_path": null

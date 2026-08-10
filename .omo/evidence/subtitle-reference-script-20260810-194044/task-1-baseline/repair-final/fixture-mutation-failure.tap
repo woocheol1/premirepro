@@ -1,0 +1,66 @@
+TAP version 13
+# Subtest: reference OFF preserves the managed-worker audio-only generation contract
+not ok 1 - reference OFF preserves the managed-worker audio-only generation contract
+  ---
+  duration_ms: 31.8539
+  type: 'test'
+  location: 'F:\\CursorDevelopment\\app\\premirepro\\tests\\subtitle-reference-script-controller.test.js:687:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        action: 'transcribe',
+        audioPath: 'C:\\Temp\\premiere-agent-subtitle-baseline\\audio.wav',
+        batchSize: 8,
+        language: 'ko',
+        model: 'large-v3-turbo',
+        outputDir: 'C:\\Temp\\premiere-agent-subtitle-baseline\\run-fixed',
+    +   reference: {
+    +     enabled: false,
+    +     text: 'REF_SECRET_SENTINEL'
+    +   }
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    action: 'transcribe'
+    audioPath: 'C:\\Temp\\premiere-agent-subtitle-baseline\\audio.wav'
+    outputDir: 'C:\\Temp\\premiere-agent-subtitle-baseline\\run-fixed'
+    model: 'large-v3-turbo'
+    language: 'ko'
+    batchSize: 8
+  actual:
+    action: 'transcribe'
+    audioPath: 'C:\\Temp\\premiere-agent-subtitle-baseline\\audio.wav'
+    outputDir: 'C:\\Temp\\premiere-agent-subtitle-baseline\\run-fixed'
+    model: 'large-v3-turbo'
+    language: 'ko'
+    batchSize: 8
+    reference:
+      enabled: false
+      text: 'REF_SECRET_SENTINEL'
+  operator: 'deepStrictEqual'
+  stack: |-
+    runAudioOnlyFixture (F:\CursorDevelopment\app\premirepro\tests\subtitle-reference-script-controller.test.js:601:12)
+    async TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-reference-script-controller.test.js:688:17)
+    async Test.run (node:internal/test_runner/test:1332:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3)
+  ...
+# Subtest: reference OFF preserves the forced direct-CLI audio-only generation contract
+ok 2 - reference OFF preserves the forced direct-CLI audio-only generation contract
+  ---
+  duration_ms: 47.4529
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 160.0015

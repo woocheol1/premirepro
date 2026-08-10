@@ -836,6 +836,248 @@ test("subtitle word list keeps noun candidates only and records the first captio
   ]);
 });
 
+test("subtitle duration single applies a rounded duration without changing starts or metadata", () => {
+  const entries = [
+    {
+      index: 10,
+      start: 0,
+      end: 0.8,
+      text: "first caption",
+      role: "keep-first",
+      metadata: { lane: "A" },
+      words: [
+        { text: "first", start: 0.1, end: 0.4, confidence: 0.9 },
+        { text: "caption", start: 0.45, end: 0.7, confidence: 0.8 }
+      ]
+    },
+    { index: 20, start: 3, end: 3.8, text: "second caption", role: "keep-second", metadata: { lane: "B" } },
+    { index: 30, start: 6, end: 6.8, text: "third caption", role: "keep-third", metadata: { lane: "C" } }
+  ];
+  const before = structuredClone(entries);
+  const result = subtitle.setSubtitleEntryDuration(entries, 0, 2.3456, { start: 0, end: 9 });
+
+  assert.equal(subtitle.normalizeSubtitleDurationSeconds(2.3456), 2.346);
+  assert.equal(result.ok, true);
+  assert.equal(result.requestedSeconds, 2.346);
+  assert.equal(result.appliedCount, 1);
+  assert.equal(result.clampedCount, 0);
+  assert.deepEqual(result.entries.map((entry) => entry.end), [2.346, 3.8, 6.8]);
+  assert.deepEqual(result.entries.map((entry) => entry.start), [0, 3, 6]);
+  assert.equal(result.entries[0].index, 10);
+  assert.equal(result.entries[0].role, "keep-first");
+  assert.deepEqual(result.entries[0].metadata, { lane: "A" });
+  assert.deepEqual(result.entries[0].words, entries[0].words);
+  assert.deepEqual(entries, before);
+});
+
+test("subtitle duration single clamps to the next caption start and reports the clamp", () => {
+  const result = subtitle.setSubtitleEntryDuration([
+    { index: 1, start: 0, end: 0.8, text: "first" },
+    { index: 2, start: 3, end: 3.8, text: "second" }
+  ], 0, 5, { start: 0, end: 9 });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.entries[0].end, 3);
+  assert.equal(result.entries[0].start, 0);
+  assert.equal(result.clampedCount, 1);
+});
+
+test("subtitle duration single clamps to the finite selection end", () => {
+  const result = subtitle.setSubtitleEntryDuration([
+    { index: 1, start: 0, end: 0.8, text: "first" },
+    { index: 2, start: 3, end: 3.8, text: "second" },
+    { index: 3, start: 6, end: 6.8, text: "third" }
+  ], 2, 5, { start: 0, end: 8 });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.entries[2].end, 8);
+  assert.equal(result.clampedCount, 1);
+});
+
+test("subtitle duration uses the original maximum end when the bound end is Infinity", () => {
+  const entries = [
+    { index: 1, start: 0, end: 0.8, text: "first" },
+    { index: 2, start: 3, end: 3.8, text: "second" },
+    { index: 3, start: 6, end: 7.25, text: "third" }
+  ];
+  const result = subtitle.setSubtitleEntryDuration(entries, 2, 30, { start: 0, end: Infinity });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.entries[2].end, 7.25);
+  assert.equal(result.clampedCount, 1);
+});
+
+test("subtitle duration all applies atomically to every caption", () => {
+  const entries = [
+    { index: 1, start: 0, end: 0.8, text: "first" },
+    { index: 2, start: 3, end: 3.8, text: "second" },
+    { index: 3, start: 6, end: 6.8, text: "third" }
+  ];
+  const before = structuredClone(entries);
+  const result = subtitle.setAllSubtitleDurations(entries, 1.5, { start: 0, end: 9 });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.entries.map((entry) => entry.start), [0, 3, 6]);
+  assert.deepEqual(result.entries.map((entry) => entry.end), [1.5, 4.5, 7.5]);
+  assert.equal(result.requestedSeconds, 1.5);
+  assert.equal(result.appliedCount, 3);
+  assert.equal(result.clampedCount, 0);
+  assert.deepEqual(entries, before);
+});
+
+test("subtitle duration deletes the entire words property when timed words do not fit the new span", () => {
+  const cases = [
+    { start: NaN, end: 0.4 },
+    { start: -0.1, end: 0.4 },
+    { start: 0.1, end: 2.1 }
+  ];
+
+  cases.forEach((timing) => {
+    const entries = [
+      { index: 1, start: 0, end: 0.8, text: "first", words: [{ text: "bad", start: timing.start, end: timing.end }] },
+      { index: 2, start: 3, end: 3.8, text: "second" }
+    ];
+    const result = subtitle.setSubtitleEntryDuration(entries, 0, 1, { start: 0, end: 9 });
+    assert.equal(result.ok, true);
+    assert.equal("words" in result.entries[0], false);
+  });
+});
+
+test("subtitle duration preserves every in-range words array and its item shape", () => {
+  const entries = [{
+    index: 1,
+    start: 0,
+    end: 0.8,
+    text: "first",
+    words: [{ word: "first", start: 0.1, end: 0.9, custom: { keep: true } }]
+  }];
+  const beforeWords = structuredClone(entries[0].words);
+  const result = subtitle.setSubtitleEntryDuration(entries, 0, 1.2, { start: 0, end: 9 });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.entries[0].words, beforeWords);
+});
+
+test("subtitle duration rejects invalid inputs with typed failures and unchanged entries", () => {
+  const source = [
+    { index: 1, start: 0, end: 0.8, text: "first" },
+    { index: 2, start: 3, end: 3.8, text: "second" }
+  ];
+  const snapshot = structuredClone(source);
+  const failures = [
+    ["INVALID_DURATION", () => subtitle.setSubtitleEntryDuration(source, 0, 0.19, { start: 0, end: 9 })],
+    ["INVALID_DURATION", () => subtitle.setSubtitleEntryDuration(source, 0, 30.01, { start: 0, end: 9 })],
+    ["INVALID_DURATION", () => subtitle.setSubtitleEntryDuration(source, 0, NaN, { start: 0, end: 9 })],
+    ["INVALID_DURATION", () => subtitle.setSubtitleEntryDuration(source, 0, Infinity, { start: 0, end: 9 })],
+    ["INVALID_INDEX", () => subtitle.setSubtitleEntryDuration(source, -1, 1, { start: 0, end: 9 })],
+    ["INVALID_INDEX", () => subtitle.setSubtitleEntryDuration(source, 99, 1, { start: 0, end: 9 })],
+    ["EMPTY_ENTRIES", () => subtitle.setAllSubtitleDurations([], 1, { start: 0, end: 9 })],
+    ["INVALID_BOUNDS", () => subtitle.setAllSubtitleDurations(source, 1, undefined)],
+    ["INVALID_BOUNDS", () => subtitle.setAllSubtitleDurations(source, 1, { start: 3, end: 3 })],
+    ["INVALID_BOUNDS", () => subtitle.setAllSubtitleDurations(source, 1, { start: -1, end: 9 })]
+  ];
+
+  failures.forEach(([code, run]) => {
+    const result = run();
+    assert.equal(result.ok, false);
+    assert.equal(result.code, code);
+    assert.deepEqual(result.entries, code === "EMPTY_ENTRIES" ? [] : snapshot);
+  });
+  assert.deepEqual(source, snapshot);
+});
+
+test("subtitle duration rejects invalid starts, ordering, and overlap", () => {
+  const invalidFixtures = [
+    [
+      { index: 1, start: 0, end: 0.8, text: "first" },
+      { index: 2, start: NaN, end: 3.8, text: "bad" }
+    ],
+    [
+      { index: 1, start: 0, end: 0.8, text: "first" },
+      { index: 2, start: 2, end: 1.9, text: "inverted" }
+    ],
+    [
+      { index: 1, start: 0, end: 3.1, text: "overlap" },
+      { index: 2, start: 3, end: 3.8, text: "second" }
+    ]
+  ];
+
+  invalidFixtures.forEach((entries) => {
+    const result = subtitle.setAllSubtitleDurations(entries, 1, { start: 0, end: 9 });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, "INVALID_BOUNDS");
+  });
+});
+
+test("subtitle duration batch rolls back when any available slot is shorter than 0.2 seconds", () => {
+  const entries = [
+    { index: 1, start: 0, end: 1, text: "first" },
+    { index: 2, start: 2, end: 2.1, text: "short final slot" }
+  ];
+  const before = structuredClone(entries);
+  const result = subtitle.setAllSubtitleDurations(entries, 1, { start: 0, end: 2.1 });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "INSUFFICIENT_SLOT");
+  assert.deepEqual(result.entries, before);
+  assert.deepEqual(entries, before);
+});
+
+test("subtitle duration accepts an exact 0.2 second single slot despite binary floating point", () => {
+  const result = subtitle.setSubtitleEntryDuration([
+    { index: 1, start: 0.1, end: 0.2, text: "exact single slot" }
+  ], 0, 0.2, { start: 0, end: 0.3 });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.code, undefined);
+  assert.equal(result.entries[0].start, 0.1);
+  assert.equal(result.entries[0].end, 0.3);
+});
+
+test("subtitle duration accepts exact 0.2 second slots for every batch entry", () => {
+  const result = subtitle.setAllSubtitleDurations([
+    { index: 1, start: 0.1, end: 0.2, text: "first exact slot" },
+    { index: 2, start: 0.5, end: 0.6, text: "second exact slot" }
+  ], 0.2, { start: 0, end: 0.7 });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.entries.map((entry) => entry.start), [0.1, 0.5]);
+  assert.deepEqual(result.entries.map((entry) => entry.end), [0.3, 0.7]);
+  assert.equal(result.appliedCount, 2);
+  assert.equal(result.clampedCount, 0);
+});
+
+test("subtitle duration preserves valid metadata-only timed words", () => {
+  const words = [
+    { start: 0.11, end: 0.2, tokenIndex: 4, score: 0.91 },
+    { start: 0.21, end: 0.29, tokenIndex: 5, score: 0.88 }
+  ];
+  const result = subtitle.setSubtitleEntryDuration([
+    { index: 1, start: 0.1, end: 0.9, text: "metadata words", words: words }
+  ], 0, 0.2, { start: 0, end: 0.3 });
+
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.entries[0].words, words);
+  assert.deepEqual(result.entries[0].words, [
+    { start: 0.11, end: 0.2, tokenIndex: 4, score: 0.91 },
+    { start: 0.21, end: 0.29, tokenIndex: 5, score: 0.88 }
+  ]);
+});
+
+test("subtitle duration results keep the documented timing result shape", () => {
+  const success = subtitle.setSubtitleEntryDuration([
+    { index: 1, start: 0, end: 1, text: "first" }
+  ], 0, 2, { start: 0, end: 3 });
+  const failure = subtitle.setSubtitleEntryDuration([
+    { index: 1, start: 0, end: 1, text: "first" }
+  ], 0, 0.19, { start: 0, end: 3 });
+
+  assert.deepEqual(Object.keys(success).sort(), ["appliedCount", "clampedCount", "entries", "ok", "requestedSeconds"]);
+  assert.deepEqual(Object.keys(failure).sort(), ["code", "entries", "error", "ok"]);
+  assert.equal(typeof success.entries[0].start, "number");
+  assert.equal(typeof success.entries[0].end, "number");
+});
+
 test("subtitle word list excludes Korean predicates, modifiers, and adverbs while retaining nominal stems", () => {
   const words = subtitle.buildSubtitleWordList([
     {

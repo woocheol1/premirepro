@@ -1,0 +1,9 @@
+node --check client/index.js
+node --check tests/subtitle-reference-suggestion-controller.test.js
+node --check browser-fixture.js
+git diff --check (Todo6 targets)
+warning: in the working copy of 'client/index.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/styles.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/panel-regressions.test.js', LF will be replaced by CRLF the next time Git touches it
+PASS syntax and diff checks

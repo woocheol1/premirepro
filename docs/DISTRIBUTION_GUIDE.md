@@ -58,7 +58,7 @@ The builder:
 - creates a verified payload with `package-premiere-agent.ps1`
 - verifies that payload with `verify-premiere-agent-package.ps1`
 - compiles `installer/TF-agent.iss` with Inno Setup
-- writes `dist/release/TF-agent-<version>-setup.exe` by default, or the `-OutputRoot` you provide
+- writes `dist/release/TF-agent-<version>-setup.exe` and `dist/release/TF-agent-<version>-update.exe` by default, or the `-OutputRoot` you provide
 - does not require a user-specific path or a fixed checkout location
 
 The build machine must have Inno Setup installed. The builder finds the compiler in this order:
@@ -77,7 +77,7 @@ The generated installer expands the verified payload under:
 
 It installs the base CEP panel automatically by running the bundled `install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` with Windows PowerShell after the verified files are installed. A non-zero panel-install exit code fails the setup instead of leaving a silent payload-only installation.
 
-The installer does not silently install Codex CLI, NVIDIA drivers, or optional engines. It adds `TF agent Setup Center` to the current user's Start menu and offers to launch it once after installation. The setup choice remains explicit.
+The installer never installs NVIDIA drivers or credentials. It adds `TF agent Automatic Setup and Repair` to the current user's Start menu and launches the state-driven full setup after installation. The flow checks every applicable component, skips healthy items, installs missing items, and pauses only for unavoidable Codex authentication.
 
 ```text
 docs\INSTALL-MANUAL-KO.md
@@ -87,7 +87,7 @@ If the automatic base install fails, run `powershell.exe -NoProfile -ExecutionPo
 
 ## TF agent setup center
 
-The public installer creates a Start menu shortcut named `TF agent Setup Center` and shows a checked post-install option to launch it once. The setup center still waits for the user to select recommended or full setup; no background service or startup task is registered.
+The public installer creates a Start menu shortcut named `TF agent Automatic Setup and Repair` and shows a checked post-install option to launch it once. There is no component-number choice and no background service or startup task is registered.
 
 For an internal QA payload folder, or for recovery from the installed payload, start the setup center manually:
 
@@ -95,20 +95,20 @@ For an internal QA payload folder, or for recovery from the installed payload, s
 .\setup-tf-agent.cmd
 ```
 
-The `.cmd` launcher calls `setup-tf-agent.ps1` with `ExecutionPolicy Bypass`, which avoids the default Windows script-execution-policy block on first run. The setup center checks the machine, shows a status table, and makes the recommended path the default. Press `Enter` or choose `1`; the setup center automatically checks current status, skips ready items, installs missing required items, and prints a failure summary with the underlying error if a step fails:
+The `.cmd` launcher calls `setup-tf-agent.ps1` with `ExecutionPolicy Bypass`, which avoids the default Windows script-execution-policy block on first run. With no arguments it runs full automatic setup: it checks current status, skips ready items, installs missing applicable items, and prints a failure summary with the underlying error if a step fails:
 
 1. installing the Premiere CEP panel
 2. installing or locating Codex CLI
 3. installing the shared, pinned FFmpeg runtime under `%LOCALAPPDATA%\TFAgent\tools\ffmpeg`
 
-Choose `2` for full automatic setup. It runs the required setup above, then automatically checks and installs:
+The same automatic flow also checks and installs when applicable:
 
 - a private Python 3.11 runtime bootstrapped by a pinned, hash-verified `uv`
 - an isolated WhisperX environment and initial model cache
 - an isolated Supertonic environment and samples
 - an isolated cloud TTS provider environment
 
-Other menu items still exist for targeted repair and official setup links.
+Targeted modes remain available only for diagnostics and support.
 
 Useful modes:
 
@@ -205,9 +205,11 @@ For public distribution:
 
 1. Close Premiere Pro if it is running.
 2. Run `TF-agent-<version>-setup.exe`. The installer copies the verified payload and installs the base TF agent CEP panel automatically.
-3. Restart Premiere Pro.
-4. Open `Window > Extensions (Legacy) > TF agent`.
-5. Use the post-install Setup Center option, or open it later from the Start menu. The status table skips ready items and reports the exact failed step.
+3. Let Automatic Setup and Repair check every applicable component. Healthy items are skipped.
+4. Restart Premiere Pro.
+5. Open `Window > Extensions (Legacy) > TF agent`.
+
+For an existing installation, run `TF-agent-<version>-update.exe`. It refreshes the verified plugin payload, uses the same state checks, and does not reinstall healthy runtimes. If a release introduces a new required component, that component alone is installed by the automatic flow.
 
 ### Managed runtime layout and lifecycle
 
@@ -418,8 +420,8 @@ Run this checklist on at least one path with spaces, such as `C:\Temp\TF agent i
 3. Confirm `%LOCALAPPDATA%\TFAgent\installer\payload\docs\INSTALL-MANUAL-KO.md` exists.
 4. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\CSXS\manifest.xml` exists.
 5. Confirm `%APPDATA%\Adobe\CEP\extensions\com.dnal.premiereagent\client\codex-adapter.js` exists.
-6. Confirm `TF agent Setup Center` is available in the Start menu.
-7. Confirm optional runtimes are not installed until the user selects a setup mode.
+6. Confirm `TF agent Automatic Setup and Repair` is available in the Start menu.
+7. Confirm healthy runtimes are skipped and only missing applicable components are installed.
 8. Open Premiere Pro and verify `Window > Extensions (Legacy) > TF agent` appears.
 9. With Codex CLI installed and authenticated, run a Codex-backed panel action and confirm it starts.
 10. Temporarily remove or rename the Codex CLI candidate path and confirm the setup center and panel report a clear Codex CLI missing/login message instead of silently failing.
@@ -455,7 +457,7 @@ If an engine setup fails, verify Python, NVIDIA driver/CUDA availability, packag
 
 4. Keep the generated folder, `.zip`, and `.exe` only if needed for QA.
 5. Test the executable installer on a clean Windows user profile when possible.
-6. Copy only `TF-agent-<version>-setup.exe` into `dist\release` for public distribution.
+6. Copy only `TF-agent-<version>-setup.exe` and `TF-agent-<version>-update.exe` into `dist\release` for public distribution.
 7. Do not distribute raw zip packages or extracted payload folders except to internal QA.
 
 ## Prohibited distribution behavior

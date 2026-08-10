@@ -1,0 +1,362 @@
+﻿--- client/index.js:59-64
+59:   var mediaSearchModel = window.TFAgentMediaSearchModel || {};
+60:   var subtitleNgModel = window.TFAgentSubtitleNgModel || requireOptionalSubtitleNgModel();
+61:   var subtitleCodexModel = window.TFAgentSubtitleCodexModel || requireOptionalSubtitleCodexModel();
+62:   var subtitleHistoryModel = window.TFAgentSubtitleHistoryModel || requireOptionalSubtitleHistoryModel();
+63:   var subtitleReferenceModel = window.TFAgentSubtitleReferenceModel || {};
+64:   var ttsTextModel = window.TFAgentTtsTextModel || requireOptionalTtsTextModel();
+--- client/index.js:1747-1909
+1747:   function snapshotSubtitleReferenceRun(cancelToken) {
+1748:     var ownerKey = subtitleReferenceOwnerKey();
+1749:     var session;
+1750:     var enabled;
+1751:     syncSubtitleReferenceScriptUi();
+1752:     session = subtitleReferenceSessionForOwner(ownerKey, !!ownerKey);
+1753:     enabled = !!(session && session.enabled === true);
+1754:     if (session) {
+1755:       session.analysis = null;
+1756:       session.runToken = cancelToken || null;
+1757:     }
+1758:     return Object.freeze({
+1759:       enabled: enabled,
+1760:       text: enabled && session ? String(session.text || "") : "",
+1761:       ownerKey: ownerKey,
+1762:       runToken: cancelToken || null
+1763:     });
+1764:   }
+1765: 
+1766:   function normalizeSubtitleReferenceRunSnapshot(snapshot) {
+1767:     var normalized;
+1768:     if (!snapshot || snapshot.enabled !== true) {
+1769:       return { ok: false, snapshot: null, analysis: null };
+1770:     }
+1771:     try {
+1772:       if (!subtitleReferenceModel || typeof subtitleReferenceModel.normalizeReferenceScript !== "function") {
+1773:         throw new Error("Reference analyzer unavailable");
+1774:       }
+1775:       normalized = subtitleReferenceModel.normalizeReferenceScript(String(snapshot.text || ""));
+1776:     } catch (_) {
+1777:       return {
+1778:         ok: false,
+1779:         snapshot: null,
+1780:         analysis: {
+1781:           status: "warning",
+1782:           fallbackReason: "REFERENCE_ANALYSIS_FAILED",
+1783:           alignment: null,
+1784:           suggestions: []
+1785:         }
+1786:       };
+1787:     }
+1788:     if (!normalized || normalized.ok !== true) {
+1789:       return {
+1790:         ok: false,
+1791:         snapshot: null,
+1792:         analysis: {
+1793:           status: "skipped",
+1794:           fallbackReason: normalized && normalized.fallbackReason ? normalized.fallbackReason : "invalid-reference",
+1795:           alignment: null,
+1796:           suggestions: []
+1797:         }
+1798:       };
+1799:     }
+1800:     return {
+1801:       ok: true,
+1802:       snapshot: Object.freeze({
+1803:         enabled: true,
+1804:         text: normalized.text,
+1805:         ownerKey: snapshot.ownerKey,
+1806:         runToken: snapshot.runToken
+1807:       }),
+1808:       analysis: null
+1809:     };
+1810:   }
+1811: 
+1812:   async function analyzeReferenceRun(snapshot, whisperxResult, generatedSubtitleResult) {
+1813:     var sidecar;
+1814:     var alignment;
+1815:     var suggestions;
+1816:     try {
+1817:       if (!snapshot || snapshot.enabled !== true || !snapshot.text || !whisperxResult ||
+1818:           !generatedSubtitleResult || !Array.isArray(generatedSubtitleResult.processedEntries) ||
+1819:           !subtitleReferenceModel ||
+1820:           typeof subtitleReferenceModel.readReferenceWordSidecar !== "function" ||
+1821:           typeof subtitleReferenceModel.alignReferenceToTranscript !== "function" ||
+1822:           typeof subtitleReferenceModel.buildReferenceSuggestions !== "function") {
+1823:         throw new Error("Reference analyzer unavailable");
+1824:       }
+1825:       sidecar = await Promise.resolve(subtitleReferenceModel.readReferenceWordSidecar(generatedSubtitleResult.rawJsonText || ""));
+1826:       alignment = await Promise.resolve(subtitleReferenceModel.alignReferenceToTranscript(
+1827:         generatedSubtitleResult.processedEntries,
+1828:         snapshot.text,
+1829:         sidecar
+1830:       ));
+1831:       if (!alignment || alignment.fallbackReason) {
+1832:         return {
+1833:           status: "warning",
+1834:           fallbackReason: alignment && alignment.fallbackReason ? alignment.fallbackReason : "REFERENCE_ANALYSIS_FAILED",
+1835:           alignment: alignment || null,
+1836:           suggestions: []
+1837:         };
+1838:       }
+1839:       suggestions = await Promise.resolve(subtitleReferenceModel.buildReferenceSuggestions(alignment));
+1840:       return {
+1841:         status: "ready",
+1842:         fallbackReason: "",
+1843:         alignment: alignment,
+1844:         suggestions: Array.isArray(suggestions) ? suggestions : []
+1845:       };
+1846:     } catch (_) {
+1847:       return {
+1848:         status: "warning",
+1849:         fallbackReason: "REFERENCE_ANALYSIS_FAILED",
+1850:         alignment: null,
+1851:         suggestions: []
+1852:       };
+1853:     }
+1854:   }
+1855: 
+1856:   function publishSubtitleReferenceRunAnalysis(snapshot, analysis, generatedSubtitleResult) {
+1857:     var session;
+1858:     if (!snapshot || snapshot.enabled !== true || !snapshot.ownerKey || !snapshot.runToken || snapshot.runToken.cancelled ||
+1859:         !analysis || !generatedSubtitleResult || state.subtitleResult !== generatedSubtitleResult) {
+1860:       return false;
+1861:     }
+1862:     if (subtitleReferenceOwnerKey() !== snapshot.ownerKey) {
+1863:       return false;
+1864:     }
+1865:     session = subtitleReferenceSessionForOwner(snapshot.ownerKey, false);
+1866:     if (!session || session.runToken !== snapshot.runToken) {
+1867:       return false;
+1868:     }
+1869:     session.analysis = analysis === undefined ? null : analysis;
+1870:     return true;
+1871:   }
+1872: 
+1873:   function throwIfSubtitleReferenceOwnerStale(snapshot) {
+1874:     var error;
+1875:     if (!snapshot || !snapshot.ownerKey || subtitleReferenceOwnerKey() === snapshot.ownerKey) {
+1876:       return;
+1877:     }
+1878:     error = new Error("자막 생성 중 선택한 시퀀스가 바뀌었습니다. 선택한 시퀀스를 다시 새로고침하세요.");
+1879:     error.subtitleSequenceChanged = true;
+1880:     throw error;
+1881:   }
+1882: 
+1883:   function subtitleReferenceAnalysisWarningText() {
+1884:     var translated;
+1885:     if (window.TFAgentI18n && typeof window.TFAgentI18n.translate === "function") {
+1886:       translated = window.TFAgentI18n.translate("subtitle.referenceScript.analyzerWarning");
+1887:       if (translated) {
+1888:         return translated;
+1889:       }
+1890:     }
+1891:     return "참고 스크립트 분석을 건너뛰고 음성 인식 결과를 유지합니다.";
+1892:   }
+1893: 
+1894:   function setSubtitleReferenceAnalysisStatus(analysis) {
+1895:     var warning;
+1896:     if (!analysis || analysis.status === "ready") {
+1897:       if (els.subtitleReferenceScriptStatus) {
+1898:         els.subtitleReferenceScriptStatus.textContent = "";
+1899:         els.subtitleReferenceScriptStatus.hidden = true;
+1900:       }
+1901:       return "";
+1902:     }
+1903:     warning = subtitleReferenceAnalysisWarningText();
+1904:     if (els.subtitleReferenceScriptStatus) {
+1905:       els.subtitleReferenceScriptStatus.textContent = warning;
+1906:       els.subtitleReferenceScriptStatus.hidden = false;
+1907:     }
+1908:     return warning;
+1909:   }
+--- client/index.js:31821-32010
+31821:   async function generateSubtitleFromSelection() {
+31822:     var options;
+31823:     var target;
+31824:     var runDir;
+31825:     var wavPath;
+31826:     var srtPath;
+31827:     var whisperxResult;
+31828:     var rawSrtText;
+31829:     var rawJsonText;
+31830:     var previousSubtitleResult;
+31831:     var previousSubtitleHistoryId;
+31832:     var freshTarget;
+31833:     var projectContext;
+31834:     var generatedSubtitleResult;
+31835:     var historyRecord;
+31836:     var savedHistoryRecord;
+31837:     var historyStatusSuffix = "";
+31838:     var cancelToken;
+31839:     var referenceSnapshot;
+31840:     var referenceAnalysisSnapshot;
+31841:     var preparedReferenceAnalysis;
+31842:     var pendingReferenceAnalysis = null;
+31843:     var referenceAnalysisWarning = "";
+31844:     if (state.subtitleBusy) {
+31845:       return;
+31846:     }
+31847:     if (!hasSubtitleGenerationTarget()) {
+31848:       setSubtitleStatus("자막 생성 구간을 선택한 뒤 자막 생성을 실행하세요.", true);
+31849:       return;
+31850:     }
+31851:     previousSubtitleResult = state.subtitleResult;
+31852:     previousSubtitleHistoryId = state.activeSubtitleHistoryId;
+31853:     cancelToken = { cancelled: false };
+31854:     state.subtitleGenerationCancelToken = cancelToken;
+31855:     referenceSnapshot = snapshotSubtitleReferenceRun(cancelToken);
+31856:     setSubtitleBusy(true);
+31857:     try {
+31858:       setSubtitleStage("target", 5, "자막 구간 확인 중", { indeterminate: true });
+31859:       if (state.subtitleSourceBusy) {
+31860:         setSubtitleStage("target", 10, "자막 구간 새로고침 완료 대기 중", { indeterminate: true });
+31861:         setSubtitleStatus("자막 구간을 확인 중입니다. 완료 후 다시 실행하세요.");
+31862:         throw new Error("시퀀스 새로고침이 끝난 뒤 다시 실행하세요.");
+31863:       }
+31864:       if (state.subtitleEngineBusy) {
+31865:         throw new Error("자막 엔진 상태 확인이 끝난 뒤 다시 실행하세요.");
+31866:       }
+31867:       if (state.hostPremiere === false) {
+31868:         throw new Error("Premiere Pro 호스트가 감지되지 않았습니다. Premiere Pro에서 패널을 다시 열어 주세요.");
+31869:       }
+31870:       freshTarget = await ensureFreshSubtitleTargetsForAction("자막 생성");
+31871:       throwIfSubtitleGenerationCancelled(cancelToken);
+31872:       target = freshTarget.target;
+31873:       projectContext = freshTarget.context;
+31874:       if (!target) {
+31875:         throw new Error("자막을 만들 타임라인 구간을 선택하세요.");
+31876:       }
+31877:       if (!subtitleTargetMatchesCurrentSequence(target, projectContext)) {
+31878:         clearSubtitleTargetsForSequenceChange({ keepSelectedSequence: true });
+31879:         setSubtitleStatus("타임라인 대상이 바뀌어 자막 구간을 다시 불러옵니다. 이전 구간으로 진행하지 않습니다.", true);
+31880:         throw new Error("시퀀스 새로고침이 끝난 뒤 다시 실행하세요.");
+31881:       }
+31882:       options = subtitlePayload();
+31883:       setSubtitleStage("target", 15, "자막 엔진 확인 중", { indeterminate: true });
+31884:       await ensureSubtitleEngineReadyForGeneration();
+31885:       throwIfSubtitleGenerationCancelled(cancelToken);
+31886:       requireAudioAnalyzer();
+31887:       setSubtitleStage("target", 15, "타임라인 구간 확인 중", { indeterminate: true });
+31888:       setSubtitleStatus("선택한 타임라인 구간의 오디오 조각을 확인하는 중입니다.");
+31889:       target = await resolveSubtitleTarget(target);
+31890:       throwIfSubtitleGenerationCancelled(cancelToken);
+31891:       projectContext = await ensureSubtitleTargetMatchesActiveSequence(target, "자막 생성");
+31892:       throwIfSubtitleGenerationCancelled(cancelToken);
+31893:       state.subtitleProjectContext = projectContext;
+31894:       state.subtitleProjectKey = subtitleProjectKeyFromContext(projectContext);
+31895:       renderSubtitleHistoryRecords();
+31896:       runDir = uniqueSubtitleHistoryRunDir(projectContext) || createSubtitleRunDir();
+31897:       if (!state.subtitleProjectKey) {
+31898:         historyStatusSuffix = " 프로젝트가 저장되지 않아 프로젝트 자막 기록은 저장되지 않았습니다.";
+31899:       }
+31900:       setSubtitleStage("audio", 28, "구간 오디오 믹스 준비 중", { indeterminate: true });
+31901:       setSubtitleStatus("ffmpeg로 구간 오디오를 하나의 WhisperX 입력 WAV로 믹스하는 중입니다: " + targetTitle(target));
+31902:       wavPath = await extractSubtitleRangeAudio(target, runDir);
+31903:       throwIfSubtitleGenerationCancelled(cancelToken);
+31904:       setSubtitleStage("whisperx", 42, "WhisperX GPU 실행 준비 중", { indeterminate: true });
+31905:       if (state.subtitleEngine && state.subtitleEngine.whisperxRunner && !state.subtitleEngine.acceleration) {
+31906:         state.subtitleEngine.acceleration = await detectWhisperxAccelerationAsync(state.subtitleEngine.whisperxRunner);
+31907:         throwIfSubtitleGenerationCancelled(cancelToken);
+31908:       }
+31909:       setSubtitleStatus("WhisperX GPU 전사 실행 중입니다. 설정: " + (state.subtitleEngine && state.subtitleEngine.acceleration ? state.subtitleEngine.acceleration.label : "CUDA / float16") + ". 긴 구간은 시간이 걸릴 수 있습니다.");
+31910:       setSubtitleStage("whisperx", 48, "WhisperX 전사 진행 중", { indeterminate: true });
+31911:       whisperxResult = await runWhisperx(wavPath, options, runDir);
+31912:       throwIfSubtitleGenerationCancelled(cancelToken);
+31913:       setSubtitleStage("parse", 94, "전사 결과 정리 중", { indeterminate: true });
+31914:       srtPath = whisperxResult.srtPath;
+31915:       rawSrtText = readSubtitleText(srtPath);
+31916:       rawJsonText = readSubtitleText(whisperxResult.jsonPath);
+31917:       projectContext = await ensureSubtitleTargetMatchesActiveSequence(target, "자막 생성");
+31918:       throwIfSubtitleGenerationCancelled(cancelToken);
+31919:       generatedSubtitleResult = {
+31920:         sourceSrtPath: srtPath,
+31921:         sourceJsonPath: whisperxResult.jsonPath,
+31922:         rawSrtText: rawSrtText,
+31923:         rawJsonText: rawJsonText,
+31924:         srtPath: srtPath,
+31925:         wavPath: wavPath,
+31926:         runDir: runDir,
+31927:         target: target,
+31928:         options: options,
+31929:         splitSettings: options.split,
+31930:         processedEntries: [],
+31931:         processedSrt: ""
+31932:       };
+31933:       applySubtitleReflowToResult(generatedSubtitleResult, options.split);
+31934:       assertGeneratedSubtitleResult(generatedSubtitleResult);
+31935:       throwIfSubtitleGenerationCancelled(cancelToken);
+31936:       if (referenceSnapshot && referenceSnapshot.enabled === true) {
+31937:         preparedReferenceAnalysis = normalizeSubtitleReferenceRunSnapshot(referenceSnapshot);
+31938:         referenceAnalysisSnapshot = preparedReferenceAnalysis.snapshot || referenceSnapshot;
+31939:         pendingReferenceAnalysis = preparedReferenceAnalysis.analysis;
+31940:         if (preparedReferenceAnalysis.ok) {
+31941:           setSubtitleStage("reference", 96, "참고 스크립트 분석 중", { indeterminate: true });
+31942:           setSubtitleStatus("참고 스크립트를 분석하는 중입니다.");
+31943:           pendingReferenceAnalysis = await analyzeReferenceRun(
+31944:             referenceAnalysisSnapshot,
+31945:             whisperxResult,
+31946:             generatedSubtitleResult
+31947:           );
+31948:           throwIfSubtitleGenerationCancelled(cancelToken);
+31949:           throwIfSubtitleReferenceOwnerStale(referenceAnalysisSnapshot);
+31950:         }
+31951:       }
+31952:       setSubtitleStage("history", 97, "자막 기록 저장 중", { indeterminate: true });
+31953:       if (state.subtitleProjectKey) {
+31954:         historyRecord = createSubtitleHistoryRecord(generatedSubtitleResult, state.subtitleProjectContext);
+31955:         if (!historyRecord) {
+31956:           throw new Error("자막 기록을 저장하지 못했습니다. 프로젝트와 시퀀스 식별자를 확인하세요.");
+31957:         }
+31958:         savedHistoryRecord = saveSubtitleHistoryRecord(historyRecord);
+31959:         if (!savedHistoryRecord) {
+31960:           throw new Error("자막 기록을 저장하지 못했습니다. 기존 자막은 유지됩니다.");
+31961:         }
+31962:         generatedSubtitleResult.resultId = savedHistoryRecord.id;
+31963:         generatedSubtitleResult.historyRunDir = savedHistoryRecord.historyRunDir || savedHistoryRecord.runDir || "";
+31964:         generatedSubtitleResult.historyRecordId = savedHistoryRecord.id;
+31965:         historyStatusSuffix = removeReplacedSubtitleHistoryRun(savedHistoryRecord, state.subtitleProjectContext);
+31966:       }
+31967:       state.subtitleResult = generatedSubtitleResult;
+31968:       state.subtitleCaptionApplied = false;
+31969:       state.subtitlePreviewVariant = "processed";
+31970:       state.subtitleCaptionVariant = "processed";
+31971:       state.subtitleCaptionMode = "korean";
+31972:       renderSubtitlePreviewForSelectedVariant();
+31973:       setSubtitleStagePanel("review");
+31974:       renderSubtitleWordList();
+31975:       refreshSubtitleNgCandidates();
+31976:       if (els.subtitleResultSummary) {
+31977:         els.subtitleResultSummary.textContent = node.path.basename(state.subtitleResult.srtPath) + " · " + subtitleSplitSummary(state.subtitleResult.splitSettings, (state.subtitleResult.processedEntries || []).length);
+31978:       }
+31979:       refreshSubtitleProjectHistory({ restoreActive: false });
+31980:       if (pendingReferenceAnalysis && publishSubtitleReferenceRunAnalysis(
+31981:         referenceAnalysisSnapshot,
+31982:         pendingReferenceAnalysis,
+31983:         generatedSubtitleResult
+31984:       )) {
+31985:         referenceAnalysisWarning = setSubtitleReferenceAnalysisStatus(pendingReferenceAnalysis);
+31986:       }
+31987:       setSubtitleStage("complete", 100, "SRT 생성 완료");
+31988:       setSubtitleStatus("SRT 생성 완료. 확인 후 캡션 트랙 생성 또는 SRT 내보내기를 실행하세요." + historyStatusSuffix +
+31989:         (referenceAnalysisWarning ? " " + referenceAnalysisWarning : ""));
+31990:       addMessage("system", "자막 SRT 생성 완료\n" + srtPath);
+31991:     } catch (error) {
+31992:       invalidateSubtitleReferenceRun(cancelToken);
+31993:       if (isSubtitleGenerationCancelError(error) || cancelToken.cancelled) {
+31994:         state.subtitleResult = previousSubtitleResult || null;
+31995:         state.activeSubtitleHistoryId = previousSubtitleHistoryId || "";
+31996:         renderSubtitleHistoryRecords();
+31997:         setSubtitleStage("cancelled", currentSubtitleProgressValue(), "자막 생성 중지됨");
+31998:         setSubtitleStatus("자막 생성을 중지했습니다. 이전 자막 결과는 그대로 유지됩니다.");
+31999:       } else if (isSubtitleSequenceChangedError(error)) {
+32000:         state.subtitleResult = null;
+32001:         state.activeSubtitleHistoryId = "";
+32002:       } else {
+32003:         state.subtitleResult = previousSubtitleResult || null;
+32004:         state.activeSubtitleHistoryId = previousSubtitleHistoryId || "";
+32005:       }
+32006:       if (!isSubtitleGenerationCancelError(error) && !cancelToken.cancelled) {
+32007:         renderSubtitleHistoryRecords();
+32008:         setSubtitleStage("failed", 0, "자막 생성 실패");
+32009:         setSubtitleStatus("자막 생성에 실패했습니다: " + subtitleGenerationErrorMessage(error), true);
+32010:       }

@@ -1,0 +1,6 @@
+﻿Full-suite unrelated failure ownership check
+Invocation: git status --short -- client/index.html tests/silence-analysis-range.test.js tests/subtitle-sequence-sync.test.js
+ M client/index.html
+Invocation: git diff --numstat -- client/index.html tests/silence-analysis-range.test.js tests/subtitle-sequence-sync.test.js
+104	10	client/index.html
+Todo 5 assigned files do not include any of these paths.

@@ -1,0 +1,49 @@
+{
+  "task": 4,
+  "sourceHead": "458a1889d579adf77cde4570ed1f7fba916f0d91",
+  "criteria": [
+    {
+      "scenario": "initial, paste-only, explicit ON, uncheck-retain, clear, and fixed session shape",
+      "invocation": "node --test tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit 0; controller tests 7/7; first scenario passed",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/green.md"
+    },
+    {
+      "scenario": "strong-owner A -> B -> A restore and regenerate supersession",
+      "invocation": "node --test tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit 0; same weak key with distinct IDs defaulted B and restored only A; old run publish returned false",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/green.md"
+    },
+    {
+      "scenario": "cancel retains draft, invalidates analysis, rejects late publish; unload clears all",
+      "invocation": "node .omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/manual-session-fixture.js",
+      "binaryObservable": "exit 0; all cancel/unload booleans true",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/manual-fixture.json"
+    },
+    {
+      "scenario": "Generate takes one immutable enabled/text/ownerKey/runToken snapshot",
+      "invocation": "node --test tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit 0; captured snapshot count 1, Object.isFrozen true, exact owner/run identity",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/green.md"
+    },
+    {
+      "scenario": "fixed sentinel never reaches subtitlePayload, localStorage, or actual history serializers",
+      "invocation": "node --test tests/subtitle-reference-script-controller.test.js",
+      "binaryObservable": "exit 0; localStorage writes 0; serialized payload/options/history record/files/index contain no sentinel",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/green.md"
+    },
+    {
+      "scenario": "Todo 3 renderer/UI compatibility and other sequence-sync behavior",
+      "invocation": "node --test tests/subtitle-reference-script-controller.test.js tests/subtitle-reference-script-ui.test.js tests/panel-regressions.test.js; node --test --test-name-pattern='subtitle guided workbench|subtitle review integrates|subtitle sequence refresh|subtitle range refresh' tests/subtitle-sequence-sync.test.js",
+      "binaryObservable": "exit 0; 257/257 plus 4/4",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/green.md"
+    },
+    {
+      "scenario": "all 67 Node test files",
+      "invocation": "C:\\Program Files\\Git\\bin\\bash.exe -lc 'node --test --test-reporter=tap tests/*.test.js'",
+      "binaryObservable": "exit 1; 976 pass, 2 pre-existing exact-class matcher failures, 1 skipped; no Todo 4 failure",
+      "artifact": ".omo/evidence/subtitle-reference-script-20260810-194044/task-4-session/full-regression.md"
+    }
+  ]
+}
+

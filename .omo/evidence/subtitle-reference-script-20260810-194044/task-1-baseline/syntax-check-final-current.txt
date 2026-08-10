@@ -1,0 +1,3 @@
+command: node --check tests/subtitle-reference-script-controller.test.js
+EXIT_CODE=0
+
