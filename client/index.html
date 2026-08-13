@@ -22,6 +22,8 @@
     <script defer src="./multicam-audio-model.js"></script>
     <script defer src="./project-media-model.js"></script>
     <script defer src="./timeline-inventory-model.js"></script>
+    <script defer src="./sequence-vault-model.js"></script>
+    <script defer src="./sequence-vault-controller.js"></script>
     <script defer src="./lib/pdf.min.js"></script>
     <script defer src="./lib/pdf.worker.min.js"></script>
     <script defer src="./library-design-preview-model.js"></script>
@@ -128,6 +130,19 @@
             <span class="tool-nav-copy">
               <strong>라이브러리</strong>
               <small>자산</small>
+            </span>
+          </button>
+          <button id="sequenceVaultToolButton" class="tool-nav-button sequence-vault-nav-button" type="button" aria-pressed="false" data-tool-description="현재 시퀀스를 포스터 프레임과 함께 보관하고 다른 프로젝트로 가져옵니다.">
+            <span class="tool-nav-icon sequence-vault-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <title>시퀀스 보관함</title>
+                <rect x="3.5" y="5" width="17" height="14" rx="2"></rect>
+                <path d="M8 3.5v3M16 3.5v3M8.5 10.25h7v4.5h-7zM5.75 10.25h.5M17.75 10.25h.5M5.75 14.75h.5M17.75 14.75h.5"></path>
+              </svg>
+            </span>
+            <span class="tool-nav-copy">
+              <strong>시퀀스 보관함</strong>
+              <small>저장·가져오기</small>
             </span>
           </button>
           <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다." data-i18n-description="nav.media.description" data-i18n-nav-title="nav.media.title" data-i18n-nav-subtitle="nav.media.subtitle">
@@ -703,6 +718,114 @@
                 <p id="audioStatus" class="panel-status">타임라인에서 오디오 클립을 선택한 뒤 속도와 피치 값을 적용하세요.</p>
               </section>
               </div>
+            </div>
+          </div>
+
+          <div id="sequenceVaultDetail" class="tool-detail sequence-vault-detail" aria-busy="false">
+            <div class="sequence-vault-workspace">
+              <header class="sequence-vault-header">
+                <div>
+                  <span class="sequence-vault-eyebrow">SEQUENCE VAULT</span>
+                  <h2>시퀀스 보관함</h2>
+                  <p>현재 시퀀스를 네이티브 프로젝트 패키지와 포스터 프레임으로 보관합니다.</p>
+                </div>
+                <div class="sequence-vault-root-control">
+                  <label for="sequenceVaultRootInput">보관 위치</label>
+                  <div>
+                    <input id="sequenceVaultRootInput" type="text" spellcheck="false" placeholder="보관함 폴더 경로" />
+                    <button id="chooseSequenceVaultRootButton" type="button">탐색</button>
+                  </div>
+                </div>
+              </header>
+
+              <section class="sequence-vault-capture" aria-label="현재 시퀀스 저장">
+                <div class="sequence-vault-current-copy">
+                  <span>현재 시퀀스</span>
+                  <strong id="sequenceVaultCurrentName">Premiere에서 시퀀스를 선택하세요</strong>
+                  <b id="sequenceVaultCurrentTimecode">--:--:--:--</b>
+                  <small id="sequenceVaultCurrentMeta">연결 상태를 확인하는 중입니다.</small>
+                </div>
+                <figure class="sequence-vault-poster-stage">
+                  <img id="sequenceVaultCurrentPoster" alt="선택한 포스터 프레임 미리보기" hidden />
+                  <figcaption id="sequenceVaultPosterPlaceholder">포스터 프레임</figcaption>
+                </figure>
+                <div class="sequence-vault-capture-options">
+                  <span>포스터 프레임</span>
+                  <div class="sequence-vault-segmented" role="group" aria-label="포스터 프레임 위치">
+                    <button id="sequenceVaultPosterCurrentButton" class="active" type="button" aria-pressed="true">현재 플레이헤드</button>
+                    <button id="sequenceVaultPosterCustomButton" type="button" aria-pressed="false">타임라인 표시 지점</button>
+                  </div>
+                  <label class="sequence-vault-timecode-field" for="sequenceVaultPosterTimecodeInput">
+                    <span>시:분:초:프레임</span>
+                    <input id="sequenceVaultPosterTimecodeInput" type="text" inputmode="numeric" value="00:00:00:00" disabled />
+                  </label>
+                </div>
+                <div class="sequence-vault-capture-options sequence-vault-mode-options">
+                  <span>포함 범위</span>
+                  <div class="sequence-vault-segmented" role="group" aria-label="시퀀스 저장 범위">
+                    <button id="sequenceVaultProjectModeButton" class="active" type="button" aria-pressed="true">프로젝트만</button>
+                    <button id="sequenceVaultMediaModeButton" type="button" aria-pressed="false">미디어 포함</button>
+                  </div>
+                  <small id="sequenceVaultModeNote">트랙·오디오·효과·레이어 구조와 원본 미디어 링크를 보존합니다.</small>
+                </div>
+                <div class="sequence-vault-capture-actions">
+                  <button id="refreshSequenceVaultContextButton" type="button">현재 상태 갱신</button>
+                  <button id="saveSequenceVaultButton" class="primary-action" type="button" disabled>시퀀스 저장</button>
+                </div>
+              </section>
+
+              <div class="sequence-vault-catalog">
+                <aside class="sequence-vault-folders" aria-label="보관 폴더">
+                  <div class="sequence-vault-section-title">
+                    <span>보관 폴더</span>
+                    <button id="addSequenceVaultFolderButton" type="button" aria-label="보관 폴더 추가">+</button>
+                  </div>
+                  <div id="sequenceVaultFolderList" class="sequence-vault-folder-list"></div>
+                </aside>
+
+                <section class="sequence-vault-browser" aria-label="저장한 시퀀스">
+                  <div class="sequence-vault-browser-toolbar">
+                    <label class="sequence-vault-search">
+                      <span aria-hidden="true">⌕</span>
+                      <input id="sequenceVaultSearchInput" type="text" autocomplete="off" spellcheck="false" placeholder="시퀀스 검색" />
+                    </label>
+                    <div class="sequence-vault-view-switch" role="group" aria-label="보기 방식">
+                      <button id="sequenceVaultCardViewButton" class="active" type="button" aria-pressed="true">카드</button>
+                      <button id="sequenceVaultListViewButton" type="button" aria-pressed="false">목록</button>
+                    </div>
+                    <button id="refreshSequenceVaultButton" type="button">새로고침</button>
+                  </div>
+                  <div id="sequenceVaultGrid" class="sequence-vault-grid empty" aria-live="polite">
+                    <div class="sequence-vault-empty">
+                      <strong>저장된 시퀀스가 없습니다</strong>
+                      <span>위에서 현재 시퀀스를 저장하면 포스터 카드로 표시됩니다.</span>
+                    </div>
+                  </div>
+                </section>
+
+                <aside id="sequenceVaultInspector" class="sequence-vault-inspector empty-selection" aria-label="패키지 정보">
+                  <div class="sequence-vault-section-title"><span>패키지 정보</span></div>
+                  <figure class="sequence-vault-inspector-poster">
+                    <img id="sequenceVaultInspectorPoster" alt="저장된 시퀀스 포스터" hidden />
+                    <figcaption id="sequenceVaultInspectorPlaceholder">시퀀스를 선택하세요</figcaption>
+                  </figure>
+                  <div class="sequence-vault-inspector-heading">
+                    <strong id="sequenceVaultInspectorTitle">선택 없음</strong>
+                    <span id="sequenceVaultInspectorHealth" data-state="neutral">대기</span>
+                  </div>
+                  <dl id="sequenceVaultInspectorMeta" class="sequence-vault-inspector-meta"></dl>
+                  <div id="sequenceVaultDependencyStatus" class="sequence-vault-dependency-status">패키지 상태를 확인하면 여기에 표시됩니다.</div>
+                  <div class="sequence-vault-inspector-path">
+                    <span>저장 위치</span>
+                    <code id="sequenceVaultInspectorPath">-</code>
+                  </div>
+                  <div class="sequence-vault-inspector-actions">
+                    <button id="revealSequenceVaultButton" type="button" disabled>폴더 열기</button>
+                    <button id="importSequenceVaultButton" class="primary-action" type="button" aria-label="선택 시퀀스를 현재 프로젝트로 가져오기" disabled>선택 시퀀스 가져오기</button>
+                  </div>
+                </aside>
+              </div>
+              <p id="sequenceVaultStatus" class="sequence-vault-status" role="status" aria-live="polite">현재 Premiere 시퀀스를 확인하세요.</p>
             </div>
           </div>
 
@@ -1845,6 +1968,22 @@
                   <span>최대 배율</span>
                   <span class="zoom-in-input-unit"><input id="zoomInMaxScaleInput" type="number" min="100" max="2000" step="25" value="150" /><b>%</b></span>
                 </label>
+                <label>
+                  <span>곡선 엔진</span>
+                  <select id="zoomInKeyframeEngineSelect" aria-describedby="zoomInKeyframeEngineHelp">
+                    <option value="auto" selected>자동</option>
+                    <option value="keyframes">편집 키프레임</option>
+                    <option value="native">네이티브</option>
+                  </select>
+                </label>
+                <label>
+                  <span>기존 키 처리</span>
+                  <select id="zoomInExistingKeyframesSelect" aria-describedby="zoomInKeyframeEngineHelp">
+                    <option value="replace-range" selected>구간만 교체</option>
+                    <option value="replace-all">전체 키 교체</option>
+                  </select>
+                </label>
+                <p id="zoomInKeyframeEngineHelp" class="zoom-in-keyframe-note">자동 선택은 TF Agent Zoom 효과를 우선 사용하고, 없으면 구간 밖 기존 키를 보존하는 편집 가능한 키프레임을 만듭니다.</p>
               </section>
 
               <section class="zoom-in-presets" aria-label="빠른 타깃">
@@ -1864,7 +2003,7 @@
 
               <div class="zoom-in-actions">
                 <button id="resetZoomInButton" type="button">초기화</button>
-                <button id="applyZoomInButton" class="zoom-in-apply-button" type="button" disabled>Transform 적용</button>
+                <button id="applyZoomInButton" class="zoom-in-apply-button" type="button" disabled>줌 적용</button>
               </div>
               <div id="zoomInStatus" class="zoom-in-status" role="status" aria-live="polite">
                 <span aria-hidden="true"></span>

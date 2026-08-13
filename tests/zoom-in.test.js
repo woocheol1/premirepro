@@ -62,6 +62,8 @@ test("Zoom/In tab exposes frame targeting controls and localized navigation", ()
   assert.match(html, /id="zoomOutInterpolationSelect"[\s\S]*?value="ease"[^>]*selected[\s\S]*?value="bezier"[\s\S]*?value="linear"/);
   assert.match(html, /감속 프레임[\s\S]*가속 프레임/);
   assert.match(html, /id="zoomInMaxScaleInput"[^>]*value="150"/);
+  assert.match(html, /id="zoomInKeyframeEngineSelect"[\s\S]*?value="auto"[^>]*selected[\s\S]*?value="keyframes"[\s\S]*?value="native"/);
+  assert.match(html, /id="zoomInExistingKeyframesSelect"[\s\S]*?value="replace-range"[^>]*selected[\s\S]*?value="replace-all"/);
   assert.match(html, /id="refreshZoomInTargetButton"[^>]*>↻ 현재 화면 적용<\/button>/);
   assert.doesNotMatch(html, /DIRECT TRANSFORM|화면에서 영역을 지정해 줌과 패닝을 적용합니다/);
   assert.doesNotMatch(html, /zoom-in-target-card|id="zoomInClipName"|선택 클립<\/span>/);
@@ -72,6 +74,8 @@ test("Zoom/In tab exposes frame targeting controls and localized navigation", ()
   assert.match(client, /holdDurationSeconds:/);
   assert.match(client, /zoomOutDurationSeconds:/);
   assert.match(client, /interpolationMode:/);
+  assert.match(client, /keyframeEngine:/);
+  assert.match(client, /existingKeyframes:/);
   assert.match(client, /node\.path\.join\(node\.path\.dirname\(state\.zoomInTarget\.projectPath\), "\.tf-agent", "cache"\)/);
   assert.match(client, /function undoZoomInSelection\(/);
   assert.match(client, /function rememberZoomInRecent\(/);
@@ -84,7 +88,10 @@ test("Zoom/In host adds Transform and writes Position and Scale keyframes", () =
   assert.match(host, /function inspectZoomInTarget\(/);
   assert.match(host, /getVideoEffectByName\(names\[i\]\)/);
   assert.match(host, /function setZoomInKeyframes\(/);
-  assert.match(host, /function clearZoomInKeyframes\(/);
+  assert.match(host, /function removeZoomInKeyframes\(/);
+  assert.match(host, /function neutralizeZoomInNativeComponent\(/);
+  assert.match(host, /keyframeEngine === "auto" && editableKeysPresent/);
+  assert.match(host, /replace-range/);
   assert.match(host, /function setZoomInUniformScale\(/);
   assert.match(host, /property\.setTimeVarying\(true\)/);
   assert.doesNotMatch(host, /zoomInIntermediateValue|midTime|midValue/);
@@ -94,6 +101,18 @@ test("Zoom/In host adds Transform and writes Position and Scale keyframes", () =
   assert.match(host, /spatialInterpolation:\s*"premiere-auto-bezier-default"/);
   assert.match(host, /inspectZoomInTarget:\s*function/);
   assert.match(host, /applyZoomInTransform:\s*function/);
+});
+
+test("Zoom/In prefers the native TF Agent Zoom curve engine", () => {
+  const host = read("host/index.jsx");
+
+  assert.match(host, /getVideoEffectByName\("TF Agent Zoom"\)/);
+  assert.match(host, /curveEngine:\s*"native-tf-agent-zoom"/);
+  assert.match(host, /"Curve Mode": interpolationMode === "linear" \? 2 : \(interpolationMode === "bezier" \? 1 : 0\)/);
+  assert.match(host, /"Zoom In Frames"/);
+  assert.match(host, /"Zoom Out Frames"/);
+  assert.match(host, /"Target X"/);
+  assert.match(host, /"Target Y"/);
 });
 
 test("Zoom/In host inspects the real sequence identity without an undefined helper", () => {
@@ -134,6 +153,14 @@ test("Zoom/In host inspects the real sequence identity without an undefined help
   assert.equal(response.data.projectPath, "C:\\Projects\\Zoom\\zoom.prproj");
 });
 
+test("Zoom/In never calls unavailable QE preset import APIs", () => {
+  const host = read("host/index.jsx");
+
+  assert.doesNotMatch(host, /importPreset|importPresets|importEffectPreset/);
+  assert.doesNotMatch(host, /getVideoEffectPresetByName|getEffectPresetByName|getPresetByName/);
+  assert.doesNotMatch(host, /TF Agent Zoom Curve|tf-zoom-transform\.prfpset/);
+});
+
 test("Zoom/In retries the localized Transform after an English QE no-op", () => {
   const keyframes = [];
   const interpolations = [];
@@ -145,7 +172,7 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
   const parameter = (displayName, initialValue) => {
     let value = initialValue;
     const propertyKeys = displayName === "Position" || displayName === "Scale"
-      ? [{ seconds: 2 }, { seconds: 25 }]
+      ? [{ seconds: 2 }, { seconds: 15 }, { seconds: 25 }]
       : [];
     return {
       displayName,
@@ -256,7 +283,7 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
           return { getVideoTrackAt() { return { numItems: 1, getItemAt() { return qeClip; } }; } };
         },
         getVideoEffectByName(name) {
-          return name === "Transform" || name === "변형" ? { name } : null;
+          return name === "Transform" || name === "변형" || name === "TF Agent Zoom" ? { name } : null;
         }
       }
     },
@@ -271,6 +298,8 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
     zoomInDurationSeconds: 0.8,
     holdDurationSeconds: 1.2,
     zoomOutDurationSeconds: 0.6,
+    keyframeEngine: "keyframes",
+    existingKeyframes: "replace-range",
     shutterAngle: 225,
     maxScale: 150
   })));
@@ -284,7 +313,11 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
   assert.equal(response.data.holdDurationFrames, 36);
   assert.equal(response.data.zoomOutDurationFrames, 18);
   assert.equal(response.data.interpolationMode, "ease");
-  assert.deepEqual(Array.from(response.data.interpolationTypes), [1, 2, 1, 2]);
+  assert.equal(response.data.curveEngine, "premiere-transform-keyframes");
+  assert.equal(response.data.existingKeyframes, "replace-range");
+  assert.equal(response.data.preservedKeyframeCount, 4);
+  assert.equal(response.data.removedKeyframeCount, 2);
+  assert.deepEqual(Array.from(response.data.interpolationTypes), [5, 5, 5, 5]);
   assert.equal(response.data.keyframeCount, 4);
   assert.equal(response.data.spatialInterpolation, "premiere-auto-bezier-default");
   assert.equal(response.data.shutterAngle, 225);
@@ -296,15 +329,13 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
   assert.equal(clip.components.length, 1);
   assert.equal(keyframes.length, 8);
   assert.deepEqual(removedKeys, [
-    { displayName: "Position", time: 25 },
-    { displayName: "Position", time: 2 },
-    { displayName: "Scale", time: 25 },
-    { displayName: "Scale", time: 2 }
+    { displayName: "Position", time: 15 },
+    { displayName: "Scale", time: 15 }
   ]);
   assert.deepEqual(removedKeyRanges, []);
   assert.equal(interpolations.length, 8);
-  assert.deepEqual(interpolations.filter((item) => item.displayName === "Position").map((item) => item.interpolation), [1, 2, 1, 2]);
-  assert.deepEqual(interpolations.filter((item) => item.displayName === "Scale").map((item) => item.interpolation), [1, 2, 1, 2]);
+  assert.deepEqual(interpolations.filter((item) => item.displayName === "Position").map((item) => item.interpolation), [5, 5, 5, 5]);
+  assert.deepEqual(interpolations.filter((item) => item.displayName === "Scale").map((item) => item.interpolation), [5, 5, 5, 5]);
   assert.deepEqual(interpolations.map((item) => item.updateUI), [0, 0, 0, 1, 0, 0, 0, 1]);
   assert.deepEqual(keyframeOperations.filter((item) => item.displayName === "Position").map((item) => item.operation), [
     "value", "value", "value", "value", "interpolation", "interpolation", "interpolation", "interpolation"
@@ -318,16 +349,32 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
   const scaleKeys = keyframes.filter((item) => item.displayName === "Scale");
   assert.equal(positionKeys.length, 4);
   assert.equal(scaleKeys.length, 4);
-  assert.deepEqual(Array.from(positionKeys[0].value), [0.5, 0.5]);
-  assert.equal(scaleKeys[0].value, 100);
+  assert.deepEqual(Array.from(positionKeys[0].value), [0.2, 0.8]);
+  assert.equal(scaleKeys[0].value, 200);
   assert.equal(scaleKeys[1].value, 150);
   assert.equal(scaleKeys[2].value, 150);
-  assert.equal(scaleKeys[3].value, 100);
+  assert.equal(scaleKeys[3].value, 200);
   assert.deepEqual(positionKeys.map((item) => item.time), scaleKeys.map((item) => item.time));
   assert.deepEqual(directValues, [
     { displayName: "Uniform Scale", value: true },
     { displayName: "Shutter Angle", value: 225 }
   ]);
+
+  const autoResponse = JSON.parse(sandbox.PremiereAgent.applyZoomInTransform(JSON.stringify({
+    mode: "out",
+    selection: { x: 0.58, y: 0.1, width: 0.32, height: 0.32 },
+    zoomInDurationSeconds: 0.8,
+    holdDurationSeconds: 1.2,
+    zoomOutDurationSeconds: 0.6,
+    keyframeEngine: "auto",
+    existingKeyframes: "replace-range",
+    shutterAngle: 225,
+    maxScale: 150
+  })));
+  assert.equal(autoResponse.ok, true, autoResponse.error);
+  assert.equal(autoResponse.data.requestedEngine, "auto");
+  assert.equal(autoResponse.data.curveEngine, "premiere-transform-keyframes");
+  assert.equal(clip.components.length, 1);
 
   const bezierInterpolationStart = interpolations.length;
   const bezierResponse = JSON.parse(sandbox.PremiereAgent.applyZoomInTransform(JSON.stringify({
@@ -337,6 +384,8 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
     zoomInDurationSeconds: 0.8,
     holdDurationSeconds: 1.2,
     zoomOutDurationSeconds: 0.6,
+    keyframeEngine: "keyframes",
+    existingKeyframes: "replace-range",
     shutterAngle: 225,
     maxScale: 150
   })));
@@ -353,6 +402,8 @@ test("Zoom/In retries the localized Transform after an English QE no-op", () => 
     zoomInDurationSeconds: 0.8,
     holdDurationSeconds: 1.2,
     zoomOutDurationSeconds: 0.6,
+    keyframeEngine: "keyframes",
+    existingKeyframes: "replace-range",
     shutterAngle: 225,
     maxScale: 150
   })));

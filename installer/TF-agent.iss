@@ -27,19 +27,20 @@ OutputBaseFilename={#OutputBaseFilename}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupLogging=yes
 UninstallDisplayName=TF agent Premiere extension
-CloseApplications=no
+CloseApplications=yes
 InfoAfterFile={#SourceDir}\docs\INSTALL-MANUAL-KO.md
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}\payload"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}\payload"; Excludes: "native\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\native\TFZoomEffect.prm"; DestDir: "{commonpf64}\Adobe\Common\Plug-ins\7.0\MediaCore\TF Agent"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\TF agent\TF agent Automatic Setup and Repair"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"" -Mode SetupAll"; WorkingDir: "{app}\payload"
@@ -53,6 +54,8 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 [UninstallDelete]
 ; Runtime CEP target resolves under AppData\Roaming\Adobe\CEP\extensions\com.dnal.premiereagent.
 Type: filesandordirs; Name: "{userappdata}\Adobe\CEP\extensions\com.dnal.premiereagent"
+Type: files; Name: "{commonpf64}\Adobe\Common\Plug-ins\7.0\MediaCore\TF Agent\TFZoomEffect.prm"
+Type: dirifempty; Name: "{commonpf64}\Adobe\Common\Plug-ins\7.0\MediaCore\TF Agent"
 Type: filesandordirs; Name: "{app}\payload"
 
 [Code]

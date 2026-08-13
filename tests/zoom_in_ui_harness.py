@@ -6,13 +6,24 @@
 # ]
 # ///
 
+# ─── How to run ───
+# uv run tests/zoom_in_ui_harness.py --url <preview-url> --evidence-dir <directory> --headless
+
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+from typing import TypeAlias
 
 from playwright.sync_api import sync_playwright
+
+
+JsonValue: TypeAlias = str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
+
+
+class ZoomUiHarnessError(RuntimeError):
+    pass
 
 
 def main() -> int:
@@ -28,7 +39,7 @@ def main() -> int:
     evidence.mkdir(parents=True, exist_ok=True)
     console_errors: list[str] = []
     page_errors: list[str] = []
-    state: dict[str, object] = {}
+    state: dict[str, JsonValue] = {}
     failure = ""
 
     try:
@@ -55,7 +66,7 @@ def main() -> int:
                 stage = page.locator("#zoomInPreviewStage")
                 box = stage.bounding_box()
                 if not box:
-                    raise RuntimeError("Zoom/In preview stage has no bounding box")
+                    raise ZoomUiHarnessError("Zoom/In preview stage has no bounding box")
                 page.mouse.move(box["x"] + box["width"] * 0.12, box["y"] + box["height"] * 0.15)
                 page.mouse.down()
                 page.mouse.move(box["x"] + box["width"] * 0.44, box["y"] + box["height"] * 0.47, steps=8)
@@ -72,6 +83,10 @@ def main() -> int:
                 page.locator("#zoomInHoldDurationInput").fill("1.2")
                 page.locator("#zoomOutDurationInput").fill("0.6")
                 page.locator("#zoomInShutterInput").fill("225")
+                page.locator("#zoomInKeyframeEngineSelect").select_option("native")
+                native_policy_disabled = page.locator("#zoomInExistingKeyframesSelect").is_disabled()
+                page.locator("#zoomInKeyframeEngineSelect").select_option("keyframes")
+                page.locator("#zoomInExistingKeyframesSelect").select_option("replace-range")
                 page.locator("#applyZoomInButton").click()
                 page.wait_for_function(
                     "() => document.getElementById('zoomInStatus').textContent.includes('키프레임을 적용했습니다')"
@@ -126,6 +141,9 @@ def main() -> int:
                       interpolationControlVisible: !document.getElementById('zoomOutInterpolationControl').hidden,
                       interpolationMode: document.getElementById('zoomOutInterpolationSelect').value,
                       interpolationOptions: Array.from(document.getElementById('zoomOutInterpolationSelect').options).map(option => option.value),
+                      keyframeEngine: document.getElementById('zoomInKeyframeEngineSelect').value,
+                      existingKeyframes: document.getElementById('zoomInExistingKeyframesSelect').value,
+                      existingKeyframesEnabled: !document.getElementById('zoomInExistingKeyframesSelect').disabled,
                       maxScale: document.getElementById('zoomInMaxScaleInput').value,
                       shutter: document.getElementById('zoomInShutterInput').value,
                       status: document.getElementById('zoomInStatus').textContent.trim(),
@@ -139,6 +157,7 @@ def main() -> int:
                 state["presetReadout"] = preset_readout
                 state["recentCount"] = recent_count
                 state["defaultInterpolation"] = default_interpolation
+                state["nativePolicyDisabled"] = native_policy_disabled
                 state["autoPreviewLoaded"] = auto_preview_loaded
                 state["autoApplyEnabled"] = auto_apply_enabled
                 state["freshCategoryCount"] = fresh_category_count
@@ -172,7 +191,7 @@ def main() -> int:
                 page.evaluate("localStorage.removeItem('tf-agent.zoom-templates.v1')")
             finally:
                 browser.close()
-    except Exception as error:
+    except Exception as error:  # noqa: BROAD_EXCEPT_OK
         failure = str(error)
 
     passed = bool(
@@ -190,6 +209,10 @@ def main() -> int:
         and state.get("defaultInterpolation") == "ease"
         and state.get("interpolationMode") == "ease"
         and state.get("interpolationOptions") == ["ease", "bezier", "linear"]
+        and state.get("keyframeEngine") == "keyframes"
+        and state.get("existingKeyframes") == "replace-range"
+        and state.get("existingKeyframesEnabled")
+        and state.get("nativePolicyDisabled")
         and state.get("maxScale") == "150"
         and state.get("shutter") == "225"
         and state.get("previewLoaded")

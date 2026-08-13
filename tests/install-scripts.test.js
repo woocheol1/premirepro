@@ -100,12 +100,12 @@ test("distribution guide documents package contents, install, verification, and 
   assert.match(text, /WhisperX/);
   assert.match(text, /TTS/);
   assert.match(text, /Troubleshooting logs/);
-  assert.match(text, /Do not require administrator rights/);
+  assert.match(text, /administrator rights.*native/i);
   assert.match(text, /Do not force system PATH changes/);
   assert.match(text, /Do not delete CEP browser storage/);
 });
 
-test("README documents automatic full setup and a state-driven update artifact", () => {
+test("README documents one installer for automatic setup and state-driven upgrades", () => {
   const text = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
 
   assert.match(text, /## Install/);
@@ -115,8 +115,9 @@ test("README documents automatic full setup and a state-driven update artifact",
   assert.match(text, /TF agent Setup Center/);
   assert.match(text, /never installs a global Python or Node\.js runtime/);
   assert.match(text, /automatically checks every applicable component/);
-  assert.match(text, /TF-agent-0\.1\.10-update\.exe/);
+  assert.doesNotMatch(text, /TF-agent-0\.1\.10-update\.exe/);
   assert.match(text, /skips every healthy compatible runtime/);
+  assert.match(text, /End-user PCs do not need the Premiere SDK or Visual Studio/);
   assert.match(text, /\/Library\/Application Support\/Adobe\/CEP\/extensions\/com\.dnal\.premiereagent/);
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /codex --version/);
@@ -140,6 +141,7 @@ test("distribution package script includes required files and excludes developme
     "client\\codex-adapter.js",
     "client\\timeline-inventory-model.js",
     "host\\index.jsx",
+    "native\\TFZoomEffect.prm",
     "install-premiere-agent.cmd",
     "install-premiere-agent.ps1",
     "setup-tf-agent.cmd",
@@ -173,6 +175,7 @@ test("distribution package script includes required files and excludes developme
   assert.match(text, /remove-tf-agent-runtime\.ps1/);
   assert.match(text, /setup-tf-agent\.cmd/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
+  assert.match(text, /dist\\internal\\native\\TFZoomEffect\.prm/);
   assert.doesNotMatch(text, /C:\\Users\\/i);
 });
 
@@ -192,6 +195,7 @@ test("distribution package verifier checks required files, manifest, storage saf
   assert.match(text, /client\\timeline-inventory-model\.js/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(text, /docs\\INSTALL-MANUAL-MAC-KO\.md/);
+  assert.match(text, /native\\TFZoomEffect\.prm/);
   assert.match(text, /setup-tf-agent\.cmd/);
   assert.match(text, /setup-tf-agent\.ps1/);
   assert.match(text, /runtime-common\.ps1/);
@@ -366,12 +370,13 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(buildScript, /\/DAppVersion=/);
   assert.match(buildScript, /\$manifestVersion = Read-ManifestVersion/);
   assert.match(buildScript, /does not match manifest version/);
-  assert.match(buildScript, /\$outputBaseFilename = "TF-agent-\$packageVersion-\$artifactKind"/);
-  assert.match(buildScript, /foreach \(\$artifactKind in @\("setup", "update"\)\)/);
+  assert.match(buildScript, /\$outputBaseFilename = "TF-agent-\$packageVersion-setup"/);
+  assert.doesNotMatch(buildScript, /artifactKind|update\.exe/);
+  assert.match(buildScript, /dist\\internal\\native\\TFZoomEffect\.prm/);
   assert.doesNotMatch(buildScript, /C:\\Users\\/i);
 
   assert.match(innoScript, /#define SourceDir/);
-  assert.match(innoScript, /PrivilegesRequired=lowest/);
+  assert.match(innoScript, /PrivilegesRequired=admin/);
   assert.match(innoScript, /ArchitecturesAllowed=x64compatible/);
   assert.match(innoScript, /ArchitecturesInstallIn64BitMode=x64compatible/);
   assert.match(innoScript, /DefaultDirName=\{localappdata\}\\TFAgent\\installer/);
@@ -394,6 +399,8 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(innoScript, /ResultCode <> 0/);
   assert.match(innoScript, /RaiseException/);
   assert.match(innoScript, /UninstallDelete/);
+  assert.match(innoScript, /native\\TFZoomEffect\.prm/);
+  assert.match(innoScript, /\{commonpf64\}\\Adobe\\Common\\Plug-ins\\7\.0\\MediaCore\\TF Agent/);
   assert.doesNotMatch(innoScript, /C:\\Users\\/i);
 });
 
@@ -405,7 +412,7 @@ test("distribution guide documents automatic base installation and state-driven 
   assert.match(text, /Inno Setup/);
   assert.match(text, /INNO_SETUP_ISCC/);
   assert.match(text, /TF-agent-.+-setup\.exe/);
-  assert.match(text, /TF-agent-.+-update\.exe/);
+  assert.doesNotMatch(text, /TF-agent-.+-update\.exe/);
   assert.match(text, /public Windows distribution/);
   assert.match(text, /Do not distribute raw zip packages or extracted payload folders/);
   assert.match(text, /installs the base CEP panel automatically/);
@@ -436,7 +443,7 @@ test("Korean manual install guide lists files links order and checks", () => {
 
   assert.match(text, /# TF agent 수동 설치 방법/);
   assert.match(text, /TF-agent-0\.1\.10-setup\.exe/);
-  assert.match(text, /TF-agent-0\.1\.10-update\.exe/);
+  assert.doesNotMatch(text, /TF-agent-0\.1\.10-update\.exe/);
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /https:\/\/developers\.openai\.com\/codex\/cli/);
   assert.match(text, /https:\/\/chatgpt\.com\/codex\/install\.ps1/);

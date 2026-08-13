@@ -29,6 +29,7 @@ $requiredFiles = @(
   "client\subtitle-ng-model.js",
   "client\tts-text-model.js",
   "host\index.jsx",
+  "native\TFZoomEffect.prm",
   "install-premiere-agent.cmd",
   "install-premiere-agent.ps1",
   "setup-tf-agent.cmd",

@@ -2,6 +2,7 @@
 param(
   [string] $OutputRoot = "dist",
   [string] $Version = "",
+  [string] $NativeEffectPath = "dist\internal\native\TFZoomEffect.prm",
   [switch] $NoZip,
   [switch] $SkipVerify
 )
@@ -81,6 +82,27 @@ function Assert-RequiredEntries {
       throw "Required package entry is missing: $entry"
     }
   }
+  $resolvedNativeEffectPath = if ([System.IO.Path]::IsPathRooted($NativeEffectPath)) {
+    [System.IO.Path]::GetFullPath($NativeEffectPath)
+  } else {
+    [System.IO.Path]::GetFullPath((Join-Path $sourceRoot $NativeEffectPath))
+  }
+  if (!(Test-Path -LiteralPath $resolvedNativeEffectPath -PathType Leaf)) {
+    throw "Compiled native zoom effect is missing: $resolvedNativeEffectPath. Run build-native-zoom-effect.ps1 first."
+  }
+}
+
+function Copy-NativeEffect {
+  param([string] $PackageRoot)
+
+  $resolvedNativeEffectPath = if ([System.IO.Path]::IsPathRooted($NativeEffectPath)) {
+    [System.IO.Path]::GetFullPath($NativeEffectPath)
+  } else {
+    [System.IO.Path]::GetFullPath((Join-Path $sourceRoot $NativeEffectPath))
+  }
+  $nativeDestination = Join-Path $PackageRoot "native\TFZoomEffect.prm"
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $nativeDestination) | Out-Null
+  Copy-Item -LiteralPath $resolvedNativeEffectPath -Destination $nativeDestination -Force
 }
 
 function Read-ManifestVersion {
@@ -195,6 +217,7 @@ New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
 foreach ($entry in $requiredEntries) {
   Copy-PackageEntry -Entry $entry -PackageRoot $packageRoot
 }
+Copy-NativeEffect -PackageRoot $packageRoot
 
 Remove-DevelopmentArtifacts -PackageRoot $packageRoot
 Assert-ExcludedEntriesAbsent -PackageRoot $packageRoot

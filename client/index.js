@@ -72,6 +72,8 @@
   var multicamAudioModel = resolveMulticamAudioModel();
   var projectMediaModel = window.TFAgentProjectMediaModel;
   var timelineInventoryModel = window.TFAgentTimelineInventoryModel || {};
+  var sequenceVaultModel = window.TFAgentSequenceVaultModel || {};
+  var sequenceVaultControllerApi = window.TFAgentSequenceVaultController || {};
   var timelineInventoryStore = typeof timelineInventoryModel.createStore === "function"
     ? timelineInventoryModel.createStore()
     : null;
@@ -85,6 +87,7 @@
   var zoomTemplateView = window.TFAgentZoomTemplateView || {};
   var zoomTemplateUi = window.TFAgentZoomTemplateUi || {};
   var zoomTemplateController = null;
+  var sequenceVaultController = null;
   var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;
   var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;
   var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;
@@ -521,6 +524,7 @@
       updateSilenceActionAvailability();
       loadLibrarySessionState();
       loadLibraryFolders();
+      initializeSequenceVault();
       loadMediaApiKeys();
       loadMediaSearchSettings();
       loadMediaDisplaySettings();
@@ -1126,6 +1130,7 @@
       "silenceToolButton",
       "utilityToolButton",
       "libraryToolButton",
+      "sequenceVaultToolButton",
       "mediaToolButton",
       "pasteToolButton",
       "pasteImageModal",
@@ -1151,6 +1156,7 @@
       "silenceDetail",
       "utilityDetail",
       "libraryDetail",
+      "sequenceVaultDetail",
       "mediaDetail",
       "subtitleDetail",
       "multicamDetail",
@@ -1202,6 +1208,9 @@
       "zoomOutInterpolationSelect",
       "zoomInShutterInput",
       "zoomInMaxScaleInput",
+      "zoomInKeyframeEngineSelect",
+      "zoomInExistingKeyframesSelect",
+      "zoomInKeyframeEngineHelp",
       "zoomInRecentList",
       "resetZoomInButton",
       "applyZoomInButton",
@@ -2562,6 +2571,7 @@
     on(els.silenceToolButton, "click", openSilenceWorkflow);
     on(els.utilityToolButton, "click", openUtilityWorkflow);
     on(els.libraryToolButton, "click", openLibraryWorkflow);
+    on(els.sequenceVaultToolButton, "click", openSequenceVaultWorkflow);
     on(els.mediaToolButton, "click", openMediaWorkflow);
     on(els.pasteToolButton, "click", handlePasteSidebarAction);
     on(els.refreshPasteImageCandidatesButton, "click", refreshPasteImageCandidates);
@@ -6556,6 +6566,37 @@
     refreshFrameAiActionAvailability();
   }
 
+  function initializeSequenceVault() {
+    if (sequenceVaultController || typeof sequenceVaultControllerApi.create !== "function") {
+      return sequenceVaultController;
+    }
+    sequenceVaultController = sequenceVaultControllerApi.create({
+      model: sequenceVaultModel,
+      fs: node.fs,
+      path: node.path,
+      tempRoot: node.os.tmpdir(),
+      fileUrl: localFileUrl,
+      hostCall: hostJsonCall,
+      chooseFolder: async function () {
+        var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", 20000));
+        return result && result.ok && result.data ? result.data.path : "";
+      },
+      openFolder: openFolderInExplorer
+    });
+    sequenceVaultController.init();
+    return sequenceVaultController;
+  }
+
+  function openSequenceVaultWorkflow() {
+    closePanel(els.settingsPanel);
+    setWorkspaceTab("tools");
+    setToolDetail("sequenceVault");
+    initializeSequenceVault();
+    if (sequenceVaultController) {
+      sequenceVaultController.open();
+    }
+  }
+
   function clearZoomInPreviewCache() {
     var directory;
     var names;
@@ -6721,6 +6762,7 @@
     var hasTarget = !!target.clipName;
     var ready = hasTarget && zoomInPreviewAvailable() && !state.zoomInBusy;
     var modeButtons;
+    var keyframeEngine;
     var button;
     var i;
     ensureZoomInSelection();
@@ -6770,12 +6812,28 @@
     if (els.zoomOutInterpolationControl) {
       els.zoomOutInterpolationControl.hidden = state.zoomInMode !== "out";
     }
+    keyframeEngine = els.zoomInKeyframeEngineSelect ? els.zoomInKeyframeEngineSelect.value : "auto";
+    if (els.zoomInKeyframeEngineSelect) {
+      els.zoomInKeyframeEngineSelect.disabled = state.zoomInBusy;
+    }
+    if (els.zoomInExistingKeyframesSelect) {
+      els.zoomInExistingKeyframesSelect.disabled = state.zoomInBusy || keyframeEngine === "native";
+    }
+    if (els.zoomInKeyframeEngineHelp) {
+      els.zoomInKeyframeEngineHelp.textContent = keyframeEngine === "keyframes"
+        ? "Premiere 효과 컨트롤에서 직접 수정할 수 있는 Position·Scale 키프레임을 만듭니다."
+        : (keyframeEngine === "native"
+          ? "TF Agent Zoom 효과의 자체 곡선을 사용합니다. 기존 키 처리 설정은 적용되지 않습니다."
+          : "TF Agent Zoom 효과를 우선 사용하고, 없으면 구간 밖 기존 키를 보존하는 편집 가능한 키프레임을 만듭니다.");
+    }
     if (els.resetZoomInButton) {
       els.resetZoomInButton.disabled = state.zoomInBusy;
     }
     if (els.applyZoomInButton) {
       els.applyZoomInButton.disabled = !ready;
-      els.applyZoomInButton.textContent = state.zoomInBusy ? "적용 중…" : "Transform 적용";
+      els.applyZoomInButton.textContent = state.zoomInBusy
+        ? "적용 중…"
+        : (keyframeEngine === "native" ? "네이티브 곡선 적용" : (keyframeEngine === "keyframes" ? "키프레임 적용" : "줌 적용"));
     }
     renderZoomInSelection();
     renderZoomInRecents();
@@ -6903,7 +6961,7 @@
         els.zoomInPreviewImage.hidden = true;
         els.zoomInPreviewImage.src = previewSource + (previewSource.indexOf("data:") === 0 ? "" : (previewSource.indexOf("?") >= 0 ? "&" : "?") + "v=" + Date.now());
       }
-      setZoomInStatus("드래그로 타깃을 정한 뒤 Transform 적용을 누르세요.", "ready");
+      setZoomInStatus("드래그로 타깃을 정한 뒤 줌 적용을 누르세요.", "ready");
     } catch (error) {
       state.zoomInTarget = null;
       state.zoomInSource = null;
@@ -7004,7 +7062,7 @@
     rememberZoomInUndo(drag.initial);
     state.zoomInDrag = null;
     renderZoomInPanel();
-    setZoomInStatus("타깃이 준비됐습니다. Transform 적용으로 키프레임을 만드세요.", "ready");
+    setZoomInStatus("타깃이 준비됐습니다. 곡선 엔진을 확인한 뒤 줌을 적용하세요.", "ready");
   }
 
   function handleZoomInKeydown(event) {
@@ -7042,7 +7100,14 @@
       return;
     }
     setZoomInBusy(true);
-    setZoomInStatus("Transform 효과와 키프레임을 적용하고 있습니다.", "");
+    setZoomInStatus(
+      payload.keyframeEngine === "native"
+        ? "TF Agent Zoom 네이티브 곡선을 적용하고 있습니다."
+        : (payload.keyframeEngine === "keyframes"
+          ? "편집 가능한 Position·Scale 키프레임을 적용하고 있습니다."
+          : "사용 가능한 줌 곡선 엔진을 확인하고 적용하고 있습니다."),
+      ""
+    );
     try {
       raw = await hostJsonCall("applyZoomInTransform", payload, HOST_ACTION_TIMEOUT_MS);
       result = parseHostResult(raw);
@@ -7068,6 +7133,8 @@
       interpolationMode: state.zoomInMode === "out" && els.zoomOutInterpolationSelect
         ? els.zoomOutInterpolationSelect.value
         : "ease",
+      keyframeEngine: els.zoomInKeyframeEngineSelect ? els.zoomInKeyframeEngineSelect.value : "auto",
+      existingKeyframes: els.zoomInExistingKeyframesSelect ? els.zoomInExistingKeyframesSelect.value : "replace-range",
       shutterAngle: clampNumberValue(els.zoomInShutterInput ? els.zoomInShutterInput.value : 180, 180, 0, 360),
       maxScale: clampNumberValue(els.zoomInMaxScaleInput ? els.zoomInMaxScaleInput.value : 150, 150, 100, 2000)
     };
@@ -7091,6 +7158,14 @@
       els.zoomOutInterpolationSelect.value = source.interpolationMode === "bezier" || source.interpolationMode === "linear"
         ? source.interpolationMode
         : "ease";
+    }
+    if (els.zoomInKeyframeEngineSelect) {
+      els.zoomInKeyframeEngineSelect.value = source.keyframeEngine === "keyframes" || source.keyframeEngine === "native"
+        ? source.keyframeEngine
+        : "auto";
+    }
+    if (els.zoomInExistingKeyframesSelect) {
+      els.zoomInExistingKeyframesSelect.value = source.existingKeyframes === "replace-all" ? "replace-all" : "replace-range";
     }
     if (els.zoomInShutterInput) {
       els.zoomInShutterInput.value = source.shutterAngle;
@@ -7139,6 +7214,18 @@
     });
     on(els.resetZoomInButton, "click", resetZoomInSelection);
     on(els.applyZoomInButton, "click", applyZoomInTransform);
+    on(els.zoomInKeyframeEngineSelect, "change", function () {
+      renderZoomInPanel();
+      setZoomInStatus("곡선 엔진 설정을 변경했습니다.", zoomInPreviewAvailable() ? "ready" : "");
+    });
+    on(els.zoomInExistingKeyframesSelect, "change", function () {
+      setZoomInStatus(
+        els.zoomInExistingKeyframesSelect.value === "replace-all"
+          ? "적용 시 Position·Scale의 기존 키를 모두 교체합니다."
+          : "적용 구간 안의 키만 교체하고 바깥 키는 보존합니다.",
+        zoomInPreviewAvailable() ? "ready" : ""
+      );
+    });
     on(els.zoomInModeControl, "click", function (event) {
       var button = event.target && event.target.closest ? event.target.closest("[data-zoom-mode]") : null;
       if (button) {
@@ -10227,6 +10314,7 @@
     toggleToolButton(els.silenceToolButton, active === "silence");
     toggleToolButton(els.utilityToolButton, active === "utility");
     toggleToolButton(els.libraryToolButton, active === "library");
+    toggleToolButton(els.sequenceVaultToolButton, active === "sequenceVault");
     toggleToolButton(els.mediaToolButton, active === "media");
     toggleToolButton(els.subtitleToolButton, active === "subtitle");
     toggleToolButton(els.multicamToolButton, active === "multicam");
@@ -10238,6 +10326,7 @@
     toggleToolDetail(els.silenceDetail, active === "silence");
     toggleToolDetail(els.utilityDetail, active === "utility");
     toggleToolDetail(els.libraryDetail, active === "library");
+    toggleToolDetail(els.sequenceVaultDetail, active === "sequenceVault");
     toggleToolDetail(els.mediaDetail, active === "media");
     toggleToolDetail(els.subtitleDetail, active === "subtitle");
     toggleToolDetail(els.multicamDetail, active === "multicam");
@@ -10718,6 +10807,7 @@
     createSubtitleNgMarkers: true,
     finalizeAutoEditTransaction: true,
     openProjectSequence: true,
+    importSequenceVaultProject: true,
     removeSilentSections: true,
     retryAutoEditCleanup: true,
     rollbackAutoEditTransaction: true,
@@ -20952,6 +21042,27 @@
     state.audioCurrentSequenceName = sequence ? sequence.sequenceName : "";
     for (i = 0; i < list.length; i += 1) {
       list[i].active = !!(sequence && list[i].sequenceKey === sequence.sequenceKey);
+    }
+  }
+
+  function openFolderInExplorer(folderPath, statusFn) {
+    var child;
+    if (!node.available || !node.childProcess) {
+      statusFn("CEP Node 연동을 사용할 수 없어 보관 폴더를 열 수 없습니다.", true);
+      return;
+    }
+    try {
+      if (process.platform === "win32") {
+        child = node.childProcess.spawn("explorer.exe", [folderPath], { detached: false, stdio: "ignore", windowsHide: false });
+      } else if (process.platform === "darwin") {
+        child = node.childProcess.spawn("open", [folderPath], { detached: true, stdio: "ignore" });
+      } else {
+        child = node.childProcess.spawn("xdg-open", [folderPath], { detached: true, stdio: "ignore" });
+      }
+      if (child && child.unref && process.platform !== "win32") child.unref();
+      statusFn("저장된 시퀀스 보관 폴더를 열었습니다.");
+    } catch (error) {
+      statusFn("보관 폴더를 열지 못했습니다: " + errorMessage(error), true);
     }
   }
 

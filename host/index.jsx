@@ -1446,6 +1446,559 @@
     };
   }
 
+  function sequenceVaultSequenceSummary(sequence, index) {
+    var identity = sequenceIdentity(sequence);
+    var settings = safeValue(function () { return sequence.getSettings ? sequence.getSettings() : null; }, null);
+    var durationSeconds = Math.max(0, timeSeconds(safeValue(function () { return sequence.end; }, null), 0));
+    return {
+      index: index,
+      name: identity.sequenceName,
+      sequenceID: identity.sequenceID,
+      sequenceKey: identity.sequenceKey,
+      durationSeconds: durationSeconds,
+      zeroPointSeconds: Math.max(0, timeSeconds(safeValue(function () { return sequence.zeroPoint; }, null), 0)),
+      frameRate: sequenceFrameRate(sequence),
+      width: integerNumber(safeValue(function () { return settings.videoFrameWidth; }, 0), 0, 0, 32768),
+      height: integerNumber(safeValue(function () { return settings.videoFrameHeight; }, 0), 0, 0, 32768)
+    };
+  }
+
+  function requireSequenceVaultSequence() {
+    var project = activeProject();
+    var sequence = activeSequence(project);
+    if (!project) {
+      throw new Error("Premiere 프로젝트를 먼저 열어 주세요.");
+    }
+    if (!sequence) {
+      throw new Error("저장할 시퀀스를 타임라인에서 활성화해 주세요.");
+    }
+    return sequence;
+  }
+
+  function sequenceVaultDependencySummary(sequence) {
+    var paths = {};
+    var mediaCount = 0;
+    var offlineCount = 0;
+    var trackGroups = [
+      safeValue(function () { return sequence.videoTracks; }, null),
+      safeValue(function () { return sequence.audioTracks; }, null)
+    ];
+    var tracks;
+    var clips;
+    var clip;
+    var projectItem;
+    var path;
+    var key;
+    var i;
+    var j;
+    var k;
+    for (i = 0; i < trackGroups.length; i += 1) {
+      tracks = trackGroups[i];
+      for (j = 0; j < collectionCount(tracks); j += 1) {
+        clips = safeValue(function () { return itemAt(tracks, j).clips; }, null);
+        for (k = 0; k < collectionCount(clips); k += 1) {
+          clip = itemAt(clips, k);
+          projectItem = safeValue(function () { return clip.projectItem || null; }, null);
+          path = trimText(safeValue(function () {
+            return projectItem && projectItem.getMediaPath ? String(projectItem.getMediaPath() || "") : "";
+          }, ""));
+          key = lowerText(path || safeValue(function () { return String(projectItem.nodeId || ""); }, ""));
+          if (!key || paths[key]) {
+            continue;
+          }
+          paths[key] = true;
+          mediaCount += 1;
+          if (safeValue(function () { return projectItem.isOffline ? projectItem.isOffline() : false; }, false)) {
+            offlineCount += 1;
+          }
+        }
+      }
+    }
+    return {
+      mediaCount: mediaCount,
+      offlineCount: offlineCount,
+      warnings: ["폰트와 서드파티 플러그인 바이너리는 패키지에 포함되지 않습니다."]
+    };
+  }
+
+  function getSequenceVaultContext() {
+    var project = activeProject();
+    var sequence = requireSequenceVaultSequence();
+    var summary = sequenceVaultSequenceSummary(sequence, 0);
+    var projectPath = trimText(safeValue(function () { return String(project.path || ""); }, ""));
+    var playheadTime = Math.max(0, activePlayerSeconds(sequence));
+    if (!projectPath) {
+      throw new Error("시퀀스를 저장하기 전에 현재 Premiere 프로젝트를 먼저 저장해 주세요.");
+    }
+    return {
+      type: "getSequenceVaultContext",
+      projectName: safeValue(function () { return String(project.name || ""); }, ""),
+      projectPath: projectPath,
+      projectDocumentID: safeValue(function () { return String(project.documentID || ""); }, ""),
+      premiereVersion: safeValue(function () { return String(app.version || ""); }, ""),
+      premiereBuild: safeValue(function () { return String(app.build || ""); }, ""),
+      sequence: summary,
+      playheadTime: playheadTime,
+      playheadTimecode: timecodeForSequence(sequence, playheadTime + summary.zeroPointSeconds),
+      videoTrackCount: collectionCount(safeValue(function () { return sequence.videoTracks; }, null)),
+      audioTrackCount: collectionCount(safeValue(function () { return sequence.audioTracks; }, null)),
+      dependencies: sequenceVaultDependencySummary(sequence)
+    };
+  }
+
+  function captureSequenceVaultPoster(payload) {
+    var sequence = requireSequenceVaultSequence();
+    var identity = sequenceIdentity(sequence);
+    var outputPath = trimText(firstValue(payload, ["outputPath", "path"], ""));
+    var requestedSeconds = numeric(firstValue(payload, ["timeSeconds", "seconds"], activePlayerSeconds(sequence)), activePlayerSeconds(sequence));
+    var duration = Math.max(0, timeSeconds(safeValue(function () { return sequence.end; }, null), 0));
+    var seconds = Math.max(0, Math.min(duration, snapSecondsToFrame(sequence, requestedSeconds)));
+    var zeroPoint = timeSeconds(safeValue(function () { return sequence.zeroPoint; }, null), 0);
+    var timecode = timecodeForSequence(sequence, seconds + Math.max(0, zeroPoint));
+    var file;
+    var folder;
+    var qeSequence;
+    var exportResult = null;
+    var errors = [];
+    if (!outputPath) {
+      throw new Error("포스터 프레임 출력 경로가 필요합니다.");
+    }
+    file = new File(outputPath);
+    folder = file.parent;
+    if (folder && !folder.exists && !folder.create()) {
+      throw new Error("포스터 프레임 폴더를 만들지 못했습니다: " + folder.fsName);
+    }
+    removeFrameExportFiles(outputPath);
+    safeValue(function () {
+      if (app.enableQE) {
+        app.enableQE();
+      }
+      return true;
+    }, false);
+    qeSequence = safeValue(function () {
+      return typeof qe !== "undefined" && qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
+    }, null);
+    if (!qeSequence || !qeSequence.exportFramePNG) {
+      throw new Error("이 Premiere 버전에서는 포스터 프레임 PNG 내보내기를 사용할 수 없습니다.");
+    }
+    try {
+      exportResult = qeSequence.exportFramePNG(timecode, file.fsName);
+      if (exportResult === false) {
+        errors.push("exportFramePNG returned false");
+      }
+    } catch (error) {
+      errors.push(String(error));
+    }
+    file = resolveFrameExportFile(outputPath);
+    if (!nonEmptyFile(file)) {
+      throw new Error("포스터 프레임 PNG가 생성되지 않았습니다. timecode: " + timecode + "; " + errors.join(" / "));
+    }
+    return {
+      type: "captureSequenceVaultPoster",
+      path: file.fsName,
+      sequenceName: identity.sequenceName,
+      sequenceID: identity.sequenceID,
+      timeSeconds: seconds,
+      timecode: timecode,
+      exportResult: String(exportResult)
+    };
+  }
+
+  function findSequenceVaultProjectFiles(folder, depth, result) {
+    var entries;
+    var entry;
+    var i;
+    if (!folder || !folder.exists || depth > 6 || result.length > 40) {
+      return;
+    }
+    entries = safeValue(function () { return folder.getFiles(); }, []);
+    for (i = 0; i < entries.length && result.length <= 40; i += 1) {
+      entry = entries[i];
+      if (entry instanceof Folder) {
+        findSequenceVaultProjectFiles(entry, depth + 1, result);
+      } else if (/\.prproj$/i.test(String(entry.name || "")) && nonEmptyFile(entry)) {
+        result.push(entry.fsName);
+      }
+    }
+  }
+
+  function exportSequenceVaultProject(payload) {
+    var project = activeProject();
+    var sequence = requireSequenceVaultSequence();
+    var outputPath = trimText(firstValue(payload, ["outputPath", "path"], ""));
+    var destinationPath = trimText(firstValue(payload, ["destinationPath", "outputRoot"], ""));
+    var mode = lowerText(firstValue(payload, ["mode"], "project")) === "media" ? "media" : "project";
+    var file;
+    var folder;
+    var exported;
+    var pmo;
+    var processResult;
+    var errors;
+    var projects = [];
+    if (!project || !trimText(safeValue(function () { return String(project.path || ""); }, ""))) {
+      throw new Error("현재 Premiere 프로젝트를 먼저 저장해 주세요.");
+    }
+    if (mode === "project") {
+      if (!outputPath) {
+        throw new Error("시퀀스 프로젝트 출력 경로가 필요합니다.");
+      }
+      file = new File(outputPath);
+      folder = file.parent;
+      if (folder && !folder.exists && !folder.create()) {
+        throw new Error("시퀀스 프로젝트 폴더를 만들지 못했습니다: " + folder.fsName);
+      }
+      exported = sequence.exportAsProject(file.fsName);
+      if (exported === false || !nonEmptyFile(file)) {
+        throw new Error("Premiere가 시퀀스 프로젝트를 생성하지 못했습니다: " + file.fsName);
+      }
+      return {
+        type: "exportSequenceVaultProject",
+        mode: mode,
+        projectPath: file.fsName,
+        exportResult: String(exported),
+        projectManagerErrors: []
+      };
+    }
+    if (!destinationPath) {
+      throw new Error("미디어 포함 패키지 출력 폴더가 필요합니다.");
+    }
+    folder = new Folder(destinationPath);
+    if (!folder.exists && !folder.create()) {
+      throw new Error("미디어 포함 패키지 폴더를 만들지 못했습니다: " + folder.fsName);
+    }
+    if (!app.projectManager || !app.projectManager.options || !app.projectManager.process) {
+      throw new Error("이 Premiere 빌드에서는 Project Manager 자동 수집을 사용할 수 없습니다. 프로젝트만 모드를 사용해 주세요.");
+    }
+    pmo = app.projectManager.options;
+    pmo.includeAllSequences = false;
+    pmo.affectedSequences = [sequence];
+    pmo.clipTransferOption = pmo.CLIP_TRANSFER_COPY;
+    pmo.convertAECompsToClips = false;
+    pmo.convertSyntheticsToClips = false;
+    pmo.copyToPreventAlphaLoss = false;
+    pmo.destinationPath = folder.fsName;
+    pmo.excludeUnused = true;
+    pmo.handleFrameCount = 0;
+    pmo.includeConformedAudio = false;
+    pmo.includePreviews = false;
+    pmo.renameMedia = false;
+    processResult = app.projectManager.process(project);
+    errors = safeValue(function () { return app.projectManager.errors || []; }, []);
+    findSequenceVaultProjectFiles(folder, 0, projects);
+    if (errors.length || !projects.length) {
+      throw new Error("미디어 수집 후 검증에 실패했습니다. " + (errors.length ? String(errors[0][0] || errors[0]) : "출력 프로젝트를 찾지 못했습니다."));
+    }
+    return {
+      type: "exportSequenceVaultProject",
+      mode: mode,
+      projectPath: projects[0],
+      exportResult: String(processResult),
+      projectManagerErrors: [],
+      collectedProjectCount: projects.length
+    };
+  }
+
+  function sequenceVaultPathKey(value) {
+    return lowerText(String(value || "").replace(/\\/g, "/").replace(/\/+$/g, ""));
+  }
+
+  function sequenceVaultSequenceMatch(sequences, expected) {
+    var exact = [];
+    var candidate;
+    var score;
+    var best = null;
+    var bestScore = -1;
+    var tied = false;
+    var i;
+    for (i = 0; i < sequences.length; i += 1) {
+      candidate = sequences[i];
+      if (candidate.name === expected.name) {
+        exact.push(candidate);
+      }
+    }
+    if (exact.length === 1) {
+      return exact[0];
+    }
+    if (!exact.length && sequences.length === 1) {
+      return sequences[0];
+    }
+    for (i = 0; i < exact.length; i += 1) {
+      candidate = exact[i];
+      score = 0;
+      if (expected.width && candidate.width === expected.width) {
+        score += 2;
+      }
+      if (expected.height && candidate.height === expected.height) {
+        score += 2;
+      }
+      if (expected.durationSeconds !== undefined && Math.abs(candidate.durationSeconds - expected.durationSeconds) < 0.05) {
+        score += 3;
+      }
+      if (expected.frameRate && Math.abs(candidate.frameRate - expected.frameRate) < 0.01) {
+        score += 2;
+      }
+      if (score > bestScore) {
+        best = candidate;
+        bestScore = score;
+        tied = false;
+      } else if (score === bestScore) {
+        tied = true;
+      }
+    }
+    return best && !tied ? best : null;
+  }
+
+  function inspectSequenceVaultProject(payload) {
+    var originalProject = activeProject();
+    var originalPath = trimText(firstValue(payload, ["originalProjectPath"], safeValue(function () { return String(originalProject.path || ""); }, "")));
+    var originalDocumentID = trimText(firstValue(payload, ["originalProjectDocumentID"], safeValue(function () { return String(originalProject.documentID || ""); }, "")));
+    var projectPath = trimText(firstValue(payload, ["projectPath", "path"], ""));
+    var sourceFile = new File(projectPath);
+    var exportedProject = null;
+    var exportedDocumentID = "";
+    var sequences = [];
+    var target = null;
+    var collection;
+    var count;
+    var restored;
+    var i;
+    if (!originalProject || !originalPath || !new File(originalPath).exists) {
+      throw new Error("내보낸 프로젝트를 검사하려면 원본 Premiere 프로젝트가 저장되어 있어야 합니다.");
+    }
+    if (!projectPath || !nonEmptyFile(sourceFile)) {
+      throw new Error("검사할 시퀀스 프로젝트 파일이 없습니다: " + projectPath);
+    }
+    if (sequenceVaultPathKey(projectPath) === sequenceVaultPathKey(originalPath)) {
+      throw new Error("내보낸 프로젝트 경로가 원본 프로젝트와 같습니다. 원본 보호를 위해 검사를 중단했습니다.");
+    }
+    try {
+      app.openDocument(sourceFile.fsName, true, true, true, true);
+      exportedProject = activeProject();
+      if (!exportedProject || sequenceVaultPathKey(safeValue(function () { return String(exportedProject.path || ""); }, "")) !== sequenceVaultPathKey(projectPath)) {
+        throw new Error("내보낸 시퀀스 프로젝트를 열지 못했습니다.");
+      }
+      exportedDocumentID = safeValue(function () { return String(exportedProject.documentID || ""); }, "");
+      collection = safeValue(function () { return exportedProject.sequences || null; }, null);
+      count = sequenceCollectionCount(collection);
+      for (i = 0; i < count; i += 1) {
+        sequences.push(sequenceVaultSequenceSummary(itemAt(collection, i), i));
+      }
+      target = sequenceVaultSequenceMatch(sequences, payload.expected || {});
+      if (!target || !target.sequenceID) {
+        throw new Error("내보낸 프로젝트에서 저장 대상 시퀀스를 고유하게 식별하지 못했습니다.");
+      }
+    } finally {
+      if (sequenceVaultPathKey(safeValue(function () { return String(activeProject().path || ""); }, "")) !== sequenceVaultPathKey(originalPath)) {
+        app.openDocument(originalPath, true, true, true, true);
+      }
+      restored = activeProject();
+      if (!restored || sequenceVaultPathKey(safeValue(function () { return String(restored.path || ""); }, "")) !== sequenceVaultPathKey(originalPath) ||
+          (originalDocumentID && safeValue(function () { return String(restored.documentID || ""); }, "") !== originalDocumentID)) {
+        throw new Error("원본 Premiere 프로젝트를 정확히 복원하지 못했습니다. 원본 프로젝트를 다시 열어 주세요.");
+      }
+      if (exportedProject && exportedProject !== restored &&
+          (!exportedDocumentID || safeValue(function () { return String(exportedProject.documentID || ""); }, "") === exportedDocumentID) &&
+          typeof exportedProject.closeDocument === "function") {
+        safeValue(function () { return exportedProject.closeDocument(); }, null);
+      }
+    }
+    return {
+      type: "inspectSequenceVaultProject",
+      projectPath: projectPath,
+      exportedSequenceID: target.sequenceID,
+      exportedSequence: target,
+      sequenceCount: sequences.length,
+      restoredProjectPath: originalPath,
+      restoredProjectDocumentID: originalDocumentID
+    };
+  }
+
+  function isolateSequenceVaultImportProject(payload) {
+    var originalProject = activeProject();
+    var originalPath = trimText(safeValue(function () { return String(originalProject.path || ""); }, ""));
+    var originalDocumentID = trimText(safeValue(function () { return String(originalProject.documentID || ""); }, ""));
+    var sourcePath = trimText(firstValue(payload, ["projectPath", "path"], ""));
+    var isolatedPath = trimText(firstValue(payload, ["isolatedProjectPath"], ""));
+    var ids = payload && isArray(payload.sequenceIDs) ? payload.sequenceIDs : [];
+    var sourceProject = null;
+    var sourceDocumentID = "";
+    var sourceSequences = [];
+    var targetSequence = null;
+    var targetSummary = null;
+    var collection;
+    var count;
+    var summary;
+    var isolatedFile;
+    var isolatedFolder;
+    var exportResult;
+    var restored;
+    var i;
+    if (!originalProject || !originalPath || !new File(originalPath).exists) {
+      throw new Error("시퀀스를 가져오려면 현재 Premiere 프로젝트를 먼저 저장해 주세요.");
+    }
+    if (!sourcePath || !nonEmptyFile(new File(sourcePath))) {
+      throw new Error("가져올 시퀀스 프로젝트 파일이 없습니다: " + sourcePath);
+    }
+    if (!ids.length) {
+      throw new Error("가져올 시퀀스 GUID가 없습니다. 패키지를 다시 저장해 주세요.");
+    }
+    if (!isolatedPath || sequenceVaultPathKey(isolatedPath) === sequenceVaultPathKey(sourcePath) ||
+        sequenceVaultPathKey(isolatedPath) === sequenceVaultPathKey(originalPath)) {
+      throw new Error("선택 시퀀스를 격리할 임시 프로젝트 경로가 올바르지 않습니다.");
+    }
+    try {
+      app.openDocument(sourcePath, true, true, true, true);
+      sourceProject = activeProject();
+      if (!sourceProject || sequenceVaultPathKey(safeValue(function () { return String(sourceProject.path || ""); }, "")) !== sequenceVaultPathKey(sourcePath)) {
+        throw new Error("저장된 시퀀스 프로젝트를 열지 못했습니다.");
+      }
+      sourceDocumentID = safeValue(function () { return String(sourceProject.documentID || ""); }, "");
+      collection = safeValue(function () { return sourceProject.sequences || null; }, null);
+      count = sequenceCollectionCount(collection);
+      for (i = 0; i < count; i += 1) {
+        summary = sequenceVaultSequenceSummary(itemAt(collection, i), i);
+        sourceSequences.push(summary);
+        if (summary.sequenceID === String(ids[0])) {
+          targetSequence = itemAt(collection, i);
+          targetSummary = summary;
+        }
+      }
+      if (!targetSequence || !targetSummary) {
+        throw new Error("패키지에서 선택한 시퀀스 GUID를 찾지 못했습니다.");
+      }
+      if (typeof targetSequence.exportAsProject !== "function") {
+        throw new Error("이 Premiere 버전에서는 선택 시퀀스 격리를 사용할 수 없습니다.");
+      }
+      isolatedFile = new File(isolatedPath);
+      isolatedFolder = isolatedFile.parent;
+      if (isolatedFolder && !isolatedFolder.exists && !isolatedFolder.create()) {
+        throw new Error("선택 시퀀스 임시 폴더를 만들지 못했습니다: " + isolatedFolder.fsName);
+      }
+      if (isolatedFile.exists) {
+        isolatedFile.remove();
+      }
+      exportResult = targetSequence.exportAsProject(isolatedFile.fsName);
+      if (exportResult === false || !nonEmptyFile(isolatedFile)) {
+        throw new Error("선택한 시퀀스만 포함된 임시 프로젝트를 생성하지 못했습니다.");
+      }
+    } finally {
+      if (sequenceVaultPathKey(safeValue(function () { return String(activeProject().path || ""); }, "")) !== sequenceVaultPathKey(originalPath)) {
+        app.openDocument(originalPath, true, true, true, true);
+      }
+      restored = activeProject();
+      if (!restored || sequenceVaultPathKey(safeValue(function () { return String(restored.path || ""); }, "")) !== sequenceVaultPathKey(originalPath) ||
+          (originalDocumentID && safeValue(function () { return String(restored.documentID || ""); }, "") !== originalDocumentID)) {
+        throw new Error("시퀀스 격리 후 원본 Premiere 프로젝트를 정확히 복원하지 못했습니다.");
+      }
+      if (sourceProject && sourceProject !== restored &&
+          (!sourceDocumentID || safeValue(function () { return String(sourceProject.documentID || ""); }, "") === sourceDocumentID) &&
+          typeof sourceProject.closeDocument === "function") {
+        safeValue(function () { return sourceProject.closeDocument(); }, null);
+      }
+    }
+    return {
+      projectPath: isolatedPath,
+      expected: targetSummary,
+      sourceSequenceCount: sourceSequences.length,
+      originalProjectPath: originalPath,
+      originalProjectDocumentID: originalDocumentID
+    };
+  }
+
+  function sequenceVaultImportedMatch(sequences, expected) {
+    var best = null;
+    var bestScore = -1;
+    var tied = false;
+    var candidate;
+    var score;
+    var i;
+    for (i = 0; i < sequences.length; i += 1) {
+      candidate = sequences[i];
+      score = 0;
+      if (candidate.name === expected.name) {
+        score += 5;
+      }
+      if (expected.durationSeconds !== undefined && Math.abs(candidate.durationSeconds - expected.durationSeconds) < 0.05) {
+        score += 5;
+      }
+      if (expected.width && candidate.width === expected.width) {
+        score += 2;
+      }
+      if (expected.height && candidate.height === expected.height) {
+        score += 2;
+      }
+      if (expected.frameRate && Math.abs(candidate.frameRate - expected.frameRate) < 0.01) {
+        score += 3;
+      }
+      if (score > bestScore) {
+        best = candidate;
+        bestScore = score;
+        tied = false;
+      } else if (score === bestScore) {
+        tied = true;
+      }
+    }
+    return best && bestScore >= 5 && !tied ? best : null;
+  }
+
+  function importSequenceVaultProject(payload) {
+    var isolation = isolateSequenceVaultImportProject(payload);
+    var inspection = inspectSequenceVaultProject({
+      projectPath: isolation.projectPath,
+      originalProjectPath: isolation.originalProjectPath,
+      originalProjectDocumentID: isolation.originalProjectDocumentID,
+      expected: isolation.expected
+    });
+    var project = activeProject();
+    var projectPath = isolation.projectPath;
+    var ids = [inspection.exportedSequenceID];
+    var before = {};
+    var after = [];
+    var imported = [];
+    var primaryImported = null;
+    var collection;
+    var count;
+    var summary;
+    var result;
+    var i;
+    if (!project || !project.importSequences) {
+      throw new Error("현재 Premiere 프로젝트에서 시퀀스 가져오기를 사용할 수 없습니다.");
+    }
+    collection = safeValue(function () { return project.sequences || null; }, null);
+    count = sequenceCollectionCount(collection);
+    for (i = 0; i < count; i += 1) {
+      summary = sequenceVaultSequenceSummary(itemAt(collection, i), i);
+      before[summary.sequenceID || summary.sequenceKey] = true;
+    }
+    result = project.importSequences(projectPath, ids);
+    collection = safeValue(function () { return project.sequences || null; }, null);
+    count = sequenceCollectionCount(collection);
+    for (i = 0; i < count; i += 1) {
+      summary = sequenceVaultSequenceSummary(itemAt(collection, i), i);
+      after.push(summary);
+      if (!before[summary.sequenceID || summary.sequenceKey]) {
+        imported.push(summary);
+      }
+    }
+    primaryImported = sequenceVaultImportedMatch(imported, isolation.expected);
+    if (!primaryImported) {
+      throw new Error("Premiere가 시퀀스를 가져왔는지 검증하지 못했습니다. 반환값: " + String(result) + ", 새 시퀀스: " + imported.length);
+    }
+    return {
+      type: "importSequenceVaultProject",
+      projectPath: trimText(firstValue(payload, ["projectPath", "path"], "")),
+      isolatedProjectPath: projectPath,
+      importResult: result,
+      imported: imported,
+      importedCount: imported.length,
+      primaryImported: primaryImported,
+      dependencyImportedCount: Math.max(0, imported.length - 1),
+      sourceSequenceCount: isolation.sourceSequenceCount,
+      isolatedSequenceCount: inspection.sequenceCount,
+      sequenceCount: after.length
+    };
+  }
+
   function collectSubtitleAudioSegments(sequence, start, end, includeMediaPath) {
     var tracks = safeValue(function () { return sequence.audioTracks; }, null);
     var trackCount = collectionCount(tracks);
@@ -6842,6 +7395,92 @@
     return component ? { component: component, added: false } : addZoomInTransformComponent(sequence, target);
   }
 
+  function zoomInNativeComponent(clip) {
+    var components = safeValue(function () { return clip.components; }, null);
+    var count = collectionCount(components);
+    var component;
+    var text;
+    var i;
+    for (i = count - 1; i >= 0; i -= 1) {
+      component = itemAt(components, i);
+      text = zoomInComponentText(component);
+      if (text.indexOf("tf agent zoom") >= 0) {
+        return component;
+      }
+    }
+    return null;
+  }
+
+  function ensureZoomInNativeComponent(sequence, target) {
+    var component = zoomInNativeComponent(target.clip);
+    var qeTarget;
+    var effect;
+    var clip;
+    if (component) {
+      return { component: component, added: false };
+    }
+    qeTarget = zoomInQeVideoTarget(target);
+    if (!qeTarget.ok || !qe.project.getVideoEffectByName) {
+      return null;
+    }
+    effect = safeValue(function () { return qe.project.getVideoEffectByName("TF Agent Zoom"); }, null);
+    if (!effect || typeof qeTarget.clip.addVideoEffect !== "function") {
+      return null;
+    }
+    safeValue(function () { return qeTarget.clip.addVideoEffect(effect); }, null);
+    clip = refreshZoomInTargetClip(sequence, target);
+    component = zoomInNativeComponent(clip);
+    return component ? { component: component, added: true } : null;
+  }
+
+  function setZoomInNativeProperty(component, name, value) {
+    var properties = safeValue(function () { return component.properties; }, null);
+    var count = collectionCount(properties);
+    var property;
+    var propertyName;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      property = itemAt(properties, i);
+      propertyName = safeValue(function () { return String(property.displayName || property.name || ""); }, "");
+      if (propertyName === name && typeof property.setValue === "function") {
+        property.setValue(value, 1);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function neutralizeZoomInNativeComponent(clip) {
+    var component = zoomInNativeComponent(clip);
+    if (!component) {
+      return false;
+    }
+    if (!setZoomInNativeProperty(component, "Scale", 100)) {
+      throw new Error("기존 TF Agent Zoom 효과를 비활성화하지 못했습니다.");
+    }
+    return true;
+  }
+
+  function applyZoomInNativeComponent(sequence, target, values) {
+    var ensured = ensureZoomInNativeComponent(sequence, target);
+    var names = [
+      "Mode", "Curve Mode", "Start", "Zoom In End", "Hold End", "Zoom Out End", "Target X", "Target Y",
+      "Scale", "Shutter Angle", "Zoom In Frames", "Zoom Out Frames"
+    ];
+    var applied = [];
+    var i;
+    if (!ensured) {
+      return null;
+    }
+    for (i = 0; i < names.length; i += 1) {
+      if (!setZoomInNativeProperty(ensured.component, names[i], values[names[i]])) {
+        throw new Error("TF Agent Zoom 효과의 " + names[i] + " 값을 적용하지 못했습니다.");
+      }
+      applied.push(names[i]);
+    }
+    return { added: ensured.added, applied: applied };
+  }
+
   function zoomInPropertyValue(property, time, fallback) {
     var value;
     value = safeValue(function () {
@@ -6861,30 +7500,53 @@
     return [transform.positionX * format.frameWidth, transform.positionY * format.frameHeight];
   }
 
-  function clearZoomInKeyframes(property) {
+  function removeZoomInKeyframes(property, startTime, endTime, mode) {
     var keys = safeValue(function () {
       return property && typeof property.getKeys === "function" ? property.getKeys() : null;
     }, null);
     var count = collectionCount(keys);
+    var removeAll = mode === "replace-all";
+    var startSeconds = timeSeconds(startTime, NaN);
+    var endSeconds = timeSeconds(endTime, NaN);
+    var matchedCount = 0;
+    var key;
+    var keySeconds;
     var firstKey;
     var lastKey;
     var i;
     if (!count) {
-      return;
+      return { existingCount: 0, removedCount: 0, preservedCount: 0 };
+    }
+    for (i = 0; i < count; i += 1) {
+      key = itemAt(keys, i);
+      keySeconds = timeSeconds(key, NaN);
+      if (removeAll || (!isNaN(keySeconds) && keySeconds >= startSeconds - 0.000001 && keySeconds <= endSeconds + 0.000001)) {
+        matchedCount += 1;
+      }
+    }
+    if (!matchedCount) {
+      return { existingCount: count, removedCount: 0, preservedCount: count };
     }
     if (typeof property.removeKey === "function") {
       for (i = count - 1; i >= 0; i -= 1) {
-        property.removeKey(itemAt(keys, i), 0);
+        key = itemAt(keys, i);
+        keySeconds = timeSeconds(key, NaN);
+        if (removeAll || (!isNaN(keySeconds) && keySeconds >= startSeconds - 0.000001 && keySeconds <= endSeconds + 0.000001)) {
+          property.removeKey(key, 0);
+        }
       }
-      return;
-    }
-    if (typeof property.removeKeyRange === "function") {
+    } else if (typeof property.removeKeyRange === "function") {
       firstKey = itemAt(keys, 0);
       lastKey = itemAt(keys, count - 1);
-      property.removeKeyRange(firstKey, lastKey, 0);
-      return;
+      property.removeKeyRange(removeAll ? firstKey : startTime, removeAll ? lastKey : endTime, 0);
+    } else {
+      throw new Error("Transform의 기존 키프레임을 제거할 수 없습니다.");
     }
-    throw new Error("Transform의 기존 키프레임을 제거할 수 없습니다.");
+    return {
+      existingCount: count,
+      removedCount: matchedCount,
+      preservedCount: count - matchedCount
+    };
   }
 
   function zoomInKeyframeCount(property) {
@@ -6893,14 +7555,19 @@
     }, null));
   }
 
-  function setZoomInKeyframes(property, keyframes) {
+  function setZoomInKeyframes(property, keyframes, existingKeyframes) {
     var keyframe;
-    var appliedCount;
+    var removal;
     var i;
     if (!property || typeof property.setTimeVarying !== "function" || typeof property.setValueAtKey !== "function") {
       throw new Error("Transform 속성이 키프레임 API를 제공하지 않습니다.");
     }
-    clearZoomInKeyframes(property);
+    removal = removeZoomInKeyframes(
+      property,
+      keyframes[0].time,
+      keyframes[keyframes.length - 1].time,
+      existingKeyframes
+    );
     property.setTimeVarying(true);
     for (i = 0; i < keyframes.length; i += 1) {
       keyframe = keyframes[i];
@@ -6908,10 +7575,6 @@
         try { property.addKey(keyframe.time); } catch (_) {}
       }
       property.setValueAtKey(keyframe.time, keyframe.value, i === keyframes.length - 1 ? 1 : 0);
-    }
-    appliedCount = zoomInKeyframeCount(property);
-    if (appliedCount < keyframes.length) {
-      throw new Error("Transform 키프레임이 Premiere에 생성되지 않았습니다.");
     }
     if (typeof property.setInterpolationTypeAtKey !== "function") {
       throw new Error("Transform 속성이 시간 보간 API를 제공하지 않습니다.");
@@ -6924,7 +7587,11 @@
         i === keyframes.length - 1 ? 1 : 0
       );
     }
-    return appliedCount;
+    return {
+      writtenCount: keyframes.length,
+      removedCount: removal.removedCount,
+      preservedCount: removal.preservedCount
+    };
   }
 
   function zoomInInterpolationTypes(mode) {
@@ -6934,7 +7601,7 @@
     if (mode === "bezier") {
       return [5, 5];
     }
-    return [1, 2];
+    return [5, 5];
   }
 
   function setZoomInShutterAngle(property, startTime, endTime, value) {
@@ -6996,12 +7663,12 @@
     var sequence = requireActiveSequence();
     var target = zoomInPlayheadTarget(sequence);
     var format = zoomInSequenceFormat(sequence);
-    var ensured = ensureZoomInTransformComponent(sequence, target);
-    var component = ensured.component;
-    var positionProperty = findZoomInProperty(component, "position");
-    var scaleProperty = findZoomInProperty(component, "scale");
-    var uniformScaleProperty = findZoomInProperty(component, "uniform");
-    var shutterProperty = findZoomInProperty(component, "shutter");
+    var ensured;
+    var component;
+    var positionProperty;
+    var scaleProperty;
+    var uniformScaleProperty;
+    var shutterProperty;
     var playhead = Math.max(target.timelineStart, Math.min(target.timelineEnd, activePlayerSeconds(sequence)));
     var frameDuration = sequenceFrameDurationSeconds(sequence);
     var zoomOut = lowerText(options.mode) === "out";
@@ -7039,25 +7706,29 @@
     var targetPosition;
     var positionKeyframes;
     var scaleKeyframes;
-    var positionKeyframeCount;
-    var scaleKeyframeCount;
+    var positionKeyframeResult;
+    var scaleKeyframeResult;
     var interpolationMode = lowerText(options.interpolationMode);
+    var requestedEngine = lowerText(options.keyframeEngine);
+    var keyframeEngine;
+    var existingKeyframes = lowerText(options.existingKeyframes) === "replace-all" ? "replace-all" : "replace-range";
     var interpolationPair;
     var interpolationTypes;
+    var nativeResult;
+    var existingTransform;
+    var existingPositionProperty;
+    var existingScaleProperty;
+    var editableKeysPresent = false;
+    var clipDuration;
     var shutterAngle = Math.max(0, Math.min(360, numeric(options.shutterAngle, 180)));
+    if (requestedEngine !== "keyframes" && requestedEngine !== "native") {
+      requestedEngine = "auto";
+    }
+    keyframeEngine = requestedEngine;
     if (interpolationMode !== "bezier" && interpolationMode !== "linear") {
       interpolationMode = "ease";
     }
     interpolationPair = zoomInInterpolationTypes(interpolationMode);
-    if (!positionProperty || !scaleProperty) {
-      throw new Error("Transform의 Position 또는 Scale 속성을 찾지 못했습니다.");
-    }
-    if (!setZoomInUniformScale(uniformScaleProperty)) {
-      throw new Error("Transform의 Uniform Scale(균일 비율)을 활성화하지 못했습니다.");
-    }
-    if (!shutterProperty) {
-      throw new Error("Transform의 Shutter Angle 속성을 찾지 못했습니다.");
-    }
     if (playhead + durationSeconds <= target.timelineEnd - frameDuration) {
       startSeconds = playhead;
       endSeconds = playhead + durationSeconds;
@@ -7073,6 +7744,80 @@
     zoomInEndTime = makeTime(zoomInEndSeconds);
     holdEndTime = makeTime(holdEndSeconds);
     endTime = makeTime(endSeconds);
+    clipDuration = Math.max(frameDuration, target.timelineEnd - target.timelineStart);
+    existingTransform = zoomInTransformComponent(target.clip);
+    if (existingTransform) {
+      existingPositionProperty = findZoomInProperty(existingTransform, "position");
+      existingScaleProperty = findZoomInProperty(existingTransform, "scale");
+      editableKeysPresent = zoomInKeyframeCount(existingPositionProperty) > 0 || zoomInKeyframeCount(existingScaleProperty) > 0;
+    }
+    if (keyframeEngine === "auto" && editableKeysPresent) {
+      keyframeEngine = "keyframes";
+    }
+    if (keyframeEngine === "native" && editableKeysPresent) {
+      throw new Error("이 클립에는 편집 가능한 Transform 키프레임이 있습니다. 중복 줌을 막기 위해 곡선 엔진을 자동 선택 또는 편집 가능한 키프레임으로 변경하세요.");
+    }
+    if (keyframeEngine === "keyframes") {
+      neutralizeZoomInNativeComponent(target.clip);
+    }
+    nativeResult = keyframeEngine === "keyframes" ? null : applyZoomInNativeComponent(sequence, target, {
+        "Mode": zoomOut ? 1 : 0,
+        "Curve Mode": interpolationMode === "linear" ? 2 : (interpolationMode === "bezier" ? 1 : 0),
+        "Start": (startSeconds - target.timelineStart) * 100 / clipDuration,
+        "Zoom In End": (zoomInEndSeconds - target.timelineStart) * 100 / clipDuration,
+        "Hold End": (holdEndSeconds - target.timelineStart) * 100 / clipDuration,
+        "Zoom Out End": (endSeconds - target.timelineStart) * 100 / clipDuration,
+        "Target X": centerX * 100,
+        "Target Y": centerY * 100,
+        "Scale": targetScale,
+        "Shutter Angle": shutterAngle,
+        "Zoom In Frames": zoomInDurationFrames,
+        "Zoom Out Frames": zoomOutDurationFrames || zoomInDurationFrames
+      });
+    if (keyframeEngine === "native" && !nativeResult) {
+      throw new Error("TF Agent Zoom 네이티브 효과가 설치되어 있지 않습니다. 곡선 엔진을 자동 선택 또는 편집 가능한 키프레임으로 변경하세요.");
+    }
+    if (nativeResult) {
+      return {
+        type: "applyZoomInTransform",
+        clipName: target.clipName,
+        trackIndex: target.trackIndex,
+        mode: zoomOut ? "out" : "in",
+        scale: Math.round(targetScale * 100) / 100,
+        position: [transform.positionX, transform.positionY],
+        startTime: startSeconds,
+        endTime: endSeconds,
+        durationSeconds: Math.round((endSeconds - startSeconds) * 1000) / 1000,
+        durationFrames: durationFrames,
+        zoomInDurationFrames: zoomInDurationFrames,
+        holdDurationFrames: holdDurationFrames,
+        zoomOutDurationFrames: zoomOutDurationFrames,
+        interpolationMode: interpolationMode,
+        requestedEngine: requestedEngine,
+        curveEngine: "native-tf-agent-zoom",
+        curveControlPoints: [0.19230648187611621, 0.50378702462781844, 0.19230648187611266, 0.96184923397049793],
+        shutterAngle: shutterAngle,
+        uniformScale: true,
+        maxScale: maxScale,
+        transformAdded: nativeResult.added,
+        message: target.clipName + "에 네이티브 " + (zoomOut ? "줌 아웃" : "줌 인") + " 곡선을 적용했습니다."
+      };
+    }
+    ensured = ensureZoomInTransformComponent(sequence, target);
+    component = ensured.component;
+    positionProperty = findZoomInProperty(component, "position");
+    scaleProperty = findZoomInProperty(component, "scale");
+    uniformScaleProperty = findZoomInProperty(component, "uniform");
+    shutterProperty = findZoomInProperty(component, "shutter");
+    if (!positionProperty || !scaleProperty) {
+      throw new Error("Transform의 Position 또는 Scale 속성을 찾지 못했습니다.");
+    }
+    if (!setZoomInUniformScale(uniformScaleProperty)) {
+      throw new Error("Transform의 Uniform Scale(균일 비율)을 활성화하지 못했습니다.");
+    }
+    if (!shutterProperty) {
+      throw new Error("Transform의 Shutter Angle 속성을 찾지 못했습니다.");
+    }
     hadExistingZoomKeys = zoomInKeyframeCount(positionProperty) > 0 || zoomInKeyframeCount(scaleProperty) > 0;
     basePosition = zoomInPropertyValue(positionProperty, startTime, [0.5, 0.5]);
     baseScale = Number(zoomInPropertyValue(scaleProperty, startTime, 100));
@@ -7082,7 +7827,7 @@
     if (!isFinite(baseScale)) {
       baseScale = 100;
     }
-    if (hadExistingZoomKeys) {
+    if (hadExistingZoomKeys && existingKeyframes === "replace-all") {
       basePosition = Math.abs(Number(basePosition[0])) <= 2 && Math.abs(Number(basePosition[1])) <= 2
         ? [0.5, 0.5]
         : [format.frameWidth / 2, format.frameHeight / 2];
@@ -7106,8 +7851,8 @@
     interpolationTypes = zoomOut
       ? [interpolationPair[0], interpolationPair[1], interpolationPair[0], interpolationPair[1]]
       : [interpolationPair[0], interpolationPair[1]];
-    positionKeyframeCount = setZoomInKeyframes(positionProperty, positionKeyframes);
-    scaleKeyframeCount = setZoomInKeyframes(scaleProperty, scaleKeyframes);
+    positionKeyframeResult = setZoomInKeyframes(positionProperty, positionKeyframes, existingKeyframes);
+    scaleKeyframeResult = setZoomInKeyframes(scaleProperty, scaleKeyframes, existingKeyframes);
     if (!setZoomInShutterAngle(shutterProperty, startTime, endTime, shutterAngle)) {
       throw new Error("Transform의 Shutter Angle 값을 적용하지 못했습니다.");
     }
@@ -7126,16 +7871,24 @@
       holdDurationFrames: holdDurationFrames,
       zoomOutDurationFrames: zoomOutDurationFrames,
       interpolationMode: interpolationMode,
+      requestedEngine: requestedEngine,
+      curveEngine: "premiere-transform-keyframes",
+      existingKeyframes: existingKeyframes,
       interpolationTypes: interpolationTypes,
       keyframeCount: positionKeyframes.length,
-      positionKeyframeCount: positionKeyframeCount,
-      scaleKeyframeCount: scaleKeyframeCount,
+      positionKeyframeCount: positionKeyframeResult.writtenCount,
+      scaleKeyframeCount: scaleKeyframeResult.writtenCount,
+      preservedKeyframeCount: positionKeyframeResult.preservedCount + scaleKeyframeResult.preservedCount,
+      removedKeyframeCount: positionKeyframeResult.removedCount + scaleKeyframeResult.removedCount,
       spatialInterpolation: "premiere-auto-bezier-default",
       shutterAngle: shutterAngle,
       uniformScale: true,
       maxScale: maxScale,
       transformAdded: ensured.added,
-      message: target.clipName + "에 " + (zoomOut ? "줌 아웃" : "줌 인") + " 키프레임을 적용했습니다."
+      message: target.clipName + "에 " + (zoomOut ? "줌 아웃" : "줌 인") + " 키프레임을 적용했습니다." +
+        (positionKeyframeResult.preservedCount + scaleKeyframeResult.preservedCount > 0
+          ? " 구간 밖 기존 키 " + (positionKeyframeResult.preservedCount + scaleKeyframeResult.preservedCount) + "개를 보존했습니다."
+          : "")
     };
   }
 
@@ -14742,6 +15495,46 @@
     openProjectSequence: function (jsonString) {
       try {
         return ok(openProjectSequence(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    getSequenceVaultContext: function () {
+      try {
+        return ok(getSequenceVaultContext());
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    captureSequenceVaultPoster: function (jsonString) {
+      try {
+        return ok(captureSequenceVaultPoster(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    exportSequenceVaultProject: function (jsonString) {
+      try {
+        return ok(exportSequenceVaultProject(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    inspectSequenceVaultProject: function (jsonString) {
+      try {
+        return ok(inspectSequenceVaultProject(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    importSequenceVaultProject: function (jsonString) {
+      try {
+        return ok(importSequenceVaultProject(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

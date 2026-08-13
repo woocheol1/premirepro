@@ -30,6 +30,8 @@ test("Zoom template library manages categories and editable transform templates"
     holdDurationSeconds: 1.2,
     zoomOutDurationSeconds: 0.6,
     interpolationMode: "bezier",
+    keyframeEngine: "keyframes",
+    existingKeyframes: "replace-range",
     shutterAngle: 225,
     maxScale: 150
   });
@@ -43,6 +45,8 @@ test("Zoom template library manages categories and editable transform templates"
     holdDurationSeconds: 1,
     zoomOutDurationSeconds: 0.5,
     interpolationMode: "ease",
+    keyframeEngine: "native",
+    existingKeyframes: "replace-all",
     shutterAngle: 180,
     maxScale: 175
   });
@@ -51,6 +55,8 @@ test("Zoom template library manages categories and editable transform templates"
   assert.equal(model.templatesForCategory(library, "product")[0].name, "제품 클로즈업");
   assert.equal(model.templatesForCategory(library, "product")[0].maxScale, 175);
   assert.equal(model.templatesForCategory(library, "product")[0].interpolationMode, "ease");
+  assert.equal(model.templatesForCategory(library, "product")[0].keyframeEngine, "native");
+  assert.equal(model.templatesForCategory(library, "product")[0].existingKeyframes, "replace-all");
 
   library = model.removeCategory(library, "product");
   assert.deepEqual(library.categories.map((category) => category.id), ["people"]);

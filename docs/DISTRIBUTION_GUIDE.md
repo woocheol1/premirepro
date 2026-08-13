@@ -58,7 +58,7 @@ The builder:
 - creates a verified payload with `package-premiere-agent.ps1`
 - verifies that payload with `verify-premiere-agent-package.ps1`
 - compiles `installer/TF-agent.iss` with Inno Setup
-- writes `dist/release/TF-agent-<version>-setup.exe` and `dist/release/TF-agent-<version>-update.exe` by default, or the `-OutputRoot` you provide
+- writes only `dist/release/TF-agent-<version>-setup.exe` by default, or the `-OutputRoot` you provide
 - does not require a user-specific path or a fixed checkout location
 
 The build machine must have Inno Setup installed. The builder finds the compiler in this order:
@@ -75,7 +75,7 @@ The generated installer expands the verified payload under:
 %LOCALAPPDATA%\TFAgent\installer
 ```
 
-It installs the base CEP panel automatically by running the bundled `install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup` with Windows PowerShell after the verified files are installed. A non-zero panel-install exit code fails the setup instead of leaving a silent payload-only installation.
+It installs the compiled `native/TFZoomEffect.prm` into Adobe's shared MediaCore plug-in folder and installs the base CEP panel automatically by running the bundled `install-premiere-agent.ps1 -Mode Copy -SkipTtsSetup`. A non-zero panel-install exit code fails setup instead of leaving a silent payload-only installation. The target PC does not need the Premiere SDK, Visual Studio, or a separate preset file.
 
 The installer never installs NVIDIA drivers or credentials. It adds `TF agent Automatic Setup and Repair` to the current user's Start menu and launches the state-driven full setup after installation. The flow checks every applicable component, skips healthy items, installs missing items, and pauses only for unavoidable Codex authentication.
 
@@ -137,7 +137,7 @@ Target systems:
 - no preinstalled Python or Node.js is required; selected Python features use TF agent's private runtime
 - NVIDIA GPU and compatible drivers for GPU-only WhisperX/TTS engine execution
 
-The installer does not require administrator rights for the default user-level CEP install path.
+The installer requests administrator rights to install the native zoom effect into Adobe's shared MediaCore plug-in folder. The CEP panel and optional managed runtimes remain in user-scoped locations.
 
 macOS is not a public installer target yet. The CEP assets can be copied manually for QA or controlled installs, but `install-premiere-agent.ps1`, `setup-tf-agent.ps1`, and `installer/TF-agent.iss` are Windows-only. Use `docs/INSTALL-MANUAL-MAC-KO.md` for the current macOS manual path and limitation statement.
 
@@ -204,12 +204,12 @@ Developer/package verification:
 For public distribution:
 
 1. Close Premiere Pro if it is running.
-2. Run `TF-agent-<version>-setup.exe`. The installer copies the verified payload and installs the base TF agent CEP panel automatically.
+2. Run `TF-agent-<version>-setup.exe`. The installer installs the compiled native zoom effect and the base TF agent CEP panel automatically.
 3. Let Automatic Setup and Repair check every applicable component. Healthy items are skipped.
 4. Restart Premiere Pro.
 5. Open `Window > Extensions (Legacy) > TF agent`.
 
-For an existing installation, run `TF-agent-<version>-update.exe`. It refreshes the verified plugin payload, uses the same state checks, and does not reinstall healthy runtimes. If a release introduces a new required component, that component alone is installed by the automatic flow.
+For an existing installation, run the newer `TF-agent-<version>-setup.exe`. The stable Inno Setup AppId upgrades the installed files, uses the same state checks, and does not reinstall healthy runtimes. If a release introduces a new required component, only that component is installed by the automatic flow.
 
 ### Managed runtime layout and lifecycle
 
@@ -457,12 +457,12 @@ If an engine setup fails, verify Python, NVIDIA driver/CUDA availability, packag
 
 4. Keep the generated folder, `.zip`, and `.exe` only if needed for QA.
 5. Test the executable installer on a clean Windows user profile when possible.
-6. Copy only `TF-agent-<version>-setup.exe` and `TF-agent-<version>-update.exe` into `dist\release` for public distribution.
+6. Keep only `TF-agent-<version>-setup.exe` in `dist\release` for public distribution.
 7. Do not distribute raw zip packages or extracted payload folders except to internal QA.
 
 ## Prohibited distribution behavior
 
-- Do not require administrator rights for the default installer path.
+- Use administrator rights only for the native Adobe MediaCore plug-in installation.
 - Do not distribute extracted CEP payload folders or raw payload zips to end users.
 - Do not force system PATH changes.
 - Do not delete CEP browser storage.

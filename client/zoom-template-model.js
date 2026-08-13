@@ -46,6 +46,14 @@
     return value === "bezier" || value === "linear" ? value : "ease";
   }
 
+  function normalizeKeyframeEngine(value) {
+    return value === "keyframes" || value === "native" ? value : "auto";
+  }
+
+  function normalizeExistingKeyframes(value) {
+    return value === "replace-all" ? value : "replace-range";
+  }
+
   function normalizeTemplate(value) {
     var source = value || {};
     return {
@@ -58,6 +66,8 @@
       holdDurationSeconds: number(source.holdDurationSeconds, 1, 0.03, 30),
       zoomOutDurationSeconds: number(source.zoomOutDurationSeconds, 0.5, 0.03, 30),
       interpolationMode: normalizeInterpolationMode(source.interpolationMode),
+      keyframeEngine: normalizeKeyframeEngine(source.keyframeEngine),
+      existingKeyframes: normalizeExistingKeyframes(source.existingKeyframes),
       shutterAngle: number(source.shutterAngle, 180, 0, 360),
       maxScale: number(source.maxScale, 150, 100, 2000)
     };

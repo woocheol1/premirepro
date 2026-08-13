@@ -16,6 +16,8 @@ $outputRootPath = if ([System.IO.Path]::IsPathRooted($OutputRoot)) {
   [System.IO.Path]::GetFullPath((Join-Path $sourceRoot $OutputRoot))
 }
 $stagingRoot = Join-Path $sourceRoot "dist\windows-installer-staging"
+$distRoot = Join-Path $sourceRoot "dist"
+$nativeEffectPath = Join-Path $sourceRoot "dist\internal\native\TFZoomEffect.prm"
 $innoScript = Join-Path $sourceRoot "installer\TF-agent.iss"
 
 function Write-Step {
@@ -116,8 +118,11 @@ if (!(Test-Path -LiteralPath $innoScript -PathType Leaf)) {
   throw "Inno Setup script is missing: $innoScript"
 }
 
-if (!(Test-IsPathInside -Path $outputRootPath -Root $sourceRoot)) {
-  throw "OutputRoot must be inside the TF agent workspace: $outputRootPath"
+if (!(Test-IsPathInside -Path $outputRootPath -Root $distRoot)) {
+  throw "OutputRoot must be inside the TF agent dist root: $outputRootPath"
+}
+if (!(Test-Path -LiteralPath $nativeEffectPath -PathType Leaf)) {
+  throw "Compiled native zoom effect is missing: $nativeEffectPath. Run build-native-zoom-effect.ps1 first."
 }
 
 $manifestVersion = Read-ManifestVersion
@@ -129,8 +134,17 @@ $packageScript = Join-Path $sourceRoot "package-premiere-agent.ps1"
 $verifyScript = Join-Path $sourceRoot "verify-premiere-agent-package.ps1"
 $powershellRunner = Get-PowerShellRunner
 
-New-Item -ItemType Directory -Force -Path $stagingRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $outputRootPath | Out-Null
+foreach ($generatedRoot in @($stagingRoot, $outputRootPath)) {
+  if (!(Test-IsPathInside -Path $generatedRoot -Root $distRoot)) {
+    throw "Generated artifact root escaped the dist directory: $generatedRoot"
+  }
+  if (Test-Path -LiteralPath $generatedRoot -PathType Container) {
+    Get-ChildItem -LiteralPath $generatedRoot -Force | ForEach-Object {
+      Remove-Item -LiteralPath $_.FullName -Recurse -Force
+    }
+  }
+  New-Item -ItemType Directory -Force -Path $generatedRoot | Out-Null
+}
 
 Write-Step "Creating verified payload package."
 $packageArgs = @(
@@ -142,7 +156,9 @@ $packageArgs = @(
   "-OutputRoot",
   $stagingRoot,
   "-Version",
-  $packageVersion
+  $packageVersion,
+  "-NativeEffectPath",
+  $nativeEffectPath
 )
 if ($NoPackageZip) {
   $packageArgs += "-NoZip"
@@ -166,24 +182,26 @@ if (!$SkipPackageVerify) {
 
 $iscc = Get-InnoCompiler
 Write-Step "Using Inno Setup compiler: $iscc"
-foreach ($artifactKind in @("setup", "update")) {
-  $outputBaseFilename = "TF-agent-$packageVersion-$artifactKind"
-  $isccArgs = @(
-    "/Qp",
-    "/DSourceDir=$packageRoot",
-    "/DAppVersion=$packageVersion",
-    "/DOutputDir=$outputRootPath",
-    "/DOutputBaseFilename=$outputBaseFilename",
-    $innoScript
-  )
-  & $iscc @isccArgs
-  if ($LASTEXITCODE -ne 0) {
-    throw "Inno Setup compiler failed for $artifactKind with exit code $LASTEXITCODE"
-  }
+$outputBaseFilename = "TF-agent-$packageVersion-setup"
+$isccArgs = @(
+  "/Qp",
+  "/DSourceDir=$packageRoot",
+  "/DAppVersion=$packageVersion",
+  "/DOutputDir=$outputRootPath",
+  "/DOutputBaseFilename=$outputBaseFilename",
+  $innoScript
+)
+& $iscc @isccArgs
+if ($LASTEXITCODE -ne 0) {
+  throw "Inno Setup compiler failed with exit code $LASTEXITCODE"
+}
 
-  $installerPath = Join-Path $outputRootPath ($outputBaseFilename + ".exe")
-  if (!(Test-Path -LiteralPath $installerPath -PathType Leaf)) {
-    throw "Expected $artifactKind installer was not created: $installerPath"
-  }
-  Write-Step "Windows $artifactKind installer: $installerPath"
+$installerPath = Join-Path $outputRootPath ($outputBaseFilename + ".exe")
+if (!(Test-Path -LiteralPath $installerPath -PathType Leaf)) {
+  throw "Expected setup installer was not created: $installerPath"
+}
+Write-Step "Windows setup installer: $installerPath"
+
+if (Test-Path -LiteralPath $stagingRoot -PathType Container) {
+  Remove-Item -LiteralPath $stagingRoot -Recurse -Force
 }

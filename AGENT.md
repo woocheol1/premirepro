@@ -31,6 +31,29 @@ fact.
 For current Adobe platform facts, browse and verify instead of relying on model
 memory. Premiere Pro extensibility is actively changing.
 
+## Premiere Pro SDK Policy
+
+- Use the Premiere Pro 26.0 C++ SDK as the primary native SDK for this
+  repository.
+- Resolve the SDK root from the explicit `-PremiereSdkPath` build argument or
+  the portable `PREMIERE_SDK_ROOT` environment variable. Never commit a
+  developer-specific absolute SDK path.
+- Read and follow the headers, resources, samples, and documentation included
+  with the selected Premiere Pro SDK before implementing native behavior.
+- Build the native zoom effect with
+  `./build-native-zoom-effect.ps1 -PremiereSdkPath <sdk-root>`.
+- Install QA builds only under Adobe's scanned common MediaCore directory,
+  `%ProgramFiles%\Adobe\Common\Plug-ins\7.0\MediaCore`. Keep the hyphen in
+  `Plug-ins`.
+- End-user installers may contain only the compiled `.prm`. Never distribute
+  the Adobe SDK, Visual Studio, native source, or raw native build folders.
+- Keep this project Premiere-first. Do not introduce the After Effects SDK
+  unless the user explicitly approves that separate implementation route.
+- Do not claim exact built-in Transform keyframe-graph support unless the
+  Position and Scale interpolation and tangent result has been observed in
+  Premiere Pro's Effect Controls. Setting an interpolation mode alone is not
+  proof that temporal Bezier tangent handles were controlled.
+
 ## Documentation Conventions
 
 - Keep Markdown concise and source-linked.

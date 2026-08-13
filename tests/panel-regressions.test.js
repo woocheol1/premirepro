@@ -91,7 +91,7 @@ test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   const toolButtons = html.match(/<button[^>]*class="[^"]*\btool-nav-button\b[^"]*"[^>]*>/g) || [];
   const tooltipRule = css.match(/(?:^|\n)\.tool-nav-tooltip\s*\{([\s\S]*?)\}/);
 
-  assert.equal(toolButtons.length, 13, "every visible left-panel tool button should be covered");
+  assert.equal(toolButtons.length, 14, "every visible left-panel tool button should be covered");
   assert.doesNotMatch(html, /id="effectToolButton"/);
   toolButtons.forEach((button) => {
     assert.match(button, /data-tool-description="[^"]{12,}"/);

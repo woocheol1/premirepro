@@ -6,8 +6,7 @@ Windows 설치본은 검증된 payload를 푼 뒤 기본 Premiere CEP 패널을 
 
 | 구분 | 파일명 또는 항목 | 링크 |
 | --- | --- | --- |
-| TF agent 최초 설치/전체 복구 | `TF-agent-0.1.10-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.10-setup.exe` |
-| TF agent 업데이트 | `TF-agent-0.1.10-update.exe` | 배포 파일: `dist\release\TF-agent-0.1.10-update.exe` |
+| TF agent 설치/업데이트/전체 복구 | `TF-agent-0.1.10-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.10-setup.exe` |
 | Premiere Pro | Adobe Premiere Pro | https://www.adobe.com/creativecloud/desktop-app.html |
 | Codex CLI | OpenAI 공식 Windows 설치 스크립트 | https://developers.openai.com/codex/cli |
 | NVIDIA driver | GPU에 맞는 공식 드라이버 | https://www.nvidia.com/Download/index.aspx |
@@ -17,6 +16,8 @@ Python 기능이 현재 PC에 적용 가능하면 Setup Center가 해시로 검�
 ## 처음 설치할 때 알아둘 점
 
 기본 패널 설치에는 Python이 필요하지 않습니다. Setup Center는 패널, Codex CLI, 공유 FFmpeg, Cloud TTS, 그리고 NVIDIA GPU가 있는 경우 WhisperX와 Supertonic을 자동 확인합니다. 이미 정상인 항목은 건너뛰고 누락되거나 호환되지 않는 항목만 설치합니다.
+
+줌/인 네이티브 효과는 `setup.exe`에 컴파일된 상태로 포함됩니다. 설치 PC에는 Premiere SDK나 Visual Studio가 필요하지 않으며, Adobe 공용 MediaCore 폴더에 효과를 설치하기 위한 관리자 승인만 필요합니다.
 
 NVIDIA GPU가 없는 PC에서는 GPU 전용 항목을 `NOT_APPLICABLE`로 표시하고 나머지 설치를 계속합니다.
 
@@ -30,7 +31,7 @@ NVIDIA GPU가 없는 PC에서는 GPU 전용 항목을 `NOT_APPLICABLE`로 표시
 ## 설치 순서
 
 1. Premiere Pro를 완전히 종료합니다.
-2. 처음 설치하거나 전체 복구할 때 `TF-agent-0.1.10-setup.exe`를 실행합니다. 기존 설치를 패치할 때는 `TF-agent-0.1.10-update.exe`를 실행합니다.
+2. 처음 설치, 업데이트, 전체 복구 모두 `TF-agent-0.1.10-setup.exe`를 실행합니다.
 3. 설치 완료 화면에서 자동 설치/복구 실행을 유지합니다.
 4. 상태 점검과 필요한 설치가 자동 진행됩니다. 이미 준비된 항목은 건너뛰고, 실패하면 정확한 단계와 오류를 표시합니다.
 5. Premiere Pro를 다시 실행하고 `Window > Extensions (Legacy) > TF agent`를 엽니다.

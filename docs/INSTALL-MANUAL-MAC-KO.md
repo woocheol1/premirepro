@@ -2,7 +2,7 @@
 
 ## 지원 상태
 
-- Windows 공개 배포물: `dist\release\TF-agent-0.1.10-setup.exe`, `dist\release\TF-agent-0.1.10-update.exe`
+- Windows 공개 배포물: `dist\release\TF-agent-0.1.10-setup.exe`
 - macOS 공개 설치본: 아직 없음
 - macOS 상태: CEP 패널은 수동 복사로 실행 가능, WhisperX/TTS 자동 설치 스크립트는 Windows/PowerShell/NVIDIA CUDA 기준이라 macOS 지원 대상이 아님
 
