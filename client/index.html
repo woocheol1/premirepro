@@ -749,11 +749,11 @@
                   <img id="sequenceVaultCurrentPoster" alt="선택한 포스터 프레임 미리보기" hidden />
                   <figcaption id="sequenceVaultPosterPlaceholder">포스터 프레임</figcaption>
                 </figure>
-                <div class="sequence-vault-capture-options">
+                <div class="sequence-vault-capture-options sequence-vault-poster-options">
                   <span>포스터 프레임</span>
                   <div class="sequence-vault-segmented" role="group" aria-label="포스터 프레임 위치">
-                    <button id="sequenceVaultPosterCurrentButton" class="active" type="button" aria-pressed="true">현재 플레이헤드</button>
-                    <button id="sequenceVaultPosterCustomButton" type="button" aria-pressed="false">타임라인 표시 지점</button>
+                    <button id="sequenceVaultPosterCurrentButton" class="active" type="button" aria-pressed="true">현재 위치</button>
+                    <button id="sequenceVaultPosterCustomButton" type="button" aria-pressed="false">시간 직접 지정</button>
                   </div>
                   <label class="sequence-vault-timecode-field" for="sequenceVaultPosterTimecodeInput">
                     <span>시:분:초:프레임</span>
@@ -761,16 +761,16 @@
                   </label>
                 </div>
                 <div class="sequence-vault-capture-options sequence-vault-mode-options">
-                  <span>포함 범위</span>
+                  <span>저장 방식</span>
                   <div class="sequence-vault-segmented" role="group" aria-label="시퀀스 저장 범위">
-                    <button id="sequenceVaultProjectModeButton" class="active" type="button" aria-pressed="true">프로젝트만</button>
-                    <button id="sequenceVaultMediaModeButton" type="button" aria-pressed="false">미디어 포함</button>
+                    <button id="sequenceVaultProjectModeButton" class="active" type="button" aria-pressed="true" title="영상과 음성은 현재 원본 위치를 참조합니다">원본 링크 유지</button>
+                    <button id="sequenceVaultMediaModeButton" type="button" aria-pressed="false" title="사용한 원본 영상과 음성을 보관 폴더에 복사합니다">원본 미디어 복사</button>
                   </div>
-                  <small id="sequenceVaultModeNote">트랙·오디오·효과·레이어 구조와 원본 미디어 링크를 보존합니다.</small>
+                  <small id="sequenceVaultModeNote">빠른 저장 · 시퀀스 구조는 보존하고 영상·음성은 현재 원본 위치를 참조합니다.</small>
                 </div>
                 <div class="sequence-vault-capture-actions">
-                  <button id="refreshSequenceVaultContextButton" type="button">현재 상태 갱신</button>
-                  <button id="saveSequenceVaultButton" class="primary-action" type="button" disabled>시퀀스 저장</button>
+                  <button id="refreshSequenceVaultContextButton" type="button">Premiere 정보 새로고침</button>
+                  <button id="saveSequenceVaultButton" class="primary-action" type="button" disabled>현재 시퀀스 저장</button>
                 </div>
               </section>
 
@@ -790,7 +790,7 @@
                       <input id="sequenceVaultSearchInput" type="text" autocomplete="off" spellcheck="false" placeholder="시퀀스 검색" />
                     </label>
                     <div class="sequence-vault-view-switch" role="group" aria-label="보기 방식">
-                      <button id="sequenceVaultCardViewButton" class="active" type="button" aria-pressed="true">카드</button>
+                      <button id="sequenceVaultCardViewButton" class="active" type="button" aria-pressed="true">격자</button>
                       <button id="sequenceVaultListViewButton" type="button" aria-pressed="false">목록</button>
                     </div>
                     <button id="refreshSequenceVaultButton" type="button">새로고침</button>
@@ -821,7 +821,8 @@
                   </div>
                   <div class="sequence-vault-inspector-actions">
                     <button id="revealSequenceVaultButton" type="button" disabled>폴더 열기</button>
-                    <button id="importSequenceVaultButton" class="primary-action" type="button" aria-label="선택 시퀀스를 현재 프로젝트로 가져오기" disabled>선택 시퀀스 가져오기</button>
+                    <button id="removeSequenceVaultButton" class="sequence-vault-remove-button" type="button" disabled>보관함에서 제거</button>
+                    <button id="importSequenceVaultButton" class="primary-action" type="button" aria-label="선택 시퀀스를 현재 프로젝트의 전용 빈으로 가져오기" disabled>현재 프로젝트로 가져오기</button>
                   </div>
                 </aside>
               </div>
@@ -912,7 +913,7 @@
                     <span id="libraryPageLabel">1 / 1</span>
                     <button id="libraryNextPageButton" type="button">다음</button>
                     <label class="field library-size-field">
-                      <input id="libraryThumbSizeRange" type="range" min="68" max="300" step="8" value="220" aria-label="목록 미리보기 크기" />
+                      <input id="libraryThumbSizeRange" type="range" min="68" max="340" step="8" value="220" aria-label="목록 미리보기 크기" />
                     </label>
                     <fieldset class="library-preview-fit-switch" aria-label="미리보기 표시 방식">
                       <button id="libraryContainPreviewButton" type="button" aria-pressed="true" title="이미지와 영상을 원본 비율로 전체 표시">전체</button>
@@ -1128,6 +1129,13 @@
                       <strong>현재 결과</strong>
                       <span>미리보기와 결과 작업을 함께 보며 검수하고, 필요한 정보는 탭으로 전환합니다.</span>
                     </div>
+                    <div class="subtitle-result-heading-actions subtitle-stage-navigation">
+                      <button id="openSubtitleDeliveryButton" class="subtitle-delivery-cta" type="button" aria-label="3단계 캡션·내보내기로 이동">
+                        <span class="subtitle-delivery-cta-kicker">다음 단계</span>
+                        <span>캡션·내보내기</span>
+                        <span class="subtitle-delivery-cta-arrow" aria-hidden="true">→</span>
+                      </button>
+                    </div>
                   </div>
                   <nav class="subtitle-subtabs" role="tablist" aria-label="자막 검수">
                     <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">생성 자막</button>
@@ -1168,9 +1176,6 @@
                       <ul id="subtitleReferenceSuggestionList" class="subtitle-reference-suggestion-list"></ul>
                     </section>
                     <div id="subtitlePreview" class="subtitle-preview empty" role="list" aria-label="자막 미리보기">아직 생성된 자막이 없습니다.</div>
-                    <div class="subtitle-preview-delivery-action">
-                      <button id="openSubtitleDeliveryButton" type="button">3단계 캡션·내보내기로 이동</button>
-                    </div>
                   </section>
 
                   <section id="subtitleWordsPanel" class="subtitle-subpanel subtitle-word-panel" role="tabpanel" aria-labelledby="subtitleWordsTab" data-subtitle-panel="words" hidden>
@@ -1786,11 +1791,19 @@
 
           <div id="mediaDetail" class="tool-detail media-detail">
             <div class="media-workspace">
-              <section id="mediaSearchPanel" class="media-subpanel active" role="tabpanel" aria-label="미디어 검색">
+              <div class="media-mode-shell">
+              <div id="mediaWorkspaceTabs" class="media-mode-tabs" role="tablist" aria-label="사진/미디어 작업 방식">
+                <button id="mediaManualWorkspaceTab" type="button" role="tab" aria-selected="true" aria-controls="mediaManualWorkspacePanel">일반 검색</button>
+                <button id="mediaSentenceWorkspaceTab" type="button" role="tab" aria-selected="false" aria-controls="mediaSentenceWorkspacePanel">문장 클립 찾기</button>
+              </div>
+              <section id="mediaManualWorkspacePanel" class="media-workspace-panel" role="tabpanel" aria-labelledby="mediaManualWorkspaceTab">
+              <section id="mediaSearchPanel" class="media-subpanel active" aria-label="미디어 검색">
                 <div class="media-search-toolbar">
-                  <div class="media-view-tabs" role="tablist" aria-label="사진/미디어 보기">
-                    <button id="mediaSearchViewButton" class="media-view-button active" type="button" aria-selected="true" data-media-view="search">검색</button>
-                    <button id="mediaArchiveViewButton" class="media-view-button" type="button" aria-selected="false" data-media-view="archive">보관함</button>
+                  <div class="media-search-mode-row">
+                    <div class="media-view-tabs" role="tablist" aria-label="사진/미디어 보기">
+                      <button id="mediaSearchViewButton" class="media-view-button active" type="button" aria-selected="true" data-media-view="search">검색</button>
+                      <button id="mediaArchiveViewButton" class="media-view-button" type="button" aria-selected="false" data-media-view="archive">보관함</button>
+                    </div>
                   </div>
                   <div class="media-type-tabs" role="group" aria-label="미디어 타입">
                     <button class="media-type-button active" type="button" aria-pressed="true" data-media-type="photo">사진</button>
@@ -1831,6 +1844,37 @@
                   </div>
                 </div>
               </section>
+              </section>
+              <section id="mediaSentenceWorkspacePanel" class="media-workspace-panel sentence-clip-panel" role="tabpanel" aria-labelledby="mediaSentenceWorkspaceTab" hidden>
+                <div class="sentence-clip-search-bar">
+                  <label class="field sentence-clip-search-field">
+                    <span>검색할 문장</span>
+                    <input id="sentenceClipSearchInput" type="text" inputmode="search" maxlength="500" placeholder="예: 여행용 작은 병에 샴푸를 나눠 담는 모습" autocomplete="off" spellcheck="false" />
+                  </label>
+                  <button id="searchSentenceClipsButton" class="primary-action sentence-clip-search-button" type="button">최대 검색</button>
+                </div>
+                <div class="sentence-clip-filter-bar">
+                  <div class="sentence-clip-type-tabs" role="group" aria-label="문장 검색 미디어 타입">
+                    <button type="button" aria-pressed="false" data-sentence-clip-type="photo">사진</button>
+                    <button class="active" type="button" aria-pressed="true" data-sentence-clip-type="video">동영상</button>
+                    <button type="button" aria-pressed="false" data-sentence-clip-type="gif">GIF</button>
+                    <button type="button" aria-pressed="false" data-sentence-clip-type="sticker">스티커</button>
+                  </div>
+                  <label class="field sentence-clip-source-field">
+                    <span>소스</span>
+                    <select id="sentenceClipProviderFilter">
+                      <option value="all">전체</option>
+                      <option value="pexels">Pexels</option>
+                      <option value="unsplash">Unsplash</option>
+                      <option value="pixabay">Pixabay</option>
+                    </select>
+                  </label>
+                  <span id="sentenceClipCapacity" class="sentence-clip-capacity">Pexels 80 · Pixabay 200</span>
+                </div>
+                <output id="sentenceClipStatus" class="sentence-clip-status" aria-live="polite">문장 하나로 사용 가능한 소스를 각각 한 번씩 최대 검색합니다.</output>
+                <div id="sentenceClipResultList" class="sentence-clip-result-list empty">검색 결과가 여기에 리스트로 표시됩니다.</div>
+              </section>
+              </div>
             </div>
           </div>
 

@@ -1,0 +1,361 @@
+✔ Premiere host script is saved without a UTF-8 BOM (7.5202ms)
+✔ Premiere host script has valid JavaScript syntax (9.3928ms)
+✔ tool sidebar labels wrap fully inside content-height tabs (1.4387ms)
+✔ tool sidebar tabs stack icon above text and use the wider default rail (1.1187ms)
+✔ short panels reduce left tool tabs to compact text-only rows (2.366ms)
+✔ left tool tabs expose unclipped hover and keyboard tooltips (7.1268ms)
+✔ left tool tooltip shows a titled two-line message and closes when a tab is selected (7.3671ms)
+✔ audio tool is moved into utility subtabs and exposes speed pitch controls (10.9798ms)
+✔ utility tab does not expose the removed anchor point subtab (11.8206ms)
+✔ subtitle Codex runner uses the shared portable CLI discovery policy (7.0211ms)
+✔ Given the settings panel, When it opens, Then Codex CLI is included in the unified installation status (6.3817ms)
+✔ Given a narrow localized settings header, When the close label is rendered, Then it stays on one line (1.641ms)
+✔ legacy bridge Codex batch runners avoid injectable cmd command strings (0.7183ms)
+✔ multicam tool tab exposes speaker mapping, analysis review, and apply workflow (9.0901ms)
+✔ multicam track refresh uses active sequence tracks for speaker mapping (7.7295ms)
+✔ multicam renders non-empty cut candidates without leaking segment metadata scope (5.6038ms)
+✔ multicam starts with an explicit sequence recognition stage (4.5124ms)
+✔ multicam requires an explicitly applied project sequence before showing workflow controls (8.314ms)
+✔ multicam rechecks a late audio model and shares the subtitle stepper treatment (6.8156ms)
+✔ multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata (5.9923ms)
+✔ multicam workflow compares mapped microphone loudness and keeps diarization unavailable (7.4139ms)
+✔ multicam track and speaker mapping rows stay readable in narrow panels (1.5937ms)
+✔ utility tool tab exposes folder organization preview before apply (12.0322ms)
+✔ paste sidebar action opens image selection modal before timeline insert (16.6446ms)
+✔ library timeline add moves to the next empty placement instead of failing at the playhead (5.6075ms)
+✔ paste image selection modal collects recent screenshots only and inserts selected candidate (12.0354ms)
+✔ paste images do not register the paste cache as a library source folder (5.0901ms)
+✔ utility folder organization host plans non-destructive Project panel moves (6.1905ms)
+✔ utility folder apply does not re-disable the panel with an immediate rescan (4.9021ms)
+✔ utility chapter marker stays disabled while its source remains archived (8.149ms)
+✔ utility chapter marker host stays unevaluated while its implementation remains archived (2.5324ms)
+✔ archived utility Codex and subtitle removal jobs retain their process caps (5.5196ms)
+✔ audio speed pitch utility applies the calculated values to selected clips (5.2373ms)
+✔ audio utility starts with a collapsed pitch guide and synchronized speed presets (8.4802ms)
+✔ audio pitch value guide renders with speed controls on the same utility audio screen (9.2732ms)
+✔ audio tab summarizes selected clips without repeated detail rows (10.476ms)
+✔ Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects (6.3231ms)
+✔ Premiere host converts the requested Pitch Shifter display ratio to its normalized parameter value (2.0921ms)
+✔ Premiere host exposes multicam sequence, seek, and safe cut application functions (4.5199ms)
+✔ Premiere host rejects out-of-range multicam mappings instead of clamping phantom rows (2.2682ms)
+✔ panel removes generic Codex chat and local bridge workspace UI (2.0731ms)
+✔ panel startup no longer connects to Codex bridge or chat APIs (11.682ms)
+✔ subtitle tab exposes compact Codex correction and translation controls (8.6367ms)
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (7.7401ms)
+✔ subtitle review actions and delivery controls live in separate stage panels (9.1166ms)
+✔ subtitle Codex adapter is scoped to subtitles and runs prompts through stdin (8.9872ms)
+✔ subtitle Codex controls use grouped layout and expose actionable failure messages (6.6103ms)
+✔ subtitle tab groups creation preview postprocessing and history in workflow order (2.563ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (7.2956ms)
+✔ subtitle review provides a direct move to the delivery caption action (6.2751ms)
+✔ subtitle delivery caption controls use a compact responsive command row (1.15ms)
+✔ subtitle insights analyze the current result and Frame AI has no nested tabs (8.1291ms)
+✔ subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable (6.5061ms)
+✔ subtitle insight panel exposes platform-ready social copy sections (9.1837ms)
+✔ subtitle result workbench integrates preview and actions with a responsive rail (5.7851ms)
+✔ subtitle correction and translation keep original, corrected, and translated states separated (6.5537ms)
+✔ subtitle preview exposes version tabs and correction diff modal controls (9.9416ms)
+✔ subtitle status details live in the status modal instead of the persistent sequence controller (5.9829ms)
+✔ subtitle history persists Codex variants and correction diff metadata (7.9724ms)
+✔ subtitle import payload supports Korean, translated, bilingual, and split-track modes (10.0844ms)
+✔ translated preview keeps quick caption apply bilingual and preserves the original (7.4595ms)
+✔ chat and bridge CSS is removed from the feature-only panel (3.5841ms)
+✔ library tab keeps the catalog command bar without a bottom detail panel (6.4388ms)
+✔ library status shares the path row and command buttons never wrap (2.1504ms)
+✔ library selection stays in the catalog without opening a short-viewport detail area (6.5443ms)
+✔ library selection stays in the catalog without restoring the removed project import toolbar action (4.9234ms)
+✔ library toolbar pins the current folder as a reusable source folder (6.4829ms)
+✔ library sidebar omits favorites and project organize controls (8.0458ms)
+✔ library source sidebar switches between source folders and filesystem drives (9.2982ms)
+✔ library toolbar dropdown controls are not clipped in narrow panels (1.7819ms)
+✔ library preview media plays with audio enabled after user playback (4.8762ms)
+✔ library video cards preview immediately on hover without a play control (8.2265ms)
+✔ library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source (6.5861ms)
+✔ library files without previews use extension-specific document icons (7.2738ms)
+✔ library audio cards use a waveform icon without striped thumbnail backgrounds (6.3542ms)
+✔ library asset info actions add to the timeline or reveal the source file without covering the preview (8.262ms)
+✔ Given a library asset card, When it is hovered, Then no native filename or path tooltip covers the preview (3.9132ms)
+✔ library location action passes the exact source path as a separate Windows Explorer select argument (4.3423ms)
+✔ library project imports preserve source bins while timeline adds use TFagent extension bins (6.5303ms)
+✔ library browse mode is fixed to a hidden folder view (5.5425ms)
+✔ library compact catalog never reserves space for a selection dock (6.168ms)
+✔ library size control and bottom view switch support card and list views (11.9205ms)
+✔ library catalog keeps the asset browser usable in narrow and short windows (1.6293ms)
+✔ library folder cards connect as sources when dropped on the source list (6.6668ms)
+✔ library source folders can be reordered by drag and persist their order (5.2089ms)
+✔ library GIF video and MOGRT assets expose AEVIEWER-style hover previews (6.0972ms)
+✔ library source folders activate before scanning and refresh after chooser busy state clears (5.0303ms)
+✔ user-driven folder chooser waits for the user instead of expiring (4.2909ms)
+✔ library design asset previews use safe SVG inspection and metadata fallbacks (5.5814ms)
+✔ library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically (6.7365ms)
+✔ library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only (7.2842ms)
+✔ library timeline availability gates the card hover action without a bottom status panel (8.1859ms)
+✔ library timeline add targets empty tracks instead of existing clips (6.0796ms)
+✔ library search state survives tool tab switches during the Premiere session (4.5754ms)
+✔ library asset selection does not rerender the whole asset page (4.9145ms)
+✔ silence workflow combines settings and scan into three guided stages (7.7563ms)
+✔ silence settings stay compact and command dock uses buttons above progress (1.9682ms)
+✔ silence workflow refreshes timeline ranges inside the analysis panel and clears stale sequence state (8.9741ms)
+✔ silence tab uses the subtitle-style sequence controller without retired work-mode cards (15.406ms)
+✔ silence review panels can be resized horizontally (5.543ms)
+✔ silence review exposes expanded list controls and subtitle context toggles (6.5171ms)
+✔ detected silence review starts collapsed after sequence or clip selection (7.0937ms)
+✔ silence threshold settings reset closed for each sequence or linked clip selection (9.0499ms)
+✔ completed silence scan expands review and clicked rows keep arrow-key navigation (4.8266ms)
+✔ silence review keeps context defaults hidden and uses compact three-column details (5.9547ms)
+✔ silence range rows use processed subtitle entries for previous and next context (5.4895ms)
+✔ silence subtitle context rendering follows before and after display options (4.8228ms)
+✔ silence range and target lists keep content-sized height (1.2896ms)
+✔ silence removal shows every scanned clip group and applies all checked ranges (13.1269ms)
+✔ silence target row click toggles its checkbox before a scan (3.6917ms)
+✔ silence target list collapses split source fragments and scans each original source once (11.5467ms)
+✔ silence target list preserves a captured current clip on tab activation (10.0844ms)
+✔ silence removal keeps the legacy A1 workflow even when other audio tracks exist (2.3029ms)
+✔ silence scan skips missing-path split clips and shows progress (9.236ms)
+✔ silence scan timeouts allow multi-hour source media (5.2389ms)
+✔ silence scan exposes cancel button and stops ffmpeg process (7.438ms)
+✔ silence cancellation invalidates late scan callbacks and returns the UI to idle (4.5509ms)
+✔ silence undo host fallback remains available but is no longer exposed in the panel (7.3509ms)
+✔ silence scan seeks bounded source ranges for split clips (5.0199ms)
+✔ silence scan merges close fragments using the configured edit padding (5.3256ms)
+✔ silence scan keeps long-video ranges instead of truncating to the first 180 detections (5.5738ms)
+✔ silence host sorts all ranges before applying limits and fails closed on overflow (2.0484ms)
+✔ leading silence removal skips the unnecessary start razor cut (1.7396ms)
+✔ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (1.7545ms)
+✔ silence apply rejects stale sequence targets before deleting timeline items (6.0857ms)
+✔ silence seek and apply preserve checked target identity (8.4648ms)
+✔ silence apply validates target intersection and frame duration before cutting (2.1686ms)
+✔ silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences (1.8193ms)
+✔ silence range navigation supports timeline focus and arrow-key range stepping (8.7055ms)
+✔ silence settings changes immediately invalidate scanned ranges and show padding (6.1704ms)
+✔ subtitle tool is presented as subtitle under silence removal (1.578ms)
+✔ subtitle models are limited to large-v3-turbo and medium (6.434ms)
+✔ subtitle engine is wired to WhisperX (6.1602ms)
+✔ WhisperX installer exposes staged progress and a usable cancel action (6.4544ms)
+✔ WhisperX installer output maps to deterministic user-facing stages (10.3053ms)
+✔ WhisperX detection falls back to a healthy legacy managed venv during runtime migration (12.7355ms)
+✔ WhisperX installer unlocks after exit even when close never arrives (266.8125ms)
+✔ WhisperX transcription is GPU-only (5.1082ms)
+✔ subtitle engine status uses async GPU probing to avoid blocking tab switches (6.3207ms)
+✔ subtitle generation exposes WhisperX language selection and defaults to Korean (6.8546ms)
+✔ subtitle workflow removes the NG candidate finder (5.0188ms)
+✔ subtitle workflow keeps NG analysis internal without exposing an NG tab (12.9665ms)
+✔ subtitle controls keep source refresh usable while engine status is checked (4.8411ms)
+✔ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (15.0368ms)
+✔ subtitle generation stays gated while sequence sources are refreshing (7.2419ms)
+✔ subtitle generation accepts the selected refreshed range instead of requiring In Out (6.7755ms)
+✔ subtitle current clip control explains its fixed snapshot behavior inline (2.2588ms)
+✔ subtitle command dock hides the redundant caption delivery action after SRT generation (3.8159ms)
+✔ subtitle source keeps range choices in rows with a fixed current clip snapshot (12.6434ms)
+✔ subtitle target refresh fails closed before generation or caption recognition (4.9183ms)
+✔ subtitle split settings are available before generation and can reflow existing results (9.1681ms)
+✔ subtitle split UI conditionally reveals settings and supports gap filling (6.4951ms)
+✔ subtitle max character input does not overwrite direct typing before change (6.1273ms)
+✔ subtitle workflow no longer exposes NG detection helpers in the panel (5.5374ms)
+✔ subtitle NG candidates recalculate after preview edits without automatic timeline changes (4.6336ms)
+✔ caption payload uses processed subtitle entries without NG filtering (6.7908ms)
+✔ subtitle backups can be exported as JSON and imported back into the caption workflow (6.3148ms)
+✔ subtitle tab exposes project subtitle history controls (7.0279ms)
+✔ subtitle history rows show sequence identity, duration, and a read-only preview action (10.7517ms)
+✔ subtitle history preview modal opens without import or filesystem side effects (8.0544ms)
+✔ subtitle NG candidate rows wrap content instead of clipping fixed-height rows (6.5134ms)
+✔ subtitle history is keyed by saved Premiere project path and isolated per project (4.77ms)
+✔ subtitle generation prepares a unique run while sequence storage keeps one successful slot (7.5497ms)
+✔ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (7.1853ms)
+✔ explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence (7.7499ms)
+✔ restored subtitle history is immediately usable for preview, caption import, and SRT export (6.4032ms)
+✔ unsaved Premiere projects show that project subtitle history is limited until the project is saved (4.4532ms)
+✔ subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder (9.1476ms)
+✔ subtitle backup import validates JSON shape and reports Korean errors (5.4615ms)
+✔ subtitle tab exposes a compact word list subtab (12.3493ms)
+✔ subtitle preview renders scrollable timecode and caption rows instead of plain text (6.4738ms)
+✔ subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions (11.6412ms)
+✔ subtitle preview applies normal, text-edit, and split-merge as one global mode (7.1998ms)
+✔ subtitle preview persistence fails closed and requires caption reapply after an edit (5.5492ms)
+✔ subtitle preview edits are the caption import source of truth (5.4484ms)
+✔ subtitle preview row click seeks the timeline using range offset (6.6234ms)
+✔ subtitle noun chips seek the first occurrence on the active timeline (6.1926ms)
+✔ subtitle range resolution refreshes live selected clip bounds after a trim (2.3325ms)
+✔ delivery caption apply exposes the supported delivery modes (3.9661ms)
+✔ caption action builder executes Korean, translated, and bilingual outputs (7.0406ms)
+✔ subtitle preview split keeps focus on the split row and merge avoids unconditional spacing (7.2882ms)
+✔ subtitle preview arrow keys move editing focus between caption rows (5.8086ms)
+✔ subtitle preview and NG candidate lists allocate readable vertical space without clipping (2.5291ms)
+✔ subtitle word list can be filtered by repeated word count (6.8205ms)
+✔ subtitle generation uses timeline ranges instead of individual audio clips (9.3173ms)
+✔ subtitle range resolve uses the selected payload range without relisting the sequence (6.5768ms)
+✔ subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh (11.0395ms)
+✔ subtitle creation and sequence-caption recognition require a validated selected sequence (7.1035ms)
+✔ subtitle resolve and caption import reject sequence-mismatched timing targets (8.8973ms)
+✔ subtitle sequence ranges normalize Premiere tick-string times before building targets (2.2095ms)
+✔ subtitle caption import keeps SRT times relative and offsets the track by timeline start (11.1811ms)
+✔ subtitle tab can recognize captions already present on the active sequence (7.6449ms)
+✔ WhisperX worker keeps ASR and CPU alignment models warm between short clips (5.2939ms)
+✔ subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes (6.733ms)
+✔ subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices (7.0805ms)
+✔ subtitle generation uses the managed WhisperX runner instead of global Python PATH installs (4.9283ms)
+✔ subtitle WhisperX child process forces UTF-8 output for Japanese transcription (5.3113ms)
+✔ subtitle generation reads WhisperX JSON word timings for preview and captions (6.0092ms)
+✔ subtitle generation exposes progress feedback while WhisperX is running (8.4887ms)
+✔ subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing (7.5053ms)
+✔ subtitle Codex busy state does not block default generation controls (4.1669ms)
+✔ subtitle generation enters busy state before async preparation and always clears it (6.77ms)
+✔ subtitle generation fails closed for missing or unparsable WhisperX output (6.1941ms)
+✔ subtitle process progress uses a simple sequential bar and cleans up stale child processes (6.9473ms)
+✔ subtitle generation exposes a cancel action that stops active process trees and restores the UI (9.6552ms)
+✔ design template tab and save/apply workflow are removed from the panel (8.9171ms)
+✔ panel search fields preserve Korean IME composition (5.4485ms)
+✔ Premiere CEP panel uses the IMM32 input path for Korean IME composition (0.4535ms)
+✔ photo media tool is present with search types and provider controls (4.8727ms)
+✔ photo media type buttons stay compact so results have vertical space (2.5943ms)
+✔ photo media results persist card and list layouts with a shared size slider (11.5959ms)
+✔ photo media video and GIF cards play seekable previews on hover and keyboard focus (7.5087ms)
+✔ media search keeps per-project tab snapshots and exposes a global archive (16.1865ms)
+✔ settings panel omits silence defaults and exposes masked provider API key controls (6.9591ms)
+✔ media search code does not hard-code provider API keys and reuses Premiere library flow (6.6162ms)
+✔ photo media imports use a dedicated bin and empty-track playhead insertion (7.8231ms)
+✔ TTS tool exposes GPU voice controls and generated result list (8.2377ms)
+✔ TTS workflow exposes progress, auto breath normalization without a duplicate preview, scrollable script input, and subtabs (11.0816ms)
+✔ TTS restores existing generated results into the visible results tab on first open (5.3908ms)
+✔ panel boot error handler does not reference scan-local cancel tokens (4.7708ms)
+✔ TTS voice tab uses card selection with compact independent preview controls (8.8877ms)
+✔ TTS voices use Korean labels separated from engine voice ids (4.7827ms)
+✔ TTS voice preview samples use one fixed Korean sample sentence (4.8243ms)
+✔ TTS generation is GPU-only and does not provide a CPU fallback path (5.9878ms)
+✔ TTS generation separates soft timeout from hard cap and recovers completed wav output (5.7088ms)
+✔ TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes (6.4114ms)
+✔ TTS engine status uses async probing instead of blocking tab entry (5.7289ms)
+✔ TTS speed and quality are adjustable with inline values in UI, payload, and adapter (7.5842ms)
+✔ TTS result list action buttons keep readable widths in narrow panels (1.7256ms)
+✔ TTS generated results can be deleted without removing unmanaged files (6.8077ms)
+✔ TTS voice samples use fixed generated files at natural phrase length and do not enter the result list (8.6637ms)
+✔ TTS timeline payload inserts each result at the playhead into an empty audio track (6.7637ms)
+✔ TTS result list presents clearer file identity and primary actions (10.7098ms)
+✔ subtitle, local TTS, and cloud TTS use isolated managed Python venvs (5.8353ms)
+✔ subtitle and TTS generation auto-provision missing engines on first use (6.5619ms)
+✔ TTS host functions import into a dedicated Premiere Bin (2.913ms)
+✔ text highlight feature is removed from panel and host surfaces (8.3625ms)
+✔ sequence-scoped subtitle history loads its model and writes a version 2 atomic index (6.9608ms)
+✔ subtitle replacement publishes only after sequence history persistence succeeds (6.6158ms)
+✔ loaded subtitle downstream actions require exact selected and active sequence ownership (6.4974ms)
+✔ shared primary actions use a dark high-contrast surface across tabs (1.8679ms)
+✔ project media metadata cells stay inert and use a bounded responsive row (7.0326ms)
+✖ project media explorer exposes an ordered accessible host-backed inventory (18.907ms)
+✔ Project Media Premiere reveal helper is safe for Windows PowerShell 5.1 script decoding (0.5636ms)
+✔ project media rows show one representative usage per sequence and navigate to it (9.4175ms)
+ℹ tests 245
+ℹ suites 0
+ℹ pass 243
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1996.3235
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:1433:1
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (7.7401ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/. Input:
+  
+  '\n' +
+    '    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n' +
+    '    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n' +
+    '    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n' +
+    '    var entries;\n' +
+    '    var prompt;\n' +
+    '    var referenceContext;\n' +
+    '    var output;\n' +
+    '    var validation;\r\n' +
+    '    var userMessage;\r\n' +
+    '    var correctionDiff;\r\n' +
+    '    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n' +
+    '      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    entries = subtitleCodexPromptEntries(false);\r\n' +
+    '    if (!entries.length) {\r\n' +
+    '      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    referenceContext = subtitleCodexReferenceContextForCorrection();\n' +
+    '    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\n' +
+    '    setSubtitleCodexBusy(true);\r\n' +
+    '    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n' +
+    '    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n' +
+    '    try {\r\n' +
+    '      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n' +
+    '      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n' +
+    '        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n' +
+    '        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n' +
+    '      });\r\n' +
+    '      if (!validation.ok) {\r\n' +
+    '        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n' +
+    '      }\r\n' +
+    '      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n' +
+    '      applySubtitleCodexVariant("corrected", validation.entries, {\r\n' +
+    '        srt: validation.srt,\r\n' +
+    '        source: "codex",\r\n' +
+    '        language: language.id,\r\n' +
+    '        languageLabel: language.label,\r\n' +
+    '        preferredTerms: preferredTerms,\r\n' +
+    '        cleanupFillers: cleanupFillers,\r\n' +
+    '        correctionDiff: correctionDiff\r\n' +
+    '      });\r\n' +
+    '      persistCurrentSubtitleHistoryRecord();\r\n' +
+    '      showSubtitleCorrectionDiffModal();\r\n' +
+    '      setSubtitleCodexStage("corrected", "보정 완료");\r\n' +
+    '      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n' +
+    '    } catch (error) {\r\n' +
+    '      userMessage = subtitleCodexErrorMessage(error);\r\n' +
+    '      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n' +
+    '      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n' +
+    '    } finally {\r\n' +
+    '      setSubtitleCodexBusy(false);\r\n' +
+    '    }\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:1455:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\n    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n    var entries;\n    var prompt;\n    var referenceContext;\n    var output;\n    var validation;\r\n    var userMessage;\r\n    var correctionDiff;\r\n    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n      return;\r\n    }\r\n    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n      return;\r\n    }\r\n    entries = subtitleCodexPromptEntries(false);\r\n    if (!entries.length) {\r\n      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n      return;\r\n    }\r\n    referenceContext = subtitleCodexReferenceContextForCorrection();\n    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\n    setSubtitleCodexBusy(true);\r\n    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n    try {\r\n      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n      });\r\n      if (!validation.ok) {\r\n        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n      }\r\n      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n      applySubtitleCodexVariant("corrected", validation.entries, {\r\n        srt: validation.srt,\r\n        source: "codex",\r\n        language: language.id,\r\n        languageLabel: language.label,\r\n        preferredTerms: preferredTerms,\r\n        cleanupFillers: cleanupFillers,\r\n        correctionDiff: correctionDiff\r\n      });\r\n      persistCurrentSubtitleHistoryRecord();\r\n      showSubtitleCorrectionDiffModal();\r\n      setSubtitleCodexStage("corrected", "보정 완료");\r\n      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n    } catch (error) {\r\n      userMessage = subtitleCodexErrorMessage(error);\r\n      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n    } finally {\r\n      setSubtitleCodexBusy(false);\r\n    }\r\n  }\r\n\r',
+    expected: /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:6225:1
+✖ project media explorer exposes an ordered accessible host-backed inventory (18.907ms)
+  AssertionError [ERR_ASSERTION]: missing Project Media contract:
+  - extension filter never creates horizontal panel scrolling
+  + actual - expected
+  
+  + [
+  +   'extension filter never creates horizontal panel scrolling'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:6361:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'extension filter never creates horizontal panel scrolling' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -43,7 +43,7 @@
       "refreshSequenceVaultButton", "sequenceVaultGrid", "sequenceVaultInspector",
       "sequenceVaultInspectorPoster", "sequenceVaultInspectorPlaceholder", "sequenceVaultInspectorTitle",
       "sequenceVaultInspectorHealth", "sequenceVaultInspectorMeta", "sequenceVaultDependencyStatus",
-      "sequenceVaultInspectorPath", "revealSequenceVaultButton", "importSequenceVaultButton",
+      "sequenceVaultInspectorPath", "revealSequenceVaultButton", "removeSequenceVaultButton", "importSequenceVaultButton",
       "sequenceVaultStatus"
     ];
     var els = {};
@@ -101,6 +101,7 @@
       if (els.saveSequenceVaultButton) els.saveSequenceVaultButton.disabled = state.busy || !state.context;
       if (els.importSequenceVaultButton) els.importSequenceVaultButton.disabled = state.busy || !selectedPackage();
       if (els.revealSequenceVaultButton) els.revealSequenceVaultButton.disabled = state.busy || !selectedPackage();
+      if (els.removeSequenceVaultButton) els.removeSequenceVaultButton.disabled = state.busy || !selectedPackage();
     }
 
     function parseHost(raw) {
@@ -319,8 +320,8 @@
       if (els.sequenceVaultPosterTimecodeInput) els.sequenceVaultPosterTimecodeInput.disabled = state.busy || state.posterMode !== "custom";
       if (els.sequenceVaultModeNote) {
         els.sequenceVaultModeNote.textContent = state.saveMode === "media"
-          ? "사용 미디어를 Project Manager 복사 모드로 수집합니다. 폰트와 플러그인은 포함하지 않습니다."
-          : "트랙·오디오·효과·레이어 구조와 원본 미디어 링크를 네이티브 프로젝트로 보존합니다.";
+          ? "이동용 저장 · 사용한 영상·음성을 보관 폴더에 복사합니다. 용량과 저장 시간이 늘어나며 폰트·플러그인은 제외됩니다."
+          : "빠른 저장 · 시퀀스 구조는 보존하고 영상·음성은 현재 원본 위치를 참조합니다.";
       }
     }
 
@@ -384,7 +385,7 @@
       copy.appendChild(element("strong", "", item.sequence.name));
       meta.appendChild(element("span", "", resolution));
       meta.appendChild(element("span", "", Number(item.sequence.frameRate || 0).toFixed(3) + " fps"));
-      health.appendChild(element("span", "", item.mode === "media" ? "미디어 포함" : "프로젝트만"));
+      health.appendChild(element("span", "", item.mode === "media" ? "원본 복사" : "링크 유지"));
       health.appendChild(element("span", "", item.dependencies.offlineCount ? "오프라인 " + item.dependencies.offlineCount : status));
       health.lastChild.dataset.state = statusState;
       copy.appendChild(meta);
@@ -444,6 +445,7 @@
         if (els.sequenceVaultDependencyStatus) els.sequenceVaultDependencyStatus.textContent = "패키지 상태를 확인하면 여기에 표시됩니다.";
         if (els.sequenceVaultInspectorPath) els.sequenceVaultInspectorPath.textContent = "-";
         if (els.revealSequenceVaultButton) els.revealSequenceVaultButton.disabled = true;
+        if (els.removeSequenceVaultButton) els.removeSequenceVaultButton.disabled = true;
         if (els.importSequenceVaultButton) els.importSequenceVaultButton.disabled = true;
         return;
       }
@@ -460,7 +462,7 @@
       resolution = item.sequence.width && item.sequence.height ? item.sequence.width + "×" + item.sequence.height : "-";
       appendMeta(els.sequenceVaultInspectorMeta, "길이", model.formatTimecode(item.sequence.durationSeconds, item.sequence.frameRate));
       appendMeta(els.sequenceVaultInspectorMeta, "포맷", resolution + " · " + Number(item.sequence.frameRate || 0).toFixed(3) + " fps");
-      appendMeta(els.sequenceVaultInspectorMeta, "저장 범위", item.mode === "media" ? "미디어 포함" : "프로젝트만");
+      appendMeta(els.sequenceVaultInspectorMeta, "원본 처리", item.mode === "media" ? "보관 폴더에 복사" : "기존 위치 참조");
       appendMeta(els.sequenceVaultInspectorMeta, "Premiere", item.host.premiereVersion ? item.host.premiereVersion + (item.host.premiereBuild ? " · " + item.host.premiereBuild : "") : "-");
       appendMeta(els.sequenceVaultInspectorMeta, "생성", item.createdAt ? new Date(item.createdAt).toLocaleString() : "-");
       appendMeta(els.sequenceVaultInspectorMeta, "폴더 용량", model.formatBytes(item.folderSizeBytes));
@@ -469,6 +471,7 @@
       if (els.sequenceVaultDependencyStatus) els.sequenceVaultDependencyStatus.textContent = dependencyText;
       if (els.sequenceVaultInspectorPath) els.sequenceVaultInspectorPath.textContent = item.packagePath;
       if (els.revealSequenceVaultButton) els.revealSequenceVaultButton.disabled = state.busy;
+      if (els.removeSequenceVaultButton) els.removeSequenceVaultButton.disabled = state.busy;
       if (els.importSequenceVaultButton) els.importSequenceVaultButton.disabled = state.busy || !item.available;
     }
 
@@ -642,10 +645,11 @@
           projectPath: item.resolvedProjectPath,
           sequenceIDs: [item.sequence.exportedSequenceID],
           expectedName: item.sequence.name,
+          destinationBinName: item.sequence.name,
           isolatedProjectPath: isolatedProjectPath
         }, HOST_TIMEOUT_MS);
         dependencyCount = Math.max(0, Number(result.dependencyImportedCount) || 0);
-        setStatus("가져오기 완료: 선택 시퀀스 1개" + (dependencyCount ? "와 필수 중첩 시퀀스 " + dependencyCount + "개" : "") + "를 현재 프로젝트에 추가했습니다.");
+        setStatus("가져오기 완료: 선택 시퀀스 1개" + (dependencyCount ? "와 필수 중첩 시퀀스 " + dependencyCount + "개" : "") + "를 ‘" + (result.destinationBinPath || "TF 시퀀스 보관함") + "’ 빈에 정리했습니다.");
       } catch (error) {
         setStatus("시퀀스 가져오기 실패: " + (error.message || String(error)), true);
       } finally {
@@ -654,6 +658,45 @@
         }
         setBusy(false);
         renderInspector();
+      }
+    }
+
+    function removeSelected() {
+      var item = selectedPackage();
+      var rootPath;
+      var packagePath;
+      var rootPrefix;
+      var trashRoot;
+      var trashPath;
+      var confirmed;
+      if (!item || state.busy) return;
+      confirmed = typeof window === "undefined" || !window.confirm || window.confirm(
+        "‘" + item.sequence.name + "’을 보관함 목록에서 제거할까요?\n파일은 보관 위치의 .trash 폴더로 옮겨져 직접 복구할 수 있습니다."
+      );
+      if (!confirmed) return;
+      try {
+        rootPath = path.resolve(ensureRoot(state.root));
+        packagePath = path.resolve(item.packagePath);
+        rootPrefix = pathKey(rootPath + path.sep);
+        if (packagePath === rootPath || pathKey(packagePath).indexOf(rootPrefix) !== 0) {
+          throw new Error("보관 위치 밖의 폴더는 제거할 수 없습니다.");
+        }
+        if (!fs.existsSync(path.join(packagePath, MANIFEST_NAME))) {
+          throw new Error("선택한 패키지의 manifest.json을 찾지 못했습니다.");
+        }
+        trashRoot = path.join(rootPath, ".trash");
+        fs.mkdirSync(trashRoot, { recursive: true });
+        trashPath = path.join(
+          trashRoot,
+          model.safeSegment(item.sequence.name, "sequence") + "-" + model.safeSegment(item.packageId, "package") + "-" + timestamp()
+        );
+        if (fs.existsSync(trashPath)) trashPath += "-" + Date.now();
+        fs.renameSync(packagePath, trashPath);
+        state.selectedId = "";
+        scanPackages();
+        setStatus("‘" + item.sequence.name + "’을 보관함에서 제거했습니다. .trash 폴더에서 직접 복구할 수 있습니다.");
+      } catch (error) {
+        setStatus("보관함 제거 실패: " + (error.message || String(error)), true);
       }
     }
 
@@ -712,6 +755,7 @@
       on(els.refreshSequenceVaultButton, "click", function () { scanPackages(); setStatus("보관함 목록을 새로고침했습니다."); });
       on(els.saveSequenceVaultButton, "click", saveCurrentSequence);
       on(els.importSequenceVaultButton, "click", importSelected);
+      on(els.removeSequenceVaultButton, "click", removeSelected);
       on(els.revealSequenceVaultButton, "click", function () {
         openPackageFolder(selectedPackage());
       });

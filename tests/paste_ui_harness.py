@@ -108,6 +108,8 @@ def show_library_size(page, size, fit_mode):
             rangeMax: Number(range.max),
             cardMin: grid.style.getPropertyValue('--asset-card-min'),
             thumbHeight: grid.style.getPropertyValue('--asset-thumb-h'),
+            titleFontSize: Number.parseFloat(getComputedStyle(wideCard.querySelector('strong')).fontSize),
+            metaFontSize: Number.parseFloat(getComputedStyle(wideCard.querySelector('em')).fontSize),
             wideCard: rect(wideCard),
             wideThumb: rect(wideThumb),
             wideImage: rect(wideImage),
@@ -144,6 +146,13 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport={"width": 900, "height": 760})
+        page.add_init_script(r"""window.require = name => {
+          if (name === "fs") return { existsSync: () => false, mkdirSync: () => {}, readFileSync: () => "", writeFileSync: () => {}, readdirSync: () => [], statSync: () => ({ size: 0, mtime: new Date(0) }) };
+          if (name === "path") return { sep: "/", join: (...parts) => parts.filter(Boolean).join("/"), resolve: (...parts) => parts.filter(Boolean).join("/").replace(/\\/g, "/"), isAbsolute: value => /^(?:[A-Za-z]:[\\/]|\/)/.test(String(value || "")), relative: (base, target) => String(target || "").replace(String(base || "").replace(/[\\\/]$/, "") + "/", ""), dirname: value => String(value || "").replace(/[\\\/][^\\\/]*$/, ""), basename: value => String(value || "").split(/[\\\/]/).pop() || "", extname: value => { const match = String(value || "").match(/(\.[^.]*)$/); return match ? match[1] : ""; } };
+          if (name === "os") return { tmpdir: () => "C:/Temp", homedir: () => "C:/Fixture" };
+          if (name === "buffer") return { Buffer: Uint8Array };
+          return {};
+        };""")
         page.route(
             "**/client/index.js",
             lambda route: route.fulfill(
@@ -218,13 +227,15 @@ def main():
         assert page.evaluate("window.__TFAgentPasteHarness.state.pasteLastError") == ""
         assert page.evaluate("window.__TFAgentPasteHarness.state.pasteLastResult.path").endswith("shot-2.png")
 
-        for width, size, expected_thumb_height in ((1280, 300, 204), (768, 220, 150), (375, 68, 52)):
+        for width, size, expected_thumb_height, expected_title_size, expected_meta_size in ((1280, 340, 231, 12, 10), (768, 220, 150, 10.5, 9), (375, 68, 52, 10.5, 9)):
             page.set_viewport_size({"width": width, "height": 760})
             metrics = show_library_size(page, size, "contain")
-            assert metrics["rangeMin"] == 68 and metrics["rangeMax"] == 300, metrics
+            assert metrics["rangeMin"] == 68 and metrics["rangeMax"] == 340, metrics
             assert metrics["stateSize"] == size and metrics["rangeValue"] == size, metrics
             assert metrics["cardMin"] == f"{size}px", metrics
             assert metrics["thumbHeight"] == f"{expected_thumb_height}px", metrics
+            assert abs(metrics["titleFontSize"] - expected_title_size) < 0.05, metrics
+            assert abs(metrics["metaFontSize"] - expected_meta_size) < 0.05, metrics
             wide_ratio = metrics["wideImage"]["width"] / metrics["wideImage"]["height"]
             tall_ratio = metrics["tallImage"]["width"] / metrics["tallImage"]["height"]
             assert abs(wide_ratio - (16 / 9)) < 0.02, metrics
@@ -251,6 +262,33 @@ def main():
             assert cover["previewFit"] == cover["storedPreviewFit"] == "cover", cover
             assert cover["documentWidth"] <= cover["viewportWidth"], cover
             page.screenshot(path=str(artifact_dir / f"library-cover-{size}-{width}.png"), full_page=True)
+        page.set_viewport_size({"width": 823, "height": 670})
+        folder_metrics = page.evaluate(
+            """() => {
+              const h = window.__TFAgentPasteHarness;
+              const grid = document.querySelector('#libraryAssetGrid');
+              const range = document.querySelector('#libraryThumbSizeRange');
+              range.value = '340';
+              h.updateLibraryViewSettings();
+              grid.classList.remove('empty');
+              grid.innerHTML = ['UP', '@AI', '@PSD', '@모쿠겟'].map((name, index) => `
+                <div class="asset-card" role="button" tabindex="0" data-kind="${index ? 'folder' : 'parent'}">
+                  <span class="asset-thumb"><img class="asset-folder-icon" src="./assets/library/${index ? 'folder' : 'up'}-thumbnail.png" alt=""></span>
+                  <span class="asset-info"><strong>${name}</strong></span>
+                </div>`).join('');
+              const first = grid.querySelector('.asset-card');
+              const title = first.querySelector('strong');
+              const thumb = first.querySelector('.asset-thumb');
+              return { rangeMax:Number(range.max), stateSize:h.state.libraryThumbSize, titleFontSize:Number.parseFloat(getComputedStyle(title).fontSize), thumbHeight:thumb.getBoundingClientRect().height, documentWidth:document.documentElement.scrollWidth, viewportWidth:innerWidth };
+            }"""
+        )
+        assert folder_metrics["rangeMax"] == 340 and folder_metrics["stateSize"] == 340, folder_metrics
+        assert abs(folder_metrics["titleFontSize"] - 12) < 0.05 and abs(folder_metrics["thumbHeight"] - 231) <= 1, folder_metrics
+        assert folder_metrics["documentWidth"] <= folder_metrics["viewportWidth"], folder_metrics
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('#libraryAssetGrid .asset-folder-icon')].every((image) => image.complete && image.naturalWidth > 0)"
+        )
+        page.screenshot(path=str(artifact_dir / "library-folders-340-823.png"), full_page=False)
         page.click("#libraryListViewButton")
         expect(page.locator("#libraryContainPreviewButton")).to_be_disabled()
         expect(page.locator("#libraryCoverPreviewButton")).to_be_disabled()

@@ -1732,16 +1732,26 @@ test("subtitle tab combines creation and separates review from delivery in three
 test("subtitle review provides a direct move to the delivery caption action", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const reviewPanelIndex = html.indexOf('data-subtitle-stage-panel="review"');
   const deliverPanelIndex = html.indexOf('data-subtitle-stage-panel="deliver"');
   const reviewPanel = html.slice(reviewPanelIndex, deliverPanelIndex);
   const deliverPanel = html.slice(deliverPanelIndex, html.indexOf('class="subtitle-command-dock"', deliverPanelIndex));
 
-  assert.match(reviewPanel, /id="openSubtitleDeliveryButton"[^>]*>3단계 캡션·내보내기로 이동<\/button>/);
+  const resultHeadingIndex = reviewPanel.indexOf('class="section-heading subtitle-result-heading"');
+  const reviewSubtabsIndex = reviewPanel.indexOf('class="subtitle-subtabs"');
+  const deliveryButtonIndex = reviewPanel.indexOf('id="openSubtitleDeliveryButton"');
+  assert.ok(resultHeadingIndex >= 0 && resultHeadingIndex < deliveryButtonIndex && deliveryButtonIndex < reviewSubtabsIndex, "delivery navigation should sit compactly in the result heading");
+  assert.match(reviewPanel, /id="openSubtitleDeliveryButton" class="subtitle-delivery-cta"[^>]*aria-label="3단계 캡션·내보내기로 이동"/);
+  assert.match(reviewPanel, /class="subtitle-delivery-cta-kicker">다음 단계<\/span>[\s\S]*?>캡션·내보내기<\/span>[\s\S]*?class="subtitle-delivery-cta-arrow"/);
+  assert.doesNotMatch(reviewPanel, /subtitle-preview-delivery-action/);
   assert.doesNotMatch(reviewPanel, /id="subtitleReviewFillGapsCheck"|id="applySubtitleCaptionButton"/);
   assert.match(deliverPanel, /id="subtitleReviewFillGapsCheck"/);
   assert.match(deliverPanel, />자막 사이 빈 공간 채우기</);
   assert.match(deliverPanel, /id="applySubtitleCaptionButton"[^>]*>자막 캡션 적용<\/button>/);
+  assert.match(css, /\.subtitle-result-heading-actions \.subtitle-delivery-cta\s*\{[\s\S]*?display:\s*inline-flex;[\s\S]*?min-height:\s*32px !important;[\s\S]*?transform 140ms cubic-bezier\(0\.23, 1, 0\.32, 1\)/);
+  assert.match(css, /\.subtitle-result-heading-actions \.subtitle-delivery-cta:active:not\(:disabled\)\s*\{[\s\S]*?transform:\s*scale\(0\.97\);/);
+  assert.match(css, /@media \(max-width: 620px\) \{[\s\S]*?\.subtitle-result-heading\s*\{[\s\S]*?flex-direction:\s*column;/);
   assert.match(js, /on\(els\.subtitleReviewFillGapsCheck,\s*"change",\s*handleSubtitleReviewFillGapsChange\)/);
   assert.match(js, /els\.subtitleReviewFillGapsCheck\.checked = normalized\.fillGaps === true/);
   assert.match(js, /on\(els\.applySubtitleCaptionButton,\s*"click",\s*importGeneratedSubtitle\)/);
@@ -1873,7 +1883,7 @@ test("subtitle result workbench integrates preview and actions with a responsive
   assert.match(nextActionsRule[1], /overflow-y:\s*visible;/);
   assert.match(actionPanelRule[1], /grid-column:\s*1\s*\/\s*-1;/);
   assert.match(actionPanelRule[1], /grid-row:\s*4;/);
-  assert.match(panelRule[1], /grid-template-rows:\s*auto auto auto auto minmax\(320px,\s*1fr\) auto;/);
+  assert.match(panelRule[1], /grid-template-rows:\s*auto auto auto auto minmax\(320px,\s*1fr\);/);
   assert.match(panelRule[1], /min-height:\s*0;/);
   assert.match(panelRule[1], /overflow:\s*hidden;/);
   assert.match(previewRule[1], /min-height:\s*320px;/);
@@ -2497,7 +2507,7 @@ test("library size control and bottom view switch support card and list views", 
   const toolbar = html.match(/<div class="library-toolbar">([\s\S]*?)<div class="library-meta-row">/);
   const pager = html.match(/<div class="library-pager"[\s\S]*?<\/div>/);
 
-  assert.match(html, /id="libraryThumbSizeRange"[^>]*min="68"[^>]*max="300"[^>]*step="8"/);
+  assert.match(html, /id="libraryThumbSizeRange"[^>]*min="68"[^>]*max="340"[^>]*step="8"/);
   assert.doesNotMatch(html, /libraryThumbSizeValue|library-size-head|libraryThumbSizeScale|library-size-scale|libraryThumbSizeSteps|<datalist/);
   assert.ok(applyFn, "library view settings renderer is missing");
   assert.match(applyFn[0], /--asset-card-min/);
@@ -2505,9 +2515,11 @@ test("library size control and bottom view switch support card and list views", 
   assert.match(applyFn[0], /--asset-compact-thumb-h/);
   assert.match(applyFn[0], /--asset-list-thumb-w/);
   assert.match(applyFn[0], /--asset-list-thumb-h/);
+  assert.match(applyFn[0], /--asset-title-size/);
+  assert.match(applyFn[0], /--asset-meta-size/);
   assert.match(js, /function libraryThumbSizeStageLabel\(value\)/);
   assert.match(js, /function renderLibraryThumbSizeFeedback\(value\)/);
-  assert.match(js, /function normalizeLibraryThumbSize\(value\)[\s\S]*?clampNumberValue\(value, 220, 68, 300\)[\s\S]*?68 \+ \(Math\.round\(\(clamped - 68\) \/ 8\) \* 8\)/);
+  assert.match(js, /function normalizeLibraryThumbSize\(value\)[\s\S]*?clampNumberValue\(value, 220, 68, 340\)[\s\S]*?68 \+ \(Math\.round\(\(clamped - 68\) \/ 8\) \* 8\)/);
   assert.match(js, /state\.libraryThumbSize = normalizeLibraryThumbSize\(stored && stored\.catalogVersion === 3 \? stored\.size : 220\)/);
   assert.match(js, /function resetLibraryThumbSize\(\)[\s\S]*?libraryThumbSizeRange\.value = "220"[\s\S]*?updateLibraryViewSettings\(\)/);
   assert.match(js, /on\(els\.libraryThumbSizeRange,\s*"dblclick",\s*resetLibraryThumbSize\)/);
@@ -2534,6 +2546,8 @@ test("library size control and bottom view switch support card and list views", 
   assert.match(css, /\.library-pager\s*\{[\s\S]*?grid-template-columns:[^;]*minmax\(132px,\s*220px\)/);
   assert.match(css, /\.library-view-switch,\s*\.library-preview-fit-switch\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*auto\)/);
   assert.match(css, /\.library-view-switch button\[aria-pressed="true"\],\s*\.library-preview-fit-switch button\[aria-pressed="true"\]\s*\{[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--accent\)/);
+  assert.match(css, /\.library-catalog-view \.asset-card strong\s*\{[\s\S]*?font-size:\s*var\(--asset-title-size,\s*10\.5px\)/);
+  assert.match(css, /\.library-catalog-view \.asset-card em\s*\{[\s\S]*?font-size:\s*var\(--asset-meta-size,\s*9px\)/);
   assert.match(html, /id="libraryCurrentPathLabel" class="library-path-label"/);
   assert.doesNotMatch(html, /id="libraryAssetSummary"/);
   assert.doesNotMatch(js, /libraryAssetSummaryText|els\.libraryAssetSummary/);
@@ -2654,6 +2668,18 @@ test("library source folders activate before scanning and refresh after chooser 
   assert.doesNotMatch(activeFn[0], /normalized === state\.activeLibraryFolder/);
   assert.match(activeFn[0], /state\.libraryPage = 1/);
   assert.match(refreshFn[0], /await waitForLibraryUiPaint\(\)[\s\S]*?scanLibraryFolder/);
+});
+
+test("user-driven folder chooser waits for the user instead of expiring", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const sequenceVaultInit = js.match(/function initializeSequenceVault\(\)[\s\S]*?\n  function openSequenceVaultWorkflow/);
+  const libraryChooser = js.match(/async function chooseLibraryFolder\(\)[\s\S]*?\n  async function handleLibraryDirectoryInput/);
+
+  assert.ok(sequenceVaultInit, "sequence vault initialization is missing");
+  assert.ok(libraryChooser, "library folder chooser is missing");
+  assert.match(js, /var HOST_DIALOG_TIMEOUT_MS\s*=\s*0;/);
+  assert.match(sequenceVaultInit[0], /evalHost\("PremiereAgent\.chooseLibraryFolder\(\)",\s*HOST_DIALOG_TIMEOUT_MS\)/);
+  assert.match(libraryChooser[0], /evalHost\("PremiereAgent\.chooseLibraryFolder\(\)",\s*HOST_DIALOG_TIMEOUT_MS\)/);
 });
 
 test("library design asset previews use safe SVG inspection and metadata fallbacks", () => {
@@ -3232,15 +3258,15 @@ test("silence removal shows every scanned clip group and applies all checked ran
   assert.match(host, /premiereUndoCommandId\(\)/);
   assert.match(host, /undoLastAction:\s*function \(jsonString\)/);
   assert.match(host, /function rangeTargetIdSet\(range\)/);
-  assert.match(host, /function razorTargetTracks\(sequence,\s*range,\s*seconds,\s*targetMap\)/);
+  assert.match(host, /function razorTargetTracks\(sequence,\s*range,\s*seconds,\s*targetMap,\s*zeroPointOverride\)/);
   assert.match(host, /function collectTargetTrackItems\(sequence,\s*range,\s*start,\s*end,\s*mode,\s*targetMap\)/);
   assert.match(host, /function linkedVideoTrackIndicesForAudioTarget\(sequence,\s*target\)/);
   assert.match(host, /target\.linkedVideoTrackIndices\s*=\s*includeMediaPath === false \? \[\] : linkedVideoTrackIndicesForAudioTarget\(sequence,\s*target\)/);
   assert.match(host, /function targetLinkedVideoTrackIndices\(sequence,\s*target\)/);
   assert.match(host, /qeSequence\.getVideoTrackAt\(videoTrackIndex\)/);
   assert.match(host, /collectTrackItemsFromTrack\(track,\s*"video",\s*videoTrackIndex,\s*start,\s*end,\s*mode,\s*result,\s*seen\)/);
-  assert.match(host, /razorTargetTracks\(sequence,\s*range,\s*end,\s*targetMap\)/);
-  assert.match(host, /razorTargetTracks\(sequence,\s*range,\s*start,\s*targetMap\)/);
+  assert.match(host, /razorTargetTracks\(sequence,\s*range,\s*end,\s*targetMap,\s*razorZeroPoint\)/);
+  assert.match(host, /razorTargetTracks\(sequence,\s*range,\s*start,\s*targetMap,\s*razorZeroPoint\)/);
   assert.match(host, /collectTargetTrackItems\(sequence,\s*range,\s*start,\s*end,\s*"inside",\s*targetMap\)/);
   assert.doesNotMatch(host, /collectTargetTrackItems\(sequence,\s*range,\s*start,\s*end,\s*"after",\s*targetMap\)/);
   assert.match(host, /removedItems = removeItems\(items,\s*stats,\s*ripple\)/);
@@ -3335,7 +3361,7 @@ test("silence removal keeps the legacy A1 workflow even when other audio tracks 
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const resolveMatch = host.match(/function resolveSilenceTargets\(payload\) \{([\s\S]*?)\n  function findAudioTarget/);
   const targetItemsMatch = host.match(/function collectTargetTrackItems\(sequence, range, start, end, mode, targetMap\) \{([\s\S]*?)\n  function removeItems/);
-  const razorMatch = host.match(/function razorTargetTracks\(sequence, range, seconds, targetMap\) \{([\s\S]*?)\n  function addTrackItem/);
+  const razorMatch = host.match(/function razorTargetTracks\(sequence, range, seconds, targetMap, zeroPointOverride\) \{([\s\S]*?)\n  function addTrackItem/);
 
   assert.match(html, /무음 제거는 A1 오디오만 처리합니다/);
   assert.ok(resolveMatch, "resolveSilenceTargets is missing");
@@ -3520,7 +3546,7 @@ test("silence host sorts all ranges before applying limits and fails closed on o
   assert.match(applyMatch[1], /integerNumber\(options\.maxRanges,\s*5000,\s*1,\s*10000\)/);
 });
 
-test("leading silence removal skips the unnecessary start razor cut", () => {
+test("leading silence removal skips the start razor only at the real timeline origin", () => {
   const host = fs.readFileSync(path.join(repoRoot, "host", "index.jsx"), "utf8");
   const normalizeMatch = host.match(/function normalizeSilenceRanges\(payload, maxRanges\) \{([\s\S]*?)\n  function applySilenceRanges/);
   const applyMatch = host.match(/function applySilenceRanges\(payload\) \{([\s\S]*?)\n  function premiereUndoCommandId/);
@@ -3529,7 +3555,7 @@ test("leading silence removal skips the unnecessary start razor cut", () => {
   assert.ok(applyMatch, "applySilenceRanges is missing");
   assert.match(normalizeMatch[1], /touchesTimelineStart:\s*!!item\.touchesTimelineStart/);
   assert.match(applyMatch[1], /startCutSkipped/);
-  assert.match(applyMatch[1], /if \(!range\.touchesTimelineStart && start > 0\.001\)/);
+  assert.match(applyMatch[1], /if \(start > 0\.001\)/);
   assert.match(applyMatch[1], /startCutSkipped = true/);
   assert.match(applyMatch[1], /collectTargetTrackItems\(sequence,\s*range,\s*start - 0\.25,\s*end,\s*"inside",\s*targetMap\)/);
 });
@@ -6180,6 +6206,22 @@ test("shared primary actions use a dark high-contrast surface across tabs", () =
   assert.doesNotMatch(scanActionMatch[1], /linear-gradient\([^)]*var\(--accent\)[^)]*\)|color:\s*var\(--bg\)/);
 });
 
+test("project media metadata cells stay inert and use a bounded responsive row", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const rowsMatch = js.match(/function renderProjectMediaRows\(view\) \{([\s\S]*?)\n  function handleProjectMediaListClick/);
+  const detailsRule = css.match(/\.project-media-row-action\s*\{([\s\S]*?)\n\}/);
+  const narrowRules = css.slice(css.indexOf("@media (max-width: 760px)", css.indexOf(".project-media-detail")));
+
+  assert.ok(rowsMatch, "Project Media row renderer is missing");
+  assert.match(rowsMatch[1], /action = document\.createElement\("div"\)/, "metadata must render in a non-interactive container");
+  assert.doesNotMatch(rowsMatch[1], /data-project-media-select|aria-current/, "metadata must not expose a Premiere selection click target");
+  assert.ok(detailsRule, "Project Media metadata layout rule is missing");
+  assert.match(detailsRule[1], /grid-column:\s*2\s*\/\s*-1/, "metadata must span every column after the media name");
+  assert.match(narrowRules, /\.project-media-row-main\s*\{[\s\S]*?max-height:\s*88px;[\s\S]*?overflow:\s*hidden;/, "narrow media rows must have bounded vertical growth");
+  assert.match(narrowRules, /\.project-media-row-action\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?grid-template-areas:\s*"format file duration"\s*"format status status";/, "narrow metadata must reflow into two non-overlapping rows");
+});
+
 test("project media explorer exposes an ordered accessible host-backed inventory", () => {
   // Given: the shipped panel sources and the stable Project Media integration contract.
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
@@ -6282,7 +6324,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(!!rowsMatch && !/projectMediaModel\.formatProjectLocation\(item\.binPath\)/.test(rowsMatch[1]) && !/project-media-bin/.test(rowsMatch[1]) && /projectMediaModel\.sourceDirectory\(item\.mediaPath\)/.test(rowsMatch[1]) && !/fileName\s*=/.test(rowsMatch[1]), "inventory removes Project location while retaining the filename-free source directory");
   requireContract(!!rowsMatch && /projectMediaTextCell\("project-media-name", item\.name \|\| "이름 없음", ""\)/.test(rowsMatch[1]), "name uses a two-line primary value without ProjectItem ID secondary copy");
   requireContract(!!rowsMatch && /projectMediaFormatCell\(item\)/.test(rowsMatch[1]) && /projectMediaTextCell\("project-media-duration", formatProjectMediaSourceRange\(item\.durationSeconds\), ""\)/.test(rowsMatch[1]), "colored extension cell and caption-free m:ss source range");
-  requireContract(!!rowsMatch && /projectMediaPreviewEnabled\(item\)/.test(rowsMatch[1]) && /project-media-name-button/.test(rowsMatch[1]) && /project-media-name-static/.test(rowsMatch[1]) && /data-project-media-preview/.test(rowsMatch[1]) && /project-media-row-action/.test(rowsMatch[1]) && /data-project-media-select/.test(rowsMatch[1]), "non-video name previews and static video names keep Premiere selection independent");
+  requireContract(!!rowsMatch && /projectMediaPreviewEnabled\(item\)/.test(rowsMatch[1]) && /project-media-name-button/.test(rowsMatch[1]) && /project-media-name-static/.test(rowsMatch[1]) && /data-project-media-preview/.test(rowsMatch[1]) && /action = document\.createElement\("div"\)/.test(rowsMatch[1]) && /project-media-row-action/.test(rowsMatch[1]) && !/data-project-media-select/.test(rowsMatch[1]), "non-video name previews stay independent while metadata cells remain inert");
   requireContract(!!rowsMatch && /project-media-location-button/.test(rowsMatch[1]) && /data-project-media-location-toggle/.test(rowsMatch[1]) && /aria-expanded/.test(rowsMatch[1]) && /textContent = "위치"/.test(rowsMatch[1]), "every Project Media row exposes an accessible location disclosure button");
   requireContract(!!rowsMatch && /project-media-location-control/.test(rowsMatch[1]) && /project-media-location-menu/.test(rowsMatch[1]) && /data-project-media-location-explorer/.test(rowsMatch[1]) && /textContent = "탐색기에서 보기"/.test(rowsMatch[1]) && /data-project-media-location-source/.test(rowsMatch[1]) && /textContent = "소스패널 보기"/.test(rowsMatch[1]), "Project Media location disclosure anchors compact Explorer and Premiere Source actions below the trigger");
   requireContract(!/\.project-media-location-menu button\[data-project-media-location-source\]/.test(css), "Project Media location actions share the same default button styling");
@@ -6301,7 +6343,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   requireContract(/cleanupProjectMediaPreviewMedia\([\s\S]*?pause\(\)[\s\S]*?removeAttribute\("src"\)/.test(js) && /projectMediaPreviewReturnFocus/.test(js), "preview close releases playback resources and restores invoking focus");
   requireContract(/\.project-media-preview-overlay\s*\{[\s\S]*?var\(--z-modal\)[\s\S]*?var\(--overlay-scrim\)/.test(projectCss) && /\.project-media-preview-stage\s*\{/.test(projectCss), "token-backed preview overlay and stage styles");
   requireContract(!js.includes("Premiere 프로젝트 패널에서 미디어를 선택하는 중입니다."), "Project Media selection does not replace the compact summary with transient progress copy");
-  requireContract(/\.project-media-row-action:focus-visible[\s\S]*?var\(--cyan\)/.test(projectCss) && /\.project-media-name strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss) && /\.project-media-file strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss), "keyboard focus plus two-line name and source path treatment");
+  requireContract(/\.project-media-name-button:focus-visible[\s\S]*?var\(--cyan\)/.test(projectCss) && /\.project-media-name strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss) && /\.project-media-file strong[\s\S]*?-webkit-line-clamp:\s*2/.test(projectCss), "preview keyboard focus plus two-line name and source path treatment");
   requireContract(/setAttribute\("data-file-extension", lowerText\(item && item\.extension \? item\.extension : ""\)\)/.test(js), "extension identifier on each format badge");
   requireContract(/\.project-media-format\[data-file-extension="mp4"\][\s\S]*?var\(--file-video\)/.test(projectCss) && /\.project-media-format\[data-file-extension="mov"\][\s\S]*?var\(--file-pr\)/.test(projectCss) && /\.project-media-format\[data-file-extension="mxf"\][\s\S]*?var\(--file-ae\)/.test(projectCss) && /\.project-media-format\[data-file-theme="psd"\][\s\S]*?var\(--file-psd\)/.test(projectCss) && /\.project-media-format\[data-file-theme="vector"\][\s\S]*?var\(--file-vector\)/.test(projectCss) && /\.project-media-format\[data-file-theme="pdf"\][\s\S]*?var\(--file-pdf\)/.test(projectCss) && /\.project-media-format\[data-file-theme="font"\][\s\S]*?var\(--file-font\)/.test(projectCss), "extension-specific Library-token badge themes");
   requireContract(/function formatProjectMediaSourceRange\(value\)[\s\S]*?Math\.round[\s\S]*?Math\.floor[\s\S]*?return minutes \+ ":"/.test(js) && /return "—"/.test(js) && /소스 범위/.test(detailHtml) && !/파일 자체 길이/.test(detailHtml), "m:ss source-range duration with unavailable em dash");

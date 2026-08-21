@@ -9,6 +9,8 @@ const read = (filePath) => fs.readFileSync(path.join(repoRoot, filePath), "utf8"
 
 function createStaleDomHost(options = {}) {
   const ticksPerSecond = 254016000000;
+  const timecodeRate = Number(options.timecodeRate || 60);
+  const timelineEnd = Number(options.timelineEnd || 10);
   const razorCalls = [];
   const playerPositionWrites = [];
   const qeRemoved = [];
@@ -16,9 +18,9 @@ function createStaleDomHost(options = {}) {
   const qeItems = [];
   let playerTicks = String(5 * ticksPerSecond);
   function qeTimecode(seconds) {
-    const totalFrames = Math.max(0, Math.round(Number(seconds || 0) * 60));
-    const frame = totalFrames % 60;
-    const totalSeconds = Math.floor(totalFrames / 60);
+    const totalFrames = Math.max(0, Math.round(Number(seconds || 0) * timecodeRate));
+    const frame = totalFrames % timecodeRate;
+    const totalSeconds = Math.floor(totalFrames / timecodeRate);
     const second = totalSeconds % 60;
     const totalMinutes = Math.floor(totalSeconds / 60);
     const minute = totalMinutes % 60;
@@ -29,7 +31,7 @@ function createStaleDomHost(options = {}) {
     clips: [{
       name: "Interview",
       start: { seconds: 0 },
-      end: { seconds: 10 },
+      end: { seconds: timelineEnd },
       remove() {
         throw new Error("stale DOM clip must not be removed");
       }
@@ -75,7 +77,7 @@ function createStaleDomHost(options = {}) {
     };
     return item;
   }
-  qeItems.push(makeQeItem(0, 10));
+  qeItems.push(makeQeItem(0, timelineEnd));
   const qeTrack = {
     get numItems() {
       return options.qeRemove ? qeItems.length : qeItemCount;
@@ -86,12 +88,16 @@ function createStaleDomHost(options = {}) {
     razor(timecode, firstFlag, secondFlag) {
       const argumentCount = arguments.length;
       razorCalls.push({ timecode, firstFlag, secondFlag, argumentCount });
+      if (options.qeRazorNoop) {
+        return;
+      }
       if (argumentCount === 1) {
         if (options.qeRemove) {
-          const seconds = Number(timecode.split(":").pop()) / 60 +
-            Number(timecode.split(":")[2]) +
-            (Number(timecode.split(":")[1]) * 60) +
-            (Number(timecode.split(":")[0]) * 3600) - Number(options.zeroPointSeconds || 0);
+          const parts = timecode.split(/[:;]/);
+          const seconds = Number(parts[3]) / timecodeRate +
+            Number(parts[2]) +
+            (Number(parts[1]) * 60) +
+            (Number(parts[0]) * 3600) - Number(options.zeroPointSeconds || 0);
           const index = qeItems.findIndex((item) => item.start.seconds < seconds && item.end.seconds > seconds);
           if (index >= 0) {
             const item = qeItems[index];
@@ -266,6 +272,129 @@ test("Premiere 25.6 QE razor uses the one-argument contract and verifies a real 
   assert.equal(razorCalls.length, 2);
   assert.deepEqual(razorCalls.map((call) => call.argumentCount), [1, 1]);
   assert.equal(response.data.razoredRanges, 1);
+});
+
+test("tail silence tolerates the existing clip end while razoring the missing start boundary", () => {
+  const { sandbox, razorCalls } = createStaleDomHost({ qeRemove: true });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      start: 8,
+      end: 10,
+      targetId: "target-1",
+      touchesTimelineEnd: true
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.deepEqual(razorCalls.map((call) => call.timecode), ["00:00:10:00", "00:00:08:00"]);
+  assert.equal(response.data.razoredRanges, 1);
+  assert.equal(response.data.removedRanges, 1);
+});
+
+test("analysis-range edge silence still razors inside a longer timeline clip", () => {
+  const { sandbox, razorCalls, qeRemoved } = createStaleDomHost({ qeRemove: true });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 2,
+      timelineEnd: 3
+    }],
+    ranges: [{
+      start: 2,
+      end: 3,
+      targetId: "target-1",
+      touchesTimelineStart: true,
+      touchesTimelineEnd: true
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.removedRanges, 1, JSON.stringify(response.data));
+  assert.deepEqual(razorCalls.map((call) => call.timecode), ["00:00:03:00", "00:00:02:00"]);
+  assert.equal(qeRemoved.length, 1);
+  assert.ok(Math.abs(qeRemoved[0].start - 2) < 0.0001);
+  assert.ok(Math.abs(qeRemoved[0].end - 3) < 0.0001);
+});
+
+test("reported 29.97 fps In Out scan removes all five silences from the longer source clip", () => {
+  const frameDuration = 8463178080 / 254016000000;
+  const { sandbox, qeRemoved } = createStaleDomHost({
+    qeRemove: true,
+    formattedTimecode: true,
+    frameDurationSeconds: frameDuration,
+    sequenceTimebase: 8463178080,
+    timecodeRate: 30,
+    timelineEnd: 87.9248825
+  });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "a0-c0-s0-e87925",
+      audioTrackIndex: 0,
+      timelineStart: 17.658253968254,
+      timelineEnd: 37.8153514739229
+    }],
+    ranges: [{
+      start: 36.241920968254,
+      end: 37.8153514739229,
+      targetId: "a0-c0-s0-e87925",
+      touchesTimelineEnd: true
+    }, {
+      start: 33.132357968254,
+      end: 34.88331696825401,
+      targetId: "a0-c0-s0-e87925"
+    }, {
+      start: 29.232878968254003,
+      end: 29.613045968254003,
+      targetId: "a0-c0-s0-e87925"
+    }, {
+      start: 25.092649968254,
+      end: 25.267795968254003,
+      targetId: "a0-c0-s0-e87925"
+    }, {
+      start: 17.658253968254,
+      end: 19.939211968254,
+      targetId: "a0-c0-s0-e87925",
+      touchesTimelineStart: true
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.removedRanges, 5, JSON.stringify(response.data));
+  assert.equal(response.data.domRefreshMisses, 0);
+  assert.equal(response.data.needsDomRefreshRetry, false);
+  assert.equal(qeRemoved.length, 5);
+});
+
+test("silence removal does not report a QE razor range when Premiere creates no split", () => {
+  const { sandbox } = createStaleDomHost({ qeRazorNoop: true });
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{
+      id: "target-1",
+      audioTrackIndex: 0,
+      timelineStart: 0,
+      timelineEnd: 10
+    }],
+    ranges: [{
+      start: 2,
+      end: 3,
+      targetId: "target-1"
+    }]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.razoredRanges, 0);
+  assert.equal(response.data.domRefreshMisses, 1);
 });
 
 test("Frames display mode never sends a numeric frame count to Premiere QE razor", () => {
@@ -687,8 +816,17 @@ test("sequence silence removal keeps retrying only DOM-hidden ranges and rejects
   assert.match(apply[1], /applyPayload\.ranges = batchRanges/);
   assert.match(apply[1], /passData\.domRefreshRetryRanges/);
   assert.match(client, /SILENCE_DOM_REFRESH_DELAY_MS\s*=\s*1000/);
-  assert.match(apply[1], /await delay\(SILENCE_DOM_REFRESH_DELAY_MS\)/);
+  assert.match(
+    apply[1],
+    /applyPayload\.sequenceKey = String\(transactionResult\.data\.stagedSequenceKey \|\| ""\);[\s\S]*?if \(identityReady\) \{\s*await delay\(SILENCE_DOM_REFRESH_DELAY_MS\);/,
+    "the first QE call must wait for a ready staging sequence to become active"
+  );
   assert.match(apply[1], /hostJsonCall\("refreshSilenceRemovalTransaction"/);
+  assert.match(
+    apply[1],
+    /무음 컷 이후 Premiere 타임라인을 새로고치지 못했습니다\."\);\s*\}\s*await delay\(SILENCE_DOM_REFRESH_DELAY_MS\);/,
+    "a retry must wait after reopening the staging sequence before calling QE again"
+  );
   assert.match(apply[1], /stalledPasses < 3/);
   assert.match(apply[1], /Number\(result\.data\.removedRanges \|\| 0\) !== ranges\.length/);
 });
@@ -907,6 +1045,7 @@ function createDelayedMultiRangeHost(options = {}) {
   }
 
   let cloneCount = 0;
+  let pendingStagedSequence = null;
   let project;
   function activateSequence(sequence) {
     const model = sequence._qaModel;
@@ -921,7 +1060,17 @@ function createDelayedMultiRangeHost(options = {}) {
     const sequence = {
       name,
       sequenceID,
+      projectItem: {
+        nodeId: model === originalModel
+          ? "sequence-project-item-original"
+          : "sequence-project-item-stage-" + cloneCount
+      },
       timebase: 4233600000,
+      zeroPoint: {
+        seconds: sequenceID.includes("-stage-")
+          ? Number(options.stagedZeroPointSeconds || 0)
+          : Number(options.originalZeroPointSeconds || 0)
+      },
       _qaModel: model,
       getSettings() {
         return {
@@ -950,9 +1099,10 @@ function createDelayedMultiRangeHost(options = {}) {
         };
         const staged = makeSequence(
           this.name + " Copy",
-          "sequence-60fps-stage-" + cloneCount,
+          options.delayedCloneIdentity ? this.sequenceID : "sequence-60fps-stage-" + cloneCount,
           stagedModel
         );
+        pendingStagedSequence = staged;
         project.sequences.push(staged);
         activateSequence(staged);
         return true;
@@ -1120,6 +1270,11 @@ function createDelayedMultiRangeHost(options = {}) {
     sentinelUndoAttempted() {
       return sentinelUndoAttempted;
     },
+    settleCloneIdentity() {
+      if (pendingStagedSequence) {
+        pendingStagedSequence.sequenceID = "sequence-60fps-stage-" + cloneCount;
+      }
+    },
     qeBoundaryCount() {
       return qeBoundaries.audio.size + qeBoundaries.video.size +
         pendingCuts.audio.length + pendingCuts.video.length;
@@ -1230,6 +1385,99 @@ test("60 fps linked A/V removes dozens of delayed-DOM ranges across two source c
   assert.equal(unselectedAudio[0].outPoint.seconds, 10);
 });
 
+test("silence transaction uses the original zero point when a Premiere clone reports zero-point drift", () => {
+  const host = createDelayedMultiRangeHost({
+    stagedZeroPointSeconds: 182.50023447043003
+  });
+  const range = host.ranges[0];
+  const payload = {
+    options: { ripple: true },
+    sequenceKey: "id:sequence-60fps",
+    targets: [host.targets[0]],
+    ranges: [range],
+    detectedRanges: 1
+  };
+  const begun = JSON.parse(host.sandbox.PremiereAgent.beginSilenceRemovalTransaction(JSON.stringify(payload)));
+  assert.equal(begun.ok, true, begun.error);
+  payload.transactionId = begun.data.transactionId;
+  payload.sequenceKey = begun.data.stagedSequenceKey;
+
+  const first = JSON.parse(host.sandbox.PremiereAgent.applySilenceRanges(JSON.stringify(payload)));
+  assert.equal(first.ok, true, first.error);
+  assert.equal(first.data.needsDomRefreshRetry, true);
+  const refreshed = JSON.parse(host.sandbox.PremiereAgent.refreshSilenceRemovalTransaction(JSON.stringify({
+    transactionId: begun.data.transactionId
+  })));
+  assert.equal(refreshed.ok, true, refreshed.error);
+  const second = JSON.parse(host.sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    ...payload,
+    ranges: first.data.domRefreshRetryRanges
+  })));
+
+  assert.equal(second.ok, true, second.error);
+  assert.equal(second.data.removedRanges, 1, JSON.stringify({
+    razorEvents: host.razorEvents,
+    data: second.data
+  }));
+  assert.equal(second.data.needsDomRefreshRetry, false);
+});
+
+test("silence transaction waits for a cloned sequence to receive its distinct Premiere identity", () => {
+  const host = createDelayedMultiRangeHost({ delayedCloneIdentity: true });
+  const payload = {
+    options: { ripple: true },
+    sequenceKey: "id:sequence-60fps",
+    targets: [host.targets[0]],
+    ranges: [host.ranges[0]],
+    detectedRanges: 1
+  };
+  const begun = JSON.parse(host.sandbox.PremiereAgent.beginSilenceRemovalTransaction(JSON.stringify(payload)));
+
+  assert.equal(begun.ok, true, begun.error);
+  assert.equal(begun.data.identityReady, false);
+  assert.equal(begun.data.stagedSequenceKey, begun.data.originalSequenceKey);
+  const prematureApply = JSON.parse(host.sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    ...payload,
+    transactionId: begun.data.transactionId,
+    sequenceKey: begun.data.stagedSequenceKey
+  })));
+  assert.equal(prematureApply.ok, false);
+  assert.match(prematureApply.error, /identity is not ready/i);
+  host.settleCloneIdentity();
+  const inspected = JSON.parse(host.sandbox.PremiereAgent.inspectSilenceRemovalTransaction(JSON.stringify({
+    transactionId: begun.data.transactionId
+  })));
+
+  assert.equal(inspected.ok, true, inspected.error);
+  assert.equal(inspected.data.identityReady, true);
+  assert.notEqual(inspected.data.stagedSequenceKey, begun.data.originalSequenceKey);
+  assert.equal(host.project.sequences.length, 2);
+});
+
+test("silence rollback deletes an unresolved staging clone without deleting the original sequence", () => {
+  const host = createDelayedMultiRangeHost({ delayedCloneIdentity: true });
+  const original = host.project.sequences[0];
+  const payload = {
+    options: { ripple: true },
+    sequenceKey: "id:sequence-60fps",
+    targets: [host.targets[0]],
+    ranges: [host.ranges[0]],
+    detectedRanges: 1
+  };
+  const begun = JSON.parse(host.sandbox.PremiereAgent.beginSilenceRemovalTransaction(JSON.stringify(payload)));
+
+  assert.equal(begun.ok, true, begun.error);
+  assert.equal(begun.data.identityReady, false);
+  const rolledBack = JSON.parse(host.sandbox.PremiereAgent.rollbackSilenceRemovalTransaction(JSON.stringify({
+    transactionId: begun.data.transactionId
+  })));
+
+  assert.equal(rolledBack.ok, true, rolledBack.error);
+  assert.equal(rolledBack.data.originalUnchanged, true);
+  assert.deepEqual(host.project.sequences, [original]);
+  assert.equal(host.project.activeSequence, original);
+});
+
 test("60 fps QE boundary flooring does not leave one-frame source tails after dozens of linked A/V removals", () => {
   const host = createDelayedMultiRangeHost({ qeBoundaryFloors: true });
   const payload = {
@@ -1338,6 +1586,10 @@ test("client silence coordinator begins a transaction, verifies the real tracks,
   assert.match(apply[1], /beginSilenceRemovalTransaction/);
   assert.match(apply[1], /applyPayload\.transactionId = transactionId/);
   assert.match(apply[1], /applyPayload\.sequenceKey = String\(transactionResult\.data\.stagedSequenceKey/);
+  assert.match(apply[1], /identityAttempt < 3 && !identityReady/);
+  assert.match(apply[1], /inspectSilenceRemovalTransaction/);
+  assert.match(apply[1], /transactionInspection\.data\.identityReady/);
+  assert.match(apply[1], /applyPayload\.sequenceKey === String\(transactionResult\.data\.originalSequenceKey/);
   assert.match(apply[1], /commitSilenceRemovalTransaction/);
   assert.match(apply[1], /verification\.remainingRanges/);
   assert.match(apply[1], /await rollbackSilenceRemoval\(transactionId\)/);

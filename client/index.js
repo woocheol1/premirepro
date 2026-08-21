@@ -39,6 +39,7 @@
   var TOOLS_SIDEBAR_STORAGE_KEY = "premiereAgent.toolsSidebarCollapsed";
   var LIBRARY_STATE_FILE_NAME = "library-state.json";
   var HOST_ACTION_TIMEOUT_MS = 12 * 60 * 1000;
+  var HOST_DIALOG_TIMEOUT_MS = 0;
   var LIBRARY_TIMELINE_TIMEOUT_MS = 60 * 1000;
   var MEDIA_SEARCH_TIMEOUT_MS = 25000;
   var MEDIA_DOWNLOAD_TIMEOUT_MS = 5 * 60 * 1000;
@@ -304,6 +305,15 @@
     mediaCardSize: 184,
     mediaArchiveItems: [],
     mediaApiKeys: { pexels: "", unsplash: "", pixabay: "" },
+    mediaWorkspaceMode: "manual",
+    sentenceClipMediaType: "video",
+    sentenceClipProviderFilter: "all",
+    sentenceClipQuery: "",
+    sentenceClipResults: [],
+    sentenceClipBusy: false,
+    sentenceClipStatusText: "문장 하나로 사용 가능한 소스를 각각 한 번씩 최대 검색합니다.",
+    sentenceClipStatusError: false,
+    sentenceClipProviderCounts: {},
     pasteBusy: false,
     pasteLastResult: null,
     pasteLastError: "",
@@ -531,6 +541,9 @@
       loadMediaArchive();
       renderMediaControls();
       renderMediaResults();
+      renderMediaWorkspace();
+      renderSentenceClipControls();
+      renderSentenceClipResults();
       loadTtsResults();
       renderTtsResults();
       selectTtsVoice(state.selectedTtsVoiceId);
@@ -1277,6 +1290,17 @@
       "mediaSearchPanel",
       "mediaSearchViewButton",
       "mediaArchiveViewButton",
+      "mediaWorkspaceTabs",
+      "mediaManualWorkspaceTab",
+      "mediaSentenceWorkspaceTab",
+      "mediaManualWorkspacePanel",
+      "mediaSentenceWorkspacePanel",
+      "sentenceClipSearchInput",
+      "searchSentenceClipsButton",
+      "sentenceClipProviderFilter",
+      "sentenceClipCapacity",
+      "sentenceClipStatus",
+      "sentenceClipResultList",
       "mediaSearchInput",
       "mediaProviderFilter",
       "searchMediaButton",
@@ -2858,10 +2882,18 @@
     wireTtsSubtabs();
     wireMediaViewTabs();
     wireMediaTypeTabs();
+    wireSentenceClipTypeTabs();
     on(els.mediaCardViewButton, "click", function () { setMediaLayoutMode("card"); });
     on(els.mediaListViewButton, "click", function () { setMediaLayoutMode("list"); });
     on(els.mediaCardSizeRange, "input", updateMediaCardSize);
     on(els.mediaCardSizeRange, "dblclick", resetMediaCardSize);
+    on(els.mediaManualWorkspaceTab, "click", function () { setMediaWorkspaceMode("manual"); });
+    on(els.mediaSentenceWorkspaceTab, "click", function () { setMediaWorkspaceMode("sentence"); });
+    on(els.searchSentenceClipsButton, "click", searchSentenceClips);
+    wireImeSafeSearchInput(els.sentenceClipSearchInput, function () {
+      state.sentenceClipQuery = els.sentenceClipSearchInput ? els.sentenceClipSearchInput.value : "";
+      renderSentenceClipControls();
+    }, searchSentenceClips);
     on(els.searchMediaButton, "click", function () { searchMedia(true); });
     wireImeSafeSearchInput(els.mediaSearchInput, function () {
       state.mediaQuery = els.mediaSearchInput ? els.mediaSearchInput.value : "";
@@ -2873,6 +2905,10 @@
       state.mediaProviderFilter = els.mediaProviderFilter.value || "all";
       saveCurrentMediaSearchSnapshot();
       renderMediaControls();
+    });
+    on(els.sentenceClipProviderFilter, "change", function () {
+      state.sentenceClipProviderFilter = els.sentenceClipProviderFilter.value || "all";
+      renderSentenceClipControls();
     });
     on(els.mediaLoadMoreButton, "click", function () { searchMedia(false); });
     on(els.settingsButton, "click", openSettingsPanel);
@@ -3299,6 +3335,235 @@
     }
   }
 
+  function setMediaWorkspaceMode(mode) {
+    var sentenceActive = mode === "sentence";
+    state.mediaWorkspaceMode = sentenceActive ? "sentence" : "manual";
+    renderMediaControls();
+    renderMediaWorkspace();
+    renderSentenceClipControls();
+    renderSentenceClipResults();
+    if (sentenceActive && els.sentenceClipSearchInput && typeof els.sentenceClipSearchInput.focus === "function") {
+      els.sentenceClipSearchInput.focus();
+    } else if (!sentenceActive && els.mediaManualWorkspaceTab && typeof els.mediaManualWorkspaceTab.focus === "function") {
+      els.mediaManualWorkspaceTab.focus();
+    }
+  }
+
+  function renderMediaWorkspace() {
+    var sentenceActive = state.mediaWorkspaceMode === "sentence";
+    if (els.mediaManualWorkspaceTab) {
+      els.mediaManualWorkspaceTab.setAttribute("aria-selected", sentenceActive ? "false" : "true");
+      els.mediaManualWorkspaceTab.tabIndex = sentenceActive ? -1 : 0;
+    }
+    if (els.mediaSentenceWorkspaceTab) {
+      els.mediaSentenceWorkspaceTab.setAttribute("aria-selected", sentenceActive ? "true" : "false");
+      els.mediaSentenceWorkspaceTab.tabIndex = sentenceActive ? 0 : -1;
+    }
+    if (els.mediaManualWorkspacePanel) {
+      els.mediaManualWorkspacePanel.hidden = sentenceActive;
+    }
+    if (els.mediaSentenceWorkspacePanel) {
+      els.mediaSentenceWorkspacePanel.hidden = !sentenceActive;
+    }
+  }
+
+  function wireSentenceClipTypeTabs() {
+    var buttons = document.querySelectorAll("[data-sentence-clip-type]");
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function (event) {
+        var type = event.currentTarget.getAttribute("data-sentence-clip-type") || "video";
+        var nextType = mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(type) : type;
+        if (nextType === state.sentenceClipMediaType || state.sentenceClipBusy) {
+          return;
+        }
+        state.sentenceClipMediaType = nextType;
+        state.sentenceClipProviderFilter = "all";
+        state.sentenceClipResults = [];
+        state.sentenceClipProviderCounts = {};
+        setSentenceClipStatus("문장 하나로 사용 가능한 소스를 각각 한 번씩 최대 검색합니다.");
+        renderSentenceClipControls();
+        renderSentenceClipResults();
+      });
+    }
+  }
+
+  function sentenceClipProviders() {
+    return mediaProvidersForType(state.sentenceClipMediaType, state.sentenceClipProviderFilter);
+  }
+
+  function sentenceClipProviderLimit(provider) {
+    return mediaSearchModel.providerMaxPerPage ? mediaSearchModel.providerMaxPerPage(provider) : 0;
+  }
+
+  function sentenceClipCapacityText() {
+    var providers = sentenceClipProviders();
+    if (!providers.length) {
+      return "지원 소스 없음";
+    }
+    return providers.map(function (provider) {
+      return mediaProviderLabel(provider) + " " + String(sentenceClipProviderLimit(provider));
+    }).join(" · ");
+  }
+
+  function renderSentenceClipControls() {
+    var buttons = document.querySelectorAll("[data-sentence-clip-type]");
+    var busy = state.sentenceClipBusy || state.mediaBusy;
+    var button;
+    var type;
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      button = buttons[i];
+      type = button.getAttribute("data-sentence-clip-type") || "video";
+      button.classList.toggle("active", type === state.sentenceClipMediaType);
+      button.setAttribute("aria-pressed", type === state.sentenceClipMediaType ? "true" : "false");
+      button.disabled = busy;
+    }
+    state.sentenceClipProviderFilter = renderMediaProviderFilter(
+      els.sentenceClipProviderFilter,
+      state.sentenceClipMediaType,
+      state.sentenceClipProviderFilter
+    );
+    if (els.sentenceClipSearchInput) {
+      els.sentenceClipSearchInput.disabled = busy;
+    }
+    if (els.searchSentenceClipsButton) {
+      els.searchSentenceClipsButton.disabled = busy || !(els.sentenceClipSearchInput && els.sentenceClipSearchInput.value.trim());
+    }
+    if (els.sentenceClipCapacity) {
+      els.sentenceClipCapacity.textContent = sentenceClipCapacityText();
+    }
+    if (els.mediaSentenceWorkspacePanel) {
+      els.mediaSentenceWorkspacePanel.setAttribute("aria-busy", state.sentenceClipBusy ? "true" : "false");
+    }
+    if (els.sentenceClipStatus) {
+      els.sentenceClipStatus.textContent = state.sentenceClipStatusText;
+      els.sentenceClipStatus.classList.toggle("error-text", state.sentenceClipStatusError);
+    }
+  }
+
+  function setSentenceClipStatus(text, isError) {
+    state.sentenceClipStatusText = String(text || "");
+    state.sentenceClipStatusError = !!isError;
+    renderSentenceClipControls();
+  }
+
+  function sentenceClipResultStatus(total, counts, errors) {
+    var parts = sentenceClipProviders().filter(function (provider) {
+      return Object.prototype.hasOwnProperty.call(counts, provider);
+    }).map(function (provider) {
+      return mediaProviderLabel(provider) + " " + String(counts[provider]);
+    });
+    var text = mediaTypeLabel(state.sentenceClipMediaType) + " " + String(total) + "개";
+    if (parts.length) {
+      text += " · " + parts.join(" / ");
+    }
+    if (errors.length) {
+      text += " · 일부 소스 오류: " + errors.join(" / ");
+    }
+    return text;
+  }
+
+  async function searchSentenceClips() {
+    var sentence = els.sentenceClipSearchInput ? els.sentenceClipSearchInput.value.trim() : "";
+    var searchType = state.sentenceClipMediaType;
+    var providers = sentenceClipProviders();
+    var enabledProviders;
+    var missingProviders;
+    var batches;
+    var errors = [];
+    var counts = {};
+    var results = [];
+    var i;
+    if (state.sentenceClipBusy || state.mediaBusy) {
+      return;
+    }
+    if (!sentence) {
+      setSentenceClipStatus("검색할 문장을 입력하세요.", true);
+      return;
+    }
+    enabledProviders = providers.filter(function (provider) {
+      return !!(state.mediaApiKeys && state.mediaApiKeys[provider]);
+    });
+    missingProviders = providers.filter(function (provider) {
+      return enabledProviders.indexOf(provider) < 0;
+    });
+    if (!enabledProviders.length) {
+      setSentenceClipStatus("API 키가 없습니다. 설정에서 " + providers.map(mediaProviderLabel).join(", ") + " 키를 저장하세요.", true);
+      return;
+    }
+    state.sentenceClipQuery = sentence;
+    state.sentenceClipResults = [];
+    state.sentenceClipProviderCounts = {};
+    state.sentenceClipBusy = true;
+    setSentenceClipStatus("최대 검색 중: " + enabledProviders.map(function (provider) {
+      return mediaProviderLabel(provider) + " " + String(sentenceClipProviderLimit(provider));
+    }).join(" · "));
+    renderSentenceClipResults();
+    try {
+      batches = await Promise.all(enabledProviders.map(function (provider) {
+        var providerLimit = mediaSearchModel.providerMaxPerPage(provider);
+        return searchProviderMedia(provider, searchType, sentence, 1, providerLimit).then(function (items) {
+          return { provider: provider, items: items };
+        }).catch(function (error) {
+          errors.push(mediaProviderLabel(provider) + ": " + safeMediaErrorMessage(error));
+          return { provider: provider, items: [] };
+        });
+      }));
+      for (i = 0; i < batches.length; i += 1) {
+        counts[batches[i].provider] = batches[i].items.length;
+        results = results.concat(batches[i].items);
+      }
+      state.sentenceClipResults = dedupeMediaResults(results);
+      state.sentenceClipProviderCounts = counts;
+      if (missingProviders.length) {
+        errors.push("API 키 없음: " + missingProviders.map(mediaProviderLabel).join(", "));
+      }
+      setSentenceClipStatus(
+        state.sentenceClipResults.length
+          ? sentenceClipResultStatus(state.sentenceClipResults.length, counts, errors)
+          : (errors.length ? errors.join(" / ") : "검색 결과가 없습니다."),
+        !state.sentenceClipResults.length && !!errors.length
+      );
+    } finally {
+      state.sentenceClipBusy = false;
+      renderSentenceClipControls();
+      renderSentenceClipResults();
+    }
+    return true;
+  }
+
+  function renderSentenceClipResults() {
+    var list = els.sentenceClipResultList;
+    var results = state.sentenceClipResults || [];
+    var row;
+    var i;
+    if (!list) {
+      return;
+    }
+    list.innerHTML = "";
+    list.classList.toggle("loading", state.sentenceClipBusy);
+    list.classList.toggle("empty", !state.sentenceClipBusy && !results.length);
+    if (state.sentenceClipBusy && !results.length) {
+      for (i = 0; i < 5; i += 1) {
+        row = mediaSkeletonCard();
+        row.classList.add("sentence-clip-result-row");
+        list.appendChild(row);
+      }
+      return;
+    }
+    if (!results.length) {
+      list.textContent = "검색 결과가 여기에 리스트로 표시됩니다.";
+      return;
+    }
+    for (i = 0; i < results.length; i += 1) {
+      row = mediaResultCard(results[i], i);
+      row.classList.add("sentence-clip-result-row");
+      list.appendChild(row);
+    }
+    wireMediaResultActions(list);
+  }
+
   function loadMediaApiKeys() {
     var stored = {};
     try {
@@ -3622,13 +3887,10 @@
     var typeButtons = document.querySelectorAll("[data-media-type]");
     var viewButtons = document.querySelectorAll("[data-media-view]");
     var searchRows = document.querySelectorAll(".media-search-row");
-    var providers = mediaProvidersForType(state.mediaType, "all");
     var i;
     var button;
     var type;
     var view;
-    var options;
-    var option;
     for (i = 0; i < viewButtons.length; i += 1) {
       button = viewButtons[i];
       view = button.getAttribute("data-media-view") || "search";
@@ -3646,23 +3908,7 @@
     for (i = 0; i < searchRows.length; i += 1) {
       searchRows[i].hidden = state.mediaView === "archive";
     }
-    if (els.mediaProviderFilter) {
-      options = els.mediaProviderFilter.options || [];
-      for (i = 0; i < options.length; i += 1) {
-        option = options[i];
-        if (option.value === "all") {
-          option.disabled = false;
-          option.textContent = "전체";
-        } else {
-          option.disabled = providers.indexOf(option.value) < 0;
-          option.textContent = mediaProviderLabel(option.value) + (option.disabled ? " (지원 안 함)" : "");
-        }
-      }
-      if (!mediaProviderFilterSupported(state.mediaProviderFilter)) {
-        state.mediaProviderFilter = "all";
-      }
-      els.mediaProviderFilter.value = state.mediaProviderFilter;
-    }
+    state.mediaProviderFilter = renderMediaProviderFilter(els.mediaProviderFilter, state.mediaType, state.mediaProviderFilter);
     if (els.searchMediaButton) {
       els.searchMediaButton.disabled = !!state.mediaBusy || state.mediaView === "archive";
     }
@@ -3670,6 +3916,28 @@
       els.mediaLoadMoreButton.disabled = !!state.mediaBusy;
     }
     updateMediaArchiveSummary();
+  }
+
+  function renderMediaProviderFilter(element, mediaType, filter) {
+    var providers = mediaProvidersForType(mediaType, "all");
+    var options;
+    var option;
+    var i;
+    var selected = mediaProvidersForType(mediaType, filter || "all").length ? filter || "all" : "all";
+    if (!element) {
+      return selected;
+    }
+    options = element.options || [];
+    for (i = 0; i < options.length; i += 1) {
+      option = options[i];
+      option.disabled = option.value !== "all" && providers.indexOf(option.value) < 0;
+      option.textContent = option.value === "all"
+        ? "전체"
+        : mediaProviderLabel(option.value) + (option.disabled ? " (지원 안 함)" : "");
+    }
+    element.value = selected;
+    element.disabled = (state.sentenceClipBusy || state.mediaBusy) && element === els.sentenceClipProviderFilter;
+    return selected;
   }
 
   function mediaProviderFilterSupported(filter) {
@@ -3732,6 +4000,9 @@
   }
 
   function mediaResultByIndex(index) {
+    if (state.mediaWorkspaceMode === "sentence") {
+      return (state.sentenceClipResults || [])[index];
+    }
     return currentMediaResults()[index];
   }
 
@@ -4005,7 +4276,7 @@
   }
 
   function stopAllMediaResultVideoPreviews(exceptCard) {
-    var cards = els.mediaResultGrid ? els.mediaResultGrid.querySelectorAll(".media-video-card") : [];
+    var cards = document.querySelectorAll(".media-result-grid .media-video-card, .sentence-clip-result-list .media-video-card");
     var i;
     for (i = 0; i < cards.length; i += 1) {
       if (cards[i] !== exceptCard) {
@@ -4117,10 +4388,12 @@
       renderMediaResults();
       updateMediaLoadMoreButton();
     }
+    return true;
   }
 
-  async function searchProviderMedia(provider, mediaType, query, page) {
-    var request = mediaSearchModel.buildProviderRequest(provider, mediaType, query, page, state.mediaPerPage, state.mediaApiKeys);
+  async function searchProviderMedia(provider, mediaType, query, page, perPage) {
+    var requestPerPage = Number(perPage) > 0 ? Number(perPage) : state.mediaPerPage;
+    var request = mediaSearchModel.buildProviderRequest(provider, mediaType, query, page, requestPerPage, state.mediaApiKeys);
     var payload = await mediaRequestJson(request, MEDIA_SEARCH_TIMEOUT_MS);
     return mediaSearchModel.normalizeProviderResponse(provider, mediaType, payload);
   }
@@ -4214,6 +4487,7 @@
         ? "보관함에 추가했습니다: " + (result.title || result.id || "미디어")
         : "이미 보관함에 있는 미디어입니다.");
       renderMediaResults();
+      renderSentenceClipResults();
       updateMediaArchiveSummary();
     } catch (error) {
       setMediaSearchStatus("보관함 저장에 실패했습니다: " + errorMessage(error), true);
@@ -4237,16 +4511,19 @@
       if (!removed.removed) {
         setMediaSearchStatus("이미 보관함에서 제거된 미디어입니다.");
         renderMediaResults();
+        renderSentenceClipResults();
         return;
       }
       state.mediaArchiveItems = removed.items || [];
       saveMediaArchive();
       setMediaSearchStatus("보관함에서 제거했습니다: " + (result.title || result.id || "미디어"));
       renderMediaResults();
+      renderSentenceClipResults();
       updateMediaArchiveSummary();
     } catch (error) {
       state.mediaArchiveItems = previousItems;
       renderMediaResults();
+      renderSentenceClipResults();
       setMediaSearchStatus("보관함 제거 저장에 실패했습니다: " + errorMessage(error), true);
     }
   }
@@ -4426,6 +4703,7 @@
   function setMediaBusy(busy, message) {
     state.mediaBusy = !!busy;
     renderMediaControls();
+    renderSentenceClipControls();
     updateMediaLoadMoreButton();
     if (message) {
       setMediaSearchStatus(message);
@@ -5972,6 +6250,10 @@
   }
 
   function setMediaSearchStatus(text, isError) {
+    if (state.mediaWorkspaceMode === "sentence") {
+      setSentenceClipStatus(text, isError);
+      return;
+    }
     state.mediaSearchStatusText = text || "";
     state.mediaSearchStatusError = !!isError;
     if (!els.mediaSearchStatus) {
@@ -6578,7 +6860,7 @@
       fileUrl: localFileUrl,
       hostCall: hostJsonCall,
       chooseFolder: async function () {
-        var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", 20000));
+        var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", HOST_DIALOG_TIMEOUT_MS));
         return result && result.ok && result.data ? result.data.path : "";
       },
       openFolder: openFolderInExplorer
@@ -10935,7 +11217,7 @@
   }
 
   function normalizeLibraryThumbSize(value) {
-    var clamped = clampNumberValue(value, 220, 68, 300);
+    var clamped = clampNumberValue(value, 220, 68, 340);
     return 68 + (Math.round((clamped - 68) / 8) * 8);
   }
 
@@ -10953,7 +11235,7 @@
     if (size <= 236) {
       return "크게";
     }
-    if (size < 300) {
+    if (size < 340) {
       return "매우 크게";
     }
     return "최대";
@@ -11004,6 +11286,9 @@
     var compactThumbHeight = Math.max(32, Math.round(size * 0.3));
     var listThumbWidth = Math.max(44, Math.round(size * 0.44));
     var listThumbHeight = Math.max(36, Math.round(size * 0.34));
+    var largeSizeProgress = Math.min(1, Math.max(0, size - 220) / 120);
+    var titleFontSize = 10.5 + (largeSizeProgress * 1.5);
+    var metaFontSize = 9 + largeSizeProgress;
     renderLibraryThumbSizeFeedback(size);
     if (!grid || !grid.classList || !grid.style) {
       return;
@@ -11017,6 +11302,8 @@
     grid.style.setProperty("--asset-compact-thumb-h", String(compactThumbHeight) + "px");
     grid.style.setProperty("--asset-list-thumb-w", String(listThumbWidth) + "px");
     grid.style.setProperty("--asset-list-thumb-h", String(listThumbHeight) + "px");
+    grid.style.setProperty("--asset-title-size", titleFontSize.toFixed(2) + "px");
+    grid.style.setProperty("--asset-meta-size", metaFontSize.toFixed(2) + "px");
     if (els.libraryCardViewButton) {
       els.libraryCardViewButton.setAttribute("aria-pressed", state.libraryViewMode === "thumb" ? "true" : "false");
       els.libraryCardViewButton.title = state.libraryViewMode === "thumb" ? "현재 카드형 보기" : "카드형 보기로 전환";
@@ -11687,7 +11974,7 @@
     try {
       setLibraryBusy(true);
       setLibraryStatus("폴더 선택 창을 여는 중입니다. 창이 뜨지 않으면 경로를 직접 입력하세요.");
-      raw = await evalHost("PremiereAgent.chooseLibraryFolder()", 20000);
+      raw = await evalHost("PremiereAgent.chooseLibraryFolder()", HOST_DIALOG_TIMEOUT_MS);
       result = parseHostResult(raw);
       if (result && result.ok && result.data && result.data.path) {
         if (els.libraryFolderPathInput) {
@@ -19792,6 +20079,9 @@
     var passFailedRanges;
     var transactionId;
     var transactionResult;
+    var transactionInspection;
+    var identityAttempt;
+    var identityReady;
     var rollbackResult;
     var primaryError;
     var rollbackError;
@@ -19927,6 +20217,31 @@
         transactionId = String(transactionResult.data.transactionId);
         applyPayload.transactionId = transactionId;
         applyPayload.sequenceKey = String(transactionResult.data.stagedSequenceKey || "");
+        identityReady = !!transactionResult.data.identityReady;
+        if (identityReady) {
+          await delay(SILENCE_DOM_REFRESH_DELAY_MS);
+        } else {
+          for (identityAttempt = 0; identityAttempt < 3 && !identityReady; identityAttempt += 1) {
+            await delay(SILENCE_DOM_REFRESH_DELAY_MS);
+            raw = await hostJsonCall("inspectSilenceRemovalTransaction", {
+              transactionId: transactionId
+            }, HOST_ACTION_TIMEOUT_MS);
+            transactionInspection = parseHostResult(raw);
+            if (!transactionInspection || !transactionInspection.ok || !transactionInspection.data) {
+              throw new Error(transactionInspection && transactionInspection.error
+                ? transactionInspection.error
+                : "무음 작업 복제 시퀀스의 상태를 확인하지 못했습니다.");
+            }
+            identityReady = !!transactionInspection.data.identityReady;
+            if (identityReady) {
+              applyPayload.sequenceKey = String(transactionInspection.data.stagedSequenceKey || "");
+            }
+          }
+          if (!identityReady || !applyPayload.sequenceKey ||
+              applyPayload.sequenceKey === String(transactionResult.data.originalSequenceKey || "")) {
+            throw new Error("Premiere Pro가 무음 작업 복제 시퀀스에 고유 ID를 할당하지 못했습니다.");
+          }
+        }
         remainingRanges = ranges.slice();
         aggregateData = null;
         hostPasses = 0;
@@ -20013,6 +20328,7 @@
                 ? transactionResult.error
                 : "무음 컷 이후 Premiere 타임라인을 새로고치지 못했습니다.");
             }
+            await delay(SILENCE_DOM_REFRESH_DELAY_MS);
           }
         }
       }
@@ -22988,7 +23304,7 @@
     var workspace = els.projectMediaDetail ? els.projectMediaDetail.querySelector(".project-media-workspace") : null;
     var extensionButtons = els.projectMediaExtensionFilters ? els.projectMediaExtensionFilters.querySelectorAll("button") : [];
     var sortButtons = els.projectMediaListHead ? els.projectMediaListHead.querySelectorAll("[data-project-media-sort]") : [];
-    var rowButtons = els.projectMediaList ? els.projectMediaList.querySelectorAll("[data-project-media-preview], [data-project-media-select], [data-project-media-location-toggle], [data-project-media-location-explorer], [data-project-media-location-source], [data-project-media-usages], [data-project-media-usage-open]") : [];
+    var rowButtons = els.projectMediaList ? els.projectMediaList.querySelectorAll("[data-project-media-preview], [data-project-media-location-toggle], [data-project-media-location-explorer], [data-project-media-location-source], [data-project-media-usages], [data-project-media-usage-open]") : [];
     var i;
     state.projectMediaBusy = busy;
     for (i = 0; i < controls.length; i += 1) {
@@ -23193,13 +23509,8 @@
         nameCell.classList.add("project-media-name-static");
         rowMain.appendChild(nameCell);
       }
-      action = document.createElement("button");
-      action.type = "button";
+      action = document.createElement("div");
       action.className = "project-media-row-action";
-      action.setAttribute("data-project-media-select", item.projectItemId || "");
-      action.setAttribute("aria-current", state.projectMediaSelectedId === item.projectItemId ? "true" : "false");
-      action.setAttribute("aria-label", (item.name || "이름 없는 미디어") + " 항목을 Premiere 프로젝트 패널에서 선택");
-      action.disabled = !!state.projectMediaBusy || !!state.projectMediaSelectingId;
       sourceDirectory = projectMediaModel.sourceDirectory(item.mediaPath) || "경로 없음";
       statusLabel = item.status === "online" ? "온라인" : item.status === "offline" ? "오프라인" : "확인 불가";
       action.appendChild(projectMediaFormatCell(item));
@@ -23304,8 +23615,6 @@
     var sourceLocationId = sourceButton && sourceButton.getAttribute ? sourceButton.getAttribute("data-project-media-location-source") : "";
     var item;
     var i;
-    var button = target && target.closest ? target.closest("[data-project-media-select]") : null;
-    var projectItemId = button && button.getAttribute ? button.getAttribute("data-project-media-select") : "";
     if (previewId && !previewButton.disabled) {
       openProjectMediaPreview(previewId, previewButton);
       return;
@@ -23347,9 +23656,6 @@
       renderProjectMedia();
       focusProjectMediaLocationToggle(locationToggleId);
       return;
-    }
-    if (projectItemId && !button.disabled) {
-      selectProjectMediaInPremiere(projectItemId);
     }
   }
 

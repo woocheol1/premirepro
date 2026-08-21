@@ -38,6 +38,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
   const statuses = [];
   let cancelFirstRun = true;
   let beginCalls = 0;
+  let inspectCalls = 0;
   let applyCalls = 0;
   let commitCalls = 0;
   let rollbackCalls = 0;
@@ -75,10 +76,26 @@ test("silence removal pauses at the current range and resumes from the next unfi
     async hostJsonCall(name, payload) {
       if (name === "beginSilenceRemovalTransaction") {
         beginCalls += 1;
-        return JSON.stringify({ ok: true, data: { transactionId: "transaction-1", stagedSequenceKey: "staging-1" } });
+        return JSON.stringify({
+          ok: true,
+          data: {
+            transactionId: "transaction-1",
+            originalSequenceKey: "sequence-1",
+            stagedSequenceKey: "sequence-1",
+            identityReady: false
+          }
+        });
+      }
+      if (name === "inspectSilenceRemovalTransaction") {
+        inspectCalls += 1;
+        return JSON.stringify({
+          ok: true,
+          data: { stagedSequenceKey: "staging-1", identityReady: true }
+        });
       }
       if (name === "applySilenceRanges") {
         applyCalls += 1;
+        assert.equal(payload.sequenceKey, "staging-1");
         assert.equal(payload.ranges.length, 1, "each host call must stay interruptible");
         appliedRangeIds.push(payload.ranges[0].id);
         if (cancelFirstRun && applyCalls === 1) {
@@ -144,6 +161,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
   assert.equal(applyCalls, 1, "stop must prevent the next range from starting");
   assert.equal(commitCalls, 0, "a stopped transaction must never commit");
   assert.equal(beginCalls, 1);
+  assert.equal(inspectCalls, 1, "a delayed clone identity must resolve before the first apply call");
   assert.equal(rollbackCalls, 0, "pause must preserve the staging transaction for resume");
   assert.equal(sandbox.state.silencePreview, preview, "reviewed ranges must remain available for restart");
   assert.equal(sandbox.state.silenceApplyRestartReady, true);
@@ -166,6 +184,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
 
   assert.equal(applyCalls, 1, "restart must continue with only the unfinished range");
   assert.equal(beginCalls, 1, "restart must reuse the existing staging transaction");
+  assert.equal(inspectCalls, 1, "restart must reuse the resolved staging identity");
   assert.equal(commitCalls, 1);
   assert.equal(rollbackCalls, 0);
   assert.equal(sandbox.state.silencePreview, null);

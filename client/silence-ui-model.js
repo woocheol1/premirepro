@@ -157,25 +157,31 @@
     var source = targets || [];
     var groups = {};
     var result = [];
+    var parts;
     var key;
     var group;
     var part;
     var i;
+    var j;
     for (i = 0; i < source.length; i += 1) {
-      part = copyTarget(source[i]);
-      key = silenceTargetGroupKey(part);
-      group = groups[key];
-      if (!group) {
-        group = copyTarget(part);
-        group.parts = [];
-        group.sourceGroupKey = key;
-        groups[key] = group;
-        result.push(group);
-      }
-      group.parts.push(part);
-      if (part.scanSkipReason && !group.scanSkipReason) {
-        group.scanSkipReason = part.scanSkipReason;
-        group.scanSkipMessage = part.scanSkipMessage || "";
+      parts = source[i] && source[i].parts && source[i].parts.length ? source[i].parts : [source[i]];
+      for (j = 0; j < parts.length; j += 1) {
+        part = copyTarget(parts[j]);
+        delete part.parts;
+        key = silenceTargetGroupKey(part);
+        group = groups[key];
+        if (!group) {
+          group = copyTarget(part);
+          group.parts = [];
+          group.sourceGroupKey = key;
+          groups[key] = group;
+          result.push(group);
+        }
+        group.parts.push(part);
+        if (part.scanSkipReason && !group.scanSkipReason) {
+          group.scanSkipReason = part.scanSkipReason;
+          group.scanSkipMessage = part.scanSkipMessage || "";
+        }
       }
     }
     for (i = 0; i < result.length; i += 1) {

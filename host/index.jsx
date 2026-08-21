@@ -1955,7 +1955,9 @@
     var before = {};
     var after = [];
     var imported = [];
+    var importedSequences = [];
     var primaryImported = null;
+    var destination;
     var collection;
     var count;
     var summary;
@@ -1974,16 +1976,23 @@
     collection = safeValue(function () { return project.sequences || null; }, null);
     count = sequenceCollectionCount(collection);
     for (i = 0; i < count; i += 1) {
-      summary = sequenceVaultSequenceSummary(itemAt(collection, i), i);
+      var importedSequence = itemAt(collection, i);
+      summary = sequenceVaultSequenceSummary(importedSequence, i);
       after.push(summary);
       if (!before[summary.sequenceID || summary.sequenceKey]) {
         imported.push(summary);
+        importedSequences.push(importedSequence);
       }
     }
     primaryImported = sequenceVaultImportedMatch(imported, isolation.expected);
     if (!primaryImported) {
       throw new Error("Premiere가 시퀀스를 가져왔는지 검증하지 못했습니다. 반환값: " + String(result) + ", 새 시퀀스: " + imported.length);
     }
+    destination = organizeSequenceVaultImport(
+      project,
+      importedSequences,
+      firstValue(payload, ["destinationBinName", "expectedName"], isolation.expected && isolation.expected.name)
+    );
     return {
       type: "importSequenceVaultProject",
       projectPath: trimText(firstValue(payload, ["projectPath", "path"], "")),
@@ -1993,9 +2002,48 @@
       importedCount: imported.length,
       primaryImported: primaryImported,
       dependencyImportedCount: Math.max(0, imported.length - 1),
+      destinationBinPath: destination.path,
+      destinationBinName: destination.name,
       sourceSequenceCount: isolation.sourceSequenceCount,
       isolatedSequenceCount: inspection.sequenceCount,
       sequenceCount: after.length
+    };
+  }
+
+  function organizeSequenceVaultImport(project, sequences, requestedName) {
+    var root = safeValue(function () { return project && project.rootItem ? project.rootItem : null; }, null);
+    var parent;
+    var child;
+    var baseName;
+    var childName;
+    var projectItem;
+    var moveResult;
+    var suffix = 2;
+    var i;
+    if (!root) {
+      throw new Error("현재 프로젝트의 루트 빈을 찾지 못했습니다.");
+    }
+    parent = ensureChildBin(root, "TF 시퀀스 보관함");
+    baseName = safeBinName(requestedName, "가져온 시퀀스");
+    childName = baseName;
+    while (findChildBin(parent.bin, childName)) {
+      childName = baseName + " (" + suffix + ")";
+      suffix += 1;
+    }
+    child = ensureChildBin(parent.bin, childName);
+    for (i = 0; i < sequences.length; i += 1) {
+      projectItem = safeValue(function () { return sequences[i] && sequences[i].projectItem ? sequences[i].projectItem : null; }, null);
+      if (!projectItem || !projectItem.moveBin) {
+        throw new Error("가져온 시퀀스를 전용 빈으로 이동할 수 없습니다.");
+      }
+      moveResult = projectItem.moveBin(child.bin);
+      if (moveResult === false) {
+        throw new Error("가져온 시퀀스 빈 이동이 실패했습니다.");
+      }
+    }
+    return {
+      name: childName,
+      path: parent.name + " / " + childName
     };
   }
 
@@ -3065,9 +3113,11 @@
     return manualTimecode(sequence, seconds);
   }
 
-  function qeRazorTimecode(sequence, seconds) {
+  function qeRazorTimecode(sequence, seconds, zeroPointOverride) {
     var frameDuration = sequenceFrameDurationSeconds(sequence);
-    var zeroPoint = timeSeconds(safeValue(function () { return sequence.zeroPoint; }, null), 0);
+    var zeroPoint = zeroPointOverride !== undefined && zeroPointOverride !== null && !isNaN(Number(zeroPointOverride))
+      ? Number(zeroPointOverride)
+      : timeSeconds(safeValue(function () { return sequence.zeroPoint; }, null), 0);
     var probeSeconds = Number(seconds) + (isNaN(zeroPoint) ? 0 : zeroPoint) + (frameDuration * 0.25);
     return timecodeForSequence(sequence, probeSeconds);
   }
@@ -3107,7 +3157,7 @@
     }
   }
 
-  function razorAllTracks(sequence, seconds) {
+  function razorAllTracks(sequence, seconds, zeroPointOverride) {
     var timecode;
     var qeSequence;
     var count;
@@ -3126,7 +3176,7 @@
       throw new Error("Premiere QE timeline API is not available for razor cuts.");
     }
     ensureQeSequenceMatches(sequence, qeSequence);
-    timecode = qeRazorTimecode(sequence, seconds);
+    timecode = qeRazorTimecode(sequence, seconds, zeroPointOverride);
     count = Number(safeValue(function () { return qeSequence.numVideoTracks; }, 0));
     for (i = 0; i < count; i += 1) {
       if (razorTrack(safeValue(function () { return qeSequence.getVideoTrackAt(i); }, null), timecode)) {
@@ -3142,7 +3192,7 @@
     return hits;
   }
 
-  function razorTargetTracks(sequence, range, seconds, targetMap) {
+  function razorTargetTracks(sequence, range, seconds, targetMap, zeroPointOverride) {
     var ids = rangeTargetIdSet(range);
     var hasIds = hasTargetIdSet(ids);
     var timecode;
@@ -3158,7 +3208,7 @@
     var videoTrackIndex;
     var v;
     if (!hasIds) {
-      return razorAllTracks(sequence, seconds);
+      return razorAllTracks(sequence, seconds, zeroPointOverride);
     }
     safeValue(function () {
       if (app.enableQE) {
@@ -3173,7 +3223,7 @@
       throw new Error("Premiere QE timeline API is not available for razor cuts.");
     }
     ensureQeSequenceMatches(sequence, qeSequence);
-    timecode = qeRazorTimecode(sequence, seconds);
+    timecode = qeRazorTimecode(sequence, seconds, zeroPointOverride);
     for (id in ids) {
       if (!ids.hasOwnProperty(id)) {
         continue;
@@ -4136,14 +4186,53 @@
     return null;
   }
 
+  function silenceSequenceProjectItemNodeId(sequence) {
+    var projectItem = safeValue(function () {
+      return sequence && sequence.projectItem ? sequence.projectItem : null;
+    }, null);
+    return silenceProjectItemNodeId(projectItem);
+  }
+
+  function silenceSequenceByProjectItemNodeId(project, nodeId) {
+    var sequences = safeValue(function () { return project && project.sequences; }, null);
+    var count = collectionCount(sequences);
+    var sequence;
+    var i;
+    if (!nodeId) {
+      return null;
+    }
+    for (i = 0; i < count; i += 1) {
+      sequence = itemAt(sequences, i);
+      if (sequence && silenceSequenceProjectItemNodeId(sequence) === nodeId) {
+        return sequence;
+      }
+    }
+    return null;
+  }
+
+  function silenceSequencesAreDistinct(originalSequence, stagedSequence) {
+    var originalNodeId = silenceSequenceProjectItemNodeId(originalSequence);
+    var stagedNodeId = silenceSequenceProjectItemNodeId(stagedSequence);
+    if (!originalSequence || !stagedSequence) {
+      return false;
+    }
+    if (originalNodeId && stagedNodeId) {
+      return originalNodeId !== stagedNodeId;
+    }
+    return originalSequence !== stagedSequence;
+  }
+
   function createSilenceStagingSequence(originalSequence, transactionId) {
     var project = activeProject();
     var sequences = safeValue(function () { return project && project.sequences; }, null);
     var beforeKeys = {};
+    var beforeNodeIds = {};
+    var originalKey = sequenceIdentity(originalSequence).sequenceKey;
     var cloneResult;
     var stagedSequence = null;
     var candidate;
     var identity;
+    var nodeId;
     var count;
     var i;
     if (!project || !originalSequence || !originalSequence.clone) {
@@ -4156,11 +4245,19 @@
       if (identity && identity.sequenceKey) {
         beforeKeys[identity.sequenceKey] = true;
       }
+      nodeId = silenceSequenceProjectItemNodeId(candidate);
+      if (nodeId) {
+        beforeNodeIds[nodeId] = true;
+      }
     }
     cloneResult = originalSequence.clone();
-    if (cloneResult && typeof cloneResult === "object" &&
-        sequenceIdentity(cloneResult).sequenceKey !== sequenceIdentity(originalSequence).sequenceKey) {
-      stagedSequence = cloneResult;
+    if (cloneResult && typeof cloneResult === "object") {
+      identity = sequenceIdentity(cloneResult);
+      nodeId = silenceSequenceProjectItemNodeId(cloneResult);
+      if ((nodeId && !beforeNodeIds[nodeId]) ||
+          (identity.sequenceKey && identity.sequenceKey !== originalKey && !beforeKeys[identity.sequenceKey])) {
+        stagedSequence = cloneResult;
+      }
     }
     sequences = safeValue(function () { return project.sequences; }, null);
     count = collectionCount(sequences);
@@ -4168,7 +4265,9 @@
       for (i = 0; i < count; i += 1) {
         candidate = itemAt(sequences, i);
         identity = candidate ? sequenceIdentity(candidate) : null;
-        if (identity && identity.sequenceKey && !beforeKeys[identity.sequenceKey]) {
+        nodeId = silenceSequenceProjectItemNodeId(candidate);
+        if ((nodeId && !beforeNodeIds[nodeId]) ||
+            (identity && identity.sequenceKey && !beforeKeys[identity.sequenceKey])) {
           stagedSequence = candidate;
           break;
         }
@@ -4176,8 +4275,10 @@
     }
     if (!stagedSequence) {
       candidate = safeValue(function () { return project.activeSequence; }, null);
-      if (candidate &&
-          sequenceIdentity(candidate).sequenceKey !== sequenceIdentity(originalSequence).sequenceKey) {
+      identity = candidate ? sequenceIdentity(candidate) : null;
+      nodeId = silenceSequenceProjectItemNodeId(candidate);
+      if (candidate && ((nodeId && !beforeNodeIds[nodeId]) ||
+          (identity && identity.sequenceKey && identity.sequenceKey !== originalKey))) {
         stagedSequence = candidate;
       }
     }
@@ -4185,19 +4286,28 @@
       throw new Error("Premiere Pro did not return the cloned silence staging sequence.");
     }
     stagedSequence.name = "TF Silence staging " + transactionId;
-    openSilenceSequence(stagedSequence);
+    if (sequenceIdentity(stagedSequence).sequenceKey !== originalKey) {
+      openSilenceSequence(stagedSequence);
+    }
     return stagedSequence;
   }
 
   function deleteSilenceStagingSequence(transaction) {
     var project = activeProject();
-    var originalSequence = silenceSequenceByKey(project, transaction.originalSequenceKey) ||
+    var originalSequence = silenceSequenceByProjectItemNodeId(project, transaction.originalProjectItemNodeId) ||
+      silenceSequenceByKey(project, transaction.originalSequenceKey) ||
       transaction.originalSequence;
-    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
+    var stagedSequence = silenceSequenceByProjectItemNodeId(project, transaction.stagedProjectItemNodeId) ||
+      (transaction.stagedSequenceKey !== transaction.originalSequenceKey
+        ? silenceSequenceByKey(project, transaction.stagedSequenceKey)
+        : null) ||
       transaction.stagedSequence;
     var deleted = false;
     if (!originalSequence) {
       throw new Error("The original sequence disappeared during silence removal.");
+    }
+    if (stagedSequence && !silenceSequencesAreDistinct(originalSequence, stagedSequence)) {
+      throw new Error("The silence staging sequence could not be distinguished from the original sequence.");
     }
     openSilenceSequence(originalSequence);
     if (stagedSequence) {
@@ -4214,7 +4324,9 @@
         project.deleteSequence(stagedSequence);
         return true;
       }, false);
-      deleted = !silenceSequenceByKey(project, transaction.stagedSequenceKey);
+      deleted = transaction.stagedProjectItemNodeId
+        ? !silenceSequenceByProjectItemNodeId(project, transaction.stagedProjectItemNodeId)
+        : !silenceSequenceByKey(project, transaction.stagedSequenceKey);
       if (!deleted) {
         throw new Error("The failed silence staging sequence could not be deleted.");
       }
@@ -4237,23 +4349,38 @@
     var transaction;
     var stagedSequence;
     var stagedIdentity;
+    var originalProjectItemNodeId;
+    var stagedProjectItemNodeId;
+    var identityReady;
+    var originalSequenceName;
+    var originalZeroPointSeconds;
     ensureSilencePayloadMatchesSequence(sequence, payload || {});
     if (String(payload && payload.workMode || "") === "clip") {
       ensureSilenceClipSelectionMatches(selectedSilenceClipSnapshot(sequence, true), payload || {});
     }
     snapshot = silenceTimelineSnapshot(sequence);
     sourceChecks = silenceTargetSourceChecks(sequence, payload || {});
+    originalProjectItemNodeId = silenceSequenceProjectItemNodeId(sequence);
+    originalSequenceName = safeValue(function () { return String(sequence.name || ""); }, "");
+    originalZeroPointSeconds = timeSeconds(safeValue(function () { return sequence.zeroPoint; }, null), 0);
     silenceRemovalTransactionCounter += 1;
     transactionId = "silence-" + new Date().getTime() + "-" + silenceRemovalTransactionCounter;
     stagedSequence = createSilenceStagingSequence(sequence, transactionId);
     stagedIdentity = sequenceIdentity(stagedSequence);
+    stagedProjectItemNodeId = silenceSequenceProjectItemNodeId(stagedSequence);
+    identityReady = stagedIdentity.sequenceKey !== identity.sequenceKey &&
+      (!originalProjectItemNodeId || !stagedProjectItemNodeId ||
+        originalProjectItemNodeId !== stagedProjectItemNodeId);
     transaction = {
       transactionId: transactionId,
       originalSequence: sequence,
       originalSequenceKey: identity.sequenceKey,
-      originalSequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
+      originalProjectItemNodeId: originalProjectItemNodeId,
+      originalSequenceName: originalSequenceName,
+      originalZeroPointSeconds: originalZeroPointSeconds,
       stagedSequence: stagedSequence,
       stagedSequenceKey: stagedIdentity.sequenceKey,
+      stagedProjectItemNodeId: stagedProjectItemNodeId,
       beforeSnapshot: snapshot,
       beforeFingerprint: stringify(snapshot),
       sourceChecks: sourceChecks,
@@ -4265,6 +4392,7 @@
       originalSequenceKey: transaction.originalSequenceKey,
       stagedSequenceKey: transaction.stagedSequenceKey,
       stagedSequenceName: safeValue(function () { return String(stagedSequence.name || ""); }, ""),
+      identityReady: identityReady,
       beforeFingerprint: transaction.beforeFingerprint,
       rollbackMode: "delete-staging-sequence"
     };
@@ -4273,16 +4401,30 @@
   function inspectSilenceRemovalTransaction(payload) {
     var transaction = silenceTransaction(payload, true);
     var project = activeProject();
-    var originalSequence = silenceSequenceByKey(project, transaction.originalSequenceKey) ||
+    var originalSequence = silenceSequenceByProjectItemNodeId(project, transaction.originalProjectItemNodeId) ||
+      silenceSequenceByKey(project, transaction.originalSequenceKey) ||
       transaction.originalSequence;
-    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey);
+    var stagedSequence = silenceSequenceByProjectItemNodeId(project, transaction.stagedProjectItemNodeId) ||
+      (transaction.stagedSequenceKey !== transaction.originalSequenceKey
+        ? silenceSequenceByKey(project, transaction.stagedSequenceKey)
+        : null) ||
+      transaction.stagedSequence;
+    var stagedIdentity = stagedSequence ? sequenceIdentity(stagedSequence) : null;
+    var identityReady = !!(stagedIdentity && stagedIdentity.sequenceKey &&
+      stagedIdentity.sequenceKey !== transaction.originalSequenceKey &&
+      silenceSequencesAreDistinct(originalSequence, stagedSequence));
     var originalFingerprint = originalSequence ? silenceTimelineFingerprint(originalSequence) : "";
+    if (identityReady) {
+      transaction.stagedSequenceKey = stagedIdentity.sequenceKey;
+      transaction.stagedSequence = stagedSequence;
+    }
     return {
       transactionId: transaction.transactionId,
       originalUnchanged: originalFingerprint === transaction.beforeFingerprint,
       originalFingerprint: originalFingerprint,
       stagingSequenceExists: !!stagedSequence,
-      stagedSequenceKey: transaction.stagedSequenceKey,
+      stagedSequenceKey: stagedIdentity ? stagedIdentity.sequenceKey : transaction.stagedSequenceKey,
+      identityReady: identityReady,
       rollbackMode: "delete-staging-sequence"
     };
   }
@@ -4290,7 +4432,8 @@
   function refreshSilenceRemovalTransaction(payload) {
     var transaction = silenceTransaction(payload, true);
     var project = activeProject();
-    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
+    var stagedSequence = silenceSequenceByProjectItemNodeId(project, transaction.stagedProjectItemNodeId) ||
+      silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
       transaction.stagedSequence;
     if (!stagedSequence) {
       throw new Error("The silence staging sequence is no longer available for DOM refresh.");
@@ -4326,14 +4469,19 @@
   function commitSilenceRemovalTransaction(payload) {
     var transaction = silenceTransaction(payload, true);
     var project = activeProject();
-    var originalSequence = silenceSequenceByKey(project, transaction.originalSequenceKey) ||
+    var originalSequence = silenceSequenceByProjectItemNodeId(project, transaction.originalProjectItemNodeId) ||
+      silenceSequenceByKey(project, transaction.originalSequenceKey) ||
       transaction.originalSequence;
-    var stagedSequence = silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
+    var stagedSequence = silenceSequenceByProjectItemNodeId(project, transaction.stagedProjectItemNodeId) ||
+      silenceSequenceByKey(project, transaction.stagedSequenceKey) ||
       transaction.stagedSequence;
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
     var verification;
     var backupName;
+    if (transaction.stagedSequenceKey === transaction.originalSequenceKey) {
+      throw new Error("The silence staging sequence identity is not ready.");
+    }
     if (!originalSequence || silenceTimelineFingerprint(originalSequence) !== transaction.beforeFingerprint) {
       throw new Error("The original sequence changed before silence removal verification.");
     }
@@ -4393,6 +4541,9 @@
       if (!transaction) {
         throw new Error("Silence removal transaction was not found: " + String(payload.transactionId));
       }
+      if (transaction.stagedSequenceKey === transaction.originalSequenceKey) {
+        throw new Error("The silence staging sequence identity is not ready.");
+      }
       if (sequenceIdentity(sequence).sequenceKey !== transaction.stagedSequenceKey) {
         throw new Error("The silence staging sequence is no longer active.");
       }
@@ -4438,6 +4589,8 @@
     var removedItems;
     var endCutFailed;
     var startCutSkipped;
+    var razorHits;
+    var razorZeroPoint = transaction ? transaction.originalZeroPointSeconds : undefined;
     var expectedKeys;
     var deferRemovals = false;
     function appendRangeSuffix(target, startIndex) {
@@ -4484,21 +4637,17 @@
       }
       endCutFailed = false;
       startCutSkipped = false;
+      razorHits = 0;
       if (!items.length) {
         try {
           try {
-            razorTargetTracks(sequence, range, end, targetMap);
+            razorHits += razorTargetTracks(sequence, range, end, targetMap, razorZeroPoint);
           } catch (endRazorError) {
             endCutFailed = true;
-            if (!range.touchesTimelineEnd) {
-              throw endRazorError;
-            }
-            if (stats.errors.length < 12) {
-              stats.errors.push("tail end razor skipped " + end + ": " + String(endRazorError));
-            }
+            throw endRazorError;
           }
-          if (!range.touchesTimelineStart && start > 0.001) {
-            razorTargetTracks(sequence, range, start, targetMap);
+          if (start > 0.001) {
+            razorHits += razorTargetTracks(sequence, range, start, targetMap, razorZeroPoint);
           } else {
             startCutSkipped = true;
           }
@@ -4507,7 +4656,9 @@
           appendRangeSuffix(stats.failedRanges, i);
           break;
         }
-        stats.razoredRanges += 1;
+        if (razorHits > 0) {
+          stats.razoredRanges += 1;
+        }
         if (silenceRemovalCancelled(payload)) {
           stats.cancelled = true;
           break;

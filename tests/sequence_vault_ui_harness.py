@@ -110,6 +110,7 @@ NODE_FIXTURE = r"""
 HOST_FIXTURE = r"""
 () => {
   const result = (ok, data, error) => JSON.stringify({ ok, data: data || {}, error: error || '' });
+  window.__adobe_cep__ = window.__adobe_cep__ || {};
   window.__adobe_cep__.evalScript = (script, callback) => {
     const match = String(script || '').match(/PremiereAgent\.([A-Za-z0-9_]+)\s*\(/);
     const name = match ? match[1] : '';
@@ -139,8 +140,17 @@ HOST_FIXTURE = r"""
         importResult: true,
         importedCount: 1,
         dependencyImportedCount: 0,
-        primaryImported: { name: '여름 캠페인 메인' }
+        primaryImported: { name: '여름 캠페인 메인' },
+        destinationBinPath: 'TF 시퀀스 보관함 / 여름 캠페인 메인'
       });
+    } else if (name === 'chooseLibraryFolder') {
+      window.__sequenceVaultFolderDialogPending = true;
+      window.__finishSequenceVaultFolderDialog = () => {
+        if (!window.__sequenceVaultFolderDialogPending) return;
+        window.__sequenceVaultFolderDialogPending = false;
+        callback && callback(result(true, { path: 'C:\\QA\\TFAgent\\sequence-vault', name: 'sequence-vault' }));
+      };
+      return;
     } else if (name === 'ping') {
       response = result(true, { premiereHost: true, devPreview: true });
     } else {
@@ -174,11 +184,31 @@ def main() -> int:
       page.locator("#sequenceVaultToolButton").click()
       page.wait_for_function("() => document.getElementById('sequenceVaultDetail').classList.contains('active')")
       page.wait_for_function("() => document.querySelectorAll('.sequence-vault-card').length === 6")
+      page.evaluate("""() => {
+        window.__qaOriginalSetTimeout = window.setTimeout;
+        window.setTimeout = function (callback, delay) {
+          const args = Array.prototype.slice.call(arguments, 2);
+          return window.__qaOriginalSetTimeout.apply(window, [callback, delay === 20000 ? 25 : delay].concat(args));
+        };
+      }""")
+      page.locator("#chooseSequenceVaultRootButton").click()
+      page.wait_for_function("() => window.__sequenceVaultFolderDialogPending === true")
+      page.wait_for_timeout(80)
+      folder_dialog_wait = page.evaluate("""() => ({
+        pending: window.__sequenceVaultFolderDialogPending === true,
+        timedOut: document.getElementById('sequenceVaultStatus').textContent.includes('응답 시간이 초과')
+      })""")
+      page.evaluate("() => window.__finishSequenceVaultFolderDialog()")
+      page.wait_for_function("() => document.getElementById('sequenceVaultStatus').textContent.includes('보관 위치를 변경했습니다')")
+      page.evaluate("() => { window.setTimeout = window.__qaOriginalSetTimeout; }")
       poster_fixture = """() => {
         const colors = [['#143d4b','#70c8d5'],['#4a3026','#e0a06b'],['#273a28','#8bc68d'],['#312c53','#9aa3ee'],['#4b2631','#e0899e'],['#2b3947','#7eb5dc']];
         document.querySelectorAll('.sequence-vault-card-poster img').forEach((image, index) => {
           const pair = colors[index % colors.length];
-          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="${pair[0]}"/><circle cx="${120 + index * 56}" cy="145" r="84" fill="${pair[1]}" opacity=".76"/><rect x="60" y="260" width="520" height="20" rx="10" fill="#f4f6f7" opacity=".28"/><rect x="60" y="296" width="330" height="12" rx="6" fill="#f4f6f7" opacity=".18"/></svg>`;
+          const portrait = index === 0;
+          const width = portrait ? 360 : 640;
+          const height = portrait ? 640 : 360;
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${pair[0]}"/><circle cx="${width * .42}" cy="${height * .34}" r="${width * .13}" fill="${pair[1]}" opacity=".76"/><rect x="${width * .1}" y="${height * .72}" width="${width * .8}" height="${Math.max(12, height * .035)}" rx="8" fill="#f4f6f7" opacity=".28"/><rect x="${width * .1}" y="${height * .8}" width="${width * .5}" height="${Math.max(8, height * .02)}" rx="6" fill="#f4f6f7" opacity=".18"/></svg>`;
           image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         });
         const inspector = document.getElementById('sequenceVaultInspectorPoster');
@@ -242,6 +272,7 @@ def main() -> int:
         documentWidth: document.documentElement.scrollWidth
       })""")
       result["captureLayout"] = capture_layout
+      result["folderDialogWait"] = folder_dialog_wait
       page.evaluate("() => { window.confirm = () => true; }")
       page.locator("#removeSequenceVaultButton").click()
       page.wait_for_function("() => document.querySelectorAll('.sequence-vault-card').length === 5")
@@ -273,7 +304,7 @@ def main() -> int:
       and result.get("importButtonWhiteSpace") == "nowrap"
       and result.get("importButtonTextFits")
       and result.get("customTimeEnabled")
-      and "Project Manager" in str(result.get("mediaNote", ""))
+      and "영상·음성" in str(result.get("mediaNote", ""))
       and result.get("listView")
       and result.get("listFolderButtonsFit")
       and result.get("listFolderSizesVisible")
@@ -282,6 +313,8 @@ def main() -> int:
       and not result.get("captureLayout", {}).get("posterOptionsOverlap")
       and len(set(result.get("listRowHeights", []))) == 1
       and result.get("destinationBinName") == "여름 캠페인 메인"
+      and result.get("folderDialogWait", {}).get("pending")
+      and not result.get("folderDialogWait", {}).get("timedOut")
       and "복구할 수 있습니다" in str(result.get("removedToTrash", {}).get("status", ""))
       and result.get("removedToTrash", {}).get("trashExists")
       and int(result.get("documentWidth", 0)) <= int(result.get("viewportWidth", 0))

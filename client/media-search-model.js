@@ -35,6 +35,11 @@
     gif: ["pixabay"],
     sticker: ["pixabay"]
   };
+  var PROVIDER_MAX_PER_PAGE = {
+    pexels: 80,
+    unsplash: 30,
+    pixabay: 200
+  };
 
   function normalizeProvider(provider) {
     return String(provider || "").trim().toLowerCase();
@@ -101,6 +106,10 @@
       return Math.max(3, Math.min(200, count));
     }
     return Math.max(1, Math.min(80, count));
+  }
+
+  function providerMaxPerPage(provider) {
+    return PROVIDER_MAX_PER_PAGE[normalizeProvider(provider)] || 0;
   }
 
   function queryString(params) {
@@ -811,12 +820,14 @@
     PROVIDER_LABELS: PROVIDER_LABELS,
     MEDIA_TYPE_LABELS: MEDIA_TYPE_LABELS,
     SUPPORT_MATRIX: SUPPORT_MATRIX,
+    PROVIDER_MAX_PER_PAGE: PROVIDER_MAX_PER_PAGE,
     normalizeProvider: normalizeProvider,
     normalizeMediaType: normalizeMediaType,
     providerLabel: providerLabel,
     mediaTypeLabel: mediaTypeLabel,
     providerSupportsMediaType: providerSupportsMediaType,
     mediaProvidersForType: mediaProvidersForType,
+    providerMaxPerPage: providerMaxPerPage,
     normalizeMediaApiKeys: normalizeMediaApiKeys,
     maskedMediaApiKey: maskedMediaApiKey,
     buildProviderRequest: buildProviderRequest,

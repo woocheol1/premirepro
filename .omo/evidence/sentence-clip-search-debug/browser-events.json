@@ -1,0 +1,157 @@
+{
+  "passed": false,
+  "url": "http://127.0.0.1:41737/index.html",
+  "headed": false,
+  "failure": "Page.wait_for_selector: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"body.app-ready\") to be visible\n",
+  "state": {},
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpFailures": [],
+  "responses": [
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/index.html"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/styles.css"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/__tf_agent_dev_preview_tts_qa_mock.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/__tf_agent_dev_preview_mock.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/lib/CSInterface.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/silence-ui-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/i18n.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/media-search-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/subtitle-codex-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/subtitle-history-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/subtitle-ng-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/tts-text-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/tts-project-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/tts-voice-catalog-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/audio-tool-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/tts-provider-api.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/tts-credential-settings.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/multicam-audio-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/multicam-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/project-media-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/timeline-inventory-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/sequence-vault-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/sequence-vault-controller.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/lib/pdf.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/library-design-preview-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/codex-adapter.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/auto-edit-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/auto-edit-planner.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/auto-edit-transaction.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/subtitle-reference-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/zoom-in-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/zoom-template-model.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/zoom-template-view.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/zoom-template-ui.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/lib/pdf.worker.min.js"
+    },
+    {
+      "status": 200,
+      "url": "http://127.0.0.1:41737/index.js"
+    }
+  ]
+}

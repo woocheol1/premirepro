@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "rowCount": 280,
+  "requestedUrls": [
+    "https://api.pexels.com/v1/videos/search?query=%EC%97%AC%ED%96%89%EC%9A%A9%20%EC%9E%91%EC%9D%80%20%EB%B3%91%EC%97%90%20%EC%83%B4%ED%91%B8%EB%A5%BC%20%EB%82%98%EB%88%A0%20%EB%8B%B4%EB%8A%94%20%EB%AA%A8%EC%8A%B5&page=1&per_page=80&locale=ko-KR",
+    "https://pixabay.com/api/videos/?key=qa-pixabay&q=%EC%97%AC%ED%96%89%EC%9A%A9%20%EC%9E%91%EC%9D%80%20%EB%B3%91%EC%97%90%20%EC%83%B4%ED%91%B8%EB%A5%BC%20%EB%82%98%EB%88%A0%20%EB%8B%B4%EB%8A%94%20%EB%AA%A8%EC%8A%B5&page=1&per_page=200&lang=ko&safesearch=true"
+  ],
+  "layouts": [
+    {
+      "name": "desktop",
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "panelWidth": 1134,
+      "panelScrollWidth": 1134,
+      "listWidth": 1112,
+      "listScrollWidth": 1112,
+      "actionsTop": 231.0,
+      "thumbBottom": 357.0
+    },
+    {
+      "name": "tablet",
+      "viewport": 768,
+      "documentWidth": 768,
+      "panelWidth": 622,
+      "panelScrollWidth": 622,
+      "listWidth": 600,
+      "listScrollWidth": 600,
+      "actionsTop": 253.171875,
+      "thumbBottom": 379.171875
+    },
+    {
+      "name": "mobile",
+      "viewport": 375,
+      "documentWidth": 375,
+      "panelWidth": 265,
+      "panelScrollWidth": 265,
+      "listWidth": 243,
+      "listScrollWidth": 243,
+      "actionsTop": 493.171875,
+      "thumbBottom": 493.171875
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

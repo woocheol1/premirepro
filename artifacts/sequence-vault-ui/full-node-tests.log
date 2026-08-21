@@ -1,0 +1,1334 @@
+✔ After Effects typomotion generator script exists without a UTF-8 BOM (0.7299ms)
+✔ typomotion generator defines at least ten MOGRT-ready presets (0.4152ms)
+✔ typomotion generator exposes editable Essential Graphics controls (0.3091ms)
+✔ typomotion generator avoids destructive project and filesystem operations (0.3291ms)
+✔ typomotion generator uses AE-compatible project item lookup (0.2595ms)
+✔ After Effects typomotion README documents install, export, editable controls, and limits (0.2679ms)
+✔ auto edit tab uses an active-snapshot bounded planner and verified structural transaction apply (23.2396ms)
+✔ current frame AI image remains a first-class tool tab (7.6706ms)
+✔ current frame AI image screen exposes simplified controls, previews, and state (8.5352ms)
+✔ Frame AI accepts identity references, shows uncropped results, and dispatches concurrent variants (12.1837ms)
+✔ Frame AI thumbnail request combines YouTube reference and latest subtitle insight (1.0828ms)
+✔ subtitle target discovery prioritizes selected nested timeline clips with metadata (14.567ms)
+✔ subtitle current-clip action immediately applies the selected range to sequence In Out (4.4121ms)
+✔ subtitle selected-clip range spans multiple timeline selections and keeps the generated In Out (9.078ms)
+✔ subtitle full sequence stops at the last timeline audio clip instead of stale sequence end (5.9381ms)
+✔ subtitle full sequence export keeps Premiere In Out on the real clip bounds (7.8589ms)
+✔ sequence caption recognition reads only captions inside the selected subtitle target (7.0938ms)
+✔ Disabled Effects keeps the searchable favorites palette isolated from the main panel (13.0625ms)
+✔ Premiere effect quick palette has no FX button in the panel (12.5986ms)
+✔ settings is the fixed bottom control in the tool sidebar (2.5367ms)
+✔ Disabled Effects registers no shortcuts or document-wide pointer listeners (15.4517ms)
+✔ Premiere effect palette has a dark first-paint shell before JavaScript or host data (1.7603ms)
+✔ Premiere effect palette does not block first body paint on the CEP host bridge script (0.5101ms)
+✔ Standalone effect palette keeps its modeless size while the main panel never opens it (11.8968ms)
+✔ Disabled Effects has no panel popup or cold modeless fallback path (9.3413ms)
+✔ Disabled Effects has no global hotkey auto-repeat runtime (11.4401ms)
+✔ Premiere effect quick palette does not include the Windows global hotkey helper (10.5755ms)
+✔ Premiere effect quick palette removes hotkey diagnostics and panel activation logs (11.8944ms)
+✔ Disabled Effects has no embedded palette activation plumbing (18.3825ms)
+✔ Premiere effect palette rows expose separate apply and compact accessible favorite buttons (1.4739ms)
+✔ Premiere effect palette supports multi-select batch apply controls (0.6597ms)
+✔ Premiere effect palette preserves Korean IME composition in the search input (0.6456ms)
+✔ Premiere effect palette uses the canonical TF Agent dark and orange tokens (1.0202ms)
+✔ Premiere native effect overlay remains styled only as a packaged fallback (0.875ms)
+✔ Standalone effect palette keeps file-scanned presets manual and out of apply calls (8.6633ms)
+✔ Premiere preset apply failures keep status short and full Korean guidance in the apply log detail (0.9315ms)
+✔ Disabled Effects starts no native action polling or overlay process (16.8779ms)
+✔ Premiere effect palette close-after-apply checkbox controls whether apply closes the modal (1.4356ms)
+✔ Premiere effect quick palette does not start a global hotkey on panel startup (11.4869ms)
+✔ Disabled Effects opens neither embedded HTML nor native overlay by default (7.9816ms)
+✔ Premiere effect quick palette does not prewarm cold CEP modeless on panel startup (9.9382ms)
+✔ Premiere effect palette close hides embedded UI or modeless fallback without destroying the renderer (0.8417ms)
+✔ Premiere effect host lists QE effects and applies one to selected timeline clips (19.447ms)
+✔ Premiere effect host previews selected effect targets without applying (9.2376ms)
+✔ Premiere effect host reports component diagnostics for successful video effect apply (8.7429ms)
+✔ Premiere effect host resolves QE list effects by hostRef when localized name lookup fails (8.9453ms)
+✔ Premiere effect host scans QE video tracks when selected clip has no resolved track index (6.7481ms)
+✔ Premiere effect host rejects QE no-op effect apply instead of reporting fake success (12.5806ms)
+✔ Premiere effect host applies audio effects through selected audio QE clips (16.9586ms)
+✔ Premiere effect host distinguishes selected clip QE mapping failure from no selection (8.41ms)
+✔ Premiere effect host includes QE preset items with searchable preset metadata (12.5315ms)
+✔ Premiere effect host reports unavailable runtime diagnostics for an empty effect listing (13.5413ms)
+✔ Premiere effect host scans Documents Premiere profile and parses prfpset preset names (8.5005ms)
+✔ Premiere effect host infers audio-only personal presets from prfpset component type (6.3175ms)
+✔ Premiere effect host reports clear preset apply limitation without fake effect success (9.2335ms)
+✔ Premiere effect host applies file-scanned personal presets through QE clip preset path methods (8.4219ms)
+✔ Premiere effect host imports personal preset files and applies the resolved QE preset object (6.6656ms)
+✔ Premiere effect host relocates stale preset hostRef paths by scanning the current computer (8.8539ms)
+✔ Premiere effect host normalizes nested QE effect categories without fallback rows (13.5384ms)
+✔ Premiere effect host parses newline QE effect lists as effect paths (7.9536ms)
+✔ Premiere effect host reads QE effect collections through accessor methods (9.9404ms)
+✔ Premiere effect host reports a clear no-selection message without fake apply success (11.3985ms)
+✔ current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload (12.6709ms)
+✔ current frame capture accepts Premiere QE double-png export output (8.5453ms)
+✔ current frame capture reports two-parameter QE export failure without invalid path-only retry (7.7803ms)
+✔ current frame AI image auto-checks long imagegen2 output and can auto-add when complete (17.4664ms)
+✔ current frame AI image output is verified before success (14.6713ms)
+✔ current frame AI image timeline add uses generated output path at playhead without replace or overwrite (14.7788ms)
+✔ generic Codex chat or bridge UI is not restored for AI edit (11.9629ms)
+✔ Given timeline-aware tools, When the panel loads, Then one shared inventory model supplies Auto Edit before feature-specific content analysis (8.96ms)
+✔ Codex adapter keeps actionable failure details (1.8885ms)
+✔ Codex adapter discovers CLI by env, config override, PATH, install dir, then common locations (3.6209ms)
+✔ Codex adapter discovers macOS CLI by env, config override, PATH, standalone, npm, then Homebrew (1.7529ms)
+✔ Codex adapter rejects non-Codex CODEX_BIN at runtime (3.8912ms)
+✔ Given an installed and authenticated Codex CLI, When connection status is checked, Then it reports connected without exposing login output (1.6133ms)
+✔ Given an installed but signed-out Codex CLI, When connection status is checked, Then it reports login required (0.6366ms)
+✔ Codex adapter pins exec and app-server calls to Terra medium (0.3454ms)
+✔ Frame AI imagegen keeps slow machines alive past the soft timeout while polling output (11.3934ms)
+✔ Codex adapter soft timeout reports progress without killing a slow process (111.7766ms)
+✔ Codex adapter recovers a completed output file when the CLI process times out (11.2017ms)
+✔ Codex adapter rejects a timeout instead of recovering an output file left by an earlier run (19.0301ms)
+✔ Codex adapter preserves complete stdout for parser input (1.2419ms)
+✔ Codex adapter terminates the Windows process tree when a batch runner times out (13.7194ms)
+✔ Codex adapter rejects injectable Windows batch runner values (1.5007ms)
+✔ Codex adapter runs a Windows PowerShell shim through powershell.exe (1.6033ms)
+✔ Codex adapter cancelRun terminates the Windows process tree (1.449ms)
+✔ Codex adapter cancelRun reports failure when the process cannot be killed (1.0359ms)
+✔ Codex adapter redacts secret-like values from failure details (0.4856ms)
+✔ Codex adapter redacts secret-like values from progress callbacks (0.5584ms)
+✔ Codex app-server imageGeneration decodes base64 result into managed output path (2.5634ms)
+✔ Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath (1.0868ms)
+✔ subtitle and utility Codex tasks get distinct output paths even in the same millisecond (2.903ms)
+✔ Frame AI thumbnail owns its preflight lock and cannot borrow an active subtitle job (1.4288ms)
+✔ TTS generation locks before workspace awaits and all mutating result actions share the lock (4.8098ms)
+✔ utility subtitle-removal result actions and dynamic controls participate in utilityBusy (0.8754ms)
+✔ audio utility resolves the active sequence's live selection before applying (13.1002ms)
+✔ audio utility follows the focused nested timeline when the public active sequence is stale staging (6.4451ms)
+✔ audio utility recognizes a selected nested sequence through its linked audio track (5.7163ms)
+✔ audio utility resolves the selected clip inside a nested sequence from the parent nested TrackItem (4.9376ms)
+✔ audio utility recognizes linked audio when a video clip is selected inside an opened nested sequence (4.5403ms)
+✔ audio utility recognizes a selected nested sequence when linked audio bounds differ by one frame (4.9496ms)
+✔ audio utility follows the selected inner clip range when linked audio has a split edit (3.9627ms)
+✔ audio utility follows Silence Removal media matching when nested linked items expose different IDs (3.4836ms)
+✔ audio utility follows the selected TrackItem fallback when nested getSelection is empty (5.2612ms)
+✔ audio utility reports a nested selection when its outer audio track is unavailable (3.8353ms)
+✔ audio utility follows and validates the active nested work sequence (7.5274ms)
+✔ audio speed model uses 100 percent as the original baseline (0.6557ms)
+✔ audio pitch compensation uses Premiere pitch ratio values (0.1145ms)
+✔ audio pitch payload sends only the requested ratio (0.1085ms)
+✔ audio speed pitch payload includes speed and pitch values (0.0983ms)
+✔ audio pitch display guide explains automatic application to selected clips (0.2351ms)
+✔ Given active multi-track media without captions, When scanned, Then the real snapshot/model controller produces text-free analysis (21.4162ms)
+✔ Given a nested-only active sequence, When analysis starts, Then it waits for timeline audio analysis and builds a confirmable proposal (23.5023ms)
+✔ Given nested timeline audio has no editable silence, When analysis finishes, Then proposal creation is disabled without an empty-plan preview error (12.0941ms)
+✔ Given a changed CEP sequence with caption-only fingerprint limits, When confirmed and scanned, Then the new sequence is analyzed (16.5896ms)
+✔ Given a completed analysis and a planner load failure, When analysis controls are clicked again, Then each one rebuilds the analysis (14.7755ms)
+✔ Given auto edit is unopened, When the tab opens, Then it stays idle until each stage is explicitly requested (20.9838ms)
+✔ Given a preset and no Codex, When proposals are generated and the strategy changes, Then offline hashes are deterministic and stale apply is disabled (25.0722ms)
+✔ Given a Korean free-form direction, When Codex responds, Then only the bounded candidate request and runtime receipt can build the proposal (111.3606ms)
+✔ Given Codex returns an edit selection, When validation reads it, Then the production output reader completes the proposal (106.7348ms)
+✔ Given Codex ranks cuts that would leave a tiny retained island, When preview runs, Then the controller presents the highest-ranked safe edit (59.9365ms)
+✔ Given Codex selects a keep-only review plan, When preview runs, Then structural apply stays disabled without fake marker success (121.8677ms)
+✔ Given a free-form direction, When the controller writes the Codex output schema, Then all const properties retain explicit types (113.7277ms)
+✔ Given repeated free-form planning runs, When Codex files are created, Then each run owns distinct schema and output paths (247.2472ms)
+✔ Given a malformed Codex response, When validation runs, Then it fails closed without host mutation (27.127ms)
+✔ Given a injected Codex response, When validation runs, Then it fails closed without host mutation (53.1576ms)
+✔ Given a unknown ID Codex response, When validation runs, Then it fails closed without host mutation (49.3318ms)
+✔ Given missing Codex for free-form direction, When planning starts, Then the actionable planning error keeps apply disabled (13.8084ms)
+✔ Given a changed active snapshot, When proposal validation runs, Then analysis and proposal are invalidated (12.9551ms)
+✔ Given a pending Codex run, When cancelled and its result arrives late, Then cancel wins and apply never enables (40.5412ms)
+▶ Given timeout, empty, or missing-active failures, When the controller stops, Then exact stage and original error remain visible
+  ✔ timeout (24.725ms)
+  ✔ empty (6.6345ms)
+  ✔ missing active (6.5678ms)
+✔ Given timeout, empty, or missing-active failures, When the controller stops, Then exact stage and original error remain visible (39.934ms)
+✔ Given duplicate scan clicks and an IME composition, When events race, Then scan is single-flight and composition invalidates only at commit (26.1005ms)
+✔ Given a ready proposal, When structural preflight fails, Then the exact host stage is visible and success is not reported (40.8239ms)
+✔ Given a serialized proposal clone, When apply starts, Then the runtime planner receipt rejects it before host authorization (20.282ms)
+✔ Given a validated structural plan, When apply runs, Then the panel starts the host transaction instead of review markers (32.8167ms)
+✔ Given a failed batch cleanup, When the host requests cleanup retry, Then the exact retry endpoint runs and success is not reported (27.7151ms)
+✔ source contract preserves getContext and the existing safe Auto Edit allowlist (11.6922ms)
+✔ Given an active project, When the shared timeline inventory is collected, Then structure is keyed by project and sequence without content reads (4.5682ms)
+✔ empty active sequence returns a complete text-free snapshot with no scene mutation (2.8566ms)
+✔ unavailable caption enumeration is explicitly incomplete and structurally ineligible (5.0539ms)
+✔ caption accessor variants cannot disagree on empty versus non-empty structure (2.6567ms)
+✔ conflicting non-empty caption accessors fail closed without caption text (1.6303ms)
+✔ conflicting numeric and getItemAt caption item sources fail closed (0.8669ms)
+✔ caption item count zero cannot hide a readable getItemAt item (1.0031ms)
+✔ caption item count sources must agree and cannot omit an array-like item (0.939ms)
+✔ matching numeric and getItemAt caption item signatures remain complete (1.1474ms)
+✔ sparse caption item sources fail closed even when one accessor throws (1.0236ms)
+✔ caption track method count zero cannot hide a readable property track (1.4088ms)
+✔ caption track count zero cannot hide a method-accessible track (1.4605ms)
+✔ nonzero caption track count disagreement fails closed (4.2066ms)
+✔ conflicting caption track method and property accessors fail closed (1.8452ms)
+✔ sparse caption track collections fail with explicit fingerprint incompleteness (1.4441ms)
+✔ throwing caption track methods can use one complete readable property source (1.3332ms)
+✔ caption reconciliation table: track zero agreement (1.6767ms)
+✔ caption reconciliation table: method count zero versus readable property (1.4098ms)
+✔ caption reconciliation table: method and property track signatures conflict (1.0363ms)
+✔ caption reconciliation table: property numeric and getItemAt track signatures conflict (1.6515ms)
+✔ caption reconciliation table: property track count metadata disagree (2.0748ms)
+✔ caption reconciliation table: sparse method and property tracks (1.8063ms)
+✔ caption reconciliation table: throwing track methods fall back to readable property (2.1415ms)
+✔ caption reconciliation table: method exposes track beyond declared zero (1.7188ms)
+✔ caption reconciliation table: property accessors with equal track signatures (2.381ms)
+✔ caption reconciliation table: item numeric and getItemAt signatures conflict (1.5805ms)
+✔ caption reconciliation table: item zero count hides readable getItemAt (1.0046ms)
+✔ caption reconciliation table: item numItems underreports length and numeric item (0.8403ms)
+✔ caption reconciliation table: getTrackItems and items sources conflict (1.2642ms)
+✔ caption reconciliation table: empty getTrackItems and non-empty items disagree (1.4412ms)
+✔ caption reconciliation table: item count metadata disagree without readable extra (1.3632ms)
+✔ caption reconciliation table: sparse item source with throwing accessor (1.4306ms)
+✔ caption reconciliation table: throwing item method falls back to readable numeric (4.3314ms)
+✔ caption reconciliation table: matching numeric and getItemAt item signatures (3.4747ms)
+✔ caption reconciliation table: getItemAt and getEffectAt item signatures conflict (1.7884ms)
+✔ caption reconciliation table: getTrackItems argument variants disagree empty versus non-empty (0.8847ms)
+✔ caption reconciliation table: all item collection sources agree (1.17ms)
+✔ caption reconciliation table: clips empty and items non-empty disagree (1.0371ms)
+✔ caption reconciliation table: all track count metadata agree (1.0396ms)
+✔ caption reconciliation table: all item count metadata agree (1.1517ms)
+✔ caption reconciliation table: throwing track count getter falls back to length (1.5983ms)
+✔ caption reconciliation table: throwing item count getter falls back to length (2.0797ms)
+✔ caption reconciliation table: no readable track count metadata fails closed (1.1979ms)
+✔ caption reconciliation table: no readable item count metadata fails closed (1.5424ms)
+✔ caption reconciliation table: throwing numeric track getter falls back to getItemAt (4.8796ms)
+✔ caption reconciliation table: throwing numeric item getter falls back to getItemAt (1.7443ms)
+✔ caption reconciliation table: far numeric track beyond declared count fails closed (1.2905ms)
+✔ caption reconciliation table: far numeric item beyond declared count fails closed (1.2123ms)
+✔ caption reconciliation table: throwing getTrackItems falls back to complete items property (2.3191ms)
+✔ caption reconciliation table: throwing captionTracks getter falls back to complete methods (2.3774ms)
+✔ caption reconciliation table: declared item with only undefined accessor fails closed (1.1701ms)
+✔ caption reconciliation table: invalid readable track count metadata fails closed (1.0904ms)
+✔ caption reconciliation table: invalid readable item count metadata fails closed (0.7409ms)
+✔ caption reconciliation table: numeric and item method signatures agree (0.996ms)
+✔ caption reconciliation table: track getEffectAt conflicts with numeric accessor (0.7917ms)
+✔ caption reconciliation table: all empty item sources agree (1.3744ms)
+✔ caption reconciliation table: invalid falsey caption track collection cannot masquerade as absent (1.3473ms)
+✔ caption reconciliation table: invalid falsey caption item collection cannot masquerade as absent (1.4103ms)
+✔ multi-track identity snapshot has finite frame ranges and explicit locked and offline eligibility (3.6643ms)
+✔ linked A/V occurrences and multi-track gaps are represented without index-only identity (7.6762ms)
+✔ nested clips remain structurally editable while reverse time-remap and multicam clips stay protected (4.3013ms)
+✔ duplicate or weak occurrence identity is explicit and never treated as structurally safe (3.8607ms)
+✔ overflow fails closed with stage code reason and no scene mutation (2.9789ms)
+✔ malformed host timing fails without a partial snapshot or mutation (1.9968ms)
+✔ manual fixture emits deterministic empty and multi-track boundary JSON when requested (5.1993ms)
+✔ Todo5 protocol exports are dedicated and generic Auto Edit actions remain non-structural (11.0373ms)
+✔ staged transaction applies split remove move and place in deterministic batches and preserves the original (58.3331ms)
+✔ wrong transaction hash is rejected without deleting the active staging sequence (27.7313ms)
+✔ a lost begin response is recovered without cloning a duplicate work sequence (22.1265ms)
+✔ finalized run hash cannot create another work sequence for the same plan (38.962ms)
+✔ run and analysis provenance must match the exact plan and snapshot (23.862ms)
+✔ a fully recomputed client hash chain cannot begin without a host authorization receipt (12.3775ms)
+✔ completed run replay protection does not evict older finalized plans (1336.6757ms)
+✔ sequence without a stable Premiere sequence ID is rejected before cloning (10.7399ms)
+✔ stale QE active sequence is rejected before any razor mutation (23.2671ms)
+✔ mismatched QE sequence ID cannot be bypassed by a matching staging name (20.8784ms)
+✔ remove ripples every later unlocked timeline clip and reduces final sequence duration (19.8238ms)
+✔ multiple disjoint silence removals can target the same linked occurrence back to front (23.0732ms)
+✔ overlapping removals on the same linked occurrence fail closed before staging mutation (10.3427ms)
+✔ nested sequence TrackItems can be removed inside the disposable staging sequence (20.3271ms)
+✔ duplicate source occurrences resolve by strong occurrence identity rather than clip index (19.133ms)
+▶ begin preflight fails closed for locked offline stale range destination collision unknown operation and plan hash
+  ✔ locked target track (13.3662ms)
+  ✔ offline target media (11.8998ms)
+  ✔ unsupported reverse target (14.0008ms)
+  ✔ unavailable targeted razor capability (11.5002ms)
+  ✔ stale active sequence fingerprint (20.3939ms)
+  ✔ sub-frame supplied range (18.0478ms)
+  ✔ invalid destination track (22.1378ms)
+  ✔ destination collision (14.6556ms)
+  ✔ unknown operation (9.3978ms)
+  ✔ stale plan hash (11.3526ms)
+✔ begin preflight fails closed for locked offline stale range destination collision unknown operation and plan hash (149.8625ms)
+✔ operation count and batch maximum fail closed with exact rollback envelopes (63.1226ms)
+✔ stale staging fingerprints roll back the exact staging sequence and reopen the original (33.3831ms)
+✔ injected operation two failure never reports partial success and rolls back without touching original (54.8891ms)
+✔ cancel requested for an atomic batch enters stopping then finishes the batch and rolls back (30.9844ms)
+✔ protected caption structural changes are detected without reading text and trigger rollback (20.2709ms)
+✔ cleanup failure exposes exact identities and retry cleanup deletes only that staging sequence (17.7576ms)
+✔ explicit rollback removes exact staging and records a deterministic manual transaction fixture (15.4485ms)
+✔ Given the auto-edit model boundary, When loaded, Then the dependency-free public API is explicit (3.708ms)
+✔ Given CommonJS and browser loaders, When the UMD source is evaluated, Then both expose the same surface (2.4818ms)
+✔ Given supported Premiere rates, When a clip crosses the boundary, Then every range is snapped to an integer frame (28.1996ms)
+✔ Given a nested clip ending on a fractional-rate sequence boundary, When analyzed, Then the frame-snapped range remains inside the sequence (4.9162ms)
+✔ Given an eligible nested A/V group and analyzed silence, When candidates are built, Then a structural removal can be proposed (8.8475ms)
+✔ Given an empty or zero-length active sequence, When analyzed, Then it is a valid empty capability (1.8936ms)
+✔ Given one linked video/audio clip, When analyzed, Then one keep candidate targets the full linked occurrence (15.1692ms)
+✔ Given overlapping multi-track linked media and optional analysis, When analyzed, Then all candidate kinds are deterministic and provenance-rich (21.4907ms)
+✔ Given staggered linked A/V and no valid destination track, When signals touch only one side, Then no link-breaking candidate is emitted (7.0745ms)
+✔ Given duplicate silence signals for the same linked range, When candidates are normalized, Then one removal keeps merged provenance (6.6794ms)
+✔ Given speed-adjusted media, When normalized, Then speed and distinct timeline/source ranges remain in identity and hash (9.8738ms)
+✔ Given locked tracks and offline clips, When candidates are generated, Then structural candidates never target them (7.2855ms)
+✔ Given equivalent arrays in a different order, When analyzed, Then the snapshot and candidate hashes stay stable (13.0081ms)
+✔ Given two strong occurrences that collided under the legacy 32-bit hash, When candidates are generated, Then neither keep candidate is silently dropped (6.1141ms)
+✔ Given features derived from another normalized snapshot, When candidates are requested, Then stale provenance fails with a typed code (6.7436ms)
+✔ Given present non-array track or signal containers, When parsed, Then typed errors prevent a misleading empty success (2.8115ms)
+✔ Given a zero or negative rational frame rate, When the public snap helper runs, Then it throws a typed frame-rate error instead of returning NaN (2.2844ms)
+✔ Given raw host data, When normalized, Then the input is not mutated and the result is immutable at its public boundary (5.2853ms)
+✔ Given the identity-rich host snapshot contract, When lock state is unknown, Then text-free preservation metadata is ignored and structure stays protected (6.2164ms)
+✔ Given malformed, transcript-shaped, or ambiguous boundary data, When parsed, Then a typed code fails closed (5.972ms)
+✔ Given non-finite or inverted optional signals, When parsed, Then no partial feature model is returned (2.8663ms)
+✔ Given intent presets and Korean labels, When normalized, Then three versioned parameter bundles map deterministically (2.8742ms)
+✔ Given CEP browser globals include CommonJS shims, When the intent planner UMD source is evaluated, Then it uses the loaded browser model (3.4785ms)
+✔ Given an ES5 browser runtime without Number.isInteger, When a preset is planned, Then integer validation remains compatible (27.9784ms)
+✔ Given fixture-backed intent presets, When proposals are simulated offline, Then natural fast and highlights remove progressively more safe material (93.2118ms)
+✔ Given scored candidates, When the same preset is evaluated repeatedly, Then scores and ordering are byte-stable (16.3649ms)
+✔ Given free-form intent and unavailable Codex, When selection is prepared, Then an actionable non-mutating state is returned (12.7576ms)
+✔ Given a free-form Auto Edit request, When its Codex response contract is built, Then every property has an explicit JSON Schema type (44.1661ms)
+✔ Given Codex selects only a keep review candidate, When preview is built, Then it returns a confirmable review plan instead of AUTO_EDIT_EMPTY_PLAN (274.9857ms)
+✔ Given a free-form Codex request, When its candidate contract is built, Then it requires one locally previewable candidate (99.4889ms)
+✔ Given prompt-injection-shaped free-form text, When the bounded Codex contract is used, Then the text is inert and only supplied IDs can return (456.81ms)
+✔ Given free-form authorization receipts, When callers forge replay widen clone serialize or rewrite them, Then only exact-use runtime objects can confirm (447.2788ms)
+✔ Given a generated versioned plan, When parsed, Then every operation binds exact occurrences source ranges destination reason and confidence (19.1059ms)
+✔ Given plan tampering, When the strict boundary parses it, Then unknown actions properties IDs ranges and stale hashes fail closed (23.7033ms)
+✔ Given an operation subset change, When it is re-simulated, Then duration and hashes recompute while an unsafe subset disables confirmation (31.3561ms)
+✔ Given a malformed non-array reselection, When it crosses the proposal boundary, Then a typed invalid result disables confirmation without mutation (31.0459ms)
+✔ Given locked offline or ambiguous targets, When planning starts, Then the typed analysis boundary rejects them (34.3912ms)
+✔ Given two individually placeable clips, When both target the same destination track, Then track capacity simulation fails (13.8332ms)
+✔ Given a supplied move whose destination overlaps occupied media, When simulated, Then collision fails before confirmation (6.9435ms)
+✔ Given more than the preset action bound, When a subset is planned, Then the maximum is enforced before simulation (14.6456ms)
+✔ Given excess keep anchors plus one valid edit, When a plan is built, Then the overall hard action bound still fails closed (32.8737ms)
+✔ Given selections at the hard action boundary, When 12 13 and 15 total operations are attempted, Then only 12 can confirm (69.1112ms)
+✔ Given a forged candidate property or candidate list, When planning or parsing selection, Then strict provenance rejects it (70.3084ms)
+✔ Given a move that leaves an unintended gap, When simulated, Then it fails even without an overlap (11.6538ms)
+✔ Given a place candidate for a nonexistent track, When simulated, Then track capacity fails closed (8.232ms)
+✔ Given a full-range opening removal, When simulated, Then the stable anchor is preserved (6.8266ms)
+✔ Given a validated selection for another direction, When a free-form plan is created, Then direction provenance is stale (53.8472ms)
+✔ Given individually valid cuts with a tiny retained island, When the combined plan is simulated, Then minimum kept duration is enforced (5.5697ms)
+✔ Given Codex ranks individually safe cuts that create a tiny retained island together, When preview is built, Then it keeps the highest-ranked safe subset (45.7456ms)
+✔ Given a split point inside a selected removal, When the combined plan is simulated, Then the operation collision is rejected (4.0801ms)
+✔ Given separate removals whose time ranges cross the other target, When combined, Then each range keeps its own target boundary (4.5386ms)
+✔ OpenMontage provenance contract covers all 13 manifests without unsafe reuse (6.1552ms)
+✔ provenance failure fixtures fail closed at the contract boundary (3.6791ms)
+✔ provenance paths reject machine-specific drive, UNC, rooted, and profile variants (2.0517ms)
+✔ auto edit exposes only the current active sequence and transcript-free metrics (1.2825ms)
+✔ auto edit direction keeps IME input and three machine-readable strategies (4.1923ms)
+✔ auto edit exposes three manually gated stage tabs with one visible panel (0.852ms)
+✔ auto edit preview, recovery, and explicit confirmation have accessible hooks (0.7056ms)
+✔ auto edit CSS is scoped, token-driven, responsive, and motion-safe (4.0461ms)
+✔ auto edit owns one active-pane scroll path with Korean-safe status and apply copy (1.0423ms)
+✔ wide auto edit keeps concept emphasis and fail-closed rendered evidence hooks (0.6375ms)
+✔ current clip ranges are snapshots without a continuous Premiere selection watcher (10.022ms)
+✔ background tab and focus sync leave captured current clip ranges unchanged (1.1277ms)
+✔ subtitle current-clip selection sets Premiere In Out before confirming the range (4.2027ms)
+✔ silence current-clip selection sets Premiere In Out before fixing the range (2.7445ms)
+✔ subtitle current-clip selection asks for an explicit retry when nothing is selected (2.7167ms)
+✔ Premiere host exposes a stable timeline selection snapshot (1.5613ms)
+✔ development preview validates a safe browser-only CEP launch surface (1238.4815ms)
+✔ development preview injects the read-only mock before CSInterface without changing production HTML (3.0401ms)
+✔ hidden utility features stay outside production startup paths (21.8552ms)
+✔ Given nested bins in the live preset XML format, When presets are scanned, Then every item keeps its exact Premiere folder path and tree identity (15.0661ms)
+✔ Given same-named presets in different Premiere folders, When presets are scanned, Then tree identity keeps both rows distinct (9.0756ms)
+✔ Given production startup, When the disabled Effects API is called, Then the split module is not evaluated (8.6392ms)
+✔ Given the runtime-only host catalog contract, When the host source is inspected, Then no static known-effects fallback symbols or labels remain (1.3573ms)
+✔ Given runtime QE video and audio lists, When Premiere effects are listed, Then only runtime rows retain stable host identity and media type (8.4865ms)
+✔ Given runtime effects with duplicate localized labels, When Premiere effects are listed, Then distinct stable host identities remain separate rows (4.4166ms)
+✔ Given duplicate runtime rows without intrinsic identity, When Premiere effects are listed, Then ambiguous rows cannot be auto-applied (3.2327ms)
+✔ Given empty QE effect and preset scans, When Premiere effects are listed, Then the host returns no invented catalog rows and reports runtime unavailability (7.0294ms)
+✔ Given a listed effect with an index hostRef, When the selected clip receives the unchanged runtime row, Then hostRef resolution precedes name lookup (5.2843ms)
+✔ Given duplicate localized names with distinct matchNames, When the second effect is applied, Then the matching runtime object is used (4.5624ms)
+✔ Given a stale stable hostRef and duplicate localized names, When apply is requested, Then name fallback cannot apply a different effect (7.7949ms)
+✔ Given an index-backed video catalog that reorders after listing, When apply is requested, Then the changed effect is never applied (3.7383ms)
+✔ Given an index-backed audio catalog that reorders after listing, When apply is requested, Then the changed effect is never applied (3.3633ms)
+✔ Given a selected video clip and an overlapping or untimed QE clip, When apply is requested, Then the different clip is never mutated (8.145ms)
+✔ Given a selected audio clip and an overlapping or untimed QE clip, When apply is requested, Then the different clip is never mutated (7.3162ms)
+✔ Given localized duplicate names, When each stable ID is selected, Then both effects remain separate (15.8558ms)
+✔ Given a localized Premiere label, When an English descriptor is searched, Then the runtime row remains discoverable (2.3177ms)
+✔ Given an unsupported preset, When apply controls and batch selection are used, Then no apply call is attempted (2.0063ms)
+✔ Given tab=1, When the parent refreshes and an effect is applied, Then the tab stays visible and refreshable (4.1966ms)
+✔ Given one successful and one skipped clip target, When one effect is applied, Then partial completion and the host warning are visible (4.2267ms)
+✔ Given a selected effect with a mixed target outcome, When batch apply runs, Then skipped targets remain visible in the batch summary and log (3.379ms)
+✔ Given keyboard focus on palette controls, When Tab or Enter is pressed, Then native control navigation is not hijacked (2.7797ms)
+✔ Given a narrow tab iframe, When the palette CSS is applied, Then core controls and status text can fit without horizontal clipping (1.0255ms)
+✔ Given a long effect name, When the catalog is scrollable, Then rows grow with wrapped content instead of overlapping (0.7261ms)
+✔ Given effects from multiple host folders, When the palette first loads without a search, Then it renders collapsed folder summaries instead of every effect row (7.0917ms)
+✔ Given an exact Premiere preset folder path, When folders are expanded, Then nested disclosures preserve that path and effect items share a dense grid (2.8353ms)
+✔ Given a wider effects panel, When a folder is open, Then compact effect cards auto-fill multiple columns (0.5254ms)
+✔ Given the timeline selection changes after the initial preview, When Apply is pressed, Then the palette rechecks the selected target before mutating Premiere (2.8192ms)
+✔ Given the timeline selection changes outside CEP, When focus returns to the palette, Then the target status refreshes without a manual button click (2.4635ms)
+✔ Given a collapsed host category, When it is expanded and Apply is pressed, Then the selected runtime effect reaches the Premiere bridge (4.2706ms)
+✔ Effects navigation is absent from the visible panel (2.9667ms)
+✔ Disabled Effects feature adds no eager palette runtime or global listeners (18.4119ms)
+✔ Standalone Effects palette remains isolated for a future explicit re-enable (1.1965ms)
+✔ Effects navigation copy remains available in every supported locale (1.4923ms)
+✔ effectQa preview reports a connected Premiere runtime mock (6.7103ms)
+✔ effectQa preview exposes only stable runtime effect rows and capability metadata (12.5562ms)
+✔ effectQa preview reports no selected targets and rejects apply with a concrete selection error (14.5406ms)
+✔ effectQa does not change the existing ttsQa project fixture (13.7501ms)
+✔ installer scripts are saved without a UTF-8 BOM (5.6249ms)
+✔ standalone uninstall scripts are consolidated into the installer (0.9145ms)
+✔ copy installer skips inaccessible development cache directories (0.7369ms)
+✔ installer removes existing extension folders instead of backing them up (0.4126ms)
+✔ installer process cleanup never terminates its own launcher process tree (0.5245ms)
+✔ single installer preserves CEP browser storage for saved panel settings (0.5407ms)
+✔ installer avoids fixed machine paths for Premiere detection (0.3982ms)
+✔ distribution guide documents package contents, install, verification, and prohibitions (0.5719ms)
+✔ README documents one installer for automatic setup and state-driven upgrades (0.5998ms)
+✔ distribution package script includes required files and excludes development-only folders (0.884ms)
+✔ distribution package does not nest a required directory already copied by its parent (0.5298ms)
+✔ distribution package verifier checks required files, manifest, storage safety, syntax, and uninstall absence (0.378ms)
+✔ distribution package strips development caches and rejects credentials or machine-specific paths (0.5043ms)
+✔ setup center cmd launcher bypasses execution policy and preserves arguments (0.3494ms)
+✔ setup center defaults to one automatic full dependency flow (1.1954ms)
+✔ Windows installer builder uses Inno Setup over the verified package payload (0.6907ms)
+✔ distribution guide documents automatic base installation and state-driven setup (0.5011ms)
+✔ Korean manual install guide lists files links order and checks (0.3425ms)
+✔ Korean macOS manual install guide documents support status, paths, links, and checks (0.2782ms)
+✔ installer and package verifier require modeless effect palette files (0.3695ms)
+✔ installer stops stale effect hotkey and native overlay PowerShell processes (0.1724ms)
+✔ library audio cards expose a decoded waveform and bounded hover playback (2.0471ms)
+✔ library audio hover resumes saved position, restarts completed audio, and never overlaps another card (1.5984ms)
+✔ library audio waveforms hydrate lazily and use design-system tokens (1.7809ms)
+✔ library design preview cache model exists for PSD and AI thumbnail lifecycle (1.1664ms)
+✔ library design preview cache model exposes the same browser and CommonJS API (1.8005ms)
+✔ library design preview cache invalidates a proxy when the source changes (15.5218ms)
+✔ library design preview cache removes proxies for deleted and disconnected sources (16.5684ms)
+✔ library raster cards hydrate bounded cached thumbnails instead of original images (10.8075ms)
+✔ visible folder cards resolve one child image through the same thumbnail cache (14.1638ms)
+✔ Library image cards follow each source aspect ratio without padded proxies (15.4635ms)
+✔ library image and video cards persist an optional contain or cover mode (11.5646ms)
+✔ production video posters preserve ultra-wide and ultra-tall source ratios (12.5627ms)
+✔ library folder transitions show centered loading and empty states (17.6022ms)
+✔ library mouse back uses the existing Up action and forward restores that folder (4.3195ms)
+✔ media search model exposes browser global when CEP Node module exists (6.2295ms)
+✔ provider support matrix excludes unsupported media types (1.3875ms)
+✔ provider requests use documented endpoints and omit unsupported sources (1.4676ms)
+✔ missing API key reports a Korean user-facing error without echoing the key (0.2933ms)
+✔ Pixabay sticker thumbnails keep the stable preview URL after the webformat URL expires (0.5263ms)
+✔ normalizers return common media result shape (0.6163ms)
+✔ video normalizers keep lightweight previews separate from full downloads (0.7116ms)
+✔ download file names are sanitized and stable for cache reuse (0.7918ms)
+✔ media file names keep different remote assets distinct even when names collide (0.4268ms)
+✔ media file names get a numeric suffix when the target folder already has that name (0.9563ms)
+✔ timeline payload targets the media bin, playhead, and empty tracks (0.7508ms)
+✔ media search snapshots are isolated by project and media type (1.0012ms)
+✔ legacy image-backed GIF snapshots request a refresh instead of opening JPEG URLs as video (0.3754ms)
+✔ legacy Pixabay sticker snapshots refresh before restoring expiring thumbnails (0.1666ms)
+✔ media archive items are global, type-filterable, and deduped by media identity (0.8138ms)
+✔ media archive items can be removed by card identity without affecting other items (1.9617ms)
+✔ multicam audio ranking selects the strongest noise-normalized microphone (1.5447ms)
+✔ multicam audio ranking ignores louder frames rejected by voice activity (0.5002ms)
+✔ multicam audio ranking suppresses a camera switch shorter than the minimum shot (3.4235ms)
+✔ multicam RMS parser preserves frame timestamps and finite decibels (0.6974ms)
+✔ multicam sequence recognition excludes empty and fileless audio track lanes (24.7622ms)
+✔ multicam mapping validation supports ExtendScript arrays without indexOf (7.2003ms)
+✔ multicam model keeps speaker labels separate from track mappings (2.7673ms)
+✔ multicam analyze payload records review-first workflow and GPU-only diarization requirements (0.4181ms)
+✔ multicam analyze payload preserves host-resolved range modes (0.5356ms)
+✔ multicam refresh reconciles speaker mappings by active sequence and audio tracks (0.5972ms)
+✔ multicam mappings are capped to usable audio video track pairs (0.2614ms)
+✔ multicam recognition shows only two default speakers until another is added (0.4696ms)
+✔ multicam refresh drops stale mappings outside current sequence tracks (0.3205ms)
+✔ multicam next speaker mapping uses the next available matching track number (0.234ms)
+✔ multicam analyze payload includes only visible valid mappings (0.3124ms)
+✔ multicam apply payload rejects stale sequence targets before timeline mutation (0.8095ms)
+✔ multicam apply payload carries the resolved analysis range and video-only policy (0.4412ms)
+✔ multicam seek payload targets the clicked segment start time (0.192ms)
+✔ Premiere host script is saved without a UTF-8 BOM (8.7436ms)
+✔ Premiere host script has valid JavaScript syntax (11.1225ms)
+✔ tool sidebar labels wrap fully inside content-height tabs (1.9747ms)
+✔ tool sidebar tabs stack icon above text and use the wider default rail (1.2983ms)
+✔ short panels reduce left tool tabs to compact text-only rows (3.3573ms)
+✔ left tool tabs expose unclipped hover and keyboard tooltips (10.8179ms)
+✔ left tool tooltip shows a titled two-line message and closes when a tab is selected (9.1487ms)
+✔ audio tool is moved into utility subtabs and exposes speed pitch controls (13.4626ms)
+✔ utility tab does not expose the removed anchor point subtab (20.9752ms)
+✔ subtitle Codex runner uses the shared portable CLI discovery policy (10.9943ms)
+✔ Given the settings panel, When it opens, Then Codex CLI is included in the unified installation status (14.2259ms)
+✔ Given a narrow localized settings header, When the close label is rendered, Then it stays on one line (2.4039ms)
+✔ legacy bridge Codex batch runners avoid injectable cmd command strings (1.5681ms)
+✔ multicam tool tab exposes speaker mapping, analysis review, and apply workflow (20.9106ms)
+✔ multicam track refresh uses active sequence tracks for speaker mapping (12.9562ms)
+✔ multicam renders non-empty cut candidates without leaking segment metadata scope (13.6781ms)
+✔ multicam starts with an explicit sequence recognition stage (13.2661ms)
+✔ multicam requires an explicitly applied project sequence before showing workflow controls (17.5018ms)
+✔ multicam rechecks a late audio model and shares the subtitle stepper treatment (15.5707ms)
+✔ multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata (8.2708ms)
+✔ multicam workflow compares mapped microphone loudness and keeps diarization unavailable (11.0427ms)
+✔ multicam track and speaker mapping rows stay readable in narrow panels (2.7724ms)
+✔ utility tool tab exposes folder organization preview before apply (16.3438ms)
+✔ paste sidebar action opens image selection modal before timeline insert (23.9209ms)
+✔ library timeline add moves to the next empty placement instead of failing at the playhead (14.6172ms)
+✔ paste image selection modal collects recent screenshots only and inserts selected candidate (22.1669ms)
+✔ paste images do not register the paste cache as a library source folder (9.2247ms)
+✔ utility folder organization host plans non-destructive Project panel moves (7.7052ms)
+✔ utility folder apply does not re-disable the panel with an immediate rescan (8.2542ms)
+✔ utility chapter marker stays disabled while its source remains archived (9.334ms)
+✔ utility chapter marker host stays unevaluated while its implementation remains archived (3.3448ms)
+✔ archived utility Codex and subtitle removal jobs retain their process caps (7.973ms)
+✔ audio speed pitch utility applies the calculated values to selected clips (12.4244ms)
+✔ audio utility starts with a collapsed pitch guide and synchronized speed presets (26.838ms)
+✔ audio pitch value guide renders with speed controls on the same utility audio screen (33.0705ms)
+✔ audio tab summarizes selected clips without repeated detail rows (35.0395ms)
+✔ Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects (13.1874ms)
+✔ Premiere host converts the requested Pitch Shifter display ratio to its normalized parameter value (12.2598ms)
+✔ Premiere host exposes multicam sequence, seek, and safe cut application functions (17.5214ms)
+✔ Premiere host rejects out-of-range multicam mappings instead of clamping phantom rows (18.1067ms)
+✔ panel removes generic Codex chat and local bridge workspace UI (25.3715ms)
+✔ panel startup no longer connects to Codex bridge or chat APIs (22.5712ms)
+✔ subtitle tab exposes compact Codex correction and translation controls (19.7869ms)
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (17.5064ms)
+✔ subtitle review actions and delivery controls live in separate stage panels (28.2786ms)
+✔ subtitle Codex adapter is scoped to subtitles and runs prompts through stdin (27.57ms)
+✔ subtitle Codex controls use grouped layout and expose actionable failure messages (21.5408ms)
+✔ subtitle tab groups creation preview postprocessing and history in workflow order (3.6901ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (21.4944ms)
+✔ subtitle review provides a direct move to the delivery caption action (19.0193ms)
+✔ subtitle delivery caption controls use a compact responsive command row (4.0025ms)
+✔ subtitle insights analyze the current result and Frame AI has no nested tabs (28.9521ms)
+✔ subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable (22.8002ms)
+✔ subtitle insight panel exposes platform-ready social copy sections (23.7655ms)
+✔ subtitle result workbench integrates preview and actions with a responsive rail (9.8013ms)
+✔ subtitle correction and translation keep original, corrected, and translated states separated (19.6581ms)
+✔ subtitle preview exposes version tabs and correction diff modal controls (29.6649ms)
+✔ subtitle status details live in the status modal instead of the persistent sequence controller (26.2808ms)
+✔ subtitle history persists Codex variants and correction diff metadata (17.8364ms)
+✔ subtitle import payload supports Korean, translated, bilingual, and split-track modes (21.9882ms)
+✔ translated preview keeps quick caption apply bilingual and preserves the original (10.7515ms)
+✔ chat and bridge CSS is removed from the feature-only panel (5.7151ms)
+✔ library tab keeps the catalog command bar without a bottom detail panel (10.7816ms)
+✔ library status shares the path row and command buttons never wrap (3.0898ms)
+✔ library selection stays in the catalog without opening a short-viewport detail area (10.349ms)
+✔ library selection stays in the catalog without restoring the removed project import toolbar action (7.1845ms)
+✔ library toolbar pins the current folder as a reusable source folder (9.369ms)
+✔ library sidebar omits favorites and project organize controls (10.7412ms)
+✔ library source sidebar switches between source folders and filesystem drives (11.0069ms)
+✔ library toolbar dropdown controls are not clipped in narrow panels (2.1416ms)
+✔ library preview media plays with audio enabled after user playback (5.1878ms)
+✔ library video cards preview immediately on hover without a play control (8.8456ms)
+✔ library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source (6.4986ms)
+✔ library files without previews use extension-specific document icons (9.9512ms)
+✔ library audio cards use a waveform icon without striped thumbnail backgrounds (6.9178ms)
+✔ library asset info actions add to the timeline or reveal the source file without covering the preview (13.4716ms)
+✔ Given a library asset card, When it is hovered, Then no native filename or path tooltip covers the preview (4.1105ms)
+✔ library location action passes the exact source path as a separate Windows Explorer select argument (8.5982ms)
+✔ library project imports preserve source bins while timeline adds use TFagent extension bins (8.2378ms)
+✔ library browse mode is fixed to a hidden folder view (9.9598ms)
+✔ library compact catalog never reserves space for a selection dock (6.0764ms)
+✔ library size control and bottom view switch support card and list views (11.6581ms)
+✔ library catalog keeps the asset browser usable in narrow and short windows (1.6297ms)
+✔ library folder cards connect as sources when dropped on the source list (7.8947ms)
+✔ library source folders can be reordered by drag and persist their order (6.9312ms)
+✔ library GIF video and MOGRT assets expose AEVIEWER-style hover previews (7.2674ms)
+✔ library source folders activate before scanning and refresh after chooser busy state clears (8.8352ms)
+✔ library design asset previews use safe SVG inspection and metadata fallbacks (6.8719ms)
+✔ library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically (7.9337ms)
+✔ library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only (10.8814ms)
+✔ library timeline availability gates the card hover action without a bottom status panel (11.6686ms)
+✔ library timeline add targets empty tracks instead of existing clips (10.6212ms)
+✔ library search state survives tool tab switches during the Premiere session (5.5457ms)
+✔ library asset selection does not rerender the whole asset page (6.0583ms)
+✔ silence workflow combines settings and scan into three guided stages (10.7082ms)
+✔ silence settings stay compact and command dock uses buttons above progress (2.2238ms)
+✔ silence workflow refreshes timeline ranges inside the analysis panel and clears stale sequence state (13.0646ms)
+✔ silence tab uses the subtitle-style sequence controller without retired work-mode cards (21.4008ms)
+✔ silence review panels can be resized horizontally (9.1224ms)
+✔ silence review exposes expanded list controls and subtitle context toggles (7.1895ms)
+✔ detected silence review starts collapsed after sequence or clip selection (8.4593ms)
+✔ silence threshold settings reset closed for each sequence or linked clip selection (5.7678ms)
+✔ completed silence scan expands review and clicked rows keep arrow-key navigation (7.5409ms)
+✔ silence review keeps context defaults hidden and uses compact three-column details (7.4844ms)
+✔ silence range rows use processed subtitle entries for previous and next context (6.2145ms)
+✔ silence subtitle context rendering follows before and after display options (5.1625ms)
+✔ silence range and target lists keep content-sized height (1.525ms)
+✔ silence removal shows every scanned clip group and applies all checked ranges (18.0022ms)
+✔ silence target row click toggles its checkbox before a scan (9.4804ms)
+✔ silence target list collapses split source fragments and scans each original source once (13.0301ms)
+✔ silence target list preserves a captured current clip on tab activation (15.7251ms)
+✔ silence removal keeps the legacy A1 workflow even when other audio tracks exist (6.3583ms)
+✔ silence scan skips missing-path split clips and shows progress (15.9849ms)
+✔ silence scan timeouts allow multi-hour source media (9.6552ms)
+✔ silence scan exposes cancel button and stops ffmpeg process (15.672ms)
+✔ silence cancellation invalidates late scan callbacks and returns the UI to idle (10.3707ms)
+✔ silence undo host fallback remains available but is no longer exposed in the panel (11.0221ms)
+✔ silence scan seeks bounded source ranges for split clips (6.063ms)
+✔ silence scan merges close fragments using the configured edit padding (10.2139ms)
+✔ silence scan keeps long-video ranges instead of truncating to the first 180 detections (8.7307ms)
+✔ silence host sorts all ranges before applying limits and fails closed on overflow (2.7344ms)
+✔ leading silence removal skips the unnecessary start razor cut (2.1326ms)
+✔ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (2.9577ms)
+✔ silence apply rejects stale sequence targets before deleting timeline items (8.3553ms)
+✔ silence seek and apply preserve checked target identity (12.8723ms)
+✔ silence apply validates target intersection and frame duration before cutting (4.2771ms)
+✔ silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences (2.9145ms)
+✔ silence range navigation supports timeline focus and arrow-key range stepping (17.984ms)
+✔ silence settings changes immediately invalidate scanned ranges and show padding (12.392ms)
+✔ subtitle tool is presented as subtitle under silence removal (2.8046ms)
+✔ subtitle models are limited to large-v3-turbo and medium (18.0529ms)
+✔ subtitle engine is wired to WhisperX (13.5252ms)
+✔ WhisperX installer exposes staged progress and a usable cancel action (16.9477ms)
+✔ WhisperX installer output maps to deterministic user-facing stages (11.2222ms)
+✔ WhisperX detection falls back to a healthy legacy managed venv during runtime migration (11.7301ms)
+✔ WhisperX installer unlocks after exit even when close never arrives (258.962ms)
+✔ WhisperX transcription is GPU-only (6.3181ms)
+✔ subtitle engine status uses async GPU probing to avoid blocking tab switches (6.5121ms)
+✔ subtitle generation exposes WhisperX language selection and defaults to Korean (5.2151ms)
+✔ subtitle workflow removes the NG candidate finder (6.1816ms)
+✔ subtitle workflow keeps NG analysis internal without exposing an NG tab (11.8757ms)
+✔ subtitle controls keep source refresh usable while engine status is checked (5.4991ms)
+✔ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (14.3243ms)
+✔ subtitle generation stays gated while sequence sources are refreshing (6.3906ms)
+✔ subtitle generation accepts the selected refreshed range instead of requiring In Out (5.6943ms)
+✔ subtitle current clip control explains its fixed snapshot behavior inline (1.6855ms)
+✔ subtitle command dock hides the redundant caption delivery action after SRT generation (4.9704ms)
+✔ subtitle source keeps range choices in rows with a fixed current clip snapshot (8.9441ms)
+✔ subtitle target refresh fails closed before generation or caption recognition (5.284ms)
+✔ subtitle split settings are available before generation and can reflow existing results (7.1067ms)
+✔ subtitle split UI conditionally reveals settings and supports gap filling (6.2383ms)
+✔ subtitle max character input does not overwrite direct typing before change (6.3994ms)
+✔ subtitle workflow no longer exposes NG detection helpers in the panel (4.9457ms)
+✔ subtitle NG candidates recalculate after preview edits without automatic timeline changes (4.2916ms)
+✔ caption payload uses processed subtitle entries without NG filtering (7.9369ms)
+✔ subtitle backups can be exported as JSON and imported back into the caption workflow (5.6738ms)
+✔ subtitle tab exposes project subtitle history controls (5.3682ms)
+✔ subtitle history rows show sequence identity, duration, and a read-only preview action (6.3939ms)
+✔ subtitle history preview modal opens without import or filesystem side effects (6.3854ms)
+✔ subtitle NG candidate rows wrap content instead of clipping fixed-height rows (5.0188ms)
+✔ subtitle history is keyed by saved Premiere project path and isolated per project (5.3518ms)
+✔ subtitle generation prepares a unique run while sequence storage keeps one successful slot (4.8217ms)
+✔ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (7.1954ms)
+✔ explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence (5.8499ms)
+✔ restored subtitle history is immediately usable for preview, caption import, and SRT export (4.8314ms)
+✔ unsaved Premiere projects show that project subtitle history is limited until the project is saved (6.7141ms)
+✔ subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder (6.9221ms)
+✔ subtitle backup import validates JSON shape and reports Korean errors (5.5857ms)
+✔ subtitle tab exposes a compact word list subtab (7.8995ms)
+✔ subtitle preview renders scrollable timecode and caption rows instead of plain text (5.7636ms)
+✔ subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions (8.976ms)
+✔ subtitle preview applies normal, text-edit, and split-merge as one global mode (6.7514ms)
+✔ subtitle preview persistence fails closed and requires caption reapply after an edit (3.8918ms)
+✔ subtitle preview edits are the caption import source of truth (6.6125ms)
+✔ subtitle preview row click seeks the timeline using range offset (5.8345ms)
+✔ subtitle noun chips seek the first occurrence on the active timeline (4.7172ms)
+✔ subtitle range resolution refreshes live selected clip bounds after a trim (5.1268ms)
+✔ delivery caption apply exposes the supported delivery modes (4.5128ms)
+✔ caption action builder executes Korean, translated, and bilingual outputs (5.0258ms)
+✔ subtitle preview split keeps focus on the split row and merge avoids unconditional spacing (5.69ms)
+✔ subtitle preview arrow keys move editing focus between caption rows (5.2415ms)
+✔ subtitle preview and NG candidate lists allocate readable vertical space without clipping (1.6424ms)
+✔ subtitle word list can be filtered by repeated word count (5.1908ms)
+✔ subtitle generation uses timeline ranges instead of individual audio clips (8.7836ms)
+✔ subtitle range resolve uses the selected payload range without relisting the sequence (5.3414ms)
+✔ subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh (8.4625ms)
+✔ subtitle creation and sequence-caption recognition require a validated selected sequence (6.0997ms)
+✔ subtitle resolve and caption import reject sequence-mismatched timing targets (9.5811ms)
+✔ subtitle sequence ranges normalize Premiere tick-string times before building targets (1.4682ms)
+✔ subtitle caption import keeps SRT times relative and offsets the track by timeline start (5.8202ms)
+✔ subtitle tab can recognize captions already present on the active sequence (6.8035ms)
+✔ WhisperX worker keeps ASR and CPU alignment models warm between short clips (5.9891ms)
+✔ subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes (5.9014ms)
+✔ subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices (6.7502ms)
+✔ subtitle generation uses the managed WhisperX runner instead of global Python PATH installs (4.6206ms)
+✔ subtitle WhisperX child process forces UTF-8 output for Japanese transcription (4.8715ms)
+✔ subtitle generation reads WhisperX JSON word timings for preview and captions (7.4736ms)
+✔ subtitle generation exposes progress feedback while WhisperX is running (8.4076ms)
+✔ subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing (6.3176ms)
+✔ subtitle Codex busy state does not block default generation controls (4.6074ms)
+✔ subtitle generation enters busy state before async preparation and always clears it (4.5055ms)
+✔ subtitle generation fails closed for missing or unparsable WhisperX output (4.3547ms)
+✔ subtitle process progress uses a simple sequential bar and cleans up stale child processes (8.085ms)
+✔ subtitle generation exposes a cancel action that stops active process trees and restores the UI (7.1116ms)
+✔ design template tab and save/apply workflow are removed from the panel (9.1207ms)
+✔ panel search fields preserve Korean IME composition (4.0863ms)
+✔ Premiere CEP panel uses the IMM32 input path for Korean IME composition (0.3616ms)
+✔ photo media tool is present with search types and provider controls (5.1503ms)
+✔ photo media type buttons stay compact so results have vertical space (2.5665ms)
+✔ photo media results persist card and list layouts with a shared size slider (8.5228ms)
+✔ photo media video and GIF cards play seekable previews on hover and keyboard focus (5.2621ms)
+✔ media search keeps per-project tab snapshots and exposes a global archive (5.6076ms)
+✔ settings panel omits silence defaults and exposes masked provider API key controls (4.2894ms)
+✔ media search code does not hard-code provider API keys and reuses Premiere library flow (5.1323ms)
+✔ photo media imports use a dedicated bin and empty-track playhead insertion (5.5728ms)
+✔ TTS tool exposes GPU voice controls and generated result list (6.0096ms)
+✔ TTS workflow exposes progress, auto breath normalization without a duplicate preview, scrollable script input, and subtabs (6.5798ms)
+✔ TTS restores existing generated results into the visible results tab on first open (5.8013ms)
+✔ panel boot error handler does not reference scan-local cancel tokens (5.1015ms)
+✔ TTS voice tab uses card selection with compact independent preview controls (14.1776ms)
+✔ TTS voices use Korean labels separated from engine voice ids (6.2579ms)
+✔ TTS voice preview samples use one fixed Korean sample sentence (6.7855ms)
+✔ TTS generation is GPU-only and does not provide a CPU fallback path (10.3215ms)
+✔ TTS generation separates soft timeout from hard cap and recovers completed wav output (9.0458ms)
+✔ TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes (7.8009ms)
+✔ TTS engine status uses async probing instead of blocking tab entry (11.8255ms)
+✔ TTS speed and quality are adjustable with inline values in UI, payload, and adapter (10.7198ms)
+✔ TTS result list action buttons keep readable widths in narrow panels (1.321ms)
+✔ TTS generated results can be deleted without removing unmanaged files (6.1395ms)
+✔ TTS voice samples use fixed generated files at natural phrase length and do not enter the result list (7.5917ms)
+✔ TTS timeline payload inserts each result at the playhead into an empty audio track (9.372ms)
+✔ TTS result list presents clearer file identity and primary actions (7.8039ms)
+✔ subtitle, local TTS, and cloud TTS use isolated managed Python venvs (5.2613ms)
+✔ subtitle and TTS generation auto-provision missing engines on first use (6.0059ms)
+✔ TTS host functions import into a dedicated Premiere Bin (2.2401ms)
+✔ text highlight feature is removed from panel and host surfaces (6.5647ms)
+✔ sequence-scoped subtitle history loads its model and writes a version 2 atomic index (3.8285ms)
+✔ subtitle replacement publishes only after sequence history persistence succeeds (4.1487ms)
+✔ loaded subtitle downstream actions require exact selected and active sequence ownership (5.9474ms)
+✔ shared primary actions use a dark high-contrast surface across tabs (1.1074ms)
+✖ project media explorer exposes an ordered accessible host-backed inventory (16.3175ms)
+✔ Project Media Premiere reveal helper is safe for Windows PowerShell 5.1 script decoding (0.4257ms)
+✔ project media rows show one representative usage per sequence and navigate to it (6.1457ms)
+✔ Paste host works when ExtendScript has no JSON global (5.4684ms)
+✔ Frame AI host works when ExtendScript has no JSON global (6.7541ms)
+✔ Paste settings expose a 1-to-10 screenshot-count dropdown with six selected by default (2.9867ms)
+✔ Paste screenshot count loads, clamps, and persists through local settings (3.006ms)
+✔ Paste collection uses the saved screenshot count for both scans and the merged result (4.4908ms)
+✔ Given an active Premiere project host, When the host contract is loaded, Then list and select Project Media actions are exported (14.1762ms)
+✔ Given media placed across project sequences, When Project Media is listed, Then every sequence track and timeline range is returned (12.2756ms)
+✔ Given nested project bins and mixed ProjectItems, When media is listed, Then Library-supported media and path-backed unknown candidates remain (8.0271ms)
+✔ Given guarded offline and duration APIs, When one item throws, Then status fallback and source-range isolation stay truthful (7.6606ms)
+✔ Given a ProjectItem whose no-argument media path is empty, When indexed fallback is available, Then the indexed path is used (5.5412ms)
+✔ Given a live project root, When bins and items mutate between calls in one sandbox, Then the refresh sees current count and parent bin paths (8.3829ms)
+✔ Given every Library-supported video extension, When project media is listed, Then each extension is returned as client-ready video (7.6853ms)
+✔ Given every Library-supported visual still extension, When project media is listed, Then each extension is returned as client-ready image (9.0131ms)
+✔ Given every remaining Library-supported extension, When project media is listed, Then audio, project, and other file families are retained (11.4894ms)
+✔ Given a nested clip nodeId, When project reveal is requested, Then the host prepares Source Monitor and confirms only Premiere's resulting Project selection (6.3588ms)
+✔ Given a root clip and a saved project name, When project reveal is requested, Then the host focuses Premiere's Window Project submenu name (6.134ms)
+✔ Given a stale Project Media identity, When selection is requested, Then the host returns an actionable error and changes no selection (7.7369ms)
+✔ Given a bounded project scan, When limit values are malformed or oversized, Then the host clamps the scan and reports truncation (14.7168ms)
+✔ Given no active project or root, When listProjectMedia is called, Then it returns an empty non-error response (15.3529ms)
+✔ Given a malformed request string, When the exported wrapper parses it, Then it reports the error without throwing (18.4008ms)
+✔ Given the Project Media boundary, When the model is loaded, Then its complete public API is explicit (3.1933ms)
+✔ Given project and source paths, When display helpers format them, Then bins use rooted backslashes and source filenames are removed (0.402ms)
+✔ Given CommonJS and browser loaders, When the UMD model is loaded, Then both environments expose the API (2.6935ms)
+✔ Given raw candidates with explicit and fallback fields, When normalized, Then boundaries are canonical without mutating input (1.0732ms)
+✔ Given split clip usages across sequences, When normalized, Then usage counts and groups represent distinct sequences (0.2527ms)
+✔ Given malformed and unknown candidates, When normalized, Then unknown candidates are retained with safe nullable fields (0.3106ms)
+✔ Given Library file families, When project media items are normalized, Then audio, project, and other labels remain available to the format column (0.3292ms)
+✔ Given normalized candidates, When extension and bin/status options are derived, Then counts and option order are deterministic (0.9091ms)
+✔ Given name/path search, multiple extensions, a bin, and online status, When a view is derived, Then every predicate is ANDed and extensions are ORed (1.3454ms)
+✔ Given duplicate project media sort keys, When each key is sorted both directions, Then null durations stay last and ties use name then ID (0.904ms)
+✔ Given stale filters and available options, When filters are normalized or reconciled, Then reset defaults and pruning are stable (0.5467ms)
+✔ Given no project media input, When a view is derived, Then the empty state has zero counts and no items (0.5062ms)
+✔ runtime lock pins downloadable archives and Python packages (2.2774ms)
+✔ runtime helpers isolate Python features and share only FFmpeg (17.4066ms)
+✔ component venv creation seeds pip and repairs an existing unseeded environment (0.8018ms)
+✔ runtime removal is explicit and installer output is release-first (0.7076ms)
+✔ settings opens with one runtime health center and a serialized automatic repair action (20.2442ms)
+✔ Given a short settings panel, When settings are opened, Then three accessible tabs keep one settings group visible (18.0473ms)
+✔ setup center includes Codex in machine-readable status and the same runtime repair flow (1.0971ms)
+✔ runtime setup progress preserves the exact active or failing component (11.6276ms)
+✔ silence removal exposes dependency errors visually and refuses an unverified FFmpeg command (17.2639ms)
+✔ sequence vault exports, discovers the emitted GUID, restores source, and imports (17.3216ms)
+✔ sequence vault sanitizes package folder names (1.4016ms)
+✔ sequence vault parses frame timecode and rejects invalid frames (0.6008ms)
+✔ sequence vault formats package folder sizes for compact UI (0.2214ms)
+✔ sequence vault accepts only complete versioned manifests (0.4938ms)
+✔ sequence vault filters by collection and search query (1.4282ms)
+✔ silence target listing follows the subtitle tab selected, In/Out, and full range order (22.4478ms)
+✔ linked video and audio selection is reported as one current clip (9.7003ms)
+✔ subtitle range counts a linked Premiere selection as one clip when TrackItem metadata differs (11.0517ms)
+✔ subtitle selected range exposes every logical selected clip for the clip list (9.1654ms)
+✔ silence target resolution re-reads In/Out and crops FFmpeg source bounds exactly (8.9058ms)
+✔ selected silence range writes the live selection to sequence In/Out before A1 resolution (8.8309ms)
+✖ silence panel keeps live range rows without duplicate refresh choices (17.6635ms)
+✔ post-commit silence refresh uses a short timeout so follow-up controls unlock promptly (14.7796ms)
+✔ silence tab omits the duplicate work-mode switch while retaining clip automation internals (31.2608ms)
+✔ selected-clip silence automation stages edits in a temporary subsequence (3.5838ms)
+✔ selected-clip host confirms one linked group and rejects stale selection (19.5785ms)
+✔ selected-clip silence scan accepts one audio-only timeline clip (9.1247ms)
+✔ silence removal refreshes the staging timeline after QE razor DOM misses (17.6546ms)
+✔ silence scan reports ffmpeg failures even when stderr contains diagnostics (10.3772ms)
+✔ silence current-selection host error is localized for every supported UI language (11.8558ms)
+✔ photo media search submits plain Enter after Korean IME composition (7.8272ms)
+✔ silence removal pauses at the current range and resumes from the next unfinished range (14.6859ms)
+✔ silence apply button becomes stop, finalizing, and restart controls (15.0737ms)
+✔ applying another sequence discards the paused transaction before loading its targets (16.973ms)
+✔ silence stop writes a cooperative cancel flag that the host checks before destructive work (11.7945ms)
+✔ sequence silence clip list does not auto-check a clip Premiere did not select (20.1126ms)
+✔ silence removal requests a second host pass when QE cuts are not visible in the regular DOM yet (12.1501ms)
+✔ silence removal offsets QE razor timecode by the sequence zero point (10.2105ms)
+✔ Premiere 25.6 QE razor uses the one-argument contract and verifies a real split (8.6106ms)
+✔ Frames display mode never sends a numeric frame count to Premiere QE razor (8.2207ms)
+✔ QE razor uses Premiere formatted timecode for the sequence display rate (8.8872ms)
+✔ silence removal refuses to razor when QE is focused on another sequence (7.3847ms)
+✔ fractional frame-rate silence removal fails closed without Premiere formatted timecode (7.2491ms)
+✔ 60 fps silence cuts generate QE timecodes without moving the timeline playhead (8.8045ms)
+✔ silence removal deletes the split segment on the second host pass (7.2551ms)
+✔ silence removal retries only ranges still hidden after a partial DOM refresh (4.3153ms)
+✔ linked audio and video removal ripples every affected track once per silence range (6.5258ms)
+✔ silence removal keeps linked tracks aligned across two clips and preserves their gap (5.9029ms)
+✔ silence removal relinks every surviving audio and video segment after QE razor cuts (4.4121ms)
+✔ sequence silence removal keeps retrying only DOM-hidden ranges and rejects incomplete deletion (11.5464ms)
+✔ 60 fps linked A/V removes dozens of delayed-DOM ranges across two source clips without losing the gap (73.6701ms)
+✔ 60 fps QE boundary flooring does not leave one-frame source tails after dozens of linked A/V removals (55.8115ms)
+✔ a linked-track remove failure rolls the whole silence transaction back without consuming prior user undo (34.9227ms)
+✔ client silence coordinator begins a transaction, verifies the real tracks, and auto-rolls back failures (11.3854ms)
+✔ client silence coordinator keeps the committed sequence and completion result visible (14.2975ms)
+✔ uses requested silence removal defaults (0.8118ms)
+✔ summarizes keep and remove counts from silence range check state (0.6828ms)
+✔ groups silence ranges by target clip for review list rendering (0.298ms)
+✔ groups split audio target fragments into one scannable source row (1.5243ms)
+✔ groups renamed split fragments by their original project item identity (0.1635ms)
+✔ silence target revision changes only when the timeline target snapshot changes (0.3317ms)
+✔ range grouping matches target ids inside a grouped split source row (0.1621ms)
+✔ extracts silence sequence identity from grouped target payloads (0.2137ms)
+✔ keeps silence target source groups separated by sequence identity (0.2397ms)
+✔ orders silence analysis ranges like the subtitle tab: selected, In/Out, then full sequence (0.2698ms)
+✔ crops silence analysis targets to the exact selected timeline range (0.3022ms)
+✔ subtitle correction prompt forbids timecode and caption-count changes (2.6337ms)
+✔ subtitle correction prompt supports selectable source languages (1.1149ms)
+✔ subtitle correction prompt includes filler cleanup only when requested (0.2414ms)
+✔ subtitle correction prompt guides similar transcriptions toward user preferred terms (0.319ms)
+✔ subtitle correction prompt stays byte-identical when reference context is absent (0.3432ms)
+✔ subtitle correction prompt adds bounded quoted matched context with advisory safety rules (2.8763ms)
+✔ subtitle translation prompt never receives correction reference context (0.4433ms)
+✔ subtitle translation prompt exposes a small target language set and preserves timing (0.3692ms)
+✔ subtitle Codex output validation rejects changed timecodes (1.5605ms)
+✔ subtitle Codex output validation rejects caption count changes (0.6212ms)
+✔ subtitle Codex output validation accepts text-only edits and preserves timings (0.5204ms)
+✔ subtitle filler cleanup output still preserves timing and order (0.2707ms)
+✔ subtitle insight prompt preserves caption order timing and asks for title description keywords (0.585ms)
+✔ subtitle insight validation normalizes Codex JSON into copy-ready sections (0.6269ms)
+✔ subtitle installer script is saved without a UTF-8 BOM (1.3035ms)
+✔ subtitle installer provisions WhisperX in a managed environment (0.4703ms)
+✔ subtitle installer handles FFmpeg without forcing the system PATH (0.2418ms)
+✔ subtitle installer requires CUDA PyTorch and does not fall back to CPU (0.1974ms)
+✔ subtitle installer repairs CUDA Torch after WhisperX dependency resolution (0.269ms)
+✔ Given sequenceID and sequenceKey When ownership is built Then sequenceID wins (1.8305ms)
+✔ Given no sequenceID When ownership is built Then sequenceKey is the fallback (0.3765ms)
+✔ Given a sequence-name-only record When ownership is read Then it is rejected (0.2798ms)
+✔ Given legacy record shapes When ownership is read Then target and active sequence are supported (0.2307ms)
+✔ Given a target fallback key and active sequenceID When record ownership is read Then sequenceID wins (0.2031ms)
+✔ Given duplicate legacy records When collapsed Then only the newest valid record per sequence remains (10.8129ms)
+✔ Given two sequence slots When one sequence is replaced Then the other sequence is unchanged (0.2231ms)
+✔ Given records for multiple sequences When one is requested Then exact strong ownership is required (0.1277ms)
+✔ Given one record per sequence When a v2 index is built Then every slot carries ownership metadata (0.2544ms)
+✔ subtitle insight prompt requests platform-specific social formats from timed captions (1.1844ms)
+✔ subtitle insight validation normalizes platform outputs and title intent groups (1.1774ms)
+✔ normalizes subtitle split settings to supported modes and ranges (2.8514ms)
+✔ default subtitle reflow uses semantic split mode (1.9573ms)
+✔ semantic mode keeps entries under max character count (0.5061ms)
+✔ semantic and max-character modes prefer phrase boundaries instead of blind slicing (0.6089ms)
+✔ semantic mode uses WhisperX word timing for split caption boundaries (2.4446ms)
+✔ WhisperX JSON word timestamps drive split caption timings (0.7325ms)
+✔ max-character reflow follows uneven WhisperX word timing and natural phrase boundaries (0.8479ms)
+✔ partial WhisperX word timestamps retain every word and interpolate only missing intervals (0.5426ms)
+✔ missing word timestamps use parent-bounded text-weighted fallback instead of equal caption durations (0.3896ms)
+✔ word-aware max-character reflow preserves mixed no-space source text (0.535ms)
+✔ punctuation tokens stay with spoken text and never become a leading caption (0.478ms)
+✔ changing max-character settings always reflows the original WhisperX word timeline (0.5963ms)
+✔ parses WhisperX SRT timestamps that use dot milliseconds for Japanese output (0.3395ms)
+✔ splits SRT entries by Korean and English sentence punctuation (0.541ms)
+✔ reflows generated subtitles by maximum character count without rerunning transcription (0.2197ms)
+✔ formats reflowed entries back to SRT for preview and Premiere import (0.2941ms)
+✔ splits an edited preview subtitle at the caret offset and keeps timing inside the original entry (0.5116ms)
+✔ splits an edited preview subtitle at the center of a WhisperX word gap (0.4846ms)
+✔ resolves an exact word boundary only when both resulting captions stay usable (0.159ms)
+✔ drops incompatible WhisperX word timing when a short word boundary uses proportional timing (0.1503ms)
+✔ rejects preview subtitle splits that would create an empty side (0.1778ms)
+✔ does not split a one-word subtitle at its terminal word boundary (0.1427ms)
+✔ merges an edited preview subtitle with the next entry and extends its end time (0.45ms)
+✔ merges word-timed preview subtitles without losing their word boundaries (0.3487ms)
+✔ merges Korean preview subtitles with one normalized word space (0.2008ms)
+✔ display timing pads captions without negative starts or overlap (0.4375ms)
+✔ display timing can fill gaps between captions when enabled (0.0991ms)
+✔ semantic reflow still supports display timing padding and gap fill (0.1694ms)
+✔ detects Korean retry, short interruption, and repeated NG candidates (0.9842ms)
+✔ NG candidates include keyword, severity, confidence, and nearby caption context (0.499ms)
+✔ detects repeated takes with a short filler line between them (0.2668ms)
+✔ does not mark normal repeated explanation as NG repeat without retry context (0.1261ms)
+✔ detects retry repeat only when retry context makes the first take disposable (0.2082ms)
+✔ does not mark short shared words as repeated NG (0.0951ms)
+✔ does not mark long-gap repeated lines as NG repeat (0.0708ms)
+✔ NG candidate reasons are concrete Korean explanations (0.1451ms)
+✔ NG candidate selection is preserved in apply payload (0.2813ms)
+✔ builds a compact subtitle word list from processed entries (7.8707ms)
+✔ builds subtitle word list from SRT text and filters by query (0.5983ms)
+✔ subtitle word list keeps noun candidates only and records the first caption time (0.3441ms)
+✔ subtitle duration single applies a rounded duration without changing starts or metadata (0.8572ms)
+✔ subtitle duration single clamps to the next caption start and reports the clamp (0.0875ms)
+✔ subtitle duration single clamps to the finite selection end (0.1285ms)
+✔ subtitle duration uses the original maximum end when the bound end is Infinity (0.1815ms)
+✔ subtitle duration all applies atomically to every caption (0.2459ms)
+✔ subtitle duration deletes the entire words property when timed words do not fit the new span (0.2948ms)
+✔ subtitle duration preserves every in-range words array and its item shape (0.3996ms)
+✔ subtitle duration rejects invalid inputs with typed failures and unchanged entries (0.5719ms)
+✔ subtitle duration rejects invalid starts, ordering, and overlap (0.1771ms)
+✔ subtitle duration batch rolls back when any available slot is shorter than 0.2 seconds (0.1773ms)
+✔ subtitle duration accepts an exact 0.2 second single slot despite binary floating point (0.1188ms)
+✔ subtitle duration accepts exact 0.2 second slots for every batch entry (0.1474ms)
+✔ subtitle duration preserves valid metadata-only timed words (0.1579ms)
+✔ subtitle duration results keep the documented timing result shape (0.14ms)
+✔ subtitle word list excludes Korean predicates, modifiers, and adverbs while retaining nominal stems (0.7286ms)
+✔ reference session starts OFF, paste stays opt-out, uncheck retains text, and clear resets the owner (91.347ms)
+✔ reference sessions restore only the exact strong owner and reject superseded regenerate analysis (66.9134ms)
+✔ cancel preserves the current draft, rejects late analysis, and unload removes every session (52.2687ms)
+✔ enabled Generate captures one owner-bound snapshot without leaking the sentinel to storage or history (80.9535ms)
+✔ reference OFF preserves the managed-worker audio-only generation contract (157.7098ms)
+✔ reference OFF preserves the forced direct-CLI audio-only generation contract (131.7746ms)
+✔ reference ON publishes typed empty and oversize skips only after the audio-only result (78.9918ms)
+✔ reference ON valid analysis stays post-reflow, single-pass, in-memory, and ASR-unhinted (152.9274ms)
+✔ analyzer throw and low coverage publish sanitized audio-only warnings without changing output (114.7336ms)
+✔ cancel while reference analysis is pending preserves the prior result and publishes no sidecar (35.5172ms)
+✔ owner switch while reference analysis is pending rolls back without history or late analysis (35.3221ms)
+✔ ASR and history failures preserve rollback and never publish pending reference analysis (100.5992ms)
+✔ manual Codex correction context is owner-bound, ready-only, quoted, and capped (67.7616ms)
+✔ reference context reaches Codex only after explicit manual correction (58.1233ms)
+✔ existing subtitle split and merge operations preserve the baseline timing contract (1.5295ms)
+✔ exports the deterministic reference analyzer contract and frozen limits (4.0765ms)
+✔ normalizes BOM, CRLF, CR, trim, and NFC before tokenization (4.2159ms)
+✔ returns typed empty and malformed reference fallbacks (0.4683ms)
+✔ enforces the 50,000 code-point bound before normalization (26.3148ms)
+✔ tokenizes Hangul, Japanese/CJK, Latin, and astral-prefix offsets deterministically (0.9756ms)
+✔ reads optional WhisperX word scores as an immutable sidecar (0.9427ms)
+✔ suggests one Korean proper-noun substitution between exact anchors (3.7186ms)
+✔ suggests an English product term without treating ASR score as acoustic proof (1.3205ms)
+✔ supports Japanese and CJK substitutions with deterministic character tokens (1.2254ms)
+✔ marks numeric mismatches number-sensitive and review-only (4.6058ms)
+✔ marks differing unit notation beside an exact number as number-sensitive (1.4428ms)
+✔ does not weaken one-to-one gates for compact number-unit notation (0.723ms)
+✔ does not turn missing, extra, or adlib tokens into suggestions (1.3618ms)
+✔ rejects reordered reference sections instead of proposing reorder substitutions (0.4931ms)
+✔ rejects a mixed local reorder instead of disguising it as substitutions (0.6126ms)
+✔ ignores duplicate anchors and falls back when safe unique coverage is absent (0.2958ms)
+✔ produces the same suggestion when every ASR word score is absent (0.8035ms)
+✔ returns low-coverage fallback and no reference-only output (0.2806ms)
+✔ gates 6999 of 20000 exact matches on the unrounded 0.34995 ratio (272.6113ms)
+✔ accepts exactly 7000 of 20000 exact matches at the 0.35 boundary (269.2497ms)
+✔ caps cumulative bounded-DP work at 65,536 cells (5.9715ms)
+✔ rejects local token gaps above 64 without attempting unbounded DP (0.6987ms)
+✔ requires exact anchors on both sides within eight tokens (0.5722ms)
+✔ never mutates entries, count, order, timing, or words and never returns captions (0.6397ms)
+✔ bounds matched reference context to 2,000 code points (12.9187ms)
+✔ treats prompt-like reference text as inert tokens and retains no stale state (0.6157ms)
+✔ returns a typed fallback for malformed transcript input (0.0935ms)
+✔ subtitle create stage preserves existing generate controls and order (2.8093ms)
+✔ subtitle reference script is an unchecked opt-in immediately before generation (1.4855ms)
+✔ reference script dependent controls start hidden or disabled with stable accessible hooks (1.0771ms)
+✔ reference script opt-in has a UI-only enable and clear binding (1.3156ms)
+✔ subtitle reference model is loaded before the controller without disturbing script order (0.5768ms)
+✔ subtitle reference copy has ko/en/ja translations for the opt-in lifecycle (1.9448ms)
+✔ subtitle reference styles are scoped and responsive without introducing overflow (0.932ms)
+✔ reference suggestion section exposes an accessible processed-review surface (3.0765ms)
+✔ processed Apply uses the existing persisted edit path and changes only one token (69.392ms)
+✔ non-processed and bilingual previews show processed-only guidance without Apply (73.7977ms)
+✔ stale edit, owner, run, result, caption, original text, and invariant mismatch reject before commit (189.3379ms)
+✔ subtitle guided workbench waits for explicit sequence apply (25.8131ms)
+✔ subtitle review integrates actions with preview and isolates secondary tabs (29.2922ms)
+✖ subtitle delivery stage exclusively exposes caption and file export controls (11.026ms)
+✔ subtitle sequence refresh follows a changed active timeline and invalidates stale work (22.5448ms)
+✔ subtitle range refresh verifies selected, returned, and currently active sequence keys (13.0973ms)
+✔ Given one project with multiple sequences, When inventories are upserted, Then each sequence remains reusable under one project key (3.8362ms)
+✔ Given a refreshed sequence, When the structure fingerprint changes, Then the shared store replaces the stale revision (0.8698ms)
+✔ Given a timeline mutation, When the active inventory is invalidated, Then consumers cannot reuse stale structure (0.8442ms)
+✔ Given malformed or unsafe inventory identity, When it crosses the shared boundary, Then it fails closed (1.0476ms)
+✔ cloud TTS setup is uv-managed, state-driven, and secret-free (2.3709ms)
+✔ cloud TTS treats missing first-run worker dependencies as not ready (0.9369ms)
+✔ cloud TTS worker supports the managed Python 3.11 runtime (4.3379ms)
+✔ install and package source manifests carry the worker without bridge (3.8872ms)
+✔ Given the settings panel, When rendered, Then both cloud TTS credentials expose save and live connection controls (3.472ms)
+✔ Given provider credentials, When connection requests are built, Then official read-only endpoints and auth headers are used (0.7085ms)
+✔ Given entered keys, When saved, Then local settings and worker environment receive them without leaving plaintext in inputs (2.0108ms)
+✔ Given saved keys, When both provider checks succeed, Then each provider shows a connected state (1.3ms)
+✔ Given an invalid provider key, When connection fails, Then the UI reports a safe authentication error without the key (0.5786ms)
+✔ TTS installer script is saved without a UTF-8 BOM (1.9691ms)
+✔ TTS installer uses a managed venv and installs GPU TTS dependencies (0.8648ms)
+✔ TTS installer pins its isolated CUDA runtime from the shared lock (0.3932ms)
+✔ one-click panel install skips optional Python engines and links first-install guidance (3.0407ms)
+✔ TTS installer skips repeated automatic setup when engine and samples are ready (0.6943ms)
+✔ TTS installer prepares fixed Korean voice samples at natural phrase length (0.57ms)
+✔ Premiere installer runs TTS automatic setup without making extension install fail (4.8207ms)
+✔ panel TTS install verifies the engine while the install busy state is active (22.7667ms)
+✔ current Supertonic TTS controls remain a compatibility boundary (4.3598ms)
+✔ provider shell loads catalog modules before the panel controller (0.3824ms)
+✔ voice tab exposes three providers and remote catalog controls (2.4417ms)
+✔ provider selector keeps all three engines on one row in narrow panels (1.0407ms)
+✔ provider option panels are conditional and Supertonic keeps fixed settings without favorites (1.0897ms)
+✔ catalog CSS defines token-based responsive 1/2-column cards, overflow guards, and visible focus (0.8779ms)
+✔ catalog grid wins the complete cascade at production viewport widths (0.719ms)
+✔ medium catalog widths reflow the toolbar instead of clipping favorite controls (0.4144ms)
+✔ catalog cards use the compact hybrid spacing while preserving wrapped metadata (0.8803ms)
+✔ remote selected cards render a visible check without adding another click target (4.157ms)
+✔ remote cards localize canonical metadata and expose a visible non-emoji gender badge (7.0036ms)
+✔ switching remote providers starts the destination catalog on page one (6.678ms)
+✔ Given a saved Premiere project, When its TTS workspace is resolved, Then files and history live beside that project (2.3731ms)
+✔ Given an unsaved project, When its TTS workspace is resolved, Then generation is blocked instead of falling back globally (0.6619ms)
+✔ Given a provider command, When invoked, Then exact v1 JSON reaches one managed process without secrets (24.4827ms)
+✔ Given every public operation, When called, Then commands are provider-scoped and payload extras are rejected (32.2407ms)
+✔ Given malformed or multiple stdout envelopes, When the child closes, Then strict typed errors reject them (24.6487ms)
+✔ Given a worker error envelope, When parsed, Then its sanitized provider error remains typed (7.9758ms)
+✔ Given unsafe success data or a mismatched provider, When parsed, Then the unknown worker result is rejected (3.4489ms)
+✔ Given arbitrary worker error text, When parsed, Then response bodies and secret sentinels are not surfaced (1.0843ms)
+✔ Given a running request, When superseded or provider-switched, Then tree/audio cleanup occurs and stale completion is ignored (19.0664ms)
+✔ Given a hung worker, When timeout fires, Then it is killed and maps without leaking stderr secrets (34.6942ms)
+✔ Given missing runtime or worker, When invoked, Then a typed setup error is reported before spawn (5.377ms)
+✔ Given nonzero or oversized worker output, When completed, Then bounded generic errors isolate providers (15.8702ms)
+✔ Given lifecycle changes, When queried, Then status exposes no payload, path, environment or secret (8.898ms)
+✔ remote generation includes provider identity and the complete supported option contract (15.2578ms)
+✔ shared ElevenLabs generation exposes an inline explicit save action and retries exactly once (6.2584ms)
+✔ saved shared voice retry copies frozen catalog data instead of mutating it (6.2017ms)
+✔ shared voice save action stays reachable from the visible generate panel and clears with its context (4.6478ms)
+✔ provider result is validated before entering the existing result and Premiere import path (11.0396ms)
+✔ Supertonic exposes inline speed and quality values and passes selected settings to synthesis (6.7704ms)
+✔ Supertonic generation exposes semantic split metrics and produces timed segment audio (5.4205ms)
+✔ TTS results expose sentence editing, language selection, and regeneration in the project workspace (3.1169ms)
+✔ TTS sequence insertion can add the generated SRT as a Premiere caption track at the audio start (1.9553ms)
+tts provider runtime manifest tests passed
+✔ tests\tts-provider-runtime-manifest.test.js (208.9518ms)
+✔ normalizes long Korean TTS text into breathable segments without punctuation (2.4301ms)
+✔ preserves empty, punctuated, and line-broken TTS text safely (0.7843ms)
+✔ Given generated copy, When opened in results, Then it becomes editable sentence units without losing punctuation (1.5683ms)
+✔ Given short Korean sentences, When prepared for Supertonic, Then tiny word-like fragments merge into one semantic segment (3.9286ms)
+✔ Given long Korean narration, When split by readable characters, Then chunks stay semantic and bounded (1.1491ms)
+✔ Given synthesized segment durations, When timing captions, Then starts include inter-segment silence and SRT stays aligned (0.9846ms)
+✔ Given Supertonic generation settings, When normalized, Then language and requested 1.2 speed stay inside the supported contract (0.3346ms)
+✔ TTS timeline host adds captions from the managed SRT at the inserted audio time (7.2514ms)
+﹣ Given the legacy source When its usable voices object is characterized Then it contains 106 unique voices with the observed language split (1.6403ms) # SKIP
+✔ Given the repository snapshot When its contract is parsed Then provenance and exact verification counts are deterministic (2.8981ms)
+✔ Given the repository snapshot When every field and string is inspected Then forbidden and machine-specific data are absent (4.4397ms)
+✔ Given malformed and duplicate fixtures When snapshot validation runs Then the contract rejects them (2.5496ms)
+✔ Given live known, live unknown, and stale snapshot-only voices When ID-based API-first merge runs Then only live voices remain (0.4288ms)
+✔ Given the existing browser module convention, When required, Then it exposes the same API globally (1.7532ms)
+✔ Given malformed worker data, When parsing a catalog, Then unsafe envelopes and missing IDs are rejected (4.5683ms)
+✔ Given sanitized mixed voices, When parsed, Then provider identity and canonical metadata are immutable (1.6877ms)
+✔ Given documented language tokens, When classified, Then Korean English multilingual and unknown are stable (0.3276ms)
+✔ Given a search term, When filtering, Then all documented searchable fields participate (0.5596ms)
+✔ Given language-scoped voices, When building facets, Then labels order and counts are deterministic (0.8ms)
+✔ Given stale downstream filters, When reconciling, Then invalid choices and page reset (0.3768ms)
+✔ Given an invalid language and stale downstream filters, When reconciling, Then language resets before facets (0.411ms)
+✔ Given combined filters and effective favorites, When filtering, Then every predicate applies (0.4543ms)
+✔ Given local server and hidden favorite sets, When toggled, Then effective state follows overlay rules (0.5999ms)
+✔ Given persisted favorite overlays, When applied, Then favorite-only filtering uses effective immutable voices (0.3732ms)
+✔ Given storage data, When loaded or reloaded, Then exact keys, corrupt JSON and missing IDs are handled (0.6013ms)
+✔ Given an invalid provider, When reading or reloading storage, Then it is rejected clearly (0.4052ms)
+✔ Given controller consumers, When reading canonical constants, Then exact stable frozen values are exported (0.2063ms)
+✔ Given viewport widths and stale pages, When paging, Then 3/6/8 sizing and clamping apply (0.2482ms)
+✔ repeated utility folder organization reuses one root folder (32.1859ms)
+✔ Given an organized project, When an earlier category arrives, Then rerun keeps existing items and appends only the new category (17.4482ms)
+✔ Given an existing numbered category, When more files of that category arrive, Then rerun reuses its folder without duplicates (13.071ms)
+✔ Given a reviewed preview, When an item changes without changing project counts, Then apply rejects the stale plan (14.4263ms)
+✔ Given a reviewed preview, When organization options change, Then apply rejects the mismatched plan (8.318ms)
+✔ legacy numbered root requests resolve to the canonical folder (12.1807ms)
+✔ pathless sequences use the English Sequences folder name (11.0076ms)
+✔ Given mixed project items, When numbered organization previews, Then folders follow project sequence video order (10.2736ms)
+✔ Given missing media categories, When numbered organization previews, Then existing folders receive contiguous numbers (9.9259ms)
+✔ Given no custom root name, When numbered organization previews, Then Forder is used (12.1908ms)
+✔ Given empty Project bins, When organization applies with empty-bin removal enabled, Then empty bins are deleted after moves (13.212ms)
+✔ legacy numbered roots merge into the canonical root and are removed only after emptying (13.2822ms)
+✔ utility organization verifies the manifest-loaded host without reentrant evalFile (29.1326ms)
+✔ utility subtitle removal model builds a single delogo filter (4.6495ms)
+✔ utility subtitle removal model uses show=1 for area preview (0.4574ms)
+✔ utility subtitle removal model prefers segment delogo filters over a single box (0.3558ms)
+✔ utility subtitle removal model merges with existing vf filters and adds preview duration (3.136ms)
+✔ utility subtitle removal model rejects boxes outside the video bounds (1.3269ms)
+✔ utility subtitle removal model creates unique non-overwriting output paths (0.9383ms)
+✔ utility subtitle removal model keeps Codex unresolved clips without fallback boxes (0.7147ms)
+✔ utility subtitle removal model refuses unresolved clips before ffmpeg args (0.4403ms)
+✔ utility subtitle removal model allows manual areas after explicit confirmation (0.5507ms)
+✔ utility subtitle removal stays disabled while its source remains archived (25.5654ms)
+✔ Zoom/In geometry keeps the target inside the frame (2.5346ms)
+✔ Zoom/In target transform centers the selected region and honors maximum scale (0.6402ms)
+✔ Zoom/In clamps capped pan positions so the scaled frame never exposes empty margins (3.3171ms)
+✔ Zoom/In tab exposes frame targeting controls and localized navigation (24.7487ms)
+✔ Zoom/In host adds Transform and writes Position and Scale keyframes (8.4705ms)
+✔ Zoom/In prefers the native TF Agent Zoom curve engine (6.7452ms)
+✔ Zoom/In host inspects the real sequence identity without an undefined helper (15.6017ms)
+✔ Zoom/In never calls unavailable QE preset import APIs (9.1433ms)
+✔ Zoom/In retries the localized Transform after an English QE no-op (18.7829ms)
+✔ Zoom/In targets the topmost video clip under the playhead without requiring selection (3.5872ms)
+✔ Zoom/In reuses one playhead preview cache image instead of accumulating captures (13.4731ms)
+✔ Zoom/In has an observable development-preview fixture (0.6426ms)
+✔ Zoom template library starts empty in a fresh environment (5.3547ms)
+✔ Zoom template library manages categories and editable transform templates (2.4315ms)
+✔ Zoom template drawer keeps categories left and exposes the template catalog over the right frame area (25.9821ms)
+ℹ tests 1022
+ℹ suites 0
+ℹ pass 1017
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3077.6413
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:1433:1
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (17.5064ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/. Input:
+  
+  '\n' +
+    '    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n' +
+    '    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n' +
+    '    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n' +
+    '    var entries;\n' +
+    '    var prompt;\n' +
+    '    var referenceContext;\n' +
+    '    var output;\n' +
+    '    var validation;\r\n' +
+    '    var userMessage;\r\n' +
+    '    var correctionDiff;\r\n' +
+    '    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n' +
+    '      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    entries = subtitleCodexPromptEntries(false);\r\n' +
+    '    if (!entries.length) {\r\n' +
+    '      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    referenceContext = subtitleCodexReferenceContextForCorrection();\n' +
+    '    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\n' +
+    '    setSubtitleCodexBusy(true);\r\n' +
+    '    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n' +
+    '    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n' +
+    '    try {\r\n' +
+    '      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n' +
+    '      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n' +
+    '        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n' +
+    '        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n' +
+    '      });\r\n' +
+    '      if (!validation.ok) {\r\n' +
+    '        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n' +
+    '      }\r\n' +
+    '      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n' +
+    '      applySubtitleCodexVariant("corrected", validation.entries, {\r\n' +
+    '        srt: validation.srt,\r\n' +
+    '        source: "codex",\r\n' +
+    '        language: language.id,\r\n' +
+    '        languageLabel: language.label,\r\n' +
+    '        preferredTerms: preferredTerms,\r\n' +
+    '        cleanupFillers: cleanupFillers,\r\n' +
+    '        correctionDiff: correctionDiff\r\n' +
+    '      });\r\n' +
+    '      persistCurrentSubtitleHistoryRecord();\r\n' +
+    '      showSubtitleCorrectionDiffModal();\r\n' +
+    '      setSubtitleCodexStage("corrected", "보정 완료");\r\n' +
+    '      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n' +
+    '    } catch (error) {\r\n' +
+    '      userMessage = subtitleCodexErrorMessage(error);\r\n' +
+    '      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n' +
+    '      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n' +
+    '    } finally {\r\n' +
+    '      setSubtitleCodexBusy(false);\r\n' +
+    '    }\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:1455:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\n    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n    var entries;\n    var prompt;\n    var referenceContext;\n    var output;\n    var validation;\r\n    var userMessage;\r\n    var correctionDiff;\r\n    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n      return;\r\n    }\r\n    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n      return;\r\n    }\r\n    entries = subtitleCodexPromptEntries(false);\r\n    if (!entries.length) {\r\n      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n      return;\r\n    }\r\n    referenceContext = subtitleCodexReferenceContextForCorrection();\n    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\n    setSubtitleCodexBusy(true);\r\n    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n    try {\r\n      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n      });\r\n      if (!validation.ok) {\r\n        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n      }\r\n      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n      applySubtitleCodexVariant("corrected", validation.entries, {\r\n        srt: validation.srt,\r\n        source: "codex",\r\n        language: language.id,\r\n        languageLabel: language.label,\r\n        preferredTerms: preferredTerms,\r\n        cleanupFillers: cleanupFillers,\r\n        correctionDiff: correctionDiff\r\n      });\r\n      persistCurrentSubtitleHistoryRecord();\r\n      showSubtitleCorrectionDiffModal();\r\n      setSubtitleCodexStage("corrected", "보정 완료");\r\n      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n    } catch (error) {\r\n      userMessage = subtitleCodexErrorMessage(error);\r\n      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n    } finally {\r\n      setSubtitleCodexBusy(false);\r\n    }\r\n  }\r\n\r',
+    expected: /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:6183:1
+✖ project media explorer exposes an ordered accessible host-backed inventory (16.3175ms)
+  AssertionError [ERR_ASSERTION]: missing Project Media contract:
+  - extension filter never creates horizontal panel scrolling
+  + actual - expected
+  
+  + [
+  +   'extension filter never creates horizontal panel scrolling'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:6319:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'extension filter never creates horizontal panel scrolling' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\silence-analysis-range.test.js:260:1
+✖ silence panel keeps live range rows without duplicate refresh choices (17.6635ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /class="subtitle-source-actions silence-analysis-range-actions"/. Input:
+  
+  '<!doctype html>\r\n' +
+    '<html lang="ko">\r\n' +
+    '  <head>\r\n' +
+    '    <meta charset="utf-8" />\r\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n' +
+    '    <title>TF agent</title>\r\n' +
+    '    <link rel="stylesheet" href="./styles.css" />\r\n' +
+    '    <script src="./lib/CSInterface.js"></script>\r\n' +
+    '    <script defer src="./i18n.js"></script>\r\n' +
+    '    <script defer src="./silence-ui-model.js"></script>\r\n' +
+    '    <script defer src="./media-search-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-ng-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-codex-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-history-model.js"></script>\r\n' +
+    '    <script defer src="./tts-text-model.js"></script>\r\n' +
+    '    <script defer src="./tts-project-model.js"></script>\r\n' +
+    '    <script defer src="./tts-voice-catalog-model.js"></script>\r\n' +
+    '    <script defer src="./tts-provider-api.js"></script>\r\n' +
+    '    <script defer src="./tts-credential-settings.js"></script>\r\n' +
+    '    <script defer src="./audio-tool-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-audio-model.js"></script>\r\n' +
+    '    <script defer src="./project-media-model.js"></script>\r\n' +
+    '    <script defer src="./timeline-inventory-model.js"></script>\n' +
+    '    <script defer src="./sequence-vault-model.js"></script>\n' +
+    '    <script defer src="./sequence-vault-controller.js"></script>\n' +
+    '    <script defer src="./lib/pdf.min.js"></script>\r\n' +
+    '    <script defer src="./lib/pdf.worker.min.js"></script>\r\n' +
+    '    <script defer src="./library-design-preview-model.js"></script>\n' +
+    '    <script defer src="./codex-adapter.js"></script>\n' +
+    '    <script defer src="./auto-edit-model.js"></script>\n' +
+    '    <script defer src="./auto-edit-planner.js"></script>\n' +
+    '    <script defer src="./auto-edit-transaction.js"></script>\n' +
+    '    <script defer src="./subtitle-reference-model.js"></script>\n' +
+    '    <script defer src="./zoom-in-model.js"></script>\n' +
+    '    <script defer src="./zoom-template-model.js"></script>\n' +
+    '    <script defer src="./zoom-template-view.js"></script>\n' +
+    '    <script defer src="./zoom-template-ui.js"></script>\n' +
+    '    <script defer src="./index.js"></script>\n' +
+    '  </head>\r\n' +
+    '  <body>\r\n' +
+    '    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n' +
+    '      <div class="boot-card">\r\n' +
+    '        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n' +
+    '        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n' +
+    '      </div>\r\n' +
+    '    </div>\r\n' +
+    '\r\n' +
+    '    <main class="shell">\r\n' +
+    '      <section id="toolsView" class="workspace-view tools-view active">\r\n' +
+    '        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n' +
+    '          <div class="tool-sidebar-scroll">\r\n' +
+    '            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n' +
+    '          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">IMG</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>Frame AI</strong>\r\n' +
+    '              <small>imagegen2</small>\r\n' +
+    '            </span>\n' +
+    '          </button>\n' +
+    '          <button id="zoomInToolButton" class="tool-nav-button zoom-in-nav-button" type="button" aria-pressed="false" data-tool-description="화면에서 영역을 지정해 선택 클립에 줌과 패닝 키프레임을 적용합니다." data-i18n-description="nav.zoomIn.description" data-i18n-nav-title="nav.zoomIn.title" data-i18n-nav-subtitle="nav.zoomIn.subtitle">\n' +
+    '            <span class="tool-nav-icon zoom-in-nav-icon" aria-hidden="true">\n' +
+    '              <svg viewBox="0 0 24 24" focusable="false">\n' +
+    '                <title>줌 영역</title>\n' +
+    '                <circle cx="10.5" cy="10.5" r="5.5"></circle>\n' +
+    '                <path d="m14.6 14.6 4.2 4.2M10.5 7.5v6M7.5 10.5h6"></path>\n' +
+    '              </svg>\n' +
+    '            </span>\n' +
+    '            <span class="tool-nav-copy">\n' +
+    '              <strong>줌/인</strong>\n' +
+    '              <small>화면 타깃</small>\n' +
+    '            </span>\n' +
+    '          </button>\n' +
+    '          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title">\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">AE</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>자동 편집</strong>\r\n' +
+    '              <small>Codex</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">dB</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>무음 제거</strong>\r\n' +
+    '              <small>첫 기능</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">CC</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>자막</strong>\r\n' +
+    '              <small>WhisperX</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">MC</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>멀티캠</strong>\r\n' +
+    '              <small>트랙 컷</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">\r\n' +
+    '            <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">\r\n' +
+    '              <svg viewBox="0 0 24 24" focusable="false">\r\n' +
+    '                <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />\r\n' +
+    '                <path d="m10 11.25 4 2.5-4 2.5z" />\r\n' +
+    '              </svg>\r\n' +
+    '            </span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>프로젝트 미디어</strong>\r\n' +
+    '              <small>탐색·필터</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">TTS</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>TTS</strong>\r\n' +
+    '              <small>GPU 음성</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">Ut</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>유틸리티</strong>\r\n' +
+    '              <small>정리 도구</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">Lib</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>라이브러리</strong>\r\n' +
+    '              <small>자산</small>\r\n' +
+    '            </span>\n' +
+    '          </button>\n' +
+    '          <button id="sequenceVaultToolButton" class="tool-nav-button sequence-vault-nav-button" type="button" aria-pressed="false" data-tool-description="현재 시퀀스를 포스터 프레임과 함께 보관하고 다른 프로젝트로 가져옵니다.">\n' +
+    '            <span class="tool-nav-icon sequence-vault-nav-icon" aria-hidden="true">\n' +
+    '              <svg viewBox="0 0 24 24" focusable="false">\n' +
+    '                <title>시퀀스 보관함</title>\n' +
+    '                <rect x="3.5" y="5" width="17" height="14" rx="2"></rect>\n' +
+    '                <path d="M8 3.5v3M16 3.5v3M8.5 10.25h7v4.5h-7zM5.75 10.25h.5M17.75 10.25h.5M5.75 14.75h.5M17.75 14.75h.5"></path>\n' +
+    '              </svg>\n' +
+    '            </span>\n' +
+    '            <span class="tool-nav-copy">\n' +
+    '              <strong>시퀀스 보관함</strong>\n' +
+    '              <small>저장·가져오기</small>\n' +
+    '            </span>\n' +
+    '          </button>\n' +
+    '          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다." data-i18n-description="nav.media.description" data-i18n-nav-title="nav.media.title" data-i18n-nav-subtitle="nav.media.subtitle">\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">M</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>사진/미디어</strong>\r\n' +
+    '              <small>검색</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다." data-i18n-aria-label="nav.paste.label" data-i18n-description="nav.paste.description" data-i18n-nav-subtitle="nav.paste'... 157387 more characters
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-analysis-range.test.js:274:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<!doctype html>\r\n<html lang="ko">\r\n  <head>\r\n    <meta charset="utf-8" />\r\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n    <title>TF agent</title>\r\n    <link rel="stylesheet" href="./styles.css" />\r\n    <script src="./lib/CSInterface.js"></script>\r\n    <script defer src="./i18n.js"></script>\r\n    <script defer src="./silence-ui-model.js"></script>\r\n    <script defer src="./media-search-model.js"></script>\r\n    <script defer src="./subtitle-ng-model.js"></script>\r\n    <script defer src="./subtitle-codex-model.js"></script>\r\n    <script defer src="./subtitle-history-model.js"></script>\r\n    <script defer src="./tts-text-model.js"></script>\r\n    <script defer src="./tts-project-model.js"></script>\r\n    <script defer src="./tts-voice-catalog-model.js"></script>\r\n    <script defer src="./tts-provider-api.js"></script>\r\n    <script defer src="./tts-credential-settings.js"></script>\r\n    <script defer src="./audio-tool-model.js"></script>\r\n    <script defer src="./multicam-model.js"></script>\r\n    <script defer src="./multicam-audio-model.js"></script>\r\n    <script defer src="./project-media-model.js"></script>\r\n    <script defer src="./timeline-inventory-model.js"></script>\n    <script defer src="./sequence-vault-model.js"></script>\n    <script defer src="./sequence-vault-controller.js"></script>\n    <script defer src="./lib/pdf.min.js"></script>\r\n    <script defer src="./lib/pdf.worker.min.js"></script>\r\n    <script defer src="./library-design-preview-model.js"></script>\n    <script defer src="./codex-adapter.js"></script>\n    <script defer src="./auto-edit-model.js"></script>\n    <script defer src="./auto-edit-planner.js"></script>\n    <script defer src="./auto-edit-transaction.js"></script>\n    <script defer src="./subtitle-reference-model.js"></script>\n    <script defer src="./zoom-in-model.js"></script>\n    <script defer src="./zoom-template-model.js"></script>\n    <script defer src="./zoom-template-view.js"></script>\n    <script defer src="./zoom-template-ui.js"></script>\n    <script defer src="./index.js"></script>\n  </head>\r\n  <body>\r\n    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n      <div class="boot-card">\r\n        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n      </div>\r\n    </div>\r\n\r\n    <main class="shell">\r\n      <section id="toolsView" class="workspace-view tools-view active">\r\n        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n          <div class="tool-sidebar-scroll">\r\n            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\n            <span class="tool-nav-icon" aria-hidden="true">IMG</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>Frame AI</strong>\r\n              <small>imagegen2</small>\r\n            </span>\n          </button>\n          <button id="zoomInToolButton" class="tool-nav-button zoom-in-nav-button" type="button" aria-pressed="false" data-tool-description="화면에서 영역을 지정해 선택 클립에 줌과 패닝 키프레임을 적용합니다." data-i18n-description="nav.zoomIn.description" data-i18n-nav-title="nav.zoomIn.title" data-i18n-nav-subtitle="nav.zoomIn.subtitle">\n            <span class="tool-nav-icon zoom-in-nav-icon" aria-hidden="true">\n              <svg viewBox="0 0 24 24" focusable="false">\n                <title>줌 영역</title>\n                <circle cx="10.5" cy="10.5" r="5.5"></circle>\n                <path d="m14.6 14.6 4.2 4.2M10.5 7.5v6M7.5 10.5h6"></path>\n              </svg>\n            </span>\n            <span class="tool-nav-copy">\n              <strong>줌/인</strong>\n              <small>화면 타깃</small>\n            </span>\n          </button>\n          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title">\n            <span class="tool-nav-icon" aria-hidden="true">AE</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>자동 편집</strong>\r\n              <small>Codex</small>\r\n            </span>\r\n          </button>\r\n          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">dB</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>무음 제거</strong>\r\n              <small>첫 기능</small>\r\n            </span>\r\n          </button>\r\n          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">\r\n            <span class="tool-nav-icon" aria-hidden="true">CC</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>자막</strong>\r\n              <small>WhisperX</small>\r\n            </span>\r\n          </button>\r\n          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">MC</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>멀티캠</strong>\r\n              <small>트랙 컷</small>\r\n            </span>\r\n          </button>\r\n          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">\r\n            <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">\r\n              <svg viewBox="0 0 24 24" focusable="false">\r\n                <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />\r\n                <path d="m10 11.25 4 2.5-4 2.5z" />\r\n              </svg>\r\n            </span>\r\n            <span class="tool-nav-copy">\r\n              <strong>프로젝트 미디어</strong>\r\n              <small>탐색·필터</small>\r\n            </span>\r\n          </button>\r\n          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">TTS</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>TTS</strong>\r\n              <small>GPU 음성</small>\r\n            </span>\r\n          </button>\r\n          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">Ut</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>유틸리티</strong>\r\n              <small>정리 도구</small>\r\n            </span>\r\n          </button>\r\n          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">\n            <span class="tool-nav-icon" aria-hidden="true">Lib</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>라이브러리</strong>\r\n              <small>자산</small>\r\n            </span>\n          </button>\n          <button id="sequenceVaultToolButton" class="tool-nav-button sequence-vault-nav-button" type="button" aria-pressed="false" data-tool-description="현재 시퀀스를 포스터 프레임과 함께 보관하고 다른 프로젝트로 가져옵니다.">\n            <span class="tool-nav-icon sequence-vault-nav-icon" aria-hidden="true">\n              <svg viewBox="0 0 24 24" focusable="false">\n                <title>시퀀스 보관함</title>\n                <rect x="3.5" y="5" width="17" height="14" rx="2"></rect>\n                <path d="M8 3.5v3M16 3.5v3M8.5 10.25h7v4.5h-7zM5.75 10.25h.5M17.75 10.25h.5M5.75 14.75h.5M17.75 14.75h.5"></path>\n              </svg>\n            </span>\n            <span class="tool-nav-copy">\n              <strong>시퀀스 보관함</strong>\n              <small>저장·가져오기</small>\n            </span>\n          </button>\n          <button id="mediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="사진과 미디어를 검색하고 타임라인용 파일로 저장합니다." data-i18n-description="nav.media.description" data-i18n-nav-title="nav.media.title" data-i18n-nav-subtitle="nav.media.subtitle">\n            <span class="tool-nav-icon" aria-hidden="true">M</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>사진/미디어</strong>\r\n              <small>검색</small>\r\n            </span>\r\n          </button>\r\n          <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다." data-i18n-aria-label="nav.paste.label" data-i18n-description="nav.paste.description" data-i18n-nav-subtitle="nav.paste'... 157387 more characters,
+    expected: /class="subtitle-source-actions silence-analysis-range-actions"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\subtitle-sequence-sync.test.js:57:1
+✖ subtitle delivery stage exclusively exposes caption and file export controls (11.026ms)
+  AssertionError [ERR_ASSERTION]: subtitle delivery stage markup is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-sequence-sync.test.js:61:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

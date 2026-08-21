@@ -1,0 +1,21 @@
+{
+  "viewports": [
+    1280,
+    768,
+    375
+  ],
+  "states": [
+    "manual",
+    "analysis-progress",
+    "scene-candidates",
+    "grouped",
+    "legacy-sentences",
+    "selected",
+    "error"
+  ],
+  "manualSearchPreserved": true,
+  "mediaType": "video",
+  "keyword": "여행용 소분",
+  "candidatesPerScene": 4,
+  "scoreVisible": false
+}

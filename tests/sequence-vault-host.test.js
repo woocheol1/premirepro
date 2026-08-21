@@ -113,6 +113,7 @@ function fixture() {
   const isolatedNestedSequence = sequence("필수 중첩 시퀀스", "isolated-nested-guid", 15);
   const importRootBin = projectBin("Root");
   const movedProjectItems = [];
+  const openProjects = new Set();
   exportedSequence.exportAsProject = function (outputPath) {
     assert.equal(outputPath, isolatedPath);
     files.set(String(outputPath).toLowerCase(), 7000);
@@ -153,7 +154,12 @@ function fixture() {
     activeSequence: exportedSequence,
     sequences: collection([exportedSequence, unrelatedSequence]),
     closed: false,
-    closeDocument() { this.closed = true; return true; }
+    closeDocument(saveFirst, promptIfDirty) {
+      if (saveFirst !== 0 || promptIfDirty !== 0) return undefined;
+      this.closed = true;
+      openProjects.delete(this);
+      return 0;
+    }
   };
   const isolatedProject = {
     name: "selected-import.prproj",
@@ -162,7 +168,12 @@ function fixture() {
     activeSequence: isolatedSequence,
     sequences: collection([isolatedSequence, isolatedNestedSequence]),
     closed: false,
-    closeDocument() { this.closed = true; return true; }
+    closeDocument(saveFirst, promptIfDirty) {
+      if (saveFirst !== 0 || promptIfDirty !== 0) return undefined;
+      this.closed = true;
+      openProjects.delete(this);
+      return 0;
+    }
   };
   const app = {
     name: "Adobe Premiere Pro",
@@ -173,9 +184,11 @@ function fixture() {
     openDocument(projectPath) {
       const key = String(projectPath).toLowerCase();
       this.project = key === exportedPath.toLowerCase() ? exportedProject : key === isolatedPath.toLowerCase() ? isolatedProject : originalProject;
+      openProjects.add(this.project);
       return true;
     }
   };
+  openProjects.add(originalProject);
   const qe = {
     project: {
       getActiveSequence() {
@@ -191,7 +204,7 @@ function fixture() {
   };
   const sandbox = { app, File, Folder, Time, qe };
   vm.runInNewContext(source, sandbox, { filename: "host/index.jsx" });
-  return { sandbox, app, files, exportedProject, isolatedProject, originalPath, exportedPath, isolatedPath, posterPath, importRootBin, movedProjectItems };
+  return { sandbox, app, files, exportedProject, isolatedProject, originalPath, exportedPath, isolatedPath, posterPath, importRootBin, movedProjectItems, openProjects };
 }
 
 test("sequence vault exports, discovers the emitted GUID, restores source, and imports", function () {
@@ -242,4 +255,5 @@ test("sequence vault exports, discovers the emitted GUID, restores source, and i
   assert.deepEqual(setup.movedProjectItems.map(item => item.name), ["메인 시퀀스 01", "필수 중첩 시퀀스"]);
   assert.equal(setup.movedProjectItems.every(item => item.target === setup.importRootBin.children[0].children[0]), true);
   assert.equal(setup.isolatedProject.closed, true);
+  assert.deepEqual(Array.from(setup.openProjects, project => project.path), [setup.originalPath], "sequence vault import must leave only the original Premiere project open");
 });

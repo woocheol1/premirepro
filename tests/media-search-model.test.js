@@ -31,6 +31,23 @@ test("provider support matrix excludes unsupported media types", () => {
   assert.equal(media.providerSupportsMediaType("pexels", "gif"), false);
 });
 
+test("provider maximum page sizes match the official one-request limits", () => {
+  assert.equal(media.providerMaxPerPage("pexels"), 80);
+  assert.equal(media.providerMaxPerPage("unsplash"), 30);
+  assert.equal(media.providerMaxPerPage("pixabay"), 200);
+});
+
+test("maximum provider requests carry each provider's documented page size", () => {
+  const keys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
+  const pexels = media.buildProviderRequest("pexels", "video", "여행용 샴푸 소분", 1, media.providerMaxPerPage("pexels"), keys);
+  const unsplash = media.buildProviderRequest("unsplash", "photo", "여행용 샴푸 소분", 1, media.providerMaxPerPage("unsplash"), keys);
+  const pixabay = media.buildProviderRequest("pixabay", "video", "여행용 샴푸 소분", 1, media.providerMaxPerPage("pixabay"), keys);
+
+  assert.match(pexels.url, /per_page=80/);
+  assert.match(unsplash.url, /per_page=30/);
+  assert.match(pixabay.url, /per_page=200/);
+});
+
 test("provider requests use documented endpoints and omit unsupported sources", () => {
   const keys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
   const pexelsPhoto = media.buildProviderRequest("pexels", "photo", "city lights", 2, 12, keys);
@@ -40,10 +57,12 @@ test("provider requests use documented endpoints and omit unsupported sources", 
 
   assert.match(pexelsPhoto.url, /^https:\/\/api\.pexels\.com\/v1\/search\?/);
   assert.match(pexelsVideo.url, /^https:\/\/api\.pexels\.com\/v1\/videos\/search\?/);
+  assert.match(pexelsVideo.url, /locale=ko-KR/);
   assert.equal(pexelsPhoto.headers.Authorization, "px-key");
   assert.match(unsplashPhoto.url, /^https:\/\/api\.unsplash\.com\/search\/photos\?/);
   assert.equal(unsplashPhoto.headers.Authorization, "Client-ID un-key");
   assert.match(pixabayGif.url, /^https:\/\/pixabay\.com\/api\/videos\/\?/);
+  assert.match(pixabayGif.url, /lang=ko/);
   assert.match(pixabayGif.url, /video_type=animation/);
   assert.throws(
     () => media.buildProviderRequest("unsplash", "video", "city lights", 1, 12, keys),

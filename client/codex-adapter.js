@@ -4,6 +4,7 @@
   var CODEX_TIMEOUT_MS = 8 * 60 * 1000;
   var CODEX_MODEL = "gpt-5.6-terra";
   var CODEX_REASONING_EFFORT = "medium";
+  var MAX_CODEX_IMAGE_ATTACHMENTS = 12;
 
   function appendLimitedText(current, chunk, maxLength) {
     var next = String(current || "") + String(chunk || "");
@@ -286,6 +287,7 @@
   }
 
   function buildCodexExecArgs(options) {
+    var imagePaths = [];
     var args = [
       "exec",
       "--model",
@@ -308,6 +310,17 @@
     }
     if (options && options.cwd) {
       args.push("-C", options.cwd);
+    }
+    if (options && Array.isArray(options.imagePaths)) {
+      imagePaths = options.imagePaths.map(function (value) {
+        return typeof value === "string" ? value.trim() : "";
+      }).filter(Boolean).slice(0, MAX_CODEX_IMAGE_ATTACHMENTS);
+    }
+    if (imagePaths.length) {
+      args.push("--image");
+      imagePaths.forEach(function (imagePath) {
+        args.push(imagePath);
+      });
     }
     args.push("-");
     return args;
@@ -1345,6 +1358,7 @@
     CODEX_TIMEOUT_MS: CODEX_TIMEOUT_MS,
     CODEX_MODEL: CODEX_MODEL,
     CODEX_REASONING_EFFORT: CODEX_REASONING_EFFORT,
+    MAX_CODEX_IMAGE_ATTACHMENTS: MAX_CODEX_IMAGE_ATTACHMENTS,
     buildCodexExecArgs: buildCodexExecArgs,
     buildCodexAppServerArgs: buildCodexAppServerArgs,
     buildImagegen2Prompt: buildImagegen2Prompt,

@@ -152,7 +152,6 @@ def happy(page: Page, out: Path) -> list[Action]:
     }""")
     location_menu.locator('[data-project-media-location-source="int-mp4-short"]').click()
     expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-location-menu')).to_have_count(0)
-    expect(page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action')).to_have_attribute("aria-current", "true")
     expect(page.locator("#projectMediaStatus")).to_contain_text("소스 패널에서 열었습니다")
     selection_state = page.evaluate("() => window.__projectMediaHarness.state")
     assert selection_state["selectProjectMediaCalls"] == 1 and selection_state["selectedProjectItemId"] == "int-mp4-short", selection_state
@@ -239,6 +238,8 @@ def edge(page: Page, out: Path) -> list[Action]:
     actions: list[Action] = []
     page.set_viewport_size({"width": 1280, "height": 820})
     page.goto(f"{base_url()}/client/index.html", wait_until="networkidle")
+    if "error" in (page.locator("#bootFallback").get_attribute("class") or "").split():
+        raise AssertionError(page.locator("#bootFallback").inner_text())
     set_mode(page, "loading", 350)
     page.locator("#projectMediaToolButton").click()
     expect(page.locator(".project-media-workspace")).to_have_attribute("aria-busy", "true")
@@ -258,14 +259,17 @@ def edge(page: Page, out: Path) -> list[Action]:
     error = out / "error.png"; page.screenshot(path=error, full_page=False); record(actions, "host-error", value="Fixture host error: Premiere connection lost", details=png_size(error))
     set_mode(page, "mutated"); page.locator("#projectMediaRefreshButton").click(); refresh_done(page, 5)
     page.evaluate("() => window.__projectMediaHarness.setSelectError(true)")
+    selection_calls_before = page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls")
     page.locator('[data-project-item-id="int-mp4-short"] .project-media-row-action').click()
-    expect(page.locator("#projectMediaStatus.error-text")).to_contain_text("Fixture selection error: Project panel unavailable")
+    selection_calls_after = page.evaluate("() => window.__projectMediaHarness.state.selectProjectMediaCalls")
+    assert selection_calls_after == selection_calls_before, (selection_calls_before, selection_calls_after)
+    expect(page.locator("#projectMediaStatus")).not_to_contain_text("Fixture selection error: Project panel unavailable")
     expect(page.locator("#projectMediaList .project-media-row")).to_have_count(94)
-    select_error = out / "selection-error.png"; page.screenshot(path=select_error, full_page=False); record(actions, "project-panel-selection-error", target="int-mp4-short", value="Fixture selection error: Project panel unavailable", details=png_size(select_error))
+    inert_cells = out / "inert-metadata-cells.png"; page.screenshot(path=inert_cells, full_page=False); record(actions, "metadata-cells-stay-inert", target="int-mp4-short", count=selection_calls_after, details=png_size(inert_cells))
     page.evaluate("() => window.__projectMediaHarness.setSelectError(false)")
-    for width in (800, 768, 761):
-        page.set_viewport_size({"width": width, "height": 720}); metrics = page.evaluate("""() => { const rect = selector => { const node = document.querySelector(selector); const box = node.getBoundingClientRect(); return {left: box.left, right: box.right, width: box.width}; }; return {viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth, inventory: rect(".project-media-inventory"), list: rect("#projectMediaList"), extensionToggle: rect("#projectMediaExtensionToggleButton"), row: rect(".project-media-row"), status: rect(".project-media-status")}; }""")
-        assert metrics["document"] <= width and metrics["body"] <= width and metrics["inventory"]["right"] <= width + 1 and all(metrics[target]["left"] >= 0 and metrics[target]["right"] <= width + 1 for target in ("list", "extensionToggle", "row", "status")), metrics
+    for width in (823, 800, 768, 761):
+        page.set_viewport_size({"width": width, "height": 720}); metrics = page.evaluate("""() => { const rect = selector => { const node = document.querySelector(selector); const box = node.getBoundingClientRect(); return {left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height}; }; const detailNodes = [...document.querySelector('.project-media-row-action').children]; const detailRects = detailNodes.map(node => { const box = node.getBoundingClientRect(); return {left:box.left,right:box.right,top:box.top,bottom:box.bottom}; }); const overlaps = detailRects.some((first, index) => detailRects.slice(index + 1).some(second => first.left < second.right - 1 && first.right > second.left + 1 && first.top < second.bottom - 1 && first.bottom > second.top + 1)); return {viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth, inventory: rect('.project-media-inventory'), list: rect('#projectMediaList'), extensionToggle: rect('#projectMediaExtensionToggleButton'), row: rect('.project-media-row'), details: rect('.project-media-row-action'), status: rect('.project-media-status'), detailRects, overlaps}; }""")
+        assert metrics["document"] <= width and metrics["body"] <= width and metrics["inventory"]["right"] <= width + 1 and all(metrics[target]["left"] >= 0 and metrics[target]["right"] <= width + 1 for target in ("list", "extensionToggle", "row", "details", "status")) and not metrics["overlaps"] and metrics["details"]["width"] > metrics["detailRects"][0]["right"] - metrics["detailRects"][0]["left"], metrics
         if width == 768:
             location_toggle = page.locator("#projectMediaList .project-media-location-button").first
             location_toggle.click()
@@ -287,7 +291,7 @@ def edge(page: Page, out: Path) -> list[Action]:
     expect(page.locator("#projectMediaList .project-media-row")).to_have_count(94)
     expect(page.locator("#projectMediaExtensionFilters button")).to_have_count(90)
     long_row = page.locator('[data-project-item-id="cjk-long"]')
-    long_row.scroll_into_view_if_needed(); row_box = long_row.bounding_box(); assert row_box is not None and 0 <= row_box["y"] and row_box["y"] + row_box["height"] <= 720, row_box
+    long_row.scroll_into_view_if_needed(); row_box = long_row.bounding_box(); row_main_box = long_row.locator(".project-media-row-main").bounding_box(); assert row_box is not None and row_main_box is not None and 0 <= row_box["y"] and row_box["y"] + row_box["height"] <= 720, row_box
     name = long_row.locator(".project-media-name strong").text_content() or ""
     assert len(name) >= 200 and long_row.locator(".project-media-name").get_attribute("title") == name
     expect(long_row.locator(".project-media-name span")).to_have_count(0)
@@ -297,13 +301,12 @@ def edge(page: Page, out: Path) -> list[Action]:
     expect(page.locator(".project-media-status.is-offline")).to_have_count(2); expect(page.locator(".project-media-status.is-unknown")).to_have_count(2)
     long_row.locator(".project-media-location-button").click(); expect(long_row.locator(".project-media-location-menu")).to_be_visible(); location_narrow = out / "project-media-location-menu-375.png"; long_row.screenshot(path=location_narrow); record(actions, "location-disclosure-responsive", value="375px", details=png_size(location_narrow)); page.keyboard.press("Escape")
     long_layout = page.evaluate("""() => { const row = document.querySelector('[data-project-item-id="cjk-long"]'); const style = node => { const css = getComputedStyle(node); return {scrollWidth: node.scrollWidth, clientWidth: node.clientWidth, scrollHeight: node.scrollHeight, clientHeight: node.clientHeight, display: css.display, whiteSpace: css.whiteSpace, overflow: css.overflow, textOverflow: css.textOverflow, overflowWrap: css.overflowWrap, lineClamp: css.webkitLineClamp}; }; return {name: style(row.querySelector(".project-media-name strong")), file: style(row.querySelector(".project-media-file strong")), document: document.documentElement.scrollWidth, body: document.body.scrollWidth}; }""")
-    assert long_layout["name"]["whiteSpace"] == "normal" and long_layout["name"]["overflow"] == "hidden" and long_layout["name"]["overflowWrap"] == "anywhere" and long_layout["name"]["lineClamp"] == "2" and long_layout["file"]["overflowWrap"] == "anywhere" and long_layout["file"]["lineClamp"] == "2", long_layout
-    record(actions, "long-text-clamped-wrapped", target="cjk-long", value=f"name-lines={long_layout['name']['lineClamp']};file-lines={long_layout['file']['lineClamp']}", details="no-document-overflow")
+    assert long_layout["name"]["whiteSpace"] == "normal" and long_layout["name"]["overflow"] == "hidden" and long_layout["name"]["overflowWrap"] == "anywhere" and long_layout["name"]["lineClamp"] == "2" and long_layout["file"]["whiteSpace"] == "nowrap" and long_layout["file"]["overflow"] == "hidden" and long_layout["file"]["lineClamp"] == "1", long_layout
+    assert row_main_box["height"] <= 88 and row_box["height"] <= 124, (row_main_box, row_box)
+    record(actions, "long-text-bounded", target="cjk-long", value=f"name-lines={long_layout['name']['lineClamp']};file-lines={long_layout['file']['lineClamp']};main-height={row_main_box['height']};row-height={row_box['height']}", details="no-document-overflow")
     row_png = out / "cjk-row-visible-375.png"; long_row.screenshot(path=row_png); record(actions, "cjk-row-visible", target="cjk-long", details=png_size(row_png))
-    long_row.locator(".project-media-row-action").focus(); page.keyboard.press("Shift+Tab"); page.keyboard.press("Tab"); expect(long_row.locator(".project-media-row-action")).to_be_focused()
-    row_focus = page.evaluate("""() => { const row = document.querySelector('[data-project-item-id="cjk-long"] .project-media-row-action'); const css = getComputedStyle(row); return {focusVisible: row.matches(":focus-visible"), outlineStyle: css.outlineStyle, outlineWidth: css.outlineWidth, outlineColor: css.outlineColor}; }""")
-    assert row_focus["focusVisible"] and row_focus["outlineStyle"] == "solid" and row_focus["outlineWidth"] == "2px", row_focus
-    row_focus_png = out / "project-media-row-focus-375.png"; long_row.screenshot(path=row_focus_png); record(actions, "row-keyboard-focus", target="cjk-long", value=row_focus["outlineColor"], details=png_size(row_focus_png))
+    assert long_row.locator(".project-media-row-action").get_attribute("tabindex") is None
+    preview_button = page.locator("[data-project-media-preview]").first; preview_button.focus(); expect(preview_button).to_be_focused()
     overflow = {**page.evaluate("() => ({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth})"), "longLayout": long_layout}
     assert overflow["document"] <= 375 and overflow["body"] <= 375 and long_layout["document"] <= 375 and long_layout["body"] <= 375, overflow
     (out / "overflow.json").write_text(json.dumps(overflow, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -344,7 +347,13 @@ def main() -> None:
     with sync_playwright() as playwright:
         browser: Browser = playwright.chromium.launch(channel="chrome", headless=True)
         page: Page = browser.new_page(viewport={"width": 1280, "height": 820})
-        page.add_init_script(cep_script())
+        page.add_init_script(r"""window.require = name => {
+          if (name === "fs") return { existsSync: () => false, mkdirSync: () => {}, readFileSync: () => "", writeFileSync: () => {}, readdirSync: () => [], statSync: () => ({ size: 0, mtime: new Date(0) }) };
+          if (name === "path") return { sep: "/", join: (...parts) => parts.filter(Boolean).join("/"), resolve: (...parts) => parts.filter(Boolean).join("/").replace(/\\\\/g, "/"), isAbsolute: value => /^(?:[A-Za-z]:[\\\\/]|\/)/.test(String(value || "")), relative: (base, target) => String(target || "").replace(String(base || "").replace(/[\\\\/]$/, "") + "/", ""), dirname: value => String(value || "").replace(/[\\\\/][^\\\\/]*$/, ""), basename: value => String(value || "").split(/[\\\\/]/).pop() || "", extname: value => { const match = String(value || "").match(/(\\.[^.]*)$/); return match ? match[1] : ""; } };
+          if (name === "os") return { tmpdir: () => "C:/Temp", homedir: () => "C:/Fixture" };
+          if (name === "buffer") return { Buffer: Uint8Array };
+          return {};
+        };""" + cep_script())
         page_errors: list[str] = []; page.on("pageerror", lambda error: page_errors.append(str(error))); page.on("console", lambda message: page_errors.append(message.text) if message.type == "error" else None)
         try:
             match scenario:

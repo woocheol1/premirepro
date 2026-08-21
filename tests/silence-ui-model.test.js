@@ -100,6 +100,39 @@ test("groups split audio target fragments into one scannable source row", () => 
   assert.equal(grouped[1].scanDisabledReason, "");
 });
 
+test("regrouping reviewed silence targets preserves every concrete clip identity without nesting groups", () => {
+  const targets = [{
+    id: "a0-c1-s11250-e15267",
+    sequenceKey: "id:sequence-1",
+    sourceProjectItemNodeId: "project-item-1",
+    clipName: "Interview",
+    audioTrackIndex: 0,
+    timelineStart: 11.25,
+    timelineEnd: 15.2667,
+    sourceIn: 11.25,
+    sourceOut: 15.2667
+  }, {
+    id: "a0-c2-s15267-e29500",
+    sequenceKey: "id:sequence-1",
+    sourceProjectItemNodeId: "project-item-1",
+    clipName: "Interview",
+    audioTrackIndex: 0,
+    timelineStart: 15.2667,
+    timelineEnd: 29.5,
+    sourceIn: 15.2667,
+    sourceOut: 29.5
+  }];
+
+  const regrouped = silenceUi.groupSilenceTargetsBySource(
+    silenceUi.groupSilenceTargetsBySource(targets)
+  );
+
+  assert.equal(regrouped.length, 1);
+  assert.deepEqual(regrouped[0].targetIds, targets.map((target) => target.id));
+  assert.deepEqual(regrouped[0].parts.map((part) => part.id), targets.map((target) => target.id));
+  assert.equal(regrouped[0].parts.some((part) => Array.isArray(part.parts)), false);
+});
+
 test("groups renamed split fragments by their original project item identity", () => {
   const grouped = silenceUi.groupSilenceTargetsBySource([
     {
