@@ -1,0 +1,79 @@
+{
+  "hydrateMs": 2.699999988079071,
+  "initialSceneCards": 72,
+  "afterFirstScrollCards": 144,
+  "desktop": {
+    "file": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-scene-split-card-catalog\\scene-card-catalog-1280.png",
+    "metrics": {
+      "viewport": [
+        1280,
+        900
+      ],
+      "documentOverflow": false,
+      "detailOverflow": false,
+      "sourceCards": 2,
+      "sceneCards": 72,
+      "activePlayers": 0,
+      "cardWidth": "220px",
+      "firstCardSize": [
+        220,
+        167
+      ],
+      "overflowers": []
+    }
+  },
+  "referenceSizeFile": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-scene-split-card-catalog\\scene-card-reference-size.png",
+  "tablet": {
+    "file": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-scene-split-card-catalog\\scene-card-catalog-768.png",
+    "metrics": {
+      "viewport": [
+        768,
+        900
+      ],
+      "documentOverflow": false,
+      "detailOverflow": false,
+      "sourceCards": 2,
+      "sceneCards": 72,
+      "activePlayers": 0,
+      "cardWidth": "220px",
+      "firstCardSize": [
+        220,
+        167
+      ],
+      "overflowers": []
+    }
+  },
+  "narrow": {
+    "file": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-scene-split-card-catalog\\scene-card-catalog-375.png",
+    "metrics": {
+      "viewport": [
+        375,
+        760
+      ],
+      "documentOverflow": false,
+      "detailOverflow": false,
+      "sourceCards": 2,
+      "sceneCards": 72,
+      "activePlayers": 0,
+      "cardWidth": "220px",
+      "firstCardSize": [
+        218,
+        167
+      ],
+      "overflowers": []
+    }
+  },
+  "interaction": {
+    "cardWidth": "300px",
+    "activePlayers": 1,
+    "actionOpacity": "1",
+    "activeCardId": "source-a:segment-100"
+  },
+  "hoverFile": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-scene-split-card-catalog\\scene-card-inline-hover-1280.png",
+  "sourceSwitch": {
+    "selectedSource": "source-b",
+    "visibleCards": 12,
+    "firstVisibleSource": "B-roll 해변.mp4"
+  },
+  "errors": []
+}

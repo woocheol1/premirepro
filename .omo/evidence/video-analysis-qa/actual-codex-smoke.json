@@ -1,0 +1,88 @@
+{
+  "codexVersion": "0.149.0",
+  "model": "gpt-5.6-terra",
+  "promptVersion": "video-analysis-v1",
+  "frameCount": 6,
+  "chunkCount": 1,
+  "result": {
+    "sourceId": "video-9f445cc2",
+    "preparationFingerprint": "9b31e2817e544957b605630e86233876f6806d1e277c1be0b8a031325e0a6183",
+    "durationSeconds": 24,
+    "title": "sample.mp4",
+    "summary": "색상 막대 배경 위에서 기하학 요소와 픽셀 패턴이 움직이는 추상 그래픽 애니메이션입니다.",
+    "tags": [
+      "추상 그래픽",
+      "색상 막대",
+      "기하학 애니메이션"
+    ],
+    "scenes": [
+      {
+        "id": "scene-29fb3524",
+        "startSeconds": 0,
+        "endSeconds": 4.8,
+        "title": "상승 대각선과 십자 도형",
+        "description": "세로 원색 막대 배경 위로 무지개색 대각선이 좌하단에서 우상단으로 지나가고, 왼쪽에는 회색 십자 도형이 보인다.",
+        "tags": [
+          "색상 막대",
+          "대각선",
+          "십자"
+        ],
+        "confidence": 0.96,
+        "sourceChunkIds": [
+          "chunk-0"
+        ]
+      },
+      {
+        "id": "scene-b1d80fc4",
+        "startSeconds": 4.8,
+        "endSeconds": 9.6,
+        "title": "회색 사각형과 대각선 이동",
+        "description": "회색 도형이 왼쪽의 사각형 형태로 바뀌며, 무지개색 대각선이 화면 상단 쪽을 가로지른다. 오른쪽에는 작은 픽셀 격자와 점들이 남아 있다.",
+        "tags": [
+          "사각형",
+          "픽셀 격자",
+          "대각선"
+        ],
+        "confidence": 0.95,
+        "sourceChunkIds": [
+          "chunk-0"
+        ]
+      },
+      {
+        "id": "scene-3168ca1f",
+        "startSeconds": 9.6,
+        "endSeconds": 14.4,
+        "title": "하강 대각선 전환",
+        "description": "무지개색 대각선이 좌상단에서 우하단으로 기울어지고, 왼쪽 회색 도형은 작은 사각형으로 축소된다.",
+        "tags": [
+          "하강 대각선",
+          "작은 사각형",
+          "픽셀"
+        ],
+        "confidence": 0.96,
+        "sourceChunkIds": [
+          "chunk-0"
+        ]
+      },
+      {
+        "id": "scene-b6fbafe1",
+        "startSeconds": 14.4,
+        "endSeconds": 24,
+        "title": "회색 막대와 하단 교차",
+        "description": "왼쪽 회색 도형이 가로 막대에서 세로 막대로 변화한다. 무지개색 선은 아래쪽을 지나며 방향을 바꾸고, 오른쪽의 픽셀 격자와 점무늬가 유지된다.",
+        "tags": [
+          "회색 막대",
+          "방향 전환",
+          "픽셀 격자"
+        ],
+        "confidence": 0.95,
+        "sourceChunkIds": [
+          "chunk-0"
+        ]
+      }
+    ],
+    "model": "gpt-5.6-terra",
+    "promptVersion": "video-analysis-v1",
+    "analyzedAt": "2026-08-21T13:49:00.854Z"
+  }
+}

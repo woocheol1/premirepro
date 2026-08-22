@@ -1,0 +1,145 @@
+{
+  "screenshots": [
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\analysis-reference-size.png",
+      "metrics": {
+        "viewport": [
+          1586,
+          992
+        ],
+        "bodyScrollWidth": 1586,
+        "documentScrollWidth": 1586,
+        "detailWidth": 1458,
+        "detailScrollWidth": 1458,
+        "workspaceWidth": 1422,
+        "sourceStripScrolls": false,
+        "scrollBody": [
+          0,
+          770,
+          790
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\analysis-1280.png",
+      "metrics": {
+        "viewport": [
+          1280,
+          900
+        ],
+        "bodyScrollWidth": 1280,
+        "documentScrollWidth": 1280,
+        "detailWidth": 1152,
+        "detailScrollWidth": 1152,
+        "workspaceWidth": 1116,
+        "sourceStripScrolls": false,
+        "scrollBody": [
+          0,
+          678,
+          775
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\analysis-768.png",
+      "metrics": {
+        "viewport": [
+          768,
+          900
+        ],
+        "bodyScrollWidth": 768,
+        "documentScrollWidth": 768,
+        "detailWidth": 640,
+        "detailScrollWidth": 640,
+        "workspaceWidth": 604,
+        "sourceStripScrolls": false,
+        "scrollBody": [
+          0,
+          678,
+          945
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\analysis-768-timeline.png",
+      "metrics": {
+        "viewport": [
+          768,
+          900
+        ],
+        "bodyScrollWidth": 768,
+        "documentScrollWidth": 768,
+        "detailWidth": 640,
+        "detailScrollWidth": 640,
+        "workspaceWidth": 604,
+        "sourceStripScrolls": false,
+        "scrollBody": [
+          267,
+          678,
+          945
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\analysis-375.png",
+      "metrics": {
+        "viewport": [
+          375,
+          760
+        ],
+        "bodyScrollWidth": 375,
+        "documentScrollWidth": 375,
+        "detailWidth": 275,
+        "detailScrollWidth": 275,
+        "workspaceWidth": 247,
+        "sourceStripScrolls": true,
+        "scrollBody": [
+          0,
+          429,
+          839
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\analysis-375-timeline.png",
+      "metrics": {
+        "viewport": [
+          375,
+          760
+        ],
+        "bodyScrollWidth": 375,
+        "documentScrollWidth": 375,
+        "detailWidth": 275,
+        "detailScrollWidth": 275,
+        "workspaceWidth": 247,
+        "sourceStripScrolls": true,
+        "scrollBody": [
+          410,
+          429,
+          839
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    }
+  ],
+  "interaction": {
+    "selectedAfterClick": "scene-2",
+    "startAfterClick": 8,
+    "zoomAfterClick": 1.5,
+    "playbackPaused": true,
+    "playbackTime": 9.2,
+    "expectedEnd": 9.2,
+    "status": "2개 영상 분석이 완료되었습니다."
+  }
+}

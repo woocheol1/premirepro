@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "exportedAt": "2026-08-21T13:42:48.279Z",
+  "files": [
+    {
+      "sourceId": "video-9f445cc2",
+      "name": "sample.mp4",
+      "extension": "mp4",
+      "metadata": {
+        "durationSeconds": 24,
+        "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+        "bitRate": 2018826,
+        "videoCodec": "h264",
+        "width": 640,
+        "height": 360,
+        "frameRate": 30,
+        "hasAudio": true,
+        "audioCodec": "aac",
+        "sampleRate": 48000,
+        "channels": 1
+      },
+      "result": {
+        "sourceId": "video-9f445cc2",
+        "sourceFingerprint": "c9cfaa75e6e831cbbd723011c993395fff8a23fe17fcd96f32fb968f4aaea8d6",
+        "durationSeconds": 24,
+        "title": "FFmpeg·Codex 연결 QA",
+        "summary": "실제 미디어 준비와 구조화 분석 결과 병합을 검증했습니다.",
+        "tags": [
+          "QA"
+        ],
+        "scenes": [
+          {
+            "id": "scene-20d55b67",
+            "startSeconds": 0,
+            "endSeconds": 2,
+            "title": "테스트 패턴",
+            "description": "실제 추출 프레임을 사용하는 QA 장면입니다.",
+            "tags": [
+              "패턴"
+            ],
+            "confidence": 0.95,
+            "sourceChunkIds": [
+              "chunk-0"
+            ]
+          }
+        ],
+        "model": "qa-codex",
+        "promptVersion": "video-analysis-v1",
+        "analyzedAt": "2026-08-21T13:42:48.277Z"
+      }
+    }
+  ]
+}

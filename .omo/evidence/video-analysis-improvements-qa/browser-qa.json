@@ -1,0 +1,303 @@
+{
+  "screenshots": [
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-1280.png",
+      "metrics": {
+        "viewport": [
+          1280,
+          900
+        ],
+        "bodyScrollWidth": 1280,
+        "documentScrollWidth": 1280,
+        "detailWidth": 1152,
+        "detailScrollWidth": 1152,
+        "workspaceWidth": 1116,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          0,
+          677,
+          871
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-reference-1-size.png",
+      "metrics": {
+        "viewport": [
+          1123,
+          1239
+        ],
+        "bodyScrollWidth": 1123,
+        "documentScrollWidth": 1123,
+        "detailWidth": 995,
+        "detailScrollWidth": 995,
+        "workspaceWidth": 959,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          0,
+          1016,
+          1016
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-reference-2-size.png",
+      "metrics": {
+        "viewport": [
+          1141,
+          1231
+        ],
+        "bodyScrollWidth": 1141,
+        "documentScrollWidth": 1141,
+        "detailWidth": 1013,
+        "detailScrollWidth": 1013,
+        "workspaceWidth": 977,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          0,
+          1008,
+          1008
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-768.png",
+      "metrics": {
+        "viewport": [
+          768,
+          900
+        ],
+        "bodyScrollWidth": 768,
+        "documentScrollWidth": 768,
+        "detailWidth": 640,
+        "detailScrollWidth": 640,
+        "workspaceWidth": 604,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": true,
+        "scrollBody": [
+          0,
+          677,
+          1245
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-768-timeline.png",
+      "metrics": {
+        "viewport": [
+          768,
+          900
+        ],
+        "bodyScrollWidth": 768,
+        "documentScrollWidth": 768,
+        "detailWidth": 640,
+        "detailScrollWidth": 640,
+        "workspaceWidth": 604,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": true,
+        "scrollBody": [
+          568,
+          677,
+          1245
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-375.png",
+      "metrics": {
+        "viewport": [
+          375,
+          760
+        ],
+        "bodyScrollWidth": 375,
+        "documentScrollWidth": 375,
+        "detailWidth": 275,
+        "detailScrollWidth": 275,
+        "workspaceWidth": 247,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": true,
+        "scrollBody": [
+          0,
+          453,
+          1251
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-375-timeline.png",
+      "metrics": {
+        "viewport": [
+          375,
+          760
+        ],
+        "bodyScrollWidth": 375,
+        "documentScrollWidth": 375,
+        "detailWidth": 275,
+        "detailScrollWidth": 275,
+        "workspaceWidth": 247,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": true,
+        "scrollBody": [
+          798,
+          453,
+          1251
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-scene-list.png",
+      "metrics": {
+        "viewport": [
+          1280,
+          900
+        ],
+        "bodyScrollWidth": 1280,
+        "documentScrollWidth": 1280,
+        "detailWidth": 1152,
+        "detailScrollWidth": 1152,
+        "workspaceWidth": 1116,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          0,
+          677,
+          871
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-focus-hover.png",
+      "metrics": {
+        "viewport": [
+          1280,
+          900
+        ],
+        "bodyScrollWidth": 1280,
+        "documentScrollWidth": 1280,
+        "detailWidth": 1152,
+        "detailScrollWidth": 1152,
+        "workspaceWidth": 1116,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          194,
+          677,
+          871
+        ],
+        "sceneBlocks": 4,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-running.png",
+      "metrics": {
+        "viewport": [
+          1280,
+          900
+        ],
+        "bodyScrollWidth": 1280,
+        "documentScrollWidth": 1280,
+        "detailWidth": 1152,
+        "detailScrollWidth": 1152,
+        "workspaceWidth": 1116,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          0,
+          677,
+          898
+        ],
+        "sceneBlocks": 0,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-error.png",
+      "metrics": {
+        "viewport": [
+          768,
+          900
+        ],
+        "bodyScrollWidth": 768,
+        "documentScrollWidth": 768,
+        "detailWidth": 640,
+        "detailScrollWidth": 640,
+        "workspaceWidth": 604,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": true,
+        "scrollBody": [
+          0,
+          677,
+          1155
+        ],
+        "sceneBlocks": 0,
+        "koreanTitle": "분석 타임라인"
+      }
+    },
+    {
+      "outputPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-improvements-qa\\analysis-empty.png",
+      "metrics": {
+        "viewport": [
+          375,
+          760
+        ],
+        "bodyScrollWidth": 375,
+        "documentScrollWidth": 375,
+        "detailWidth": 275,
+        "detailScrollWidth": 275,
+        "workspaceWidth": 247,
+        "sourceStripScrolls": false,
+        "sourceStripVertical": false,
+        "scrollBody": [
+          0,
+          453,
+          972
+        ],
+        "sceneBlocks": 0,
+        "koreanTitle": "분석 타임라인"
+      }
+    }
+  ],
+  "interaction": {
+    "checkedSources": 1,
+    "firstSortedSource": "qa-video-2",
+    "nativeFolderFallbackClicks": 0,
+    "folderStatus": "폴더 선택을 취소했습니다.",
+    "scenePanelTab": "list",
+    "sceneListItems": 4,
+    "selectedFromList": "scene-3",
+    "lane": {
+      "left": 238,
+      "top": 719,
+      "width": 989,
+      "height": 51
+    },
+    "dragResult": {
+      "playerTime": 16.32,
+      "playbackEndSeconds": null,
+      "timelineDragging": false
+    },
+    "busyBadge": "Codex 분석 중",
+    "errorBadge": "Codex 분석 오류"
+  },
+  "browserErrors": []
+}

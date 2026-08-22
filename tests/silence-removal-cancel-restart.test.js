@@ -24,15 +24,31 @@ function discardPausedSilenceRemovalSource() {
   return match[1];
 }
 
-test("silence removal pauses at the current range and resumes from the next unfinished range", async () => {
+function silenceApplyBatchSize() {
+  const source = read("client/index.js");
+  const match = source.match(/var SILENCE_APPLY_BATCH_SIZE = (\d+);/);
+  assert.ok(match, "SILENCE_APPLY_BATCH_SIZE is missing");
+  return Number(match[1]);
+}
+
+test("silence removal batches dozens of ranges to avoid per-range DOM refreshes", () => {
+  const batchSize = silenceApplyBatchSize();
+
+  assert.ok(batchSize >= 32, "a silence batch must amortize host calls and DOM refreshes across dozens of ranges");
+  assert.ok(batchSize <= 128, "a silence batch must stay bounded for CEP payload size and progress checkpoints");
+});
+
+test("silence removal pauses inside a batch and resumes from the next unfinished range", async () => {
+  const ranges = Array.from({ length: 54 }, (_, index) => ({
+    id: "range-" + (index + 1),
+    timelineStart: (index + 1) * 10,
+    timelineEnd: ((index + 1) * 10) + 1
+  }));
   const preview = {
-    ranges: [
-      { id: "range-1", timelineStart: 10, timelineEnd: 11 },
-      { id: "range-2", timelineStart: 20, timelineEnd: 21 }
-    ],
+    ranges: ranges,
     options: { thresholdDb: -35 },
     targets: [{ id: "target-1" }],
-    detectedRanges: 2,
+    detectedRanges: ranges.length,
     truncated: false
   };
   const statuses = [];
@@ -58,7 +74,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
       silenceTargets: [{ id: "target-1" }]
     },
     SILENCE_MAX_APPLY_RANGES: 5000,
-    SILENCE_APPLY_BATCH_SIZE: 1,
+    SILENCE_APPLY_BATCH_SIZE: silenceApplyBatchSize(),
     SILENCE_DOM_REFRESH_DELAY_MS: 0,
     HOST_ACTION_TIMEOUT_MS: 1000,
     silenceTargetsValidatedForSelection() { return true; },
@@ -94,21 +110,23 @@ test("silence removal pauses at the current range and resumes from the next unfi
         });
       }
       if (name === "applySilenceRanges") {
+        const processedRanges = cancelFirstRun ? payload.ranges.slice(0, 1) : payload.ranges;
         applyCalls += 1;
         assert.equal(payload.sequenceKey, "staging-1");
-        assert.equal(payload.ranges.length, 1, "each host call must stay interruptible");
-        appliedRangeIds.push(payload.ranges[0].id);
+        assert.equal(payload.ranges.length, cancelFirstRun ? 54 : 53);
+        appliedRangeIds.push(...processedRanges.map((range) => range.id));
         if (cancelFirstRun && applyCalls === 1) {
           sandbox.state.silenceApplyCancelToken.cancelled = true;
         }
         return JSON.stringify({
           ok: true,
           data: {
-            removedRanges: 1,
-            removedDuration: 0.5,
+            removedRanges: processedRanges.length,
+            removedDuration: processedRanges.length * 0.5,
             errors: [],
             retryDiagnostics: [],
             failedRanges: [],
+            cancelled: cancelFirstRun && applyCalls === 1,
             needsDomRefreshRetry: false,
             domRefreshRetryRanges: []
           }
@@ -123,7 +141,7 @@ test("silence removal pauses at the current range and resumes from the next unfi
           ok: true,
           data: {
             committed: true,
-            verification: { requestedRanges: 2, remainingRanges: 0 },
+            verification: { requestedRanges: ranges.length, remainingRanges: 0 },
             activeSequenceKey: "staging-1",
             activeSequenceName: "Main",
             backupSequenceName: "Main [TF silence original]"
@@ -170,12 +188,10 @@ test("silence removal pauses at the current range and resumes from the next unfi
     false,
     "stopping removal must unlock sequence refresh and reselection controls"
   );
-  assert.equal(
-    sandbox.state.silenceApplyResumeState.remainingRanges.map((range) => range.id).join(","),
-    "range-1",
-    "the completed back-most range must not be processed again"
-  );
-  assert.deepEqual(appliedRangeIds, ["range-2"], "ripple removal must start at the back-most range");
+  assert.equal(sandbox.state.silenceApplyResumeState.remainingRanges.length, 53);
+  assert.equal(sandbox.state.silenceApplyResumeState.remainingRanges[0].id, "range-53");
+  assert.equal(sandbox.state.silenceApplyResumeState.remainingRanges.at(-1).id, "range-1");
+  assert.deepEqual(appliedRangeIds, ["range-54"], "ripple removal must start at the back-most range");
   assert.match(statuses.at(-1), /재시작/);
 
   cancelFirstRun = false;
@@ -190,7 +206,9 @@ test("silence removal pauses at the current range and resumes from the next unfi
   assert.equal(sandbox.state.silencePreview, null);
   assert.equal(sandbox.state.silenceApplyRestartReady, false);
   assert.equal(sandbox.state.silenceApplyResumeState, null);
-  assert.deepEqual(appliedRangeIds, ["range-2", "range-1"], "restart must preserve back-to-front order");
+  assert.equal(appliedRangeIds.length, 54);
+  assert.equal(appliedRangeIds[0], "range-54");
+  assert.equal(appliedRangeIds.at(-1), "range-1", "restart must preserve back-to-front order");
 });
 
 test("silence apply button becomes stop, finalizing, and restart controls", () => {

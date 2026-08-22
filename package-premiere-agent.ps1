@@ -34,6 +34,7 @@ $requiredEntries = @(
   "install-whisperx.ps1",
   "install-supertone3-tts.ps1",
   "install-cloud-tts.ps1",
+  "install-background-removal.ps1",
   "remove-tf-agent-runtime.ps1",
   "client\tts-provider-worker",
   "verify-premiere-agent-package.ps1",

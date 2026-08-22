@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TF agent</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />
     <script src="./lib/CSInterface.js"></script>
     <script defer src="./i18n.js"></script>
     <script defer src="./silence-ui-model.js"></script>
     <script defer src="./media-search-model.js"></script>
+    <script defer src="./sentence-clip-virtual-list.js"></script>
     <script defer src="./subtitle-ng-model.js"></script>
     <script defer src="./subtitle-codex-model.js"></script>
     <script defer src="./subtitle-history-model.js"></script>
@@ -27,7 +29,18 @@
     <script defer src="./lib/pdf.min.js"></script>
     <script defer src="./lib/pdf.worker.min.js"></script>
     <script defer src="./library-design-preview-model.js"></script>
+    <script defer src="./video-analysis-model.js"></script>
+    <script defer src="./video-analysis-runtime.js"></script>
+    <script defer src="./video-analysis-controller.js"></script>
+    <script defer src="./video-scene-split-model.js"></script>
+    <script defer src="./video-scene-split-view.js"></script>
+    <script defer src="./video-scene-split-controller.js"></script>
     <script defer src="./codex-adapter.js"></script>
+    <script defer src="./cutout-model.js"></script>
+    <script defer src="./cutout-runtime.js?v=20260823-1"></script>
+    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>
+    <script defer src="./cutout-edge-refiner.js"></script>
+    <script defer src="./cutout-controller.js"></script>
     <script defer src="./auto-edit-model.js"></script>
     <script defer src="./auto-edit-planner.js"></script>
     <script defer src="./auto-edit-transaction.js"></script>
@@ -71,7 +84,7 @@
               <small>화면 타깃</small>
             </span>
           </button>
-          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title">
+          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>
             <span class="tool-nav-icon" aria-hidden="true">AE</span>
             <span class="tool-nav-copy">
               <strong>자동 편집</strong>
@@ -99,18 +112,6 @@
               <small>트랙 컷</small>
             </span>
           </button>
-          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">
-            <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />
-                <path d="m10 11.25 4 2.5-4 2.5z" />
-              </svg>
-            </span>
-            <span class="tool-nav-copy">
-              <strong>프로젝트 미디어</strong>
-              <small>탐색·필터</small>
-            </span>
-          </button>
           <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">TTS</span>
             <span class="tool-nav-copy">
@@ -118,7 +119,7 @@
               <small>GPU 음성</small>
             </span>
           </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리와 오디오 변환 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">Ut</span>
             <span class="tool-nav-copy">
               <strong>유틸리티</strong>
@@ -130,6 +131,25 @@
             <span class="tool-nav-copy">
               <strong>라이브러리</strong>
               <small>자산</small>
+            </span>
+          </button>
+          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
+            <span class="tool-nav-icon" aria-hidden="true">AI</span>
+            <span class="tool-nav-copy">
+              <strong data-i18n="nav.videoAnalysis.title">분석</strong>
+              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>
+            </span>
+          </button>
+          <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">
+            <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M3.5 7.25h6l1.65 2h9.35v8.5H3.5z" />
+                <path d="m10 11.25 4 2.5-4 2.5z" />
+              </svg>
+            </span>
+            <span class="tool-nav-copy">
+              <strong>프로젝트 미디어</strong>
+              <small>탐색·필터</small>
             </span>
           </button>
           <button id="sequenceVaultToolButton" class="tool-nav-button sequence-vault-nav-button" type="button" aria-pressed="false" data-tool-description="현재 시퀀스를 포스터 프레임과 함께 보관하고 다른 프로젝트로 가져옵니다.">
@@ -465,6 +485,11 @@
                     <span class="utility-subtab-copy"><strong>오디오</strong><small>속도와 피치 일괄 적용</small></span>
                     <span class="utility-subtab-arrow" aria-hidden="true"></span>
                   </button>
+                  <button id="utilityCutoutTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityCutoutPanel" aria-selected="false" tabindex="-1">
+                    <span class="utility-subtab-index" aria-hidden="true">03</span>
+                    <span class="utility-subtab-copy"><strong>누끼</strong><small>배경 제거와 알파 PNG</small></span>
+                    <span class="utility-subtab-arrow" aria-hidden="true"></span>
+                  </button>
                 </div>
               </aside>
 
@@ -717,6 +742,99 @@
                 </div>
                 <p id="audioStatus" class="panel-status">타임라인에서 오디오 클립을 선택한 뒤 속도와 피치 값을 적용하세요.</p>
               </section>
+
+              <section id="utilityCutoutPanel" class="utility-cutout-panel" role="tabpanel" aria-labelledby="utilityCutoutTabButton" aria-busy="false" style="display: none;">
+                <div class="cutout-workspace">
+                  <header class="cutout-header">
+                    <div class="cutout-heading">
+                      <span>BACKGROUND REMOVAL</span>
+                      <h2>이미지 누끼</h2>
+                      <p>Codex CLI로 U2Net 누끼를 실행하고 RGBA PNG를 만듭니다.</p>
+                    </div>
+                    <fieldset class="cutout-statuses">
+                      <legend class="sr-only">누끼 연결 상태</legend>
+                      <span id="cutoutEngineStatus" class="cutout-status-badge checking">U2Net 확인 중</span>
+                      <span id="cutoutCodexStatus" class="cutout-status-badge checking">Codex 확인 중</span>
+                    </fieldset>
+                  </header>
+
+                  <div class="cutout-preview-grid">
+                    <section class="cutout-preview-card cutout-input-card">
+                      <header><strong>남길 영역 표시</strong><span>KEEP BRUSH</span></header>
+                      <div class="cutout-editor-toolbar" role="toolbar" aria-label="누끼 브러시 도구">
+                        <div class="cutout-tool-group">
+                          <button id="cutoutBrushButton" class="active" type="button" aria-pressed="true">브러시</button>
+                          <button id="cutoutEraserButton" type="button" aria-pressed="false">지우개</button>
+                        </div>
+                        <label class="cutout-brush-size" for="cutoutBrushSizeInput"><span>크기</span><input id="cutoutBrushSizeInput" type="range" min="10" max="150" step="5" value="40" /><output id="cutoutBrushSizeValue" for="cutoutBrushSizeInput">40px</output></label>
+                        <div class="cutout-tool-group cutout-zoom-tools">
+                          <button id="cutoutZoomOutButton" type="button" aria-label="누끼 편집 화면 축소">−</button>
+                          <output id="cutoutZoomValue" aria-live="polite">100%</output>
+                          <button id="cutoutZoomInButton" type="button" aria-label="누끼 편집 화면 확대">+</button>
+                          <button id="clearCutoutMaskButton" type="button">표시 지우기</button>
+                        </div>
+                      </div>
+                      <div id="cutoutDropZone" class="cutout-stage-view cutout-drop-zone">
+                        <div id="cutoutEditorViewport" class="cutout-editor-viewport" hidden>
+                          <div id="cutoutEditorStage" class="cutout-editor-stage">
+                            <img id="cutoutOriginalPreview" alt="선택한 원본 이미지 미리보기" hidden />
+                            <canvas id="cutoutMaskCanvas" role="img" aria-label="남길 영역 브러시 마스크"></canvas>
+                            <span id="cutoutBrushCursor" class="cutout-brush-cursor" aria-hidden="true" hidden></span>
+                          </div>
+                        </div>
+                        <div id="cutoutOriginalEmpty" class="cutout-empty">
+                          <strong>이미지를 가져온 뒤 남길 대상을 칠하세요</strong>
+                          <span>브러시로 남길 부분을 표시하고 지우개와 확대 기능으로 다듬을 수 있습니다.</span>
+                        </div>
+                      </div>
+                      <footer><span id="cutoutOriginalName">선택된 파일 없음</span><span>입력</span></footer>
+                    </section>
+
+                    <section class="cutout-preview-card cutout-result-card">
+                      <header><strong>투명 결과</strong><span>PNG + ALPHA</span></header>
+                      <div class="cutout-stage-view cutout-checkerboard">
+                        <img id="cutoutResultPreview" alt="배경이 제거된 PNG 미리보기" hidden />
+                        <canvas id="cutoutResultCanvas" role="img" aria-label="외곽 줄이기가 적용된 누끼 결과" hidden></canvas>
+                        <div id="cutoutResultEmpty" class="cutout-empty">
+                          <strong>결과 대기 중</strong>
+                          <span>검증된 알파 PNG가 이 영역에 표시됩니다.</span>
+                        </div>
+                      </div>
+                      <div id="cutoutEdgeControls" class="cutout-edge-controls" hidden>
+                        <label for="cutoutEdgeInput"><span>외곽 줄이기</span><input id="cutoutEdgeInput" type="range" min="0" max="20" step="1" value="0" /><output id="cutoutEdgeValue" for="cutoutEdgeInput">0px</output></label>
+                        <span id="cutoutEdgeWarning" class="cutout-edge-warning" hidden>8px 이상에서는 머리카락이나 얇은 소품이 사라질 수 있습니다.</span>
+                      </div>
+                      <footer><span id="cutoutResultMeta">알파 검증 전</span><span>출력</span></footer>
+                    </section>
+                  </div>
+
+                  <section class="cutout-settings" aria-label="누끼 설정">
+                    <div class="cutout-setting"><span>처리 모델</span><strong>U2Net · 가장자리 색 번짐 제거</strong></div>
+                    <div class="cutout-setting"><span>출력 형식</span><output>PNG + Alpha</output></div>
+                    <label class="cutout-setting" for="cutoutDurationInput"><span>지속 시간(초)</span><input id="cutoutDurationInput" type="number" min="0.1" max="3600" step="0.1" value="5" /></label>
+                    <label class="cutout-setting check" for="cutoutAutoAddCheck"><input id="cutoutAutoAddCheck" type="checkbox" /><span>완료 후 타임라인 자동 추가</span></label>
+                  </section>
+
+                  <div class="cutout-actions">
+                    <input id="cutoutFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+                    <button id="installCutoutRuntimeButton" class="secondary-action" type="button">설정에서 엔진 확인</button>
+                    <button id="chooseCutoutFileButton" type="button">이미지 선택</button>
+                    <button id="captureCutoutFrameButton" type="button">현재 프레임 가져오기</button>
+                    <button id="runCutoutButton" class="primary-action" type="button" disabled>누끼 만들기</button>
+                    <button id="addCutoutToTimelineButton" type="button" disabled>타임라인에 추가</button>
+                  </div>
+
+                  <section class="cutout-progress" aria-label="누끼 진행 단계">
+                    <ol class="cutout-stage-list">
+                      <li class="cutout-stage pending" data-cutout-stage="file"><strong>01 파일 확인</strong><small>원본 이미지 선택 대기</small></li>
+                      <li class="cutout-stage pending" data-cutout-stage="process"><strong>02 누끼 처리</strong><small>Codex CLI · U2Net -dc</small></li>
+                      <li class="cutout-stage pending" data-cutout-stage="alpha"><strong>03 알파 검증</strong><small>RGBA 투명 픽셀 확인</small></li>
+                      <li class="cutout-stage pending" data-cutout-stage="timeline"><strong>04 Premiere 추가</strong><small>현재 재생 헤드에 삽입</small></li>
+                    </ol>
+                  </section>
+                  <p id="cutoutStatus" class="cutout-panel-status" role="status" aria-live="polite">이미지를 선택해 누끼 작업을 시작하세요.</p>
+                </div>
+              </section>
               </div>
             </div>
           </div>
@@ -775,14 +893,6 @@
               </section>
 
               <div class="sequence-vault-catalog">
-                <aside class="sequence-vault-folders" aria-label="보관 폴더">
-                  <div class="sequence-vault-section-title">
-                    <span>보관 폴더</span>
-                    <button id="addSequenceVaultFolderButton" type="button" aria-label="보관 폴더 추가">+</button>
-                  </div>
-                  <div id="sequenceVaultFolderList" class="sequence-vault-folder-list"></div>
-                </aside>
-
                 <section class="sequence-vault-browser" aria-label="저장한 시퀀스">
                   <div class="sequence-vault-browser-toolbar">
                     <label class="sequence-vault-search">
@@ -865,10 +975,20 @@
               <section class="library-main-panel" aria-label="라이브러리 파일">
                 <div class="library-toolbar">
                   <div class="library-toolbar-primary">
-                    <label class="field library-search-field">
-                      <span>검색</span>
-                      <input id="librarySearchInput" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="파일명 또는 하위 폴더" />
-                    </label>
+                    <div class="library-search-control">
+                      <label class="field library-search-field">
+                        <span>검색</span>
+                        <input id="librarySearchInput" type="text" inputmode="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="library.search.placeholder" placeholder="파일 제목 검색" />
+                      </label>
+                      <button id="librarySearchButton" class="primary-action library-search-submit-button" type="button" data-i18n="common.search">검색</button>
+                      <div class="library-search-scope-control">
+                        <button id="librarySearchScopeButton" class="library-search-scope-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="librarySearchScopeMenu" title="검색 범위 선택">하위 폴더 전체</button>
+                        <div id="librarySearchScopeMenu" class="library-search-scope-menu" role="menu" aria-label="라이브러리 검색 범위" hidden>
+                          <button type="button" role="menuitemradio" aria-checked="true" data-library-search-scope="descendants">하위 폴더 전체</button>
+                          <button type="button" role="menuitemradio" aria-checked="false" data-library-search-scope="current">현재 폴더</button>
+                        </div>
+                      </div>
+                    </div>
                     <button id="refreshLibraryButton" type="button">새로고침</button>
                     <button id="toggleLibraryFavoritesButton" class="library-favorites-view-button" type="button" aria-pressed="false" title="즐겨찾기에 저장한 파일만 보기">즐겨찾기 보기</button>
                   </div>
@@ -928,6 +1048,219 @@
 
               </section>
 
+            </div>
+          </div>
+
+          <div id="videoAnalysisDetail" class="tool-detail video-analysis-detail" aria-busy="false" data-run-state="idle">
+            <div class="video-analysis-workspace">
+              <div class="video-analysis-mode-tabs" role="tablist" aria-label="분석 방식">
+                <button id="videoAnalysisSemanticTab" type="button" role="tab" aria-selected="true" aria-controls="videoAnalysisSemanticBody">의미 분석</button>
+                <button id="videoSceneSplitTab" type="button" role="tab" aria-selected="false" aria-controls="videoSceneSplitPanel">장면 분할</button>
+              </div>
+              <header class="video-analysis-header">
+                <div class="video-analysis-title-block">
+                  <h2 data-i18n="videoAnalysis.title">분석</h2>
+                  <p data-i18n="videoAnalysis.description">영상의 장면과 의미를 찾고 원하는 구간을 바로 재생합니다.</p>
+                </div>
+                <div class="video-analysis-readiness" role="status" aria-label="분석 실행 상태">
+                  <span id="videoAnalysisCodexBadge" class="video-analysis-readiness-badge" data-state="idle" data-i18n-dynamic>Codex 확인 전</span>
+                  <span class="video-analysis-concurrency"><i aria-hidden="true"></i><span data-i18n="videoAnalysis.concurrency">동시 작업 3</span></span>
+                </div>
+              </header>
+
+              <section class="video-analysis-command-row" aria-label="영상 분석 입력 명령">
+                <div class="video-analysis-source-actions">
+                  <button id="addVideoAnalysisFilesButton" class="video-analysis-input-button" type="button">
+                    <span class="video-analysis-command-icon" aria-hidden="true">+</span>
+                    <span data-i18n="videoAnalysis.addFiles">영상 파일 추가</span>
+                  </button>
+                  <button id="addVideoAnalysisFolderButton" class="video-analysis-input-button" type="button">
+                    <span class="video-analysis-command-icon video-analysis-folder-icon" aria-hidden="true">DIR</span>
+                    <span data-i18n="videoAnalysis.addFolder">폴더 선택</span>
+                  </button>
+                  <input id="videoAnalysisFileInput" type="file" accept="video/*,.mp4,.mov,.m4v,.avi,.mxf,.mkv,.webm,.3gp,.3g2,.mpg,.mpeg,.mpe,.m1v,.m2v,.m2p,.m2t,.m2ts,.mts,.ts,.wmv,.asf,.dv,.vob,.mod,.tod,.ogv,.ogm,.r3d,.braw,.crm,.ari,.arx,.insv,.360,.lrv" multiple hidden />
+                  <input id="videoAnalysisFolderInput" type="file" accept="video/*,.mp4,.mov,.m4v,.avi,.mxf,.mkv,.webm,.3gp,.3g2,.mpg,.mpeg,.mpe,.m1v,.m2v,.m2p,.m2t,.m2ts,.mts,.ts,.wmv,.asf,.dv,.vob,.mod,.tod,.ogv,.ogm,.r3d,.braw,.crm,.ari,.arx,.insv,.360,.lrv" webkitdirectory directory multiple hidden />
+                </div>
+                <fieldset class="video-analysis-format-chips">
+                  <legend class="sr-only">지원 영상 형식</legend>
+                  <span>MP4</span><span>MOV</span><span>WEBM</span><span>+34</span>
+                </fieldset>
+                <button id="startVideoAnalysisButton" class="primary-action video-analysis-start-button" type="button" disabled data-i18n="videoAnalysis.start">분석 시작</button>
+              </section>
+
+              <div id="videoAnalysisSemanticBody" class="video-analysis-scroll-body" role="tabpanel" aria-labelledby="videoAnalysisSemanticTab">
+                <div id="videoAnalysisRunBanner" class="video-analysis-run-banner" role="status" aria-live="polite" hidden>
+                  <span class="video-analysis-run-mark" aria-hidden="true"></span>
+                  <strong>분석 작업 진행 중</strong>
+                  <span id="videoAnalysisRunBannerText">프레임과 장면 정보를 준비하고 있습니다.</span>
+                </div>
+                <section class="video-analysis-source-panel" aria-labelledby="videoAnalysisSourceHeading">
+                  <div class="video-analysis-section-heading">
+                    <div>
+                      <strong id="videoAnalysisSourceHeading" data-i18n="videoAnalysis.list">분석 목록</strong>
+                      <span id="videoAnalysisSourceCount">0개</span>
+                      <span id="videoAnalysisSelectedSourceCount" class="video-analysis-selected-source-count">선택 0개</span>
+                    </div>
+                    <div class="video-analysis-source-tools">
+                      <label class="video-analysis-select-all">
+                        <input id="toggleAllVideoAnalysisSources" type="checkbox" disabled />
+                        <span>전체 선택</span>
+                      </label>
+                      <label class="video-analysis-sort-control">
+                        <span class="sr-only">분석 목록 정렬</span>
+                        <select id="videoAnalysisSourceSort" aria-label="분석 목록 정렬">
+                          <option value="added">추가순</option>
+                          <option value="name">이름순</option>
+                          <option value="duration">길이순</option>
+                          <option value="state">상태순</option>
+                        </select>
+                      </label>
+                      <button id="clearVideoAnalysisSourcesButton" type="button" disabled data-i18n="videoAnalysis.clear">목록 비우기</button>
+                    </div>
+                  </div>
+                  <ul id="videoAnalysisSourceList" class="video-analysis-source-strip empty" aria-label="분석 영상 목록">
+                    <li class="video-analysis-source-empty">
+                      <strong data-i18n="videoAnalysis.empty.title">분석할 영상을 추가하세요</strong>
+                      <span data-i18n="videoAnalysis.empty.description">파일 한 개, 여러 파일 또는 폴더를 선택할 수 있습니다.</span>
+                    </li>
+                  </ul>
+                </section>
+
+                <section class="video-analysis-preview-grid">
+                  <div class="video-analysis-player-panel">
+                    <div class="video-analysis-panel-heading">
+                      <strong data-i18n="videoAnalysis.preview">미리보기</strong>
+                      <span id="videoAnalysisPlayerSourceName" data-i18n-dynamic>선택한 영상 없음</span>
+                    </div>
+                    <div id="videoAnalysisPlayerShell" class="video-analysis-player-shell is-empty">
+                      <video id="videoAnalysisPlayer" preload="metadata" controls playsinline>
+                        <track id="videoAnalysisCaptionTrack" kind="captions" srclang="ko" label="분석 자막" />
+                      </video>
+                      <div id="videoAnalysisPlayerEmpty" class="video-analysis-player-empty">
+                        <strong data-i18n="videoAnalysis.preview.empty">재생할 영상이 없습니다</strong>
+                        <span data-i18n="videoAnalysis.preview.help">목록에서 검증된 영상을 선택하세요.</span>
+                      </div>
+                    </div>
+                    <div class="video-analysis-player-meta">
+                      <strong id="videoAnalysisTimecode">00:00.00 / 00:00.00</strong>
+                      <fieldset class="video-analysis-scene-transport">
+                        <legend class="sr-only">장면 이동</legend>
+                        <button id="previousVideoAnalysisSceneButton" type="button" disabled aria-label="이전 장면">◀</button>
+                        <button id="playVideoAnalysisSceneButton" type="button" disabled data-i18n="videoAnalysis.playScene">선택 구간 재생</button>
+                        <button id="nextVideoAnalysisSceneButton" type="button" disabled aria-label="다음 장면">▶</button>
+                      </fieldset>
+                    </div>
+                  </div>
+
+                  <aside id="videoAnalysisSceneInspector" class="video-analysis-scene-inspector" aria-labelledby="videoAnalysisSceneHeading">
+                    <div class="video-analysis-panel-heading">
+                      <strong id="videoAnalysisSceneHeading">장면 인덱스</strong>
+                      <span id="videoAnalysisSceneCount">0개 장면</span>
+                    </div>
+                    <div class="video-analysis-scene-tabs" role="tablist" aria-label="장면 보기 방식">
+                      <button id="videoAnalysisSceneListTab" type="button" role="tab" aria-selected="true" aria-controls="videoAnalysisSceneListPanel">장면 목록</button>
+                      <button id="videoAnalysisSceneDetailTab" type="button" role="tab" aria-selected="false" aria-controls="videoAnalysisSceneDetailPanel">선택 장면</button>
+                    </div>
+                    <section id="videoAnalysisSceneListPanel" class="video-analysis-scene-tab-panel" role="tabpanel" aria-labelledby="videoAnalysisSceneListTab">
+                      <ol id="videoAnalysisSceneList" class="video-analysis-scene-list"></ol>
+                    </section>
+                    <section id="videoAnalysisSceneDetailPanel" class="video-analysis-scene-tab-panel" role="tabpanel" aria-labelledby="videoAnalysisSceneDetailTab" hidden>
+                      <div class="video-analysis-scene-detail-meta"><span>분석 신뢰도</span><strong id="videoAnalysisSceneConfidence">—</strong></div>
+                      <div id="videoAnalysisSceneContent" class="video-analysis-scene-empty">
+                        <strong data-i18n="videoAnalysis.scene.empty">아직 선택한 장면이 없습니다</strong>
+                        <span data-i18n="videoAnalysis.scene.help">분석이 끝나면 타임라인의 장면 블록을 선택하세요.</span>
+                      </div>
+                      <button id="playSelectedVideoAnalysisSceneButton" class="primary-action" type="button" disabled data-i18n="videoAnalysis.playRange">이 구간 재생</button>
+                      <details class="video-analysis-summary-disclosure">
+                        <summary data-i18n="videoAnalysis.summary">전체 요약</summary>
+                        <p id="videoAnalysisSummary">분석 결과가 여기에 표시됩니다.</p>
+                      </details>
+                    </section>
+                  </aside>
+                </section>
+
+                <section id="videoAnalysisTimeline" class="video-analysis-timeline" aria-labelledby="videoAnalysisTimelineHeading">
+                  <div class="video-analysis-timeline-heading">
+                    <div>
+                      <strong id="videoAnalysisTimelineHeading" data-i18n="videoAnalysis.timeline">분석 타임라인</strong>
+                      <span class="video-analysis-readonly-badge" data-i18n="videoAnalysis.readonly">클릭·드래그 탐색</span>
+                    </div>
+                    <fieldset class="video-analysis-timeline-zoom">
+                      <legend class="sr-only">타임라인 확대 축소</legend>
+                      <button id="fitVideoAnalysisTimelineButton" type="button" aria-pressed="true" data-i18n="videoAnalysis.fit">맞춤</button>
+                      <button id="zoomOutVideoAnalysisTimelineButton" type="button" aria-label="타임라인 축소">−</button>
+                      <button id="zoomInVideoAnalysisTimelineButton" type="button" aria-label="타임라인 확대">＋</button>
+                    </fieldset>
+                  </div>
+                  <div id="videoAnalysisTimelineViewport" class="video-analysis-timeline-viewport">
+                    <div id="videoAnalysisTracks" class="video-analysis-tracks empty">
+                      <div class="video-analysis-timeline-empty">
+                        <strong data-i18n="videoAnalysis.timeline.empty">분석 타임라인이 비어 있습니다</strong>
+                        <span data-i18n="videoAnalysis.timeline.help">영상 분석이 완료되면 프레임, 장면, 음성 트랙이 표시됩니다.</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="videoAnalysisSelectedSceneRow" class="video-analysis-selected-scene-row" hidden></div>
+                </section>
+              </div>
+
+              <section id="videoSceneSplitPanel" class="video-scene-split-panel" role="tabpanel" aria-labelledby="videoSceneSplitTab" hidden>
+                <header class="video-scene-split-command-row">
+                  <div>
+                    <strong>장면 분할</strong>
+                    <span id="videoSceneSplitSourceName">선택한 영상 없음</span>
+                    <div id="videoSceneSplitProgressGroup" class="video-scene-split-progress" data-progress-phase="idle" hidden>
+                      <div><strong id="videoSceneSplitProgressLabel">장면 분석 · 0 / 0</strong><span id="videoSceneSplitProgressPercent">0%</span></div>
+                      <progress id="videoSceneSplitProgress" max="100" value="0" aria-label="장면 분할 분석 진행률"></progress>
+                    </div>
+                  </div>
+                  <div class="video-scene-split-command-actions">
+                    <button id="addVideoSceneSplitFileButton" type="button">영상 파일 추가</button>
+                    <button id="detectVideoScenesButton" class="primary-action" type="button" disabled>장면 탐지</button>
+                    <input id="videoSceneSplitFileInput" type="file" accept="video/*,.mp4,.mov,.m4v,.avi,.mxf,.mkv,.webm,.3gp,.3g2,.mpg,.mpeg,.mpe,.m1v,.m2v,.m2p,.m2t,.m2ts,.mts,.ts,.wmv,.asf,.dv,.vob,.mod,.tod,.ogv,.ogm,.r3d,.braw,.crm,.ari,.arx,.insv,.360,.lrv" multiple hidden />
+                  </div>
+                </header>
+                <section class="video-scene-source-panel" aria-labelledby="videoSceneSplitSourceTitle">
+                  <header>
+                    <strong id="videoSceneSplitSourceTitle">원본 파일</strong>
+                    <span>여러 원본을 한 번에 추가하면 위에서부터 순서대로 처리합니다</span>
+                  </header>
+                  <div id="videoSceneSplitSourceList" class="video-scene-source-list empty">
+                    <div class="video-scene-split-empty"><strong>등록된 원본이 없습니다</strong><span>영상 파일 추가에서 여러 파일을 선택할 수 있습니다.</span></div>
+                  </div>
+                </section>
+                <section class="video-scene-split-catalog" aria-labelledby="videoSceneSplitListTitle">
+                  <header>
+                    <div><strong id="videoSceneSplitListTitle">장면 목록</strong><span>선택한 원본의 장면을 카드에서 바로 재생하고 추가합니다</span></div>
+                    <label class="field video-scene-card-size-field">
+                      <span>카드 크기</span>
+                      <input id="videoSceneCardSizeRange" type="range" min="124" max="340" step="8" value="220" aria-label="장면 카드 크기" />
+                    </label>
+                  </header>
+                  <div id="videoSceneSplitList" class="video-scene-split-grid empty">
+                    <div class="video-scene-split-empty"><strong>탐지된 장면이 없습니다</strong><span>원본을 추가한 뒤 장면 탐지를 실행하세요.</span></div>
+                  </div>
+                </section>
+                <footer class="video-scene-split-apply-dock">
+                  <span id="videoSceneSplitStatus" role="status" aria-live="polite">영상을 추가하세요.</span>
+                  <div>
+                    <button id="addSelectedVideoSceneButton" type="button" disabled>선택 추가</button>
+                    <button id="addCheckedVideoScenesButton" class="primary-action" type="button" disabled>체크 연속 추가</button>
+                    <button id="addAllVideoScenesButton" type="button" disabled>전체 추가</button>
+                  </div>
+                </footer>
+              </section>
+
+              <footer id="videoAnalysisStatusDock" class="video-analysis-status-dock">
+                <div class="video-analysis-status-summary">
+                  <strong id="videoAnalysisProgressCount">0 / 0</strong>
+                  <span id="videoAnalysisStatus" role="status" aria-live="polite" data-i18n-dynamic>영상을 추가하면 분석을 시작할 수 있습니다.</span>
+                </div>
+                <progress id="videoAnalysisProgress" max="100" value="0" aria-label="영상 분석 진행률"></progress>
+                <span id="videoAnalysisParallelStatus" class="video-analysis-parallel-status"><i aria-hidden="true"></i>Codex 작업 대기</span>
+                <button id="cancelVideoAnalysisButton" type="button" hidden data-i18n="videoAnalysis.cancel">작업 취소</button>
+                <button id="exportVideoAnalysisButton" type="button" disabled data-i18n="videoAnalysis.export">결과 내보내기</button>
+              </footer>
             </div>
           </div>
 
@@ -1825,6 +2158,14 @@
                         <option value="pixabay">Pixabay</option>
                       </select>
                     </label>
+                    <fieldset id="mediaOrientationFilter" class="field media-orientation-field">
+                      <legend>화면 방향</legend>
+                      <div class="media-orientation-switch">
+                        <button type="button" data-media-orientation-choice="all" aria-pressed="false">전체</button>
+                        <button type="button" data-media-orientation-choice="landscape" aria-pressed="true">가로형</button>
+                        <button type="button" data-media-orientation-choice="portrait" aria-pressed="false">세로형</button>
+                      </div>
+                    </fieldset>
                     <button id="searchMediaButton" class="primary-action media-search-button" type="button">검색</button>
                   </div>
                   <div class="media-status-row">
@@ -1869,10 +2210,25 @@
                       <option value="pixabay">Pixabay</option>
                     </select>
                   </label>
+                  <fieldset id="sentenceClipOrientationFilter" class="field sentence-clip-orientation-field">
+                    <legend>화면 방향</legend>
+                    <div class="media-orientation-switch">
+                      <button type="button" data-sentence-clip-orientation-choice="all" aria-pressed="false">전체</button>
+                      <button type="button" data-sentence-clip-orientation-choice="landscape" aria-pressed="true">가로형</button>
+                      <button type="button" data-sentence-clip-orientation-choice="portrait" aria-pressed="false">세로형</button>
+                    </div>
+                  </fieldset>
                   <span id="sentenceClipCapacity" class="sentence-clip-capacity">Pexels 80 · Pixabay 200</span>
                 </div>
                 <output id="sentenceClipStatus" class="sentence-clip-status" aria-live="polite">문장 하나로 사용 가능한 소스를 각각 한 번씩 최대 검색합니다.</output>
-                <div id="sentenceClipResultList" class="sentence-clip-result-list empty">검색 결과가 여기에 리스트로 표시됩니다.</div>
+                <div id="sentenceClipResultList" class="sentence-clip-result-list view-card empty">검색 결과가 여기에 표시됩니다.</div>
+                <div class="sentence-clip-display-footer" aria-label="문장 클립 결과 표시 설정">
+                  <span>화면 주변 결과만 표시해 패널 성능을 유지합니다.</span>
+                  <div class="media-layout-switch" role="group" aria-label="문장 클립 결과 보기 방식">
+                    <button id="sentenceClipCardViewButton" type="button" aria-pressed="true">카드형</button>
+                    <button id="sentenceClipListViewButton" type="button" aria-pressed="false">리스트형</button>
+                  </div>
+                </div>
               </section>
               </div>
             </div>
@@ -2421,6 +2777,7 @@
           <div class="runtime-setup-component" data-runtime-component="codex" data-state="checking"><span>Codex CLI</span><small>확인 전</small></div>
           <div class="runtime-setup-component" data-runtime-component="ffmpeg" data-state="checking"><span>FFmpeg</span><small>확인 전</small></div>
           <div class="runtime-setup-component" data-runtime-component="python" data-state="checking"><span>관리형 Python</span><small>확인 전</small></div>
+          <div class="runtime-setup-component" data-runtime-component="cutout" data-state="checking"><span>U2Net 누끼</span><small>확인 전</small></div>
           <div class="runtime-setup-component" data-runtime-component="nvidia" data-state="checking"><span>NVIDIA GPU</span><small>확인 전</small></div>
           <div class="runtime-setup-component" data-runtime-component="whisperx" data-state="checking"><span>WhisperX</span><small>확인 전</small></div>
           <div class="runtime-setup-component" data-runtime-component="supertonic" data-state="checking"><span>로컬 TTS</span><small>확인 전</small></div>

@@ -1,0 +1,53 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "name": "semantic-1280",
+      "viewport": [
+        1280,
+        900
+      ],
+      "documentOverflow": false,
+      "timelineScrollable": true
+    },
+    {
+      "name": "split-1280",
+      "viewport": [
+        1280,
+        900
+      ],
+      "documentOverflow": false,
+      "detailOverflow": false,
+      "splitVisible": true,
+      "rows": 24
+    },
+    {
+      "name": "split-768",
+      "viewport": [
+        768,
+        900
+      ],
+      "documentOverflow": false,
+      "detailOverflow": false,
+      "splitVisible": true,
+      "rows": 24
+    },
+    {
+      "name": "split-375",
+      "viewport": [
+        375,
+        760
+      ],
+      "documentOverflow": false,
+      "detailOverflow": false,
+      "splitVisible": true,
+      "rows": 24
+    },
+    {
+      "name": "keyboard",
+      "left": "videoAnalysisSemanticTab",
+      "right": "videoSceneSplitTab"
+    }
+  ],
+  "errors": []
+}

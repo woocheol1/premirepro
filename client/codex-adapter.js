@@ -288,6 +288,8 @@
 
   function buildCodexExecArgs(options) {
     var imagePaths = [];
+    var additionalDirectories = [];
+    var disabledFeatures;
     var args = [
       "exec",
       "--model",
@@ -302,6 +304,18 @@
       "--color",
       "never"
     ];
+    if (options && options.untrustedMedia) {
+      args.push("--ignore-user-config", "--strict-config");
+      disabledFeatures = [
+        "shell_tool", "unified_exec", "code_mode_host", "apps", "plugins",
+        "browser_use", "browser_use_external", "browser_use_full_cdp_access",
+        "computer_use", "in_app_browser", "image_generation", "multi_agent",
+        "hooks", "skill_search", "view_image"
+      ];
+      disabledFeatures.forEach(function (feature) {
+        args.push("--disable", feature);
+      });
+    }
     if (options && options.outputSchema) {
       args.push("--output-schema", options.outputSchema);
     }
@@ -310,6 +324,17 @@
     }
     if (options && options.cwd) {
       args.push("-C", options.cwd);
+    }
+    if (options && Array.isArray(options.additionalDirectories)) {
+      options.additionalDirectories.forEach(function (value) {
+        var directory = typeof value === "string" ? value.trim() : "";
+        if (directory && additionalDirectories.indexOf(directory) === -1) {
+          additionalDirectories.push(directory);
+        }
+      });
+      additionalDirectories.slice(0, 8).forEach(function (directory) {
+        args.push("--add-dir", directory);
+      });
     }
     if (options && Array.isArray(options.imagePaths)) {
       imagePaths = options.imagePaths.map(function (value) {
@@ -653,7 +678,7 @@
   }
 
   function tailText(text, maxLength) {
-    var value = redactSensitiveText(text).replace(/\u001b\[[0-9;]*m/g, "").replace(/\s+/g, " ").trim();
+    var value = redactSensitiveText(text).replace(new RegExp("\\u001b\\[[0-9;]*m", "g"), "").replace(/\s+/g, " ").trim();
     var max = maxLength || 1200;
     if (value.length <= max) {
       return value;

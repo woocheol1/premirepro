@@ -37,11 +37,61 @@ test("provider maximum page sizes match the official one-request limits", () => 
   assert.equal(media.providerMaxPerPage("pixabay"), 200);
 });
 
+test("portrait and landscape requests use each provider's documented orientation contract", () => {
+  const apiKeys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
+  const pexelsPortrait = media.buildProviderRequest({
+    provider: "pexels",
+    mediaType: "video",
+    query: "vertical city",
+    page: 1,
+    perPage: 80,
+    orientation: "portrait",
+    apiKeys,
+  });
+  const unsplashLandscape = media.buildProviderRequest({
+    provider: "unsplash",
+    mediaType: "photo",
+    query: "wide city",
+    page: 1,
+    perPage: 30,
+    orientation: "landscape",
+    apiKeys,
+  });
+  const pixabayPortrait = media.buildProviderRequest({
+    provider: "pixabay",
+    mediaType: "photo",
+    query: "vertical city",
+    page: 1,
+    perPage: 200,
+    orientation: "portrait",
+    apiKeys,
+  });
+  const pixabayVideo = media.buildProviderRequest({
+    provider: "pixabay",
+    mediaType: "video",
+    query: "vertical city",
+    page: 1,
+    perPage: 200,
+    orientation: "portrait",
+    apiKeys,
+  });
+
+  assert.match(pexelsPortrait.url, /[?&]orientation=portrait(?:&|$)/);
+  assert.match(unsplashLandscape.url, /[?&]orientation=landscape(?:&|$)/);
+  assert.match(pixabayPortrait.url, /[?&]orientation=vertical(?:&|$)/);
+  assert.doesNotMatch(pixabayVideo.url, /[?&]orientation=/);
+  assert.deepEqual(media.filterMediaResultsByOrientation([
+    { id: "wide", width: 1920, height: 1080 },
+    { id: "tall", width: 1080, height: 1920 },
+    { id: "square", width: 1080, height: 1080 },
+  ], "portrait").map((item) => item.id), ["tall"]);
+});
+
 test("maximum provider requests carry each provider's documented page size", () => {
   const keys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
-  const pexels = media.buildProviderRequest("pexels", "video", "여행용 샴푸 소분", 1, media.providerMaxPerPage("pexels"), keys);
-  const unsplash = media.buildProviderRequest("unsplash", "photo", "여행용 샴푸 소분", 1, media.providerMaxPerPage("unsplash"), keys);
-  const pixabay = media.buildProviderRequest("pixabay", "video", "여행용 샴푸 소분", 1, media.providerMaxPerPage("pixabay"), keys);
+  const pexels = media.buildProviderRequest({ provider: "pexels", mediaType: "video", query: "여행용 샴푸 소분", page: 1, perPage: media.providerMaxPerPage("pexels"), apiKeys: keys });
+  const unsplash = media.buildProviderRequest({ provider: "unsplash", mediaType: "photo", query: "여행용 샴푸 소분", page: 1, perPage: media.providerMaxPerPage("unsplash"), apiKeys: keys });
+  const pixabay = media.buildProviderRequest({ provider: "pixabay", mediaType: "video", query: "여행용 샴푸 소분", page: 1, perPage: media.providerMaxPerPage("pixabay"), apiKeys: keys });
 
   assert.match(pexels.url, /per_page=80/);
   assert.match(unsplash.url, /per_page=30/);
@@ -50,10 +100,10 @@ test("maximum provider requests carry each provider's documented page size", () 
 
 test("provider requests use documented endpoints and omit unsupported sources", () => {
   const keys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
-  const pexelsPhoto = media.buildProviderRequest("pexels", "photo", "city lights", 2, 12, keys);
-  const pexelsVideo = media.buildProviderRequest("pexels", "video", "city lights", 1, 12, keys);
-  const unsplashPhoto = media.buildProviderRequest("unsplash", "photo", "city lights", 1, 12, keys);
-  const pixabayGif = media.buildProviderRequest("pixabay", "gif", "city lights", 1, 12, keys);
+  const pexelsPhoto = media.buildProviderRequest({ provider: "pexels", mediaType: "photo", query: "city lights", page: 2, perPage: 12, apiKeys: keys });
+  const pexelsVideo = media.buildProviderRequest({ provider: "pexels", mediaType: "video", query: "city lights", page: 1, perPage: 12, apiKeys: keys });
+  const unsplashPhoto = media.buildProviderRequest({ provider: "unsplash", mediaType: "photo", query: "city lights", page: 1, perPage: 12, apiKeys: keys });
+  const pixabayGif = media.buildProviderRequest({ provider: "pixabay", mediaType: "gif", query: "city lights", page: 1, perPage: 12, apiKeys: keys });
 
   assert.match(pexelsPhoto.url, /^https:\/\/api\.pexels\.com\/v1\/search\?/);
   assert.match(pexelsVideo.url, /^https:\/\/api\.pexels\.com\/v1\/videos\/search\?/);
@@ -65,14 +115,14 @@ test("provider requests use documented endpoints and omit unsupported sources", 
   assert.match(pixabayGif.url, /lang=ko/);
   assert.match(pixabayGif.url, /video_type=animation/);
   assert.throws(
-    () => media.buildProviderRequest("unsplash", "video", "city lights", 1, 12, keys),
+    () => media.buildProviderRequest({ provider: "unsplash", mediaType: "video", query: "city lights", page: 1, perPage: 12, apiKeys: keys }),
     /지원하지/
   );
 });
 
 test("missing API key reports a Korean user-facing error without echoing the key", () => {
   assert.throws(
-    () => media.buildProviderRequest("pexels", "photo", "desk", 1, 12, { pexels: "" }),
+    () => media.buildProviderRequest({ provider: "pexels", mediaType: "photo", query: "desk", page: 1, perPage: 12, apiKeys: { pexels: "" } }),
     /Pexels API 키가 없습니다/
   );
 });
@@ -278,6 +328,7 @@ test("media search snapshots are isolated by project and media type", () => {
     mediaType: "photo",
     query: "city",
     providerFilter: "pexels",
+    orientation: "all",
     page: 2,
     results: [{ id: "pexels-photo-1", provider: "pexels", mediaType: "photo", title: "City" }],
     statusText: "1 result",
@@ -304,6 +355,7 @@ test("media search snapshots are isolated by project and media type", () => {
     mediaType: "photo",
     query: "city",
     providerFilter: "pexels",
+    orientation: "all",
     page: 2,
     results: [{ id: "pexels-photo-1", provider: "pexels", mediaType: "photo", title: "City" }],
     statusText: "1 result",
@@ -312,6 +364,11 @@ test("media search snapshots are isolated by project and media type", () => {
   assert.equal(media.mediaSearchSnapshot(storage, "project-a", "video").query, "motion");
   assert.equal(media.mediaSearchSnapshot(storage, "project-b", "photo").query, "forest");
   assert.equal(media.mediaSearchSnapshot(storage, "project-b", "video").query, "");
+});
+
+test("new media searches default to landscape orientation", () => {
+  assert.equal(media.normalizeMediaSearchSnapshot({ mediaType: "photo" }).orientation, "landscape");
+  assert.equal(media.mediaSearchSnapshot({}, "project-new", "video").orientation, "landscape");
 });
 
 test("legacy image-backed GIF snapshots request a refresh instead of opening JPEG URLs as video", () => {

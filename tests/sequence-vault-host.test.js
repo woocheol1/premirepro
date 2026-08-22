@@ -207,7 +207,7 @@ function fixture() {
   return { sandbox, app, files, exportedProject, isolatedProject, originalPath, exportedPath, isolatedPath, posterPath, importRootBin, movedProjectItems, openProjects };
 }
 
-test("sequence vault exports, discovers the emitted GUID, restores source, and imports", function () {
+test("sequence vault import closes every temporary project and leaves only the original open", function () {
   const setup = fixture();
   const api = setup.sandbox.PremiereAgent;
   const context = JSON.parse(api.getSequenceVaultContext("{}"));

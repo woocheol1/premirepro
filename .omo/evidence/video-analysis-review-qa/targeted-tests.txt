@@ -1,0 +1,27 @@
+Invocation:
+node --test tests/video-analysis-model.test.js tests/video-analysis-runtime.test.js tests/video-analysis-controller.test.js tests/video-analysis-ui.test.js
+
+Observed (fresh rerun after export/guard fixes):
+tests 41
+pass 41
+fail 0
+cancelled 0
+skipped 0
+duration 125.2858 ms
+
+Named behaviors covered by the passing test run:
+- presentation-only open does not inspect runtime
+- source metadata probe is separate from explicit analysis start
+- completed and partial source results are retained
+- exact selected-range playback end and cancellation retention
+- Windows-path deduplication, bounded frame plans, max-12 image chunks
+- scene normalization/merge, concurrency pool, ffprobe/FFmpeg helpers
+- source/player/timeline/status panel contracts, nav order, locales, responsive styles
+- independent child-token cancellation for parallel Codex chunks
+- file picker advertises every video extension accepted by the analysis model
+- path-free export replaces raw source fingerprints with an opaque digest
+- cancelled sources restart without re-adding files; active-run removal is blocked
+- selected-scene playback guard resets; proxy cancellation removes partial files
+- one command processes at most ten queued videos; stale cache/frame-plan guards reject reuse
+
+Note: the initial `Get-Content package.json` probe reported that this repository has no package.json; it did not affect the test command, which exited 0.

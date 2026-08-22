@@ -32,7 +32,7 @@ def happy(page: Page, out: Path) -> list[Action]:
     page.goto(f"{base_url()}/client/index.html", wait_until="networkidle")
     expect(page.locator("#projectMediaToolButton")).to_be_visible()
     nav = page.locator(".tool-nav-button").evaluate_all("items => items.map(item => item.id)")
-    assert nav.index("projectMediaToolButton") == nav.index("multicamToolButton") + 1 < nav.index("ttsToolButton"), nav
+    assert nav.index("projectMediaToolButton") == nav.index("libraryToolButton") + 1, nav
     page.locator("#projectMediaToolButton").click()
     refresh_done(page, 1)
     all_locations_label = page.locator("#projectMediaBinFilter option[value='all']").text_content()

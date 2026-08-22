@@ -1,0 +1,263 @@
+{
+  "command": "image-diff",
+  "dimensionsMatch": true,
+  "reference": {
+    "width": 1280,
+    "height": 820
+  },
+  "actual": {
+    "width": 1280,
+    "height": 820
+  },
+  "totalPixels": 1049600,
+  "diffPixels": 202196,
+  "diffRatio": 0.1926,
+  "similarityScore": 81,
+  "alphaChannelIntact": true,
+  "hotspots": [
+    {
+      "gridX": 3,
+      "gridY": 2,
+      "x": 480,
+      "y": 205,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.9999
+    },
+    {
+      "gridX": 3,
+      "gridY": 3,
+      "x": 480,
+      "y": 307,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.9993
+    },
+    {
+      "gridX": 3,
+      "gridY": 4,
+      "x": 480,
+      "y": 410,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.9921
+    },
+    {
+      "gridX": 4,
+      "gridY": 2,
+      "x": 640,
+      "y": 205,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.8946
+    },
+    {
+      "gridX": 4,
+      "gridY": 3,
+      "x": 640,
+      "y": 307,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.8937
+    },
+    {
+      "gridX": 4,
+      "gridY": 4,
+      "x": 640,
+      "y": 410,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.8936
+    },
+    {
+      "gridX": 2,
+      "gridY": 2,
+      "x": 320,
+      "y": 205,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.7463
+    },
+    {
+      "gridX": 2,
+      "gridY": 3,
+      "x": 320,
+      "y": 307,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.7313
+    },
+    {
+      "gridX": 2,
+      "gridY": 4,
+      "x": 320,
+      "y": 410,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.7188
+    },
+    {
+      "gridX": 3,
+      "gridY": 5,
+      "x": 480,
+      "y": 512,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.6471
+    },
+    {
+      "gridX": 4,
+      "gridY": 5,
+      "x": 640,
+      "y": 512,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.5783
+    },
+    {
+      "gridX": 2,
+      "gridY": 5,
+      "x": 320,
+      "y": 512,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.5019
+    },
+    {
+      "gridX": 3,
+      "gridY": 1,
+      "x": 480,
+      "y": 102,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.451
+    },
+    {
+      "gridX": 4,
+      "gridY": 1,
+      "x": 640,
+      "y": 102,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.4287
+    },
+    {
+      "gridX": 5,
+      "gridY": 7,
+      "x": 800,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.4118
+    },
+    {
+      "gridX": 2,
+      "gridY": 1,
+      "x": 320,
+      "y": 102,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.3704
+    },
+    {
+      "gridX": 6,
+      "gridY": 7,
+      "x": 960,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.3227
+    },
+    {
+      "gridX": 5,
+      "gridY": 6,
+      "x": 800,
+      "y": 615,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.2609
+    },
+    {
+      "gridX": 4,
+      "gridY": 7,
+      "x": 640,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.164
+    },
+    {
+      "gridX": 3,
+      "gridY": 7,
+      "x": 480,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0863
+    },
+    {
+      "gridX": 2,
+      "gridY": 7,
+      "x": 320,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0587
+    },
+    {
+      "gridX": 5,
+      "gridY": 5,
+      "x": 800,
+      "y": 512,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0537
+    },
+    {
+      "gridX": 7,
+      "gridY": 7,
+      "x": 1120,
+      "y": 717,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0444
+    },
+    {
+      "gridX": 4,
+      "gridY": 6,
+      "x": 640,
+      "y": 615,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0357
+    },
+    {
+      "gridX": 3,
+      "gridY": 6,
+      "x": 480,
+      "y": 615,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0336
+    },
+    {
+      "gridX": 6,
+      "gridY": 6,
+      "x": 960,
+      "y": 615,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0123
+    },
+    {
+      "gridX": 6,
+      "gridY": 5,
+      "x": 960,
+      "y": 512,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0036
+    }
+  ],
+  "summary": "81/100 similarity; 202196/1049600 pixels differ; 27 hotspot region(s)."
+}

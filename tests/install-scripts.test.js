@@ -14,6 +14,7 @@ test("installer scripts are saved without a UTF-8 BOM", () => {
     "install-whisperx.ps1",
     "install-supertone3-tts.ps1",
     "install-cloud-tts.ps1",
+    "install-background-removal.ps1",
     "remove-tf-agent-runtime.ps1",
     "runtime-common.ps1",
     "setup-tf-agent.cmd",
@@ -192,6 +193,9 @@ test("distribution package verifier checks required files, manifest, storage saf
 
   assert.match(text, /CSXS\\manifest\.xml/);
   assert.match(text, /client\\codex-adapter\.js/);
+  assert.match(text, /client\\cutout-runtime\.js/);
+  assert.match(text, /client\\cutout-mask-editor\.js/);
+  assert.match(text, /client\\cutout-edge-refiner\.js/);
   assert.match(text, /client\\timeline-inventory-model\.js/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(text, /docs\\INSTALL-MANUAL-MAC-KO\.md/);
@@ -383,18 +387,18 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(innoScript, /InfoAfterFile=\{#SourceDir\}\\docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(innoScript, /AppData\\Roaming\\Adobe\\CEP\\extensions\\com\.dnal\.premiereagent/);
   assert.doesNotMatch(innoScript, /\[Tasks\]/);
-  assert.match(innoScript, /\[Run\]/);
-  assert.match(innoScript, /Flags: postinstall nowait skipifsilent/);
+  assert.doesNotMatch(innoScript, /\[Run\]/);
+  assert.doesNotMatch(innoScript, /postinstall|nowait|skipifsilent/);
   assert.match(innoScript, /\[Icons\]/);
   assert.match(innoScript, /TF agent Setup Center/);
-  assert.match(innoScript, /setup-tf-agent\.ps1/);
-  assert.match(innoScript, /-Mode SetupAll/);
   assert.match(innoScript, /\[Code\]/);
   assert.match(innoScript, /CurStepChanged/);
   assert.match(innoScript, /ssPostInstall/);
   assert.match(innoScript, /\{sys\}\\WindowsPowerShell\\v1\.0\\powershell\.exe/);
   assert.match(innoScript, /install-premiere-agent\.ps1/);
   assert.match(innoScript, /-Mode Copy -SkipTtsSetup/);
+  assert.match(innoScript, /SetupScript := ExpandConstant\('\{app\}\\payload\\setup-tf-agent\.ps1'\)/);
+  assert.match(innoScript, /-Mode SetupAll/);
   assert.match(innoScript, /ewWaitUntilTerminated/);
   assert.match(innoScript, /ResultCode <> 0/);
   assert.match(innoScript, /RaiseException/);

@@ -91,7 +91,7 @@ test("left tool tabs expose unclipped hover and keyboard tooltips", () => {
   const toolButtons = html.match(/<button[^>]*class="[^"]*\btool-nav-button\b[^"]*"[^>]*>/g) || [];
   const tooltipRule = css.match(/(?:^|\n)\.tool-nav-tooltip\s*\{([\s\S]*?)\}/);
 
-  assert.equal(toolButtons.length, 14, "every visible left-panel tool button should be covered");
+  assert.equal(toolButtons.length, 15, "every visible left-panel tool button should be covered");
   assert.doesNotMatch(html, /id="effectToolButton"/);
   toolButtons.forEach((button) => {
     assert.match(button, /data-tool-description="[^"]{12,}"/);
@@ -158,6 +158,36 @@ test("audio tool is moved into utility subtabs and exposes speed pitch controls"
   assert.doesNotMatch(js, /toggleToolButton\(els\.audioToolButton/);
   assert.match(css, /\.audio-workspace/);
   assert.match(css, /\.audio-speed-grid/);
+});
+
+test("cutout follows audio in utility and exposes the complete alpha workflow", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "cutout.css"), "utf8");
+  const folderIndex = html.indexOf('id="utilityFolderTabButton"');
+  const audioIndex = html.indexOf('id="utilityAudioTabButton"');
+  const cutoutIndex = html.indexOf('id="utilityCutoutTabButton"');
+  const cutoutPanelIndex = html.indexOf('id="utilityCutoutPanel"');
+
+  assert.ok(folderIndex >= 0);
+  assert.ok(audioIndex > folderIndex);
+  assert.ok(cutoutIndex > audioIndex, "cutout subtab should follow audio");
+  assert.ok(cutoutPanelIndex > cutoutIndex);
+  assert.match(html, /utilityCutoutTabButton[\s\S]*?<strong>누끼<\/strong>/);
+  assert.match(html, /id="cutoutFileInput"[^>]*accept="image\/png,image\/jpeg,image\/webp"/);
+  assert.match(html, /id="cutoutOriginalPreview"/);
+  assert.match(html, /id="cutoutResultPreview"/);
+  assert.match(html, /id="runCutoutButton"/);
+  assert.match(html, /id="addCutoutToTimelineButton"/);
+  assert.match(html, /id="captureCutoutFrameButton"/);
+  assert.match(html, /id="installCutoutRuntimeButton"[^>]*>설정에서 엔진 확인<\/button>/);
+  assert.match(html, /data-cutout-stage="file"[\s\S]*data-cutout-stage="process"[\s\S]*data-cutout-stage="alpha"[\s\S]*data-cutout-stage="timeline"/);
+  assert.match(js, /setUtilitySubtab\("cutout"\)/);
+  assert.match(js, /\["folder",\s*"audio",\s*"cutout"\]/);
+  assert.match(css, /\.cutout-preview-grid/);
+  assert.match(css, /\.cutout-checkerboard/);
+  assert.match(css, /\.cutout-empty\[hidden\][\s\S]*?display:\s*none;/);
+  assert.match(css, /@media \(max-width:\s*760px\)/);
 });
 
 test("utility tab does not expose the removed anchor point subtab", () => {
@@ -2834,9 +2864,37 @@ test("library search state survives tool tab switches during the Premiere sessio
   assert.match(js, /function saveLibrarySessionState\(\)/);
   assert.match(js, /sessionStorage\.getItem\(LIBRARY_SESSION_STORAGE_KEY\)/);
   assert.match(js, /sessionStorage\.setItem\(LIBRARY_SESSION_STORAGE_KEY/);
-  assert.match(js, /wireImeSafeSearchInput\(els\.librarySearchInput,[\s\S]*?state\.librarySearchQuery\s*=/);
+  assert.match(js, /on\(els\.librarySearchButton, "click", function \(\)[\s\S]*?state\.librarySearchQuery\s*=/);
   assert.match(js, /function openLibraryWorkflow\(\)[\s\S]*?applyLibrarySessionControls\(\)[\s\S]*?renderLibraryAssets\(\)/);
   assert.match(js, /function filteredLibraryAssets\(\)[\s\S]*?var query = lowerText\(state\.librarySearchQuery \|\| ""\)/);
+});
+
+test("library search scope exposes one trigger with two exclusive menu choices", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+
+  assert.match(html, /id="librarySearchScopeButton"[^>]*aria-haspopup="menu"[^>]*aria-controls="librarySearchScopeMenu"/);
+  assert.match(html, /id="librarySearchScopeMenu"[^>]*role="menu"[^>]*hidden/);
+  assert.match(html, /role="menuitemradio"[^>]*data-library-search-scope="descendants"/);
+  assert.match(html, /role="menuitemradio"[^>]*data-library-search-scope="current"/);
+});
+
+test("library search scope defaults to descendants and persists across panel restarts", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+
+  assert.match(js, /librarySearchScope:\s*"descendants"/);
+  assert.match(js, /state\.librarySearchScope = librarySearchScopeValue\(stored && stored\.searchScope\)/);
+  assert.match(js, /function libraryViewSettingsPayload\(\)[\s\S]*?searchScope:\s*librarySearchScopeValue\(state\.librarySearchScope\)/);
+});
+
+test("library search scope uses descendant results only for an active recursive query", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
+
+  assert.match(js, /function librarySearchUsesDescendants\(\)[\s\S]*?state\.librarySearchScope === "descendants"/);
+  assert.match(js, /function currentLibraryAssetSource\(\)[\s\S]*?librarySearchUsesDescendants\(\)[\s\S]*?return state\.librarySearchAssets/);
+  assert.match(js, /function scheduleLibrarySearchAssets\(\)/);
+  assert.match(js, /function refreshLibrarySearchAssets\(\)/);
+  assert.match(js, /handleLibrarySearchScopeKeydown/);
+  assert.match(js, /handleLibrarySearchScopeOutsidePointer/);
 });
 
 test("library asset selection does not rerender the whole asset page", () => {
@@ -5476,6 +5534,8 @@ test("photo media tool is present with search types and provider controls", () =
   assert.deepEqual(typeMatches, ["photo", "video", "gif", "sticker"]);
   assert.match(detailMatch[0], /id="mediaSearchInput"/);
   assert.match(detailMatch[0], /id="mediaProviderFilter"/);
+  assert.match(detailMatch[0], /id="mediaOrientationFilter"/);
+  assert.match(detailMatch[0], /id="sentenceClipOrientationFilter"/);
   assert.match(detailMatch[0], /id="mediaResultGrid"/);
   assert.match(detailMatch[0], /id="mediaLoadMoreButton"/);
   assert.match(detailMatch[0], /id="mediaCardSizeRange"[^>]+min="176"[^>]+max="320"[^>]+step="8"/);
@@ -5499,7 +5559,7 @@ test("photo media type buttons stay compact so results have vertical space", () 
   const subpanelRule = css.match(/\.media-subpanel\s*\{([\s\S]*?)\}/);
   const actionsRule = css.match(/\.media-card-actions\s*\{([\s\S]*?)\}/);
   const actionButtonRule = css.match(/\.media-card-actions button\s*\{([\s\S]*?)\}/);
-  const compactSearchRule = css.match(/\.media-search-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)\s*78px;[\s\S]*?\}/);
+  const compactSearchRule = css.match(/\.media-search-row\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);[\s\S]*?\}/);
   const mediaDetailRule = css.match(/\.media-detail\s*\{([\s\S]*?)\}/);
 
   assert.ok(typeRule, "media type button rule is missing");
@@ -5512,8 +5572,9 @@ test("photo media type buttons stay compact so results have vertical space", () 
   assert.match(workspaceRule[1], /grid-template-rows:\s*minmax\(0,\s*1fr\);/);
   assert.ok(subpanelRule, "media subpanel rule is missing");
   assert.match(subpanelRule[1], /grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/);
-  assert.ok(compactSearchRule, "compact media search row should keep source and search together");
+  assert.ok(compactSearchRule, "compact media search row should keep source and orientation aligned");
   assert.match(css, /\.media-search-field\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?\}/);
+  assert.match(css, /\.media-search-button\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1;[\s\S]*?\}/);
   assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.media-detail\s*\{[\s\S]*?padding:\s*4px;/);
   assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.media-result-grid\s*\{[\s\S]*?padding:\s*4px;/);
   assert.ok(actionsRule, "media card actions rule is missing");
@@ -5521,8 +5582,9 @@ test("photo media type buttons stay compact so results have vertical space", () 
   assert.match(actionsRule[1], /flex-wrap:\s*wrap;/);
   assert.ok(actionButtonRule, "media card action button rule is missing");
   assert.match(actionButtonRule[1], /min-width:\s*76px;/);
-  assert.match(actionButtonRule[1], /white-space:\s*normal;/);
-  assert.doesNotMatch(actionButtonRule[1], /text-overflow:\s*ellipsis;/);
+  assert.match(actionButtonRule[1], /white-space:\s*nowrap;/);
+  assert.match(actionButtonRule[1], /text-overflow:\s*ellipsis;/);
+  assert.match(css, /\.media-result-grid\.view-card \.media-card-actions\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
 });
 
 test("photo media results persist card and list layouts with a shared size slider", () => {
@@ -5542,11 +5604,13 @@ test("photo media results persist card and list layouts with a shared size slide
   assert.match(js, /function saveMediaDisplaySettings\(\)/);
   assert.match(js, /function setMediaLayoutMode\(mode\)/);
   assert.match(js, /function updateMediaCardSize\(\)/);
-  assert.match(js, /grid\.style\.setProperty\("--media-card-min"/);
+  assert.match(js, /applyMediaOrientationLayout\(grid,[\s\S]*?state\.mediaOrientation/);
   assert.match(js, /grid\.style\.setProperty\("--media-list-thumb-height"/);
   assert.match(css, /\.media-display-footer\s*\{/);
   assert.match(css, /\.media-layout-switch button\[aria-pressed="true"\]/);
   assert.match(css, /\.media-result-grid\.view-list \.media-card\s*\{/);
+  assert.match(css, /aspect-ratio:\s*var\(--media-aspect-ratio/);
+  assert.match(css, /\.media-card-thumb img\s*\{[\s\S]*?object-fit:\s*contain;/);
   assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.media-result-grid\.view-list \.media-card\s*\{/);
 });
 
@@ -5583,7 +5647,7 @@ test("media search keeps per-project tab snapshots and exposes a global archive"
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
   const model = fs.readFileSync(path.join(repoRoot, "client", "media-search-model.js"), "utf8");
-  const tabHandlerMatch = js.match(/function wireMediaTypeTabs\(\) \{([\s\S]*?)\n  function loadMediaApiKeys/);
+  const tabHandlerMatch = js.match(/function wireMediaTypeTabs\(\) \{([\s\S]*?)\n  function wireMediaViewTabs/);
 
   assert.ok(tabHandlerMatch, "media type tab handler is missing");
   assert.match(html, /data-media-view="search"/);
@@ -6243,9 +6307,6 @@ test("project media explorer exposes an ordered accessible host-backed inventory
   const multicamScriptIndex = html.indexOf('<script defer src="./multicam-audio-model.js"></script>');
   const modelScriptIndex = html.indexOf('<script defer src="./project-media-model.js"></script>');
   const controllerScriptIndex = html.indexOf('<script defer src="./index.js"></script>');
-  const multicamButtonIndex = html.indexOf('id="multicamToolButton"');
-  const projectMediaButtonIndex = html.indexOf('id="projectMediaToolButton"');
-  const ttsButtonIndex = html.indexOf('id="ttsToolButton"');
   const multicamDetailIndex = html.indexOf('id="multicamDetail"');
   const projectMediaDetailIndex = html.indexOf('id="projectMediaDetail"');
   const ttsDetailIndex = html.indexOf('id="ttsDetail"');
@@ -6271,7 +6332,7 @@ test("project media explorer exposes an ordered accessible host-backed inventory
 
   // Then: every missing behavior is reported in the same intentional RED failure.
   requireContract(multicamScriptIndex >= 0 && modelScriptIndex > multicamScriptIndex && controllerScriptIndex > modelScriptIndex, "model script ordered between Multicam and index.js");
-  requireContract(multicamButtonIndex >= 0 && projectMediaButtonIndex > multicamButtonIndex && ttsButtonIndex > projectMediaButtonIndex, "Multicam -> Project Media -> TTS navigation order");
+  requireContract(/id="libraryToolButton"[\s\S]*?<\/button>\s*<button id="projectMediaToolButton"/.test(html), "Library -> Project Media navigation order");
   requireContract(multicamDetailIndex >= 0 && projectMediaDetailIndex > multicamDetailIndex && ttsDetailIndex > projectMediaDetailIndex, "Multicam -> Project Media -> TTS detail order");
   requireContract(/id="projectMediaToolButton"[\s\S]*?<span class="tool-nav-icon project-media-nav-icon"[^>]*>[\s\S]*?<svg[\s\S]*?<path[\s\S]*?<strong>프로젝트 미디어<\/strong>[\s\S]*?<small>탐색·필터<\/small>/.test(html), "Project Media folder-video navigation icon and copy");
   requireContract(/id="projectMediaToolButton"[^>]*data-tool-description="[^"]{12,}"/.test(html), "functional Project Media tooltip");

@@ -1,0 +1,9 @@
+{
+  "sourceFingerprint": "315835722527947c595e16ff3c968759dc7966d115af89ffb26825be2be9f09c",
+  "detectorVersion": "ffmpeg-scene-v1",
+  "segmentIds": [
+    "segment-0-30",
+    "segment-30-60",
+    "segment-60-90"
+  ]
+}

@@ -301,6 +301,67 @@ test("pathless sequences use the English Sequences folder name", () => {
   assert.equal(preview.plannedMoves[0].targetBinPath, "TF Organized/Sequences");
 });
 
+test("Given a sequence used inside another sequence, When folder organization applies, Then it moves into the nested subfolder", () => {
+  const root = bin("Project");
+  const mainSequence = media(root, {
+    name: "Main Sequence",
+    nodeId: "sequence-main",
+    treePath: "Fixture.prproj\\Main Sequence",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+  const nestedSequence = media(root, {
+    name: "Nested Sequence",
+    nodeId: "sequence-nested",
+    treePath: "Fixture.prproj\\Nested Sequence",
+    getMediaPath() { return ""; },
+    isSequence() { return true; }
+  });
+  const project = {
+    name: "Fixture",
+    path: "D:/Fixture.prproj",
+    rootItem: root,
+    sequences: collection([{
+      projectItem: mainSequence,
+      videoTracks: collection([{ clips: collection([{ projectItem: nestedSequence }]) }]),
+      audioTracks: collection([])
+    }])
+  };
+  const sandbox = loadHost(project);
+  const options = {
+    rootBinName: "Forder",
+    organizeMode: "numbered",
+    createEmptyBins: false,
+    skipSequences: false
+  };
+
+  const preview = call(sandbox, "previewUtilityFolderOrganization", options);
+  const targetsByName = Object.fromEntries(preview.plannedMoves.map((move) => [move.name, move.targetBinPath]));
+
+  assert.deepEqual(targetsByName, {
+    "Main Sequence": "Forder/1. Sequences",
+    "Nested Sequence": "Forder/1. Sequences/중첩"
+  });
+  assert.deepEqual(preview.targetBins.map((target) => target.path), [
+    "Forder/1. Sequences",
+    "Forder/1. Sequences/중첩"
+  ]);
+
+  const applied = call(sandbox, "applyUtilityFolderOrganization", {
+    ...options,
+    projectSignature: preview.projectSignature,
+    plannedMoves: preview.plannedMoves
+  });
+  const sequenceBin = root.children[0];
+
+  assert.equal(applied.moved, 2);
+  assert.equal(sequenceBin.name, "Forder");
+  assert.equal(sequenceBin.children[0].name, "1. Sequences");
+  assert.equal(sequenceBin.children[0].children[0].name, "Main Sequence");
+  assert.equal(sequenceBin.children[0].children[1].name, "중첩");
+  assert.equal(sequenceBin.children[0].children[1].children[0].name, "Nested Sequence");
+});
+
 test("Given mixed project items, When numbered organization previews, Then folders follow project sequence video order", () => {
   const root = bin("Project");
   media(root, { name: "편집.prproj", nodeId: "project-1", getMediaPath() { return "D:/Media/편집.prproj"; } });

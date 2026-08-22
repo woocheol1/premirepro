@@ -1,0 +1,26 @@
+{
+  "source": "sample.mp4",
+  "metadata": {
+    "durationSeconds": 24,
+    "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+    "bitRate": 2018826,
+    "videoCodec": "h264",
+    "width": 640,
+    "height": 360,
+    "frameRate": 30,
+    "hasAudio": true,
+    "audioCodec": "aac",
+    "sampleRate": 48000,
+    "channels": 1
+  },
+  "frameCount": 6,
+  "chunkCount": 1,
+  "maximumChunkImages": 6,
+  "waveformBins": 320,
+  "analyzedChunks": 1,
+  "sceneCount": 1,
+  "proxyPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\tmp-video-analysis-qa\\runtime-cache\\video-analysis\\43ecc63e81503a869579ba43875c0392ffe46823\\proxy.mp4",
+  "proxyBytes": 2393006,
+  "exportPath": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\video-analysis-qa\\runtime-smoke-result.json",
+  "exportIncludesSourcePath": false
+}

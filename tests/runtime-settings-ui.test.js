@@ -19,7 +19,7 @@ test("settings opens with one runtime health center and a serialized automatic r
   assert.match(html, /id="runtimeSetupComponentList"/);
   assert.match(html, /id="refreshRuntimeSetupButton"/);
   assert.match(html, /id="repairRuntimeSetupButton"/);
-  for (const component of ["codex", "ffmpeg", "python", "nvidia", "whisperx", "supertonic", "cloudTts"]) {
+  for (const component of ["codex", "ffmpeg", "python", "cutout", "nvidia", "whisperx", "supertonic", "cloudTts"]) {
     assert.match(html, new RegExp(`data-runtime-component="${component}"`));
   }
   assert.doesNotMatch(html, /class="settings-section codex-connection-settings"/);
@@ -29,6 +29,9 @@ test("settings opens with one runtime health center and a serialized automatic r
   assert.match(js, /runSetupCenterMode\("RuntimeStatus"/);
   assert.match(js, /runSetupCenterMode\("RepairRuntimes"/);
   assert.match(js, /function openSettingsPanel\(\)[\s\S]*refreshRuntimeSetupStatus\(\)/);
+  assert.match(js, /function openCutoutRuntimeSettings\(\)/);
+  assert.match(js, /data-runtime-component=.?cutout/);
+  assert.match(js, /openRuntimeSettings:\s*openCutoutRuntimeSettings/);
   assert.match(js, /runtimeSetupBusy/);
   assert.match(js, /state\.subtitleInstallProcess\s*\|\|\s*state\.ttsInstallProcess/);
   assert.match(js, /function installWhisperxFromPanel\(\)[\s\S]*state\.runtimeSetupBusy/);

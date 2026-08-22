@@ -48,6 +48,10 @@ test-results/
 .debug
 .debug-journal.md
 .omo/*.log
+.omo/lsp.json
+.omo/lsp-runtime/
+.omo/tmp-*/
+.codex/lsp-client.json
 tmp/
 
 # Generic temporary files

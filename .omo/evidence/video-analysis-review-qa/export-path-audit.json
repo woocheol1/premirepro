@@ -1,0 +1,10 @@
+{
+  "invocation": "node -e read .omo/evidence/video-analysis-qa/runtime-smoke-result.json and scan serialized export",
+  "exportFile": ".omo/evidence/video-analysis-qa/runtime-smoke-result.json",
+  "sourcePathExactBackslash": false,
+  "normalizedAbsolutePathPresent": false,
+  "runtimeTempPathPresent": false,
+  "opaqueFingerprint": "c9cfaa75e6e831cbbd723011c993395fff8a23fe17fcd96f32fb968f4aaea8d6",
+  "sampleNamePresent": true,
+  "finding": "PASS: raw source.path, normalized absolute path, and runtime temp path are absent; sourceFingerprint is now an opaque SHA-256 digest."
+}

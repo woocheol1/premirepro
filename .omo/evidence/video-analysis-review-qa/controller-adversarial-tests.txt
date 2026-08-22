@@ -1,0 +1,14 @@
+Invocation:
+node --test tests/video-analysis-controller.test.js tests/video-analysis-model.test.js
+
+Observed:
+13 tests, 13 pass, 0 fail, 0 cancelled, 0 skipped; duration 82.832 ms.
+
+Relevant adversarial proofs:
+- open is presentation-only and does not inspect the runtime
+- source addition probes metadata but analysis starts only on command
+- one failed source leaves completed sources available as a partial result
+- cancelAnalysis invalidates the active run and keeps completed results
+- playback seeks and stops at the selected range end
+- frame plans are bounded and Codex image attachments are <=12
+- scene normalization rejects reversed intervals and preserves valid results

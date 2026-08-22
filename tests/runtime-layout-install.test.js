@@ -57,6 +57,7 @@ test("runtime removal is explicit and installer output is release-first", () => 
   assert.match(removal, /Remove-Item -LiteralPath/);
   assert.match(removal, /GetFullPath/);
   assert.match(builder, /dist\\release/);
-  assert.match(inno, /postinstall nowait skipifsilent/);
+  assert.doesNotMatch(inno, /postinstall|nowait|skipifsilent/);
+  assert.match(inno, /SetupScript :=[\s\S]*-Mode SetupAll[\s\S]*ewWaitUntilTerminated/);
   assert.doesNotMatch(inno, /runatstartup|service/i);
 });

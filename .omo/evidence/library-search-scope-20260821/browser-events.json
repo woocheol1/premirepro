@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "breakpoints": [
+    375,
+    768,
+    1280
+  ],
+  "scopes": [
+    "descendants",
+    "current"
+  ],
+  "submitMethods": [
+    "button",
+    "enter"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

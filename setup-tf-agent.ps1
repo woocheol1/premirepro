@@ -250,7 +250,7 @@ function Get-LocalDataRoot {
 }
 
 function Get-ComponentVenvPythonPath {
-  param([ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
+  param([ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
   return Get-TFAgentComponentPython -Name $Name
 }
 
@@ -274,7 +274,7 @@ function Get-WhisperXPythonCandidates {
 function Test-PythonModulesInstalled {
   param(
     [string[]] $Modules,
-    [ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Component,
+    [ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Component,
     [string] $PythonPath = ""
   )
 
@@ -389,6 +389,14 @@ function Get-CloudTtsStatus {
   return @{ Ready = $false; Detail = "Not installed. Run install-cloud-tts.ps1 -Mode Install." }
 }
 
+function Get-CutoutStatus {
+  $script = Join-Path $scriptRoot "install-background-removal.ps1"
+  if (!(Test-Path -LiteralPath $script -PathType Leaf)) { return @{ Ready = $false; Detail = "install-background-removal.ps1 is missing." } }
+  & $script -Mode Status *> $null
+  if ($LASTEXITCODE -eq 0) { return @{ Ready = $true; Detail = "U2Net background removal is ready." } }
+  return @{ Ready = $false; Detail = "Not installed. Run install-background-removal.ps1 -Mode Install." }
+}
+
 function Get-PythonStatus {
   $runtimeRoot = Join-Path (Get-TFAgentRoot) "runtime\python"
   $python = if (Test-Path -LiteralPath $runtimeRoot -PathType Container) {
@@ -433,6 +441,7 @@ function Get-SetupStatus {
     "TF agent panel" = Get-PanelStatus
     "Codex CLI" = Get-CodexStatus
     "FFmpeg" = Get-FfmpegStatus
+    "Background removal" = Get-CutoutStatus
     "Managed Python" = Get-PythonStatus
     "NVIDIA GPU" = Get-NvidiaStatus
     "WhisperX" = Get-WhisperXStatus
@@ -461,6 +470,7 @@ function Get-RuntimeSetupStatus {
   $whisperx = if ($nvidia.Ready) { Get-WhisperXStatus } else { @{ Ready = $false; Detail = $nvidia.Detail } }
   $tts = if ($nvidia.Ready) { Get-TtsStatus } else { @{ Ready = $false; Detail = $nvidia.Detail } }
   $cloudTts = Get-CloudTtsStatus
+  $cutout = Get-CutoutStatus
   $components = [ordered]@{
     codex = New-RuntimeStatusItem -Status $codex
     ffmpeg = New-RuntimeStatusItem -Status $ffmpeg
@@ -469,6 +479,7 @@ function Get-RuntimeSetupStatus {
     whisperx = New-RuntimeStatusItem -Status $whisperx -Applicable ([bool]$nvidia.Ready)
     supertonic = New-RuntimeStatusItem -Status $tts -Applicable ([bool]$nvidia.Ready)
     cloudTts = New-RuntimeStatusItem -Status $cloudTts
+    cutout = New-RuntimeStatusItem -Status $cutout
   }
   $ready = $true
   foreach ($item in $components.Values) {
@@ -639,6 +650,10 @@ function Install-CloudTtsRuntime {
   Invoke-InstallerScript -ScriptName "install-cloud-tts.ps1" -Arguments @("-Mode", "Install")
 }
 
+function Install-CutoutRuntime {
+  Invoke-InstallerScript -ScriptName "install-background-removal.ps1" -Arguments @("-Mode", "Install")
+}
+
 function Open-Url {
   param([string] $Url)
   try {
@@ -705,6 +720,7 @@ function Invoke-AutomaticSetup {
   Invoke-RequiredSetupStep -Name "TF agent panel" -Status { Get-PanelStatus } -Install { Install-Panel -AssumeYes } -Failures $failures
   Invoke-RequiredSetupStep -Name "Codex CLI" -Status { Get-CodexStatus } -Install { Install-CodexCli -AssumeYes } -Failures $failures
   Invoke-RequiredSetupStep -Name "Shared FFmpeg" -Status { Get-FfmpegStatus } -Install { Install-FfmpegRuntime -AssumeYes } -Failures $failures
+  Invoke-RequiredSetupStep -Name "Background removal" -Status { Get-CutoutStatus } -Install { Install-CutoutRuntime } -Failures $failures
 
   if ($IncludeOptional) {
     $nvidiaStatus = Get-NvidiaStatus
@@ -750,6 +766,7 @@ function Invoke-RuntimeRepair {
   $failures = [System.Collections.Generic.List[string]]::new()
   Invoke-RequiredSetupStep -Name "Codex CLI" -Status { Get-CodexStatus } -Install { Install-CodexCli -AssumeYes } -Failures $failures
   Invoke-RequiredSetupStep -Name "Shared FFmpeg" -Status { Get-FfmpegStatus } -Install { Install-FfmpegRuntime -AssumeYes } -Failures $failures
+  Invoke-RequiredSetupStep -Name "Background removal" -Status { Get-CutoutStatus } -Install { Install-CutoutRuntime } -Failures $failures
   $nvidiaStatus = Get-NvidiaStatus
   if ($nvidiaStatus.Ready) {
     Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
@@ -770,16 +787,17 @@ function Show-SetupMenu {
     Show-StatusTable
     Write-Host "FIRST TIME? Press Enter or 1. This installs the required items."
     Write-Host ""
-    Write-Host "[Enter] Recommended setup (panel + Codex CLI + shared FFmpeg)"
-    Write-Host "1. Recommended setup (panel + Codex CLI + shared FFmpeg)"
+    Write-Host "[Enter] Recommended setup (panel + Codex CLI + shared FFmpeg + background removal)"
+    Write-Host "1. Recommended setup (panel + Codex CLI + shared FFmpeg + background removal)"
     Write-Host "2. Full automatic setup (recommended + isolated WhisperX + TTS runtimes)"
     Write-Host "3. Install/repair the Premiere panel only"
     Write-Host "4. Install Codex CLI for AI features"
     Write-Host "5. Install/repair shared FFmpeg"
-    Write-Host "6. Optional: Install/repair WhisperX subtitles"
-    Write-Host "7. Optional: Install/repair TTS voice engine"
-    Write-Host "8. Optional: Install cloud TTS runtime"
-    Write-Host "9. Open official download/help links"
+    Write-Host "6. Install/repair U2Net background removal"
+    Write-Host "7. Optional: Install/repair WhisperX subtitles"
+    Write-Host "8. Optional: Install/repair TTS voice engine"
+    Write-Host "9. Optional: Install cloud TTS runtime"
+    Write-Host "10. Open official download/help links"
     Write-Host "0. Exit"
     $choice = Read-Host "Press Enter for recommended setup, or choose a number"
     switch ($choice) {
@@ -789,10 +807,11 @@ function Show-SetupMenu {
       "3" { Install-Panel }
       "4" { Install-CodexCli }
       "5" { Install-FfmpegRuntime }
-      "6" { Install-WhisperXEngine }
-      "7" { Install-TtsEngine }
-      "8" { Install-CloudTtsRuntime }
-      "9" { Open-SetupLinks }
+      "6" { Install-CutoutRuntime }
+      "7" { Install-WhisperXEngine }
+      "8" { Install-TtsEngine }
+      "9" { Install-CloudTtsRuntime }
+      "10" { Open-SetupLinks }
       "0" { return }
       default { Write-Setup "Unknown selection: $choice" }
     }

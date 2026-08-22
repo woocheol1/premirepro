@@ -1,0 +1,79 @@
+{
+  "passed": true,
+  "totalCount": 280,
+  "initialMountedCount": 24,
+  "requestedUrls": [
+    "https://api.pexels.com/v1/videos/search?query=%EC%97%AC%ED%96%89%EC%9A%A9%20%EC%9E%91%EC%9D%80%20%EB%B3%91%EC%97%90%20%EC%83%B4%ED%91%B8%EB%A5%BC%20%EB%82%98%EB%88%A0%20%EB%8B%B4%EB%8A%94%20%EB%AA%A8%EC%8A%B5&page=1&per_page=80&locale=ko-KR",
+    "https://pixabay.com/api/videos/?key=qa-pixabay&q=%EC%97%AC%ED%96%89%EC%9A%A9%20%EC%9E%91%EC%9D%80%20%EB%B3%91%EC%97%90%20%EC%83%B4%ED%91%B8%EB%A5%BC%20%EB%82%98%EB%88%A0%20%EB%8B%B4%EB%8A%94%20%EB%AA%A8%EC%8A%B5&page=1&per_page=200&lang=ko&safesearch=true"
+  ],
+  "layouts": [
+    {
+      "name": "card-desktop",
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "panelWidth": 1134,
+      "panelScrollWidth": 1134,
+      "listWidth": 1112,
+      "listScrollWidth": 1112,
+      "actionsTop": 425.0,
+      "thumbBottom": 365.0
+    },
+    {
+      "name": "card-tablet",
+      "viewport": 768,
+      "documentWidth": 768,
+      "panelWidth": 622,
+      "panelScrollWidth": 622,
+      "listWidth": 600,
+      "listScrollWidth": 600,
+      "actionsTop": 447.171875,
+      "thumbBottom": 387.171875
+    },
+    {
+      "name": "card-mobile",
+      "viewport": 375,
+      "documentWidth": 375,
+      "panelWidth": 265,
+      "panelScrollWidth": 265,
+      "listWidth": 243,
+      "listScrollWidth": 243,
+      "actionsTop": 531.171875,
+      "thumbBottom": 471.171875
+    },
+    {
+      "name": "list-desktop",
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "panelWidth": 1134,
+      "panelScrollWidth": 1134,
+      "listWidth": 1112,
+      "listScrollWidth": 1112,
+      "actionsTop": 230.0,
+      "thumbBottom": 334.0
+    },
+    {
+      "name": "list-tablet",
+      "viewport": 768,
+      "documentWidth": 768,
+      "panelWidth": 622,
+      "panelScrollWidth": 622,
+      "listWidth": 600,
+      "listScrollWidth": 600,
+      "actionsTop": 252.171875,
+      "thumbBottom": 356.171875
+    },
+    {
+      "name": "list-mobile",
+      "viewport": 375,
+      "documentWidth": 375,
+      "panelWidth": 265,
+      "panelScrollWidth": 265,
+      "listWidth": 243,
+      "listScrollWidth": 243,
+      "actionsTop": 420.171875,
+      "thumbBottom": 420.171875
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

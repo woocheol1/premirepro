@@ -413,7 +413,7 @@
         els.sequenceVaultGrid.classList.add("empty");
         empty = element("div", "sequence-vault-empty");
         empty.appendChild(element("strong", "", state.query ? "검색 결과가 없습니다" : "저장된 시퀀스가 없습니다"));
-        empty.appendChild(element("span", "", state.query ? "검색어나 보관 폴더를 바꿔 보세요." : "위에서 현재 시퀀스를 저장하면 포스터 카드로 표시됩니다."));
+        empty.appendChild(element("span", "", state.query ? "검색어를 바꿔 보세요." : "위에서 현재 시퀀스를 저장하면 포스터 카드로 표시됩니다."));
         els.sequenceVaultGrid.appendChild(empty);
         return;
       }

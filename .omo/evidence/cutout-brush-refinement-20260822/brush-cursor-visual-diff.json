@@ -1,0 +1,38 @@
+{
+  "command": "image-diff",
+  "dimensionsMatch": true,
+  "reference": {
+    "width": 1280,
+    "height": 820
+  },
+  "actual": {
+    "width": 1280,
+    "height": 820
+  },
+  "totalPixels": 1049600,
+  "diffPixels": 670,
+  "diffRatio": 0.0006,
+  "similarityScore": 100,
+  "alphaChannelIntact": true,
+  "hotspots": [
+    {
+      "gridX": 3,
+      "gridY": 3,
+      "x": 480,
+      "y": 307,
+      "width": 160,
+      "height": 103,
+      "diffRatio": 0.0402
+    },
+    {
+      "gridX": 3,
+      "gridY": 4,
+      "x": 480,
+      "y": 410,
+      "width": 160,
+      "height": 102,
+      "diffRatio": 0.0008
+    }
+  ],
+  "summary": "100/100 similarity; 670/1049600 pixels differ; 2 hotspot region(s)."
+}

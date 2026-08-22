@@ -1,0 +1,16 @@
+{
+  "sourceFingerprint": "315835722527947c595e16ff3c968759dc7966d115af89ffb26825be2be9f09c",
+  "metadata": {
+    "durationSeconds": 3,
+    "formatName": "mov,mp4,m4a,3gp,3g2,mj2",
+    "bitRate": 11114,
+    "videoCodec": "h264",
+    "width": 320,
+    "height": 180,
+    "frameRate": 30,
+    "hasAudio": false,
+    "audioCodec": "",
+    "sampleRate": 0,
+    "channels": 0
+  }
+}

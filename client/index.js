@@ -60,6 +60,7 @@
     silenceTargetRevision: null
   };
   var mediaSearchModel = window.TFAgentMediaSearchModel || {};
+  var sentenceClipVirtualList = window.TFAgentSentenceClipVirtualList || null;
   var subtitleNgModel = window.TFAgentSubtitleNgModel || requireOptionalSubtitleNgModel();
   var subtitleCodexModel = window.TFAgentSubtitleCodexModel || requireOptionalSubtitleCodexModel();
   var subtitleHistoryModel = window.TFAgentSubtitleHistoryModel || requireOptionalSubtitleHistoryModel();
@@ -81,6 +82,15 @@
   var libraryDesignPreviewModel = window.TFAgentLibraryDesignPreviewModel || requireOptionalLibraryDesignPreviewModel();
   var pdfjsLib = window.pdfjsLib || null;
   var codexAdapter = window.TFAgentCodexAdapter || requireOptionalCodexAdapter();
+  var cutoutModel = window.TFAgentCutoutModel || {};
+  var cutoutRuntimeApi = window.TFAgentCutoutRuntime || {};
+  var cutoutMaskEditorApi = window.TFAgentCutoutMaskEditor || {};
+  var cutoutEdgeRefinerApi = window.TFAgentCutoutEdgeRefiner || {};
+  var cutoutControllerApi = window.TFAgentCutoutController || {};
+  var videoAnalysisModel = window.TFAgentVideoAnalysisModel || {};
+  var videoAnalysisRuntimeApi = window.TFAgentVideoAnalysisRuntime || {};
+  var videoAnalysisControllerApi = window.TFAgentVideoAnalysisController || {};
+  var videoSceneSplitControllerApi = window.TFAgentVideoSceneSplitController || {};
   var autoEditModel = window.TFAutoEditModel || {};
   var autoEditPlanner = window.TFAutoEditPlanner || {};
   var autoEditTransaction = window.TFAutoEditTransaction || {};
@@ -89,12 +99,16 @@
   var zoomTemplateUi = window.TFAgentZoomTemplateUi || {};
   var zoomTemplateController = null;
   var sequenceVaultController = null;
+  var cutoutController = null;
+  var videoAnalysisController = null;
+  var videoSceneSplitController = null;
+  var sentenceClipVirtualController = null;
   var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;
   var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;
   var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;
   var SILENCE_RANGE_MERGE_GAP_SECONDS = 0.6;
   var SILENCE_MAX_APPLY_RANGES = 5000;
-  var SILENCE_APPLY_BATCH_SIZE = 1;
+  var SILENCE_APPLY_BATCH_SIZE = 64;
   var SILENCE_DOM_REFRESH_DELAY_MS = 1000;
   var SUBTITLE_ALLOWED_MODELS = ["large-v3-turbo", "medium"];
   var SUBTITLE_DEFAULT_MODEL = "large-v3-turbo";
@@ -252,6 +266,11 @@
     libraryPreviewFit: "contain",
     libraryThumbSize: 220,
     librarySearchQuery: "",
+    librarySearchScope: "descendants",
+    librarySearchAssets: [],
+    librarySearchPath: "",
+    librarySearchTimer: 0,
+    librarySearchMenuOpen: false,
     libraryTypeFilter: "all",
     libraryExtensionFilter: "all",
     libraryDraggedFolderPath: "",
@@ -292,6 +311,7 @@
     mediaView: "search",
     mediaType: "photo",
     mediaProviderFilter: "all",
+    mediaOrientation: "landscape",
     mediaQuery: "",
     mediaPage: 1,
     mediaPerPage: MEDIA_SEARCH_PER_PAGE,
@@ -308,8 +328,10 @@
     mediaWorkspaceMode: "manual",
     sentenceClipMediaType: "video",
     sentenceClipProviderFilter: "all",
+    sentenceClipOrientation: "landscape",
     sentenceClipQuery: "",
     sentenceClipResults: [],
+    sentenceClipLayoutMode: "card",
     sentenceClipBusy: false,
     sentenceClipStatusText: "문장 하나로 사용 가능한 소스를 각각 한 번씩 최대 검색합니다.",
     sentenceClipStatusError: false,
@@ -553,6 +575,7 @@
       syncAudioSpeedControls("init");
       applyAudioPitchGuideCollapsedState();
       renderAudioResult(null);
+      initializeCutout();
       renderMulticamTracks();
       renderMulticamSpeakerMappings();
       renderMulticamSegments();
@@ -593,6 +616,7 @@
         https: require("https"),
         crypto: require("crypto"),
         childProcess: require("child_process"),
+        process: typeof process !== "undefined" ? process : require("process"),
         Buffer: require("buffer").Buffer
       };
     } catch (error) {
@@ -1143,6 +1167,7 @@
       "silenceToolButton",
       "utilityToolButton",
       "libraryToolButton",
+      "videoAnalysisToolButton",
       "sequenceVaultToolButton",
       "mediaToolButton",
       "pasteToolButton",
@@ -1169,6 +1194,7 @@
       "silenceDetail",
       "utilityDetail",
       "libraryDetail",
+      "videoAnalysisDetail",
       "sequenceVaultDetail",
       "mediaDetail",
       "subtitleDetail",
@@ -1298,11 +1324,15 @@
       "sentenceClipSearchInput",
       "searchSentenceClipsButton",
       "sentenceClipProviderFilter",
+      "sentenceClipOrientationFilter",
       "sentenceClipCapacity",
       "sentenceClipStatus",
       "sentenceClipResultList",
+      "sentenceClipCardViewButton",
+      "sentenceClipListViewButton",
       "mediaSearchInput",
       "mediaProviderFilter",
+      "mediaOrientationFilter",
       "searchMediaButton",
       "mediaLoadMoreButton",
       "mediaResultGrid",
@@ -1324,8 +1354,10 @@
       "openUtilityOrganizationMethodButton",
       "utilityFolderTabButton",
       "utilityAudioTabButton",
+      "utilityCutoutTabButton",
       "utilityFolderPanel",
       "utilityAudioPanel",
+      "utilityCutoutPanel",
       "utilityFolderCriteriaTabButton",
       "utilityFolderPreviewTabButton",
       "utilityFolderCriteriaPanel",
@@ -1358,6 +1390,9 @@
       "libraryFoldersTabPanel",
       "libraryDrivesTabPanel",
       "librarySearchInput",
+      "librarySearchButton",
+      "librarySearchScopeButton",
+      "librarySearchScopeMenu",
       "libraryBrowseModeInput",
       "libraryTypeFilter",
       "libraryExtensionFilter",
@@ -2595,6 +2630,7 @@
     on(els.silenceToolButton, "click", openSilenceWorkflow);
     on(els.utilityToolButton, "click", openUtilityWorkflow);
     on(els.libraryToolButton, "click", openLibraryWorkflow);
+    on(els.videoAnalysisToolButton, "click", openVideoAnalysisWorkflow);
     on(els.sequenceVaultToolButton, "click", openSequenceVaultWorkflow);
     on(els.mediaToolButton, "click", openMediaWorkflow);
     on(els.pasteToolButton, "click", handlePasteSidebarAction);
@@ -2672,8 +2708,10 @@
     on(els.removeLibraryFolderButton, "click", removeActiveLibraryFolder);
     on(els.utilityFolderTabButton, "click", function () { setUtilitySubtab("folder"); });
     on(els.utilityAudioTabButton, "click", function () { setUtilitySubtab("audio"); });
+    on(els.utilityCutoutTabButton, "click", function () { setUtilitySubtab("cutout"); });
     on(els.utilityFolderTabButton, "keydown", handleUtilitySubtabKeydown);
     on(els.utilityAudioTabButton, "keydown", handleUtilitySubtabKeydown);
+    on(els.utilityCutoutTabButton, "keydown", handleUtilitySubtabKeydown);
     on(els.utilityFolderCriteriaTabButton, "click", function () { setUtilityFolderTab("criteria"); });
     on(els.utilityFolderPreviewTabButton, "click", function () { setUtilityFolderTab("preview"); });
     on(els.utilityCreatedFoldersPreviewTabButton, "click", function () { setUtilityPreviewTab("folders"); });
@@ -2702,11 +2740,19 @@
     on(els.libraryFoldersTabButton, "keydown", handleLibrarySourceTabKeydown);
     on(els.libraryDrivesTabButton, "keydown", handleLibrarySourceTabKeydown);
     on(els.refreshLibraryButton, "click", refreshLibraryCatalog);
-    wireImeSafeSearchInput(els.librarySearchInput, function () {
+    on(els.librarySearchScopeButton, "click", toggleLibrarySearchScopeMenu);
+    on(els.librarySearchScopeMenu, "click", handleLibrarySearchScopeChoice);
+    document.addEventListener("click", handleLibrarySearchScopeOutsidePointer);
+    document.addEventListener("keydown", handleLibrarySearchScopeKeydown);
+    on(els.librarySearchButton, "click", function () {
       state.librarySearchQuery = els.librarySearchInput ? els.librarySearchInput.value : "";
       state.libraryPage = 1;
       saveLibrarySessionState();
       renderLibraryAssets();
+      scheduleLibrarySearchAssets();
+    });
+    wireImeSafeSearchInput(els.librarySearchInput, function () {}, function () {
+      els.librarySearchButton.click();
     });
     on(els.libraryTypeFilter, "change", function () {
       state.libraryTypeFilter = libraryTypeFilterValue(els.libraryTypeFilter ? els.libraryTypeFilter.value : "all");
@@ -2883,6 +2929,8 @@
     wireMediaViewTabs();
     wireMediaTypeTabs();
     wireSentenceClipTypeTabs();
+    wireMediaOrientationButtons();
+    wireSentenceClipOrientationButtons();
     on(els.mediaCardViewButton, "click", function () { setMediaLayoutMode("card"); });
     on(els.mediaListViewButton, "click", function () { setMediaLayoutMode("list"); });
     on(els.mediaCardSizeRange, "input", updateMediaCardSize);
@@ -2890,6 +2938,8 @@
     on(els.mediaManualWorkspaceTab, "click", function () { setMediaWorkspaceMode("manual"); });
     on(els.mediaSentenceWorkspaceTab, "click", function () { setMediaWorkspaceMode("sentence"); });
     on(els.searchSentenceClipsButton, "click", searchSentenceClips);
+    on(els.sentenceClipCardViewButton, "click", function () { setSentenceClipLayoutMode("card"); });
+    on(els.sentenceClipListViewButton, "click", function () { setSentenceClipLayoutMode("list"); });
     wireImeSafeSearchInput(els.sentenceClipSearchInput, function () {
       state.sentenceClipQuery = els.sentenceClipSearchInput ? els.sentenceClipSearchInput.value : "";
       renderSentenceClipControls();
@@ -3388,6 +3438,124 @@
     }
   }
 
+  function wireMediaOrientationButtons() {
+    var buttons = document.querySelectorAll("[data-media-orientation-choice]");
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function (event) {
+        setMediaOrientation(event.currentTarget.getAttribute("data-media-orientation-choice"));
+      });
+    }
+  }
+
+  function wireSentenceClipOrientationButtons() {
+    var buttons = document.querySelectorAll("[data-sentence-clip-orientation-choice]");
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      buttons[i].addEventListener("click", function (event) {
+        setSentenceClipOrientation(event.currentTarget.getAttribute("data-sentence-clip-orientation-choice"));
+      });
+    }
+  }
+
+  function normalizeMediaOrientation(orientation) {
+    if (mediaSearchModel.normalizeMediaOrientation) {
+      return mediaSearchModel.normalizeMediaOrientation(orientation);
+    }
+    return orientation === "landscape" || orientation === "portrait" ? orientation : "all";
+  }
+
+  function mediaOrientationLabel(orientation) {
+    if (mediaSearchModel.mediaOrientationLabel) {
+      return mediaSearchModel.mediaOrientationLabel(orientation);
+    }
+    return orientation === "landscape" ? "가로형" : orientation === "portrait" ? "세로형" : "전체";
+  }
+
+  function mediaOrientationCardWidth(baseSize, orientation) {
+    var size = Math.max(1, Math.round(Number(baseSize) || 184));
+    var selected = normalizeMediaOrientation(orientation);
+    if (selected === "portrait") {
+      return Math.max(160, Math.round((size * 0.87) / 8) * 8);
+    }
+    if (selected === "landscape") {
+      return Math.max(216, Math.round((size * 1.17) / 8) * 8);
+    }
+    return size;
+  }
+
+  function applyMediaOrientationLayout(element, orientation, baseSize) {
+    var selected = normalizeMediaOrientation(orientation);
+    var cardWidth = mediaOrientationCardWidth(baseSize, selected);
+    if (!element || !element.classList || !element.style) {
+      return cardWidth;
+    }
+    ["all", "landscape", "portrait"].forEach(function (value) {
+      element.classList.toggle("orientation-" + value, selected === value);
+    });
+    element.setAttribute("data-media-orientation-filter", selected);
+    element.style.setProperty("--media-card-min", String(cardWidth) + "px");
+    return cardWidth;
+  }
+
+  function setMediaOrientation(orientation) {
+    var next = normalizeMediaOrientation(orientation);
+    if (next === state.mediaOrientation) {
+      return;
+    }
+    state.mediaOrientation = next;
+    state.mediaPage = 1;
+    state.mediaResults = [];
+    state.mediaSearchStatusText = mediaOrientationLabel(next) + " 검색으로 설정했습니다. 검색 버튼을 눌러 결과를 가져오세요.";
+    state.mediaSearchStatusError = false;
+    saveCurrentMediaSearchSnapshot();
+    renderMediaControls();
+    renderMediaResults();
+    updateMediaLoadMoreButton();
+  }
+
+  function setSentenceClipOrientation(orientation) {
+    var next = normalizeMediaOrientation(orientation);
+    if (next === state.sentenceClipOrientation || state.sentenceClipBusy) {
+      return;
+    }
+    state.sentenceClipOrientation = next;
+    state.sentenceClipResults = [];
+    state.sentenceClipProviderCounts = {};
+    setSentenceClipStatus(mediaOrientationLabel(next) + " 검색으로 설정했습니다. 최대 검색을 눌러 결과를 가져오세요.");
+    renderSentenceClipResults();
+  }
+
+  function setSentenceClipLayoutMode(mode) {
+    var nextMode = mode === "list" ? "list" : "card";
+    if (nextMode === state.sentenceClipLayoutMode) {
+      return;
+    }
+    state.sentenceClipLayoutMode = nextMode;
+    if (els.sentenceClipResultList) {
+      els.sentenceClipResultList.scrollTop = 0;
+    }
+    renderSentenceClipResults();
+  }
+
+  function applySentenceClipDisplaySettings() {
+    var list = els.sentenceClipResultList;
+    var cardActive = state.sentenceClipLayoutMode === "card";
+    if (els.sentenceClipCardViewButton) {
+      els.sentenceClipCardViewButton.setAttribute("aria-pressed", cardActive ? "true" : "false");
+      els.sentenceClipCardViewButton.title = cardActive ? "현재 카드형 보기" : "카드형 보기로 전환";
+    }
+    if (els.sentenceClipListViewButton) {
+      els.sentenceClipListViewButton.setAttribute("aria-pressed", cardActive ? "false" : "true");
+      els.sentenceClipListViewButton.title = cardActive ? "리스트형 보기로 전환" : "현재 리스트형 보기";
+    }
+    if (list) {
+      list.classList.toggle("view-card", cardActive);
+      list.classList.toggle("view-list", !cardActive);
+      applyMediaOrientationLayout(list, state.sentenceClipOrientation, 184);
+    }
+  }
+
   function sentenceClipProviders() {
     return mediaProvidersForType(state.sentenceClipMediaType, state.sentenceClipProviderFilter);
   }
@@ -3424,6 +3592,7 @@
       state.sentenceClipMediaType,
       state.sentenceClipProviderFilter
     );
+    renderSentenceClipOrientationButtons(busy);
     if (els.sentenceClipSearchInput) {
       els.sentenceClipSearchInput.disabled = busy;
     }
@@ -3448,13 +3617,28 @@
     renderSentenceClipControls();
   }
 
+  function renderSentenceClipOrientationButtons(disabled) {
+    var selected = normalizeMediaOrientation(state.sentenceClipOrientation);
+    var buttons = document.querySelectorAll("[data-sentence-clip-orientation-choice]");
+    var value;
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      value = normalizeMediaOrientation(buttons[i].getAttribute("data-sentence-clip-orientation-choice"));
+      buttons[i].classList.toggle("active", value === selected);
+      buttons[i].setAttribute("aria-pressed", value === selected ? "true" : "false");
+      buttons[i].disabled = !!disabled;
+    }
+  }
+
   function sentenceClipResultStatus(total, counts, errors) {
     var parts = sentenceClipProviders().filter(function (provider) {
       return Object.prototype.hasOwnProperty.call(counts, provider);
     }).map(function (provider) {
       return mediaProviderLabel(provider) + " " + String(counts[provider]);
     });
-    var text = mediaTypeLabel(state.sentenceClipMediaType) + " " + String(total) + "개";
+    var orientation = normalizeMediaOrientation(state.sentenceClipOrientation);
+    var text = (orientation === "all" ? "" : mediaOrientationLabel(orientation) + " ")
+      + mediaTypeLabel(state.sentenceClipMediaType) + " " + String(total) + "개";
     if (parts.length) {
       text += " · " + parts.join(" / ");
     }
@@ -3503,7 +3687,14 @@
     try {
       batches = await Promise.all(enabledProviders.map(function (provider) {
         var providerLimit = mediaSearchModel.providerMaxPerPage(provider);
-        return searchProviderMedia(provider, searchType, sentence, 1, providerLimit).then(function (items) {
+        return searchProviderMedia({
+          provider: provider,
+          mediaType: searchType,
+          query: sentence,
+          page: 1,
+          perPage: providerLimit,
+          orientation: state.sentenceClipOrientation
+        }).then(function (items) {
           return { provider: provider, items: items };
         }).catch(function (error) {
           errors.push(mediaProviderLabel(provider) + ": " + safeMediaErrorMessage(error));
@@ -3533,35 +3724,113 @@
     return true;
   }
 
+  function sentenceClipBatchHeight(start, end, container) {
+    var count = Math.max(0, end - start);
+    var contentWidth;
+    var cardWidth;
+    var columns;
+    var rowStart;
+    var rowEnd;
+    var rowHeight;
+    var result;
+    var ratio;
+    var index;
+    var totalHeight = 0;
+    if (state.sentenceClipLayoutMode === "list") {
+      rowHeight = window.innerWidth <= 420 ? 170 : (window.innerWidth <= 620 ? 132 : 104);
+      return count * rowHeight;
+    }
+    contentWidth = Math.max(1, container.clientWidth - 16);
+    cardWidth = Math.min(contentWidth, mediaOrientationCardWidth(184, state.sentenceClipOrientation));
+    columns = window.innerWidth <= 620 ? 1 : Math.max(1, Math.floor((contentWidth + 8) / (cardWidth + 8)));
+    for (rowStart = start; rowStart < end; rowStart += columns) {
+      rowEnd = Math.min(end, rowStart + columns);
+      rowHeight = 0;
+      for (index = rowStart; index < rowEnd; index += 1) {
+        result = state.sentenceClipResults[index] || {};
+        ratio = state.sentenceClipOrientation === "portrait" ? 9 / 16
+          : (Number(result.width) > 0 && Number(result.height) > 0
+            ? Number(result.width) / Number(result.height)
+            : 16 / 9);
+        rowHeight = Math.max(rowHeight, Math.round(cardWidth / ratio) + 142);
+      }
+      totalHeight += rowHeight;
+      if (rowEnd < end) {
+        totalHeight += 8;
+      }
+    }
+    return totalHeight;
+  }
+
+  function releaseSentenceClipBatch(batch) {
+    var cards = batch.querySelectorAll(".media-video-card");
+    var i;
+    for (i = 0; i < cards.length; i += 1) {
+      stopMediaResultVideoPreview(cards[i]);
+    }
+  }
+
+  function clearSentenceClipVirtualResults(list) {
+    if (sentenceClipVirtualController) {
+      sentenceClipVirtualController.destroy();
+      sentenceClipVirtualController = null;
+    } else {
+      list.textContent = "";
+    }
+  }
+
   function renderSentenceClipResults() {
     var list = els.sentenceClipResultList;
     var results = state.sentenceClipResults || [];
-    var row;
+    var skeletonBatch;
+    var skeleton;
+    var skeletonCount;
     var i;
     if (!list) {
       return;
     }
-    list.innerHTML = "";
+    applySentenceClipDisplaySettings();
     list.classList.toggle("loading", state.sentenceClipBusy);
     list.classList.toggle("empty", !state.sentenceClipBusy && !results.length);
     if (state.sentenceClipBusy && !results.length) {
-      for (i = 0; i < 5; i += 1) {
-        row = mediaSkeletonCard();
-        row.classList.add("sentence-clip-result-row");
-        list.appendChild(row);
+      clearSentenceClipVirtualResults(list);
+      skeletonBatch = document.createElement("div");
+      skeletonBatch.className = "sentence-clip-virtual-batch";
+      skeletonCount = state.sentenceClipLayoutMode === "card" ? 8 : 5;
+      for (i = 0; i < skeletonCount; i += 1) {
+        skeleton = mediaSkeletonCard();
+        if (state.sentenceClipLayoutMode === "list") {
+          skeleton.classList.add("sentence-clip-result-row");
+        }
+        skeletonBatch.appendChild(skeleton);
       }
+      list.appendChild(skeletonBatch);
       return;
     }
     if (!results.length) {
-      list.textContent = "검색 결과가 여기에 리스트로 표시됩니다.";
+      clearSentenceClipVirtualResults(list);
+      list.textContent = "검색 결과가 여기에 표시됩니다.";
       return;
     }
-    for (i = 0; i < results.length; i += 1) {
-      row = mediaResultCard(results[i], i);
-      row.classList.add("sentence-clip-result-row");
-      list.appendChild(row);
+    if (!sentenceClipVirtualList || typeof sentenceClipVirtualList.create !== "function") {
+      clearSentenceClipVirtualResults(list);
+      list.classList.add("empty");
+      list.textContent = "결과 표시 모듈을 불러오지 못했습니다. 패널을 다시 여세요.";
+      return;
     }
-    wireMediaResultActions(list);
+    if (!sentenceClipVirtualController) {
+      sentenceClipVirtualController = sentenceClipVirtualList.create(list, {
+        estimateBatchHeight: sentenceClipBatchHeight,
+        renderItem: function (result, index) {
+          var card = mediaResultCard(result, index);
+          card.classList.add("sentence-clip-result-row");
+          return card;
+        },
+        bindBatch: wireMediaResultActions,
+        releaseBatch: releaseSentenceClipBatch
+      });
+    }
+    sentenceClipVirtualController.render(results, true);
   }
 
   function loadMediaApiKeys() {
@@ -3752,7 +4021,7 @@
     }
     grid.classList.toggle("view-card", state.mediaLayoutMode === "card");
     grid.classList.toggle("view-list", state.mediaLayoutMode === "list");
-    grid.style.setProperty("--media-card-min", String(size) + "px");
+    applyMediaOrientationLayout(grid, state.mediaView === "search" ? state.mediaOrientation : "all", size);
     grid.style.setProperty("--media-thumb-height", String(thumbHeight) + "px");
     grid.style.setProperty("--media-list-thumb-width", String(listThumbWidth) + "px");
     grid.style.setProperty("--media-list-thumb-height", String(listThumbHeight) + "px");
@@ -3779,6 +4048,7 @@
       mediaType: state.mediaType,
       query: state.mediaQuery,
       providerFilter: state.mediaProviderFilter,
+      orientation: state.mediaOrientation,
       page: state.mediaPage,
       results: state.mediaResults,
       statusText: statusText,
@@ -3829,6 +4099,7 @@
       mediaType: mediaSearchModel.normalizeMediaType ? mediaSearchModel.normalizeMediaType(mediaType || "photo") : (mediaType || "photo"),
       query: "",
       providerFilter: "all",
+      orientation: "landscape",
       page: 1,
       results: [],
       statusText: "",
@@ -3850,6 +4121,7 @@
     state.mediaQuery = snapshot.query || "";
     state.mediaProviderFilter = snapshot.providerFilter || "all";
     state.mediaProviderFilter = mediaProviderFilterSupported(state.mediaProviderFilter) ? state.mediaProviderFilter : "all";
+    state.mediaOrientation = normalizeMediaOrientation(snapshot.orientation);
     state.mediaPage = snapshot.page || 1;
     state.mediaResults = snapshot.results || [];
     state.mediaSearchStatusText = snapshot.statusText || defaultMediaSearchStatus();
@@ -3909,6 +4181,7 @@
       searchRows[i].hidden = state.mediaView === "archive";
     }
     state.mediaProviderFilter = renderMediaProviderFilter(els.mediaProviderFilter, state.mediaType, state.mediaProviderFilter);
+    renderMediaOrientationButtons();
     if (els.searchMediaButton) {
       els.searchMediaButton.disabled = !!state.mediaBusy || state.mediaView === "archive";
     }
@@ -3938,6 +4211,20 @@
     element.value = selected;
     element.disabled = (state.sentenceClipBusy || state.mediaBusy) && element === els.sentenceClipProviderFilter;
     return selected;
+  }
+
+  function renderMediaOrientationButtons() {
+    var selected = normalizeMediaOrientation(state.mediaOrientation);
+    var disabled = !!state.mediaBusy || state.mediaView === "archive";
+    var buttons = document.querySelectorAll("[data-media-orientation-choice]");
+    var value;
+    var i;
+    for (i = 0; i < buttons.length; i += 1) {
+      value = normalizeMediaOrientation(buttons[i].getAttribute("data-media-orientation-choice"));
+      buttons[i].classList.toggle("active", value === selected);
+      buttons[i].setAttribute("aria-pressed", value === selected ? "true" : "false");
+      buttons[i].disabled = disabled;
+    }
   }
 
   function mediaProviderFilterSupported(filter) {
@@ -4044,14 +4331,28 @@
       : [result.thumbnailUrl || result.previewUrl || ""];
     var thumbnailIndex = 0;
     var dimensions = result && result.width && result.height ? result.width + "x" + result.height : "해상도 미상";
+    var mediaWidth = Number(result && result.width);
+    var mediaHeight = Number(result && result.height);
+    var mediaOrientation = mediaSearchModel.mediaResultOrientation
+      ? mediaSearchModel.mediaResultOrientation(result)
+      : (mediaWidth > mediaHeight ? "landscape" : mediaHeight > mediaWidth ? "portrait" : "unknown");
+    var mediaAspectRatio = mediaWidth > 0 && mediaHeight > 0
+      ? String(mediaWidth) + " / " + String(mediaHeight)
+      : "16 / 9";
     var archived = mediaArchiveHasResult(result);
+    var archiveAdditionAvailable = state.mediaWorkspaceMode === "sentence" || state.mediaView === "search";
     var videoPreviewSource = mediaResultVideoPreviewSource(result);
     card.className = "media-card";
     card.setAttribute("data-provider", result.provider || "");
+    card.setAttribute("data-media-orientation", mediaOrientation);
+    card.setAttribute("data-media-width", mediaWidth > 0 ? String(mediaWidth) : "0");
+    card.setAttribute("data-media-height", mediaHeight > 0 ? String(mediaHeight) : "0");
     card.setAttribute("data-media-result-index", String(index));
+    card.style.setProperty("--media-aspect-ratio", mediaAspectRatio);
     thumb.className = "media-card-thumb";
     image.alt = result.title || "media thumbnail";
     image.loading = "lazy";
+    image.decoding = "async";
     image.addEventListener("error", function () {
       thumbnailIndex += 1;
       if (thumbnailIndex < thumbnailUrls.length) {
@@ -4071,33 +4372,41 @@
     thumb.appendChild(typeBadge);
     body.className = "media-card-body";
     title.textContent = result.title || result.id || "미디어";
+    title.title = title.textContent;
     meta.textContent = mediaProviderLabel(result.provider) + " · " + (result.author || "작가 미상");
+    meta.title = meta.textContent;
     source.textContent = dimensions + " · " + mediaTypeLabel(result.mediaType);
+    source.title = source.textContent;
     body.appendChild(title);
     body.appendChild(meta);
     body.appendChild(source);
     actions.className = "media-card-actions";
     addButton.type = "button";
-    addButton.textContent = "시퀀스에 추가";
+    addButton.textContent = "시퀀스 추가";
+    addButton.setAttribute("aria-label", "시퀀스에 추가");
     addButton.setAttribute("data-media-add-index", String(index));
     archiveButton.type = "button";
     archiveButton.className = "media-archive-add-button";
     archiveButton.textContent = archived ? "보관됨" : "보관함 추가";
+    archiveButton.setAttribute("aria-label", archived ? "보관함에 추가됨" : "보관함에 추가");
     archiveButton.setAttribute("data-media-archive-add-index", String(index));
-    archiveButton.disabled = archived || state.mediaView === "archive";
+    archiveButton.disabled = archived || !archiveAdditionAvailable;
     archiveRemoveButton.type = "button";
     archiveRemoveButton.className = "media-archive-remove-button";
     archiveRemoveButton.textContent = "보관함 제거";
+    archiveRemoveButton.setAttribute("aria-label", "보관함에서 제거");
     archiveRemoveButton.setAttribute("data-media-archive-remove-index", String(index));
     editButton.type = "button";
     editButton.textContent = "편집하기";
+    editButton.setAttribute("aria-label", "클립 편집하기");
     editButton.setAttribute("data-media-edit-index", String(index));
     sourceButton.type = "button";
     sourceButton.textContent = "출처";
+    sourceButton.setAttribute("aria-label", "원본 출처 열기");
     sourceButton.setAttribute("data-media-source-index", String(index));
     sourceButton.disabled = !result.sourceUrl;
     actions.appendChild(addButton);
-    if (state.mediaView === "search") {
+    if (archiveAdditionAvailable) {
       actions.appendChild(archiveButton);
     } else {
       actions.appendChild(archiveRemoveButton);
@@ -4366,7 +4675,13 @@
     setMediaSearchStatus("검색 중입니다: " + enabledProviders.map(mediaProviderLabel).join(", "));
     try {
       batches = await Promise.all(enabledProviders.map(function (provider) {
-        return searchProviderMedia(provider, searchType, query, page).catch(function (error) {
+        return searchProviderMedia({
+          provider: provider,
+          mediaType: searchType,
+          query: query,
+          page: page,
+          orientation: state.mediaOrientation
+        }).catch(function (error) {
           errors.push(mediaProviderLabel(provider) + ": " + safeMediaErrorMessage(error));
           return [];
         });
@@ -4391,11 +4706,26 @@
     return true;
   }
 
-  async function searchProviderMedia(provider, mediaType, query, page, perPage) {
-    var requestPerPage = Number(perPage) > 0 ? Number(perPage) : state.mediaPerPage;
-    var request = mediaSearchModel.buildProviderRequest(provider, mediaType, query, page, requestPerPage, state.mediaApiKeys);
+  async function searchProviderMedia(options) {
+    var searchOptions = options || {};
+    var provider = searchOptions.provider;
+    var mediaType = searchOptions.mediaType;
+    var orientation = normalizeMediaOrientation(searchOptions.orientation);
+    var requestPerPage = Number(searchOptions.perPage) > 0 ? Number(searchOptions.perPage) : state.mediaPerPage;
+    var request = mediaSearchModel.buildProviderRequest({
+      provider: provider,
+      mediaType: mediaType,
+      query: searchOptions.query,
+      page: searchOptions.page,
+      perPage: requestPerPage,
+      orientation: orientation,
+      apiKeys: state.mediaApiKeys
+    });
     var payload = await mediaRequestJson(request, MEDIA_SEARCH_TIMEOUT_MS);
-    return mediaSearchModel.normalizeProviderResponse(provider, mediaType, payload);
+    var results = mediaSearchModel.normalizeProviderResponse(provider, mediaType, payload);
+    return mediaSearchModel.filterMediaResultsByOrientation
+      ? mediaSearchModel.filterMediaResultsByOrientation(results, orientation)
+      : results;
   }
 
   function dedupeMediaResults(results) {
@@ -4809,16 +5139,30 @@
   }
 
   function agentLocalRoot() {
-    if (!node.available || !node.path || !node.os) {
+    var processRef = node.process || (typeof process !== "undefined" ? process : null);
+    var env = (processRef && processRef.env) || {};
+    var isWin = (processRef && processRef.platform === "win32") || (typeof navigator !== "undefined" && /win/i.test(navigator.platform));
+    var isMac = (processRef && processRef.platform === "darwin") || (typeof navigator !== "undefined" && /mac/i.test(navigator.platform));
+    var homedir = (node.os && typeof node.os.homedir === "function" ? node.os.homedir() : "") || env.USERPROFILE || env.HOME || "";
+
+    if (!node.available || !node.path) {
       return "";
     }
-    if (typeof process !== "undefined" && process.platform === "win32" && process.env && process.env.LOCALAPPDATA) {
-      return node.path.join(process.env.LOCALAPPDATA, "TFAgent");
+    if (isWin) {
+      var localAppData = env.LOCALAPPDATA || env.localappdata || (homedir ? node.path.join(homedir, "AppData", "Local") : "");
+      if (localAppData) {
+        return node.path.join(localAppData, "TFAgent");
+      }
     }
-    if (typeof process !== "undefined" && process.platform === "darwin") {
-      return node.path.join(node.os.homedir(), "Library", "Application Support", "TFAgent");
+    if (isMac) {
+      if (homedir) {
+        return node.path.join(homedir, "Library", "Application Support", "TFAgent");
+      }
     }
-    return node.path.join(node.os.homedir(), ".local", "share", "TFAgent");
+    if (homedir) {
+      return node.path.join(homedir, ".local", "share", "TFAgent");
+    }
+    return "";
   }
 
   function mediaArchiveDir() {
@@ -6288,7 +6632,15 @@
     for (i = 0; i < providers.length; i += 1) {
       try {
         type = providers[i] === "unsplash" ? "photo" : mediaSearchModel.providerSupportsMediaType(providers[i], state.mediaType) ? state.mediaType : "photo";
-        request = mediaSearchModel.buildProviderRequest(providers[i], type, "test", 1, 3, state.mediaApiKeys);
+        request = mediaSearchModel.buildProviderRequest({
+          provider: providers[i],
+          mediaType: type,
+          query: "test",
+          page: 1,
+          perPage: 3,
+          orientation: "all",
+          apiKeys: state.mediaApiKeys
+        });
         await mediaRequestJson(request, MEDIA_SEARCH_TIMEOUT_MS);
         ok.push(mediaProviderLabel(providers[i]));
       } catch (error) {
@@ -6492,7 +6844,7 @@
       return Promise.resolve(state.runtimeSetupStatus);
     }
     setRuntimeSetupBusy(true);
-    renderRuntimeSetupSummary("checking", "확인 중", "FFmpeg, Python, GPU, WhisperX와 TTS 실행 상태를 점검하고 있습니다.");
+    renderRuntimeSetupSummary("checking", "확인 중", "FFmpeg, Python, U2Net 누끼, GPU, WhisperX와 TTS 실행 상태를 점검하고 있습니다.");
     renderRuntimeSetupComponents(null);
     return runSetupCenterMode("RuntimeStatus").then(function (result) {
       var report = runtimeStatusReportFromOutput(result && result.stdout);
@@ -6561,6 +6913,21 @@
     }
     setSettingsTab("setup", false);
     refreshRuntimeSetupStatus();
+  }
+
+  function openCutoutRuntimeSettings() {
+    var target;
+    openSettingsPanel();
+    target = els.runtimeSetupComponentList ? els.runtimeSetupComponentList.querySelector('[data-runtime-component="cutout"]') : null;
+    if (target) {
+      target.setAttribute("data-targeted", "true");
+      if (target.scrollIntoView) {
+        target.scrollIntoView({ block: "nearest" });
+      }
+    }
+    if (els.repairRuntimeSetupButton) {
+      els.repairRuntimeSetupButton.focus();
+    }
   }
 
   function setSettingsTab(tabName, shouldFocus) {
@@ -6693,6 +7060,108 @@
     renderLibraryAssets();
     if (!state.libraryFavoritesOnly && state.activeLibraryFolder && !state.libraryAssets.length && !state.libraryBusy) {
       refreshLibraryAssets();
+    }
+  }
+
+  function ensureVideoAnalysisJsonExtension(filePath) {
+    var value = String(filePath || "");
+    if (!value) {
+      return "";
+    }
+    if (/\.json$/i.test(value)) {
+      return value;
+    }
+    if (/\.[^\\/\.]+$/.test(value)) {
+      return value.replace(/\.[^\\/\.]+$/, ".json");
+    }
+    return value + ".json";
+  }
+
+  function chooseVideoAnalysisExportPath() {
+    var cepFs = window.cep && window.cep.fs ? window.cep.fs : null;
+    var directory;
+    var fileName;
+    var defaultPath;
+    var result;
+    var selected;
+    if (!node.available || !node.path || !node.fs) {
+      return "";
+    }
+    directory = node.path.join(agentLocalRoot(), "video-analysis", "exports");
+    node.fs.mkdirSync(directory, { recursive: true });
+    fileName = "tf-agent-video-analysis-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    defaultPath = node.path.join(directory, fileName);
+    if (cepFs && typeof cepFs.showSaveDialogEx === "function") {
+      result = cepFs.showSaveDialogEx("영상 분석 결과 저장", directory, fileName, ["json"], "JSON 분석 결과");
+      selected = subtitleDialogPath(result);
+      if (selected) {
+        return ensureVideoAnalysisJsonExtension(selected);
+      }
+      if (result) {
+        return "";
+      }
+    }
+    return defaultPath;
+  }
+
+  function initializeVideoAnalysis() {
+    var analysisRuntime;
+    if (videoAnalysisController || typeof videoAnalysisControllerApi.create !== "function" ||
+        typeof videoAnalysisRuntimeApi.create !== "function") {
+      return videoAnalysisController;
+    }
+    analysisRuntime = videoAnalysisRuntimeApi.create({
+      fs: node.fs,
+      path: node.path,
+      os: node.os,
+      crypto: node.crypto,
+      childProcess: node.childProcess,
+      process: node.process || (typeof process !== "undefined" ? process : null),
+      Buffer: node.Buffer,
+      model: videoAnalysisModel,
+      codexAdapter: codexAdapter,
+      cacheRoot: agentLocalRoot,
+      getFfmpegPath: function () { return assertFfmpegReadyForFeature("영상 분석"); },
+      getCodexRunner: detectCodexRunner
+    });
+    videoAnalysisController = videoAnalysisControllerApi.create({
+      document: document,
+      window: window,
+      model: videoAnalysisModel,
+      runtime: analysisRuntime,
+      fileUrl: localFileUrl,
+      chooseFolder: async function () {
+        var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", HOST_DIALOG_TIMEOUT_MS));
+        return result && result.ok && result.data ? result.data.path : "";
+      },
+      chooseExportPath: chooseVideoAnalysisExportPath
+    });
+    videoAnalysisController.init();
+    if (typeof videoSceneSplitControllerApi.create === "function") {
+      videoSceneSplitController = videoSceneSplitControllerApi.create({
+        document: document,
+        window: window,
+        model: videoAnalysisModel,
+        runtime: analysisRuntime,
+        fileUrl: localFileUrl,
+        hostCall: async function (name, payload) {
+          return parseHostResult(await hostJsonCall(name, payload, HOST_ACTION_TIMEOUT_MS));
+        }
+      });
+      videoSceneSplitController.init();
+      window.__tfVideoSceneSplitController = videoSceneSplitController;
+    }
+    window.__tfVideoAnalysisController = videoAnalysisController;
+    return videoAnalysisController;
+  }
+
+  function openVideoAnalysisWorkflow() {
+    closePanel(els.settingsPanel);
+    setWorkspaceTab("tools");
+    setToolDetail("videoAnalysis");
+    initializeVideoAnalysis();
+    if (videoAnalysisController) {
+      videoAnalysisController.open();
     }
   }
 
@@ -6856,7 +7325,7 @@
       model: sequenceVaultModel,
       fs: node.fs,
       path: node.path,
-      tempRoot: node.os.tmpdir(),
+      tempRoot: node.os && typeof node.os.tmpdir === "function" ? node.os.tmpdir() : extensionRootPath(),
       fileUrl: localFileUrl,
       hostCall: hostJsonCall,
       chooseFolder: async function () {
@@ -10508,7 +10977,7 @@
       fs: node.fs,
       path: node.path,
       childProcess: node.childProcess,
-      process: typeof process !== "undefined" ? process : null,
+      process: node.process || (typeof process !== "undefined" ? process : null),
       firstCommandPath: firstCommandPath
     };
   }
@@ -10522,6 +10991,42 @@
     }
     state.codexRunner = codexAdapter.findCodexRunner(codexAdapterDeps());
     return state.codexRunner;
+  }
+
+  function initializeCutout() {
+    var controller;
+    if (!node.available || typeof cutoutControllerApi.create !== "function" || typeof cutoutRuntimeApi.create !== "function" || typeof cutoutMaskEditorApi.create !== "function" || typeof cutoutEdgeRefinerApi.create !== "function") {
+      return;
+    }
+    var runtime = cutoutRuntimeApi.create({
+      fs: node.fs,
+      path: node.path,
+      os: node.os,
+      process: node.process || (typeof process !== "undefined" ? process : null),
+      localRoot: agentLocalRoot(),
+      extensionRoot: state.extensionRoot || normalizePath(extensionRootPath()),
+      model: cutoutModel
+    });
+    controller = cutoutControllerApi.create({
+      document: document,
+      fs: node.fs,
+      path: node.path,
+      os: node.os,
+      childProcess: node.childProcess,
+      process: node.process || (typeof process !== "undefined" ? process : null),
+      localRoot: agentLocalRoot(),
+      extensionRoot: state.extensionRoot || normalizePath(extensionRootPath()),
+      runtime: runtime,
+      maskEditor: cutoutMaskEditorApi.create(document),
+      edgeRefiner: cutoutEdgeRefinerApi.create(document),
+      codexAdapter: codexAdapter,
+      codexDeps: codexAdapterDeps(),
+      model: cutoutModel,
+      hostJsonCall: hostJsonCall,
+      parseHostResult: parseHostResult,
+      openRuntimeSettings: openCutoutRuntimeSettings
+    });
+    cutoutController = controller.init();
   }
 
   function detectHost() {
@@ -10596,6 +11101,7 @@
     toggleToolButton(els.silenceToolButton, active === "silence");
     toggleToolButton(els.utilityToolButton, active === "utility");
     toggleToolButton(els.libraryToolButton, active === "library");
+    toggleToolButton(els.videoAnalysisToolButton, active === "videoAnalysis");
     toggleToolButton(els.sequenceVaultToolButton, active === "sequenceVault");
     toggleToolButton(els.mediaToolButton, active === "media");
     toggleToolButton(els.subtitleToolButton, active === "subtitle");
@@ -10608,6 +11114,7 @@
     toggleToolDetail(els.silenceDetail, active === "silence");
     toggleToolDetail(els.utilityDetail, active === "utility");
     toggleToolDetail(els.libraryDetail, active === "library");
+    toggleToolDetail(els.videoAnalysisDetail, active === "videoAnalysis");
     toggleToolDetail(els.sequenceVaultDetail, active === "sequenceVault");
     toggleToolDetail(els.mediaDetail, active === "media");
     toggleToolDetail(els.subtitleDetail, active === "subtitle");
@@ -11093,7 +11600,8 @@
     removeSilentSections: true,
     retryAutoEditCleanup: true,
     rollbackAutoEditTransaction: true,
-    rollbackSilenceRemovalTransaction: true
+    rollbackSilenceRemovalTransaction: true,
+    retainSilenceRemovalTransaction: true
   };
 
   function timelineInventoryInvalidatedBy(name) {
@@ -11155,6 +11663,7 @@
     state.libraryViewMode = stored && stored.mode === "list" ? "list" : "thumb";
     state.libraryPreviewFit = stored && stored.previewFit === "cover" ? "cover" : "contain";
     state.libraryBrowseMode = "folder";
+    state.librarySearchScope = librarySearchScopeValue(stored && stored.searchScope);
     state.libraryThumbSize = normalizeLibraryThumbSize(stored && stored.catalogVersion === 3 ? stored.size : 220);
     state.libraryPageSize = 120;
     state.librarySidebarWidth = clampNumberValue(stored && stored.sidebarWidth, 220, 168, 360);
@@ -11278,6 +11787,10 @@
     applyLibraryViewSettings();
   }
 
+  function librarySearchScopeValue(value) {
+    return value === "current" ? "current" : "descendants";
+  }
+
   function applyLibraryViewSettings() {
     var grid = els.libraryAssetGrid;
     var size = normalizeLibraryThumbSize(state.libraryThumbSize);
@@ -11326,6 +11839,7 @@
         ? "카드형 보기에서 사용할 수 있습니다."
         : "같은 높이에 꽉 채우고 넘치는 부분 자르기";
     }
+    renderLibrarySearchScope();
     if (els.libraryDetail && els.libraryDetail.style) {
       els.libraryDetail.style.setProperty("--library-sidebar-w", String(state.librarySidebarWidth || 204) + "px");
       els.libraryDetail.style.setProperty("--library-preview-w", String(state.libraryPreviewWidth || 320) + "px");
@@ -11393,8 +11907,136 @@
       previewWidth: state.libraryPreviewWidth,
       previewLayout: state.libraryPreviewLayout,
       previewInfoExpanded: state.libraryPreviewInfoExpanded,
+      searchScope: librarySearchScopeValue(state.librarySearchScope),
       catalogVersion: 3
     };
+  }
+
+  function librarySearchScopeButtons() {
+    return els.librarySearchScopeMenu
+      ? els.librarySearchScopeMenu.querySelectorAll("[data-library-search-scope]")
+      : [];
+  }
+
+  function renderLibrarySearchScope() {
+    var scope = librarySearchScopeValue(state.librarySearchScope);
+    var buttons = librarySearchScopeButtons();
+    var i;
+    if (els.librarySearchScopeButton) {
+      els.librarySearchScopeButton.textContent = scope === "current" ? "현재 폴더" : "하위 폴더 전체";
+      els.librarySearchScopeButton.setAttribute("aria-expanded", state.librarySearchMenuOpen ? "true" : "false");
+      els.librarySearchScopeButton.disabled = state.libraryBusy;
+    }
+    if (els.librarySearchScopeMenu) {
+      els.librarySearchScopeMenu.hidden = !state.librarySearchMenuOpen;
+    }
+    for (i = 0; i < buttons.length; i += 1) {
+      buttons[i].setAttribute("aria-checked", buttons[i].getAttribute("data-library-search-scope") === scope ? "true" : "false");
+    }
+  }
+
+  function openLibrarySearchScopeMenu() {
+    var buttons;
+    var i;
+    state.librarySearchMenuOpen = true;
+    renderLibrarySearchScope();
+    buttons = librarySearchScopeButtons();
+    for (i = 0; i < buttons.length; i += 1) {
+      if (buttons[i].getAttribute("aria-checked") === "true") {
+        buttons[i].focus();
+        return;
+      }
+    }
+  }
+
+  function closeLibrarySearchScopeMenu(returnFocus) {
+    state.librarySearchMenuOpen = false;
+    renderLibrarySearchScope();
+    if (returnFocus && els.librarySearchScopeButton) {
+      els.librarySearchScopeButton.focus();
+    }
+  }
+
+  function toggleLibrarySearchScopeMenu() {
+    if (state.librarySearchMenuOpen) {
+      closeLibrarySearchScopeMenu(false);
+      return;
+    }
+    openLibrarySearchScopeMenu();
+  }
+
+  function setLibrarySearchScope(scope) {
+    state.librarySearchScope = librarySearchScopeValue(scope);
+    state.libraryPage = 1;
+    state.selectedLibraryAsset = null;
+    closeLibrarySearchScopeMenu(true);
+    saveLibraryViewSettings();
+    renderLibraryExtensionFilter();
+    renderLibraryAssets();
+    renderLibraryPreview();
+    scheduleLibrarySearchAssets();
+  }
+
+  function handleLibrarySearchScopeChoice(event) {
+    var target = event && event.target && event.target.closest
+      ? event.target.closest("[data-library-search-scope]")
+      : null;
+    if (target) {
+      setLibrarySearchScope(target.getAttribute("data-library-search-scope"));
+    }
+  }
+
+  function handleLibrarySearchScopeKeydown(event) {
+    var buttons;
+    var targetIndex;
+    var nextIndex;
+    var i;
+    if (!event) {
+      return;
+    }
+    if (event.key === "Escape" && state.librarySearchMenuOpen) {
+      event.preventDefault();
+      closeLibrarySearchScopeMenu(true);
+      return;
+    }
+    if (event.target === els.librarySearchScopeButton && event.key === "ArrowDown") {
+      event.preventDefault();
+      openLibrarySearchScopeMenu();
+      return;
+    }
+    if (!state.librarySearchMenuOpen || !event.target || !event.target.closest || !event.target.closest("[data-library-search-scope]")) {
+      return;
+    }
+    buttons = librarySearchScopeButtons();
+    targetIndex = -1;
+    for (i = 0; i < buttons.length; i += 1) {
+      if (buttons[i] === event.target) {
+        targetIndex = i;
+        break;
+      }
+    }
+    if (targetIndex < 0 || (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End")) {
+      return;
+    }
+    event.preventDefault();
+    if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = buttons.length - 1;
+    } else {
+      nextIndex = event.key === "ArrowDown"
+        ? (targetIndex + 1) % buttons.length
+        : (targetIndex - 1 + buttons.length) % buttons.length;
+    }
+    buttons[nextIndex].focus();
+  }
+
+  function handleLibrarySearchScopeOutsidePointer(event) {
+    var target = event && event.target;
+    if (!state.librarySearchMenuOpen || (target && target.closest && target.closest(".library-search-scope-control"))) {
+      return;
+    }
+    closeLibrarySearchScopeMenu(false);
   }
 
   function setLibraryPage(page) {
@@ -12085,6 +12727,7 @@
     state.libraryFavoritesOnly = false;
     state.libraryPage = 1;
     state.libraryAssets = [];
+    clearLibrarySearchAssets();
     state.libraryFilteredAssets = [];
     state.selectedLibraryAsset = null;
     state.libraryVideoThumbs = {};
@@ -12117,6 +12760,7 @@
     state.libraryCurrentPath = state.activeLibraryFolder;
     state.libraryForwardPaths = [];
     state.libraryAssets = [];
+    clearLibrarySearchAssets();
     state.selectedLibraryAsset = null;
     state.libraryDesignThumbs = {};
     state.libraryDesignRunId += 1;
@@ -12158,6 +12802,7 @@
     state.libraryFavoritesOnly = false;
     state.libraryPage = 1;
     state.libraryAssets = [];
+    clearLibrarySearchAssets();
     state.libraryFilteredAssets = [];
     state.selectedLibraryAsset = null;
     state.libraryVideoThumbs = {};
@@ -12194,6 +12839,7 @@
     state.libraryFavoritesOnly = false;
     state.libraryPage = 1;
     state.libraryAssets = [];
+    clearLibrarySearchAssets();
     state.libraryFilteredAssets = [];
     state.selectedLibraryAsset = null;
     state.libraryVideoThumbs = {};
@@ -12560,6 +13206,7 @@
       setLibraryStatus("CEP Node 연동을 사용할 수 없어 폴더를 스캔할 수 없습니다.", true);
       return;
     }
+    clearLibrarySearchAssets();
     state.libraryBusy = true;
     setLibraryBusy(true);
     state.libraryCurrentPath = resolveSavedLibraryCurrentPath(state.libraryCurrentPath || state.activeLibraryFolder);
@@ -12591,6 +13238,70 @@
       state.libraryDesignRunId += 1;
       state.libraryThumbRunId += 1;
       setLibraryStatus("폴더를 스캔하지 못했습니다: " + errorMessage(error), true);
+    } finally {
+      state.libraryBusy = false;
+      setLibraryBusy(false);
+      renderLibraryExtensionFilter();
+      renderLibraryAssets();
+      renderLibraryPreview();
+      scheduleLibrarySearchAssets();
+    }
+  }
+
+  function cancelLibrarySearchTimer() {
+    if (state.librarySearchTimer) {
+      clearTimeout(state.librarySearchTimer);
+      state.librarySearchTimer = 0;
+    }
+  }
+
+  function clearLibrarySearchAssets() {
+    cancelLibrarySearchTimer();
+    state.librarySearchAssets = [];
+    state.librarySearchPath = "";
+  }
+
+  function librarySearchUsesDescendants() {
+    return !!state.librarySearchQuery &&
+      state.librarySearchScope === "descendants" &&
+      !state.libraryFavoritesOnly &&
+      !!state.activeLibraryFolder;
+  }
+
+  function scheduleLibrarySearchAssets() {
+    var current = normalizePath(state.libraryCurrentPath || state.activeLibraryFolder);
+    cancelLibrarySearchTimer();
+    if (!librarySearchUsesDescendants() || !current || state.librarySearchPath === current) {
+      return;
+    }
+    state.librarySearchTimer = setTimeout(function () {
+      state.librarySearchTimer = 0;
+      refreshLibrarySearchAssets();
+    }, 160);
+  }
+
+  async function refreshLibrarySearchAssets() {
+    var root = normalizePath(state.activeLibraryFolder);
+    var current = normalizePath(state.libraryCurrentPath || root);
+    var result = [];
+    if (!librarySearchUsesDescendants() || !root || !current || state.libraryBusy || !node.available || !node.fs || !node.path) {
+      return;
+    }
+    state.libraryBusy = true;
+    state.librarySearchMenuOpen = false;
+    setLibraryBusy(true);
+    setLibraryStatus("현재 위치의 하위 폴더 전체를 검색하는 중입니다.");
+    renderLibraryAssets();
+    await waitForLibraryUiPaint();
+    try {
+      walkLibraryFolder(root, current, result);
+      sortLibraryEntries(result);
+      state.librarySearchAssets = result;
+      state.librarySearchPath = current;
+      setLibraryStatus("하위 폴더 검색 준비: " + result.length + "개 파일");
+    } catch (error) {
+      clearLibrarySearchAssets();
+      setLibraryStatus("하위 폴더를 검색하지 못했습니다: " + errorMessage(error), true);
     } finally {
       state.libraryBusy = false;
       setLibraryBusy(false);
@@ -12853,6 +13564,7 @@
     state.selectedLibraryAsset = null;
     saveLibrarySessionState();
     state.libraryAssets = [];
+    clearLibrarySearchAssets();
     state.libraryVideoThumbs = {};
     state.libraryThumbRunId += 1;
     renderLibraryAssets();
@@ -13027,7 +13739,7 @@
       }
       if (state.libraryFavoritesOnly) {
         appendLibraryGridState(grid, "empty", "즐겨찾기가 비어 있습니다", "이 즐겨찾기 그룹에 저장된 자산이 없습니다.");
-      } else if (hasSourceContent) {
+      } else if (state.librarySearchQuery || hasSourceContent) {
         appendLibraryGridState(grid, "empty", "조건에 맞는 항목이 없습니다", "검색어나 유형·확장자 필터를 변경해 보세요.");
       } else if (state.activeLibraryFolder) {
         appendLibraryGridState(grid, "empty", "이 폴더는 비어 있습니다", "표시할 하위 폴더나 지원 파일이 없습니다.");
@@ -13072,7 +13784,7 @@
         continue;
       }
       if (query) {
-        searchable = lowerText((asset.name || "") + " " + (asset.relativePath || ""));
+        searchable = lowerText(asset.name || "");
         if (searchable.indexOf(query) < 0) {
           continue;
         }
@@ -13093,7 +13805,14 @@
   }
 
   function currentLibraryAssetSource() {
-    return state.libraryFavoritesOnly ? activeFavoriteAssets() : state.libraryAssets;
+    var current = normalizePath(state.libraryCurrentPath || state.activeLibraryFolder);
+    if (state.libraryFavoritesOnly) {
+      return activeFavoriteAssets();
+    }
+    if (librarySearchUsesDescendants() && state.librarySearchPath === current) {
+      return state.librarySearchAssets;
+    }
+    return state.libraryAssets;
   }
 
   function toggleLibraryFavoritesView() {
@@ -16198,7 +16917,7 @@
   }
 
   function setUtilitySubtab(tab) {
-    state.activeUtilitySubtab = tab === "audio" ? "audio" : "folder";
+    state.activeUtilitySubtab = tab === "audio" ? "audio" : (tab === "cutout" ? "cutout" : "folder");
     if (els.utilityFolderTabButton) {
       els.utilityFolderTabButton.classList.toggle("active", state.activeUtilitySubtab === "folder");
       els.utilityFolderTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "folder" ? "true" : "false");
@@ -16209,11 +16928,19 @@
       els.utilityAudioTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "audio" ? "true" : "false");
       els.utilityAudioTabButton.tabIndex = state.activeUtilitySubtab === "audio" ? 0 : -1;
     }
+    if (els.utilityCutoutTabButton) {
+      els.utilityCutoutTabButton.classList.toggle("active", state.activeUtilitySubtab === "cutout");
+      els.utilityCutoutTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "cutout" ? "true" : "false");
+      els.utilityCutoutTabButton.tabIndex = state.activeUtilitySubtab === "cutout" ? 0 : -1;
+    }
     if (els.utilityFolderPanel) {
       els.utilityFolderPanel.style.display = state.activeUtilitySubtab === "folder" ? "" : "none";
     }
     if (els.utilityAudioPanel) {
       els.utilityAudioPanel.style.display = state.activeUtilitySubtab === "audio" ? "" : "none";
+    }
+    if (els.utilityCutoutPanel) {
+      els.utilityCutoutPanel.style.display = state.activeUtilitySubtab === "cutout" ? "" : "none";
     }
     if (state.activeUtilitySubtab === "audio") {
       syncAudioSpeedControls("init");
@@ -16221,6 +16948,11 @@
       renderAudioSequenceController();
       refreshAudioSequences({ preferActive: true });
       startAudioSelectionWatcher();
+    } else if (state.activeUtilitySubtab === "cutout") {
+      stopAudioSelectionWatcher();
+      if (cutoutController && typeof cutoutController.activate === "function") {
+        cutoutController.activate();
+      }
     } else {
       stopAudioSelectionWatcher();
       setUtilityFolderTab(state.activeUtilityFolderTab);
@@ -16228,7 +16960,8 @@
   }
 
   function handleUtilitySubtabKeydown(event) {
-    var tabs = ["folder", "audio"];
+    var tabs = ["folder", "audio", "cutout"];
+    var targets = [els.utilityFolderTabButton, els.utilityAudioTabButton, els.utilityCutoutTabButton];
     var current = tabs.indexOf(state.activeUtilitySubtab);
     var next;
     var target;
@@ -16246,9 +16979,7 @@
       next = (current + (event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1) + tabs.length) % tabs.length;
     }
     setUtilitySubtab(tabs[next]);
-    target = tabs[next] === "folder"
-      ? els.utilityFolderTabButton
-      : els.utilityAudioTabButton;
+    target = targets[next];
     if (target && target.focus) {
       target.focus();
     }
@@ -16980,6 +17711,9 @@
     if (els.refreshLibraryButton) {
       els.refreshLibraryButton.disabled = disabled;
     }
+    if (els.librarySearchButton) {
+      els.librarySearchButton.disabled = disabled;
+    }
     if (els.chooseLibraryFolderButton) {
       els.chooseLibraryFolderButton.disabled = disabled;
     }
@@ -17483,6 +18217,8 @@
     var sourceToTimelineScale = timelineSpan / sourceSpan;
     var minDuration = Number(options.minDuration || SILENCE_DEFAULT_MIN_DURATION);
     var padding = Number(options.padding || 0);
+    var frameDuration = Number(target.sequenceFrameDuration || 0.04);
+    var minimumSourceRemoval;
     var ranges = [];
     var source;
     var start;
@@ -17491,18 +18227,28 @@
     var rawEnd;
     var touchesStart;
     var touchesEnd;
+    var paddingSides;
+    var effectivePadding;
     var mappedStart;
     var mappedEnd;
     var i;
+    if (isNaN(frameDuration) || frameDuration <= 0) {
+      frameDuration = 0.04;
+    }
+    minimumSourceRemoval = Math.max(frameDuration / sourceToTimelineScale, minDuration);
     for (i = 0; i < sourceRanges.length; i += 1) {
       source = sourceRanges[i] || {};
       rawStart = Math.max(sourceIn, Number(source.start));
       rawEnd = source.end === null || source.end === undefined ? sourceOut : Math.min(sourceOut, Number(source.end));
       touchesStart = rawStart <= sourceIn + 0.03;
       touchesEnd = source.end === null || source.end === undefined || rawEnd >= sourceOut - 0.03;
-      start = rawStart + (touchesStart ? 0 : padding);
-      end = rawEnd - (touchesEnd ? 0 : padding);
-      if (isNaN(start) || isNaN(end) || end <= start || end - start < Math.max(0.03, minDuration - (padding * 2))) {
+      paddingSides = (touchesStart ? 0 : 1) + (touchesEnd ? 0 : 1);
+      effectivePadding = paddingSides > 0
+        ? Math.min(padding, Math.max(0, (rawEnd - rawStart - minimumSourceRemoval) / paddingSides))
+        : 0;
+      start = rawStart + (touchesStart ? 0 : effectivePadding);
+      end = rawEnd - (touchesEnd ? 0 : effectivePadding);
+      if (isNaN(start) || isNaN(end) || end <= start || end - start < minimumSourceRemoval - 0.000001) {
         continue;
       }
       mappedStart = timelineStart + ((start - sourceIn) * sourceToTimelineScale);
@@ -18665,7 +19411,7 @@
         setSilenceStatus("프로젝트 시퀀스 목록을 불러오는 중입니다.");
       }
       try {
-        raw = await hostJsonCall("listProjectSequences", {}, HOST_SEEK_TIMEOUT_MS);
+        raw = await hostJsonCall("listProjectSequences", { workflow: "silence" }, HOST_SEEK_TIMEOUT_MS);
         parsed = parseHostResult(raw);
         if (!parsed || !parsed.ok) {
           throw new Error(parsed && parsed.error ? parsed.error : "프로젝트 시퀀스 목록을 불러오지 못했습니다.");
@@ -20056,6 +20802,13 @@
     return result.data;
   }
 
+  async function resolveSilenceRemovalFailure(transactionId, primaryError) {
+    return {
+      mode: "rollback",
+      data: await rollbackSilenceRemoval(transactionId)
+    };
+  }
+
   async function applySilenceRemoval() {
     var payload;
     var currentSignature;
@@ -20070,6 +20823,8 @@
     var aggregateData;
     var passData;
     var passRemoved;
+    var passCancelled;
+    var completedBatchRanges;
     var hostPasses;
     var stalledPasses;
     var sumFields;
@@ -20083,6 +20838,8 @@
     var identityAttempt;
     var identityReady;
     var rollbackResult;
+    var retainedResult;
+    var failureResolution;
     var primaryError;
     var rollbackError;
     var committedSequence;
@@ -20191,6 +20948,9 @@
         transactionId = resumeState.transactionId;
         remainingRanges = resumeState.remainingRanges.slice();
         aggregateData = resumeState.aggregateData;
+        if (aggregateData) {
+          aggregateData.cancelled = false;
+        }
         hostPasses = resumeState.hostPasses;
         stalledPasses = resumeState.stalledPasses;
         result = aggregateData ? { ok: true, data: aggregateData } : null;
@@ -20264,10 +21024,8 @@
           break;
         }
         passData = result.data;
-        if (passData.cancelled) {
-          pauseSilenceRemovalAtCheckpoint();
-        }
         passRemoved = Number(passData.removedRanges || 0);
+        passCancelled = !!passData.cancelled;
         stalledPasses = passRemoved > 0 ? 0 : stalledPasses + 1;
         if (!aggregateData) {
           aggregateData = {};
@@ -20305,11 +21063,14 @@
         }
         retryRanges = passData.needsDomRefreshRetry && passData.domRefreshRetryRanges
           ? passData.domRefreshRetryRanges : [];
-        remainingRanges = retryRanges.concat(remainingRanges.slice(batchRanges.length));
+        completedBatchRanges = Math.max(0, Math.min(batchRanges.length, passRemoved));
+        remainingRanges = passCancelled
+          ? batchRanges.slice(completedBatchRanges).concat(remainingRanges.slice(batchRanges.length))
+          : retryRanges.concat(remainingRanges.slice(batchRanges.length));
         aggregateData.needsDomRefreshRetry = retryRanges.length > 0;
         aggregateData.domRefreshRetryRanges = retryRanges;
         hostPasses += 1;
-        if (applyCancelToken.cancelled) {
+        if (passCancelled || applyCancelToken.cancelled) {
           pauseSilenceRemovalAtCheckpoint();
         }
         if (remainingRanges.length) {
@@ -20357,16 +21118,7 @@
       }
       state.silenceApplyFinalizing = true;
       updateSilenceActionAvailability();
-      setSilenceStatus("무음 구간 제거가 끝났습니다. 보호 복제본의 실제 트랙을 최종 검증하는 중입니다.");
-      raw = await hostJsonCall("refreshSilenceRemovalTransaction", {
-        transactionId: transactionId
-      }, HOST_ACTION_TIMEOUT_MS);
-      transactionResult = parseHostResult(raw);
-      if (!transactionResult || !transactionResult.ok || !transactionResult.data || !transactionResult.data.refreshed) {
-        throw new Error(transactionResult && transactionResult.error
-          ? transactionResult.error
-          : "최종 검증 전에 Premiere 타임라인을 새로고치지 못했습니다.");
-      }
+      setSilenceStatus("무음 구간 제거가 끝났습니다. 결과 시퀀스를 확정하는 중입니다.");
       raw = await hostJsonCall("commitSilenceRemovalTransaction", {
         transactionId: transactionId
       }, HOST_ACTION_TIMEOUT_MS);
@@ -20374,7 +21126,7 @@
       if (!transactionResult || !transactionResult.ok || !transactionResult.data || !transactionResult.data.committed) {
         throw new Error(transactionResult && transactionResult.error
           ? transactionResult.error
-          : "작업 후 실제 트랙 검증에서 무음 구간 " +
+          : "적용 완료 기록에서 무음 구간 " +
             Number(transactionResult && transactionResult.data && transactionResult.data.verification
               ? transactionResult.data.verification.remainingRanges || 0 : 0) +
             "개가 남아 전체 작업을 취소합니다.");
@@ -20407,6 +21159,7 @@
       primaryError = errorMessage(error);
       wasCancelled = !!(applyCancelToken && applyCancelToken.cancelled);
       rollbackResult = null;
+      retainedResult = null;
       rollbackError = "";
       if (pausedAtCheckpoint) {
         setSilenceStatus(
@@ -20419,11 +21172,20 @@
         setSilenceStatus(
           wasCancelled ?
             "무음 제거를 중지했습니다. 보호 복제본을 삭제하고 원본 시퀀스를 그대로 복구하는 중입니다." :
-            "무음 제거 실패를 감지했습니다. 이번 작업을 자동으로 원상 복구하는 중입니다.",
+            "무음 제거 실패를 감지했습니다. 작업 복제본을 삭제하고 원본 시퀀스로 복귀하는 중입니다.",
           !wasCancelled
         );
         try {
-          rollbackResult = await rollbackSilenceRemoval(transactionId);
+          if (wasCancelled) {
+            rollbackResult = await rollbackSilenceRemoval(transactionId);
+          } else {
+            failureResolution = await resolveSilenceRemovalFailure(transactionId, primaryError);
+            if (failureResolution.mode === "rollback") {
+              rollbackResult = failureResolution.data;
+            } else {
+              retainedResult = failureResolution.data;
+            }
+          }
           transactionId = "";
         } catch (rollbackFailure) {
           rollbackError = errorMessage(rollbackFailure);
@@ -20436,6 +21198,18 @@
         setSilenceStatus(
           "무음 제거를 중지했습니다. 보호 복제본을 삭제해 원본 시퀀스는 변경되지 않았습니다. 같은 검토 결과로 제거를 재시작할 수 있습니다."
         );
+      } else if (retainedResult && retainedResult.retained) {
+        state.silencePreview = null;
+        state.silenceApplyRestartReady = false;
+        state.silenceApplyResumeState = null;
+        renderSilenceRanges([]);
+        updateSilenceStepFlow("select");
+        setSilenceStatus(
+          "검증 실패 결과를 '" + retainedResult.retainedSequenceName +
+          "' 시퀀스로 유지했습니다. 원본 시퀀스는 변경되지 않았습니다. 두 시퀀스를 직접 비교한 뒤 필요한 결과를 선택하세요.\n원인: " +
+          primaryError,
+          true
+        );
       } else if (rollbackResult && rollbackResult.rollbackVerified) {
         setSilenceStatus(
           "무음 제거에 실패해 실패한 무음 작업 시퀀스를 삭제했습니다. 원본 타임라인은 변경되지 않았습니다.\n원인: " +
@@ -20445,8 +21219,11 @@
       } else if (rollbackError) {
         setSilenceStatus(
           (wasCancelled ? "무음 제거는 중지했지만" : "무음 제거에 실패했고") +
-          " 보호 복제본 정리를 완료하지 못했습니다. 원본 시퀀스를 직접 확인하세요.\n" +
-          (wasCancelled ? "" : "원인: " + primaryError + "\n") + "복구 오류: " + rollbackError,
+          (wasCancelled
+            ? " 보호 복제본 정리를 완료하지 못했습니다."
+            : " 승인한 결과 처리를 완료하지 못해 작업 시퀀스를 삭제하지 않았습니다.") +
+          " 원본 시퀀스를 직접 확인하세요.\n" +
+          (wasCancelled ? "" : "원인: " + primaryError + "\n") + "처리 오류: " + rollbackError,
           true
         );
       } else if (wasCancelled) {
@@ -20526,7 +21303,7 @@
     }
     if (result.postVerification) {
       lines.push(
-        "실제 트랙 재검증: 요청 " + (result.postVerification.requestedRanges || 0) +
+        "적용 완료 확인: 요청 " + (result.postVerification.requestedRanges || 0) +
         "구간, 남음 " + (result.postVerification.remainingRanges || 0) + "구간"
       );
     }

@@ -2360,6 +2360,25 @@ test("Codex adapter pins exec and app-server calls to Terra medium", () => {
   ]);
 });
 
+test("Codex adapter grants explicit additional directories without duplicates", () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const args = adapter.buildCodexExecArgs({
+    cwd: "C:\\Users\\Tester\\AppData\\Local\\TFAgent",
+    additionalDirectories: [
+      "C:\\Users\\Tester\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client",
+      "C:\\Source",
+      "C:\\Source"
+    ]
+  });
+
+  assert.deepEqual(args.filter((value, index) => value === "--add-dir" || args[index - 1] === "--add-dir"), [
+    "--add-dir",
+    "C:\\Users\\Tester\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client",
+    "--add-dir",
+    "C:\\Source"
+  ]);
+});
+
 test("Frame AI imagegen keeps slow machines alive past the soft timeout while polling output", () => {
   const js = read("client/index.js");
   const generateMatch = js.match(/async function generateFrameAiImage\(\) \{([\s\S]*?)\n  async function addFrameAiImageToTimeline\([^)]*\)/);

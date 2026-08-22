@@ -1,0 +1,1 @@
+{"ok": true, "outputPath": ".omo\\evidence\\cutout-brush-refinement-20260822\\two-fox-selected.png", "format": "PNG", "mode": "RGBA", "width": 1400, "height": 700, "alphaMin": 0, "alphaMax": 255, "transparentPixels": 976670, "opaquePixels": 3330, "model": "u2net", "decontaminate": true, "markedPixels": 77427, "selectedPixels": 109284, "selectedComponents": 1}

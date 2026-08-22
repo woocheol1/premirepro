@@ -13,6 +13,7 @@
 
   var PROVIDERS = ["pexels", "unsplash", "pixabay"];
   var MEDIA_TYPES = ["photo", "video", "gif", "sticker"];
+  var MEDIA_ORIENTATIONS = ["all", "landscape", "portrait"];
   var MEDIA_PROJECT_BIN_NAME = "TF agent Media";
   var MEDIA_SEARCH_STORAGE_VERSION = 2;
   var DEFAULT_MEDIA_PROJECT_KEY = "project-unsaved";
@@ -28,6 +29,11 @@
     video: "동영상",
     gif: "GIF",
     sticker: "스티커"
+  };
+  var MEDIA_ORIENTATION_LABELS = {
+    all: "전체",
+    landscape: "가로형",
+    portrait: "세로형"
   };
   var SUPPORT_MATRIX = {
     photo: ["pexels", "unsplash", "pixabay"],
@@ -50,12 +56,21 @@
     return MEDIA_TYPES.indexOf(value) >= 0 ? value : "photo";
   }
 
+  function normalizeMediaOrientation(orientation) {
+    var value = String(orientation || "").trim().toLowerCase();
+    return MEDIA_ORIENTATIONS.indexOf(value) >= 0 ? value : "all";
+  }
+
   function providerLabel(provider) {
     return PROVIDER_LABELS[normalizeProvider(provider)] || String(provider || "");
   }
 
   function mediaTypeLabel(type) {
     return MEDIA_TYPE_LABELS[normalizeMediaType(type)] || String(type || "");
+  }
+
+  function mediaOrientationLabel(orientation) {
+    return MEDIA_ORIENTATION_LABELS[normalizeMediaOrientation(orientation)];
   }
 
   function providerSupportsMediaType(provider, mediaType) {
@@ -124,13 +139,15 @@
     return parts.join("&");
   }
 
-  function buildProviderRequest(provider, mediaType, query, page, perPage, apiKeys) {
-    var source = normalizeProvider(provider);
-    var type = normalizeMediaType(mediaType);
-    var keys = normalizeMediaApiKeys(apiKeys);
-    var search = String(query || "").trim();
-    var requestPage = clampPage(page);
-    var requestPerPage = clampPerPage(source, perPage);
+  function buildProviderRequest(options) {
+    var requestOptions = options || {};
+    var source = normalizeProvider(requestOptions.provider);
+    var type = normalizeMediaType(requestOptions.mediaType);
+    var orientation = normalizeMediaOrientation(requestOptions.orientation);
+    var keys = normalizeMediaApiKeys(requestOptions.apiKeys);
+    var search = String(requestOptions.query || "").trim();
+    var requestPage = clampPage(requestOptions.page);
+    var requestPerPage = clampPerPage(source, requestOptions.perPage);
     var url = "";
     var params;
     if (PROVIDERS.indexOf(source) < 0) {
@@ -147,6 +164,9 @@
     }
     if (source === "pexels") {
       params = { query: search, page: requestPage, per_page: requestPerPage, locale: "ko-KR" };
+      if (orientation !== "all") {
+        params.orientation = orientation;
+      }
       url = type === "video"
         ? "https://api.pexels.com/v1/videos/search?" + queryString(params)
         : "https://api.pexels.com/v1/search?" + queryString(params);
@@ -154,6 +174,9 @@
     }
     if (source === "unsplash") {
       params = { query: search, page: requestPage, per_page: requestPerPage };
+      if (orientation !== "all") {
+        params.orientation = orientation;
+      }
       url = "https://api.unsplash.com/search/photos?" + queryString(params);
       return { provider: source, mediaType: type, method: "GET", url: url, headers: { Authorization: "Client-ID " + keys.unsplash } };
     }
@@ -173,11 +196,37 @@
       return { provider: source, mediaType: type, method: "GET", url: url, headers: {} };
     }
     params.image_type = type === "sticker" ? "vector" : type === "photo" ? "photo" : "all";
+    if (orientation !== "all") {
+      params.orientation = orientation === "landscape" ? "horizontal" : "vertical";
+    }
     if (type === "sticker") {
       params.colors = "transparent";
     }
     url = "https://pixabay.com/api/?" + queryString(params);
     return { provider: source, mediaType: type, method: "GET", url: url, headers: {} };
+  }
+
+  function mediaResultOrientation(result) {
+    var width = numberValue(result && result.width);
+    var height = numberValue(result && result.height);
+    if (!width || !height) {
+      return "unknown";
+    }
+    if (width === height) {
+      return "square";
+    }
+    return width > height ? "landscape" : "portrait";
+  }
+
+  function filterMediaResultsByOrientation(results, orientation) {
+    var selected = normalizeMediaOrientation(orientation);
+    var items = Array.isArray(results) ? results : [];
+    if (selected === "all") {
+      return items.slice();
+    }
+    return items.filter(function (result) {
+      return mediaResultOrientation(result) === selected;
+    });
   }
 
   function normalizeProviderResponse(provider, mediaType, payload) {
@@ -610,6 +659,7 @@
       mediaType: type,
       query: String(source.query || ""),
       providerFilter: normalizeProviderFilterValue(source.providerFilter || source.provider || "all"),
+      orientation: normalizeMediaOrientation(source.orientation || "landscape"),
       page: clampPage(source.page || 1),
       results: results,
       statusText: String(source.statusText || ""),
@@ -674,6 +724,7 @@
             mediaType: "photo",
             query: source.query || "",
             providerFilter: source.providerFilter || "all",
+            orientation: source.orientation || "all",
             page: source.page || 1,
             results: source.results || [],
             statusText: source.statusText || "",
@@ -812,6 +863,7 @@
   return {
     PROVIDERS: PROVIDERS,
     MEDIA_TYPES: MEDIA_TYPES,
+    MEDIA_ORIENTATIONS: MEDIA_ORIENTATIONS,
     MEDIA_PROJECT_BIN_NAME: MEDIA_PROJECT_BIN_NAME,
     MEDIA_SEARCH_STORAGE_VERSION: MEDIA_SEARCH_STORAGE_VERSION,
     DEFAULT_MEDIA_PROJECT_KEY: DEFAULT_MEDIA_PROJECT_KEY,
@@ -819,12 +871,15 @@
     MEDIA_ARCHIVE_FILE_NAME: MEDIA_ARCHIVE_FILE_NAME,
     PROVIDER_LABELS: PROVIDER_LABELS,
     MEDIA_TYPE_LABELS: MEDIA_TYPE_LABELS,
+    MEDIA_ORIENTATION_LABELS: MEDIA_ORIENTATION_LABELS,
     SUPPORT_MATRIX: SUPPORT_MATRIX,
     PROVIDER_MAX_PER_PAGE: PROVIDER_MAX_PER_PAGE,
     normalizeProvider: normalizeProvider,
     normalizeMediaType: normalizeMediaType,
+    normalizeMediaOrientation: normalizeMediaOrientation,
     providerLabel: providerLabel,
     mediaTypeLabel: mediaTypeLabel,
+    mediaOrientationLabel: mediaOrientationLabel,
     providerSupportsMediaType: providerSupportsMediaType,
     mediaProvidersForType: mediaProvidersForType,
     providerMaxPerPage: providerMaxPerPage,
@@ -832,6 +887,8 @@
     maskedMediaApiKey: maskedMediaApiKey,
     buildProviderRequest: buildProviderRequest,
     normalizeProviderResponse: normalizeProviderResponse,
+    mediaResultOrientation: mediaResultOrientation,
+    filterMediaResultsByOrientation: filterMediaResultsByOrientation,
     normalizePexelsPhoto: normalizePexelsPhoto,
     normalizePexelsVideo: normalizePexelsVideo,
     normalizeUnsplashPhoto: normalizeUnsplashPhoto,

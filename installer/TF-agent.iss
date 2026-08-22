@@ -45,9 +45,6 @@ Source: "{#SourceDir}\native\TFZoomEffect.prm"; DestDir: "{commonpf64}\Adobe\Com
 [Icons]
 Name: "{userprograms}\TF agent\TF agent Automatic Setup and Repair"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"" -Mode SetupAll"; WorkingDir: "{app}\payload"
 
-[Run]
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"" -Mode SetupAll"; Description: "Automatically check and install missing TF agent components"; WorkingDir: "{app}\payload"; Flags: postinstall nowait skipifsilent
-
 [UninstallRun]
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Command ""$p = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.dnal.premiereagent'; if (Test-Path -LiteralPath $p) {{ Remove-Item -LiteralPath $p -Recurse -Force }}"""; Flags: runhidden waituntilterminated
 
@@ -64,6 +61,7 @@ var
   ResultCode: Integer;
   PowerShellPath: String;
   InstallScript: String;
+  SetupScript: String;
   Parameters: String;
 begin
   if CurStep <> ssPostInstall then
@@ -78,4 +76,13 @@ begin
 
   if ResultCode <> 0 then
     RaiseException(Format('TF agent panel installation failed with exit code %d. Run TF agent Setup Center for the detailed failing step.', [ResultCode]));
+
+  SetupScript := ExpandConstant('{app}\payload\setup-tf-agent.ps1');
+  Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + SetupScript + '" -Mode SetupAll';
+
+  if not Exec(PowerShellPath, Parameters, ExpandConstant('{app}\payload'), SW_SHOW, ewWaitUntilTerminated, ResultCode) then
+    RaiseException('Unable to start automatic TF agent runtime setup. Windows error: ' + SysErrorMessage(ResultCode));
+
+  if ResultCode <> 0 then
+    RaiseException(Format('TF agent automatic runtime setup failed with exit code %d. Run TF agent Setup Center to retry the exact failing step.', [ResultCode]));
 end;

@@ -1,0 +1,16 @@
+{
+  "invocation": "node .omo\\tmp-video-analysis-qa\\runtime-smoke.js",
+  "exitCode": 0,
+  "source": "sample.mp4",
+  "metadata": {"durationSeconds":24,"formatName":"mov,mp4,m4a,3gp,3g2,mj2","bitRate":2018826,"videoCodec":"h264","width":640,"height":360,"frameRate":30,"hasAudio":true,"audioCodec":"aac","sampleRate":48000,"channels":1},
+  "frameCount": 6,
+  "chunkCount": 1,
+  "maximumChunkImages": 6,
+  "waveformBins": 320,
+  "analyzedChunks": 1,
+  "sceneCount": 1,
+  "proxyBytes": 2393006,
+  "exportIncludesSourcePath": false,
+  "exportPathLeakage": {"normalizedAbsolutePathPresent": false, "runtimeTempPathPresent": false, "sourceFingerprintOpaqueSha256": true},
+  "note": "FFmpeg and ffprobe were exercised against sample.mp4. Export now uses an opaque SHA-256 fingerprint; no filesystem path was observed."
+}

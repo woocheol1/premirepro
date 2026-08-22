@@ -1,0 +1,47 @@
+{
+  "invocation": ".\\.omo\\evidence\\video-analysis-review-qa\\node_modules\\.bin\\playwright.cmd test .omo/evidence/video-analysis-review-qa/live-preview.spec.js --workers=1 --reporter=line",
+  "exitCode": 0,
+  "tests": 3,
+  "passed": 3,
+  "initialOpen": {
+    "beforeActive": "silenceDetail",
+    "controllerBeforeOpen": false,
+    "runtimeCallsBeforeOpen": 2,
+    "controllerAfterOpen": true,
+    "runState": "idle",
+    "sourceCount": "0개",
+    "startDisabled": true,
+    "runtimeCallsAfterOpen": 2,
+    "viewport": [1280, 900],
+    "bodyScrollWidth": 1280,
+    "documentScrollWidth": 1280,
+    "detailScrollWidth": 1152,
+    "pageErrors": []
+  },
+  "hydratedAdapterBoundary": {
+    "sceneBlocks": 2,
+    "responsive": {
+      "1280": {"bodyScrollWidth":1280,"documentScrollWidth":1280,"detailScrollWidth":1152},
+      "768": {"bodyScrollWidth":768,"documentScrollWidth":768,"detailScrollWidth":640},
+      "375": {"bodyScrollWidth":375,"documentScrollWidth":375,"detailScrollWidth":275}
+    },
+    "selectedSceneId": "pw-scene-2",
+    "zoom": 1.5,
+    "inspectorContains": "전환",
+    "narrowBodyScrollWidth": 375,
+    "narrowDocumentScrollWidth": 375,
+    "playbackPaused": true,
+    "playbackTime": 1.4,
+    "expectedEnd": 1.4,
+    "timecode": "00:01.40 / 00:02.00",
+    "pageErrors": []
+  },
+  "note": "The hydrated test uses the product's QA hydration seam for deterministic scene/player UI evidence. It does not claim a real Codex login/API invocation; the real FFmpeg path is separately evidenced by runtime-smoke-rerun.json."
+  ,"unsupportedFile": {
+    "filename": "notes.txt",
+    "sourceCount": "0개",
+    "startDisabled": true,
+    "status": "추가할 새 영상이 없습니다.",
+    "pageErrors": []
+  }
+}

@@ -19,17 +19,17 @@ function Get-TFAgentRuntimeLock {
 }
 
 function Get-TFAgentComponentRoot {
-  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
+  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
   return Join-Path (Get-TFAgentRoot) ("envs\" + $Name)
 }
 
 function Get-TFAgentComponentVenv {
-  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
+  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
   return Join-Path (Get-TFAgentComponentRoot -Name $Name) ".venv"
 }
 
 function Get-TFAgentComponentPython {
-  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
+  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
   $venv = Get-TFAgentComponentVenv -Name $Name
   if ($env:OS -eq "Windows_NT") {
     return Join-Path $venv "Scripts\python.exe"
@@ -211,7 +211,7 @@ function Test-TFAgentVenvPip {
 }
 
 function Ensure-TFAgentComponentVenv {
-  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts")][string] $Name)
+  param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
   $uv = Resolve-TFAgentUv
   $managedPython = Resolve-TFAgentManagedPython
   $venv = Get-TFAgentComponentVenv -Name $Name
