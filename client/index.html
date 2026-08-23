@@ -6,6 +6,7 @@
     <title>TF agent</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./cutout.css?v=20260823-1" />
+    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />
     <script src="./lib/CSInterface.js"></script>
     <script defer src="./i18n.js"></script>
     <script defer src="./silence-ui-model.js"></script>
@@ -216,7 +217,7 @@
                             <strong id="frameAiReferenceTitle">인물 참고 이미지</strong>
                             <span>파일명을 인물 ID로 사용해 얼굴·헤어·의상 일관성을 유지합니다.</span>
                           </div>
-                          <button id="addFrameAiReferenceButton" type="button">참고 이미지 추가</button>
+                          <button id="addFrameAiReferenceButton" class="tf-button tf-button-input tf-button-input-primary" type="button">참고 이미지 추가</button>
                           <input id="frameAiReferenceFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple hidden />
                         </div>
                         <div id="frameAiReferenceList" class="frame-ai-reference-list" aria-live="polite">
@@ -239,7 +240,7 @@
                               <input id="frameAiGenerationCountInput" type="number" min="2" max="3" step="1" value="2" aria-label="동시 생성 이미지 수" disabled />
                             </label>
                           </div>
-                          <button id="generateFrameAiImageButton" class="frame-ai-generate-button" type="button" disabled>AI 이미지 생성</button>
+                          <button id="generateFrameAiImageButton" class="frame-ai-generate-button tf-button tf-button-primary" type="button" disabled>AI 이미지 생성</button>
                         </div>
                       </div>
                       <div class="frame-ai-preview-grid" aria-label="프레임 AI 이미지 미리보기">
@@ -254,7 +255,7 @@
                               <strong>프레임 없음</strong>
                               <span>현재 프레임 가져오기를 누르면 여기에 표시됩니다.</span>
                             </div>
-                            <button id="frameAiSourcePreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
+                            <button id="frameAiSourcePreviewButton" class="frame-ai-preview-zoom tf-button tf-button-secondary tf-button-compact" type="button" disabled hidden>확대 보기</button>
                           </div>
                         </div>
                         <div class="frame-ai-preview-card">
@@ -268,14 +269,14 @@
                               <strong>결과 없음</strong>
                               <span>요청을 입력하고 AI 이미지 생성을 실행하세요.</span>
                             </div>
-                            <button id="frameAiGeneratedPreviewButton" class="frame-ai-preview-zoom" type="button" disabled hidden>확대 보기</button>
+                            <button id="frameAiGeneratedPreviewButton" class="frame-ai-preview-zoom tf-button tf-button-secondary tf-button-compact" type="button" disabled hidden>확대 보기</button>
                           </div>
                         </div>
                       </div>
                       <div id="frameAiGeneratedResults" class="frame-ai-generated-results" aria-label="동시 생성 결과" hidden></div>
                       <div class="action-row frame-ai-actions">
-                        <button id="captureFrameAiSourceButton" class="primary-action" type="button">프레임 가져오기</button>
-                        <button id="addFrameAiImageButton" type="button" disabled>타임라인에 추가</button>
+                        <button id="captureFrameAiSourceButton" class="tf-button tf-button-input tf-button-input-primary" type="button">프레임 가져오기</button>
+                        <button id="addFrameAiImageButton" class="tf-button tf-button-followup" type="button" disabled>타임라인에 추가</button>
                       </div>
                       <label class="checkbox-field inline-check frame-ai-auto-add-field">
                         <input id="frameAiAutoAddCheck" type="checkbox" />
@@ -504,8 +505,8 @@
                       <span>프로젝트, 시퀀스, 영상 순서로 Project panel 항목을 미리 검토하고 정리합니다.</span>
                     </div>
                     <div class="utility-folder-hero-actions">
-                      <button id="openUtilityOrganizationMethodButton" type="button">정리 방식 안내</button>
-                      <button id="scanUtilityProjectButton" class="secondary-action" type="button">프로젝트 스캔</button>
+                      <button id="openUtilityOrganizationMethodButton" class="tf-button tf-button-secondary tf-button-compact" type="button">정리 방식 안내</button>
+                      <button id="scanUtilityProjectButton" class="secondary-action tf-button tf-button-input tf-button-input-primary" type="button">프로젝트 스캔</button>
                     </div>
                   </div>
                   <div class="utility-status-grid">
@@ -528,8 +529,8 @@
                   </div>
                 </section>
                 <div class="utility-folder-tab-strip" role="tablist" aria-label="폴더 정리 작업">
-                  <button id="utilityFolderCriteriaTabButton" class="utility-folder-tab active" type="button" role="tab" aria-controls="utilityFolderCriteriaPanel" aria-selected="true">정리 기준</button>
-                  <button id="utilityFolderPreviewTabButton" class="utility-folder-tab" type="button" role="tab" aria-controls="utilityFolderPreviewPanel" aria-selected="false">미리보기 결과 <span id="utilityPreviewTabCount">0</span></button>
+                  <button id="utilityFolderCriteriaTabButton" class="utility-folder-tab active tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-controls="utilityFolderCriteriaPanel" aria-selected="true">정리 기준</button>
+                  <button id="utilityFolderPreviewTabButton" class="utility-folder-tab tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-controls="utilityFolderPreviewPanel" aria-selected="false">미리보기 결과 <span id="utilityPreviewTabCount">0</span></button>
                 </div>
 
                 <div id="utilityFolderCriteriaPanel" class="utility-folder-tabpanel utility-folder-settings-panel" role="tabpanel" aria-labelledby="utilityFolderCriteriaTabButton">
@@ -570,7 +571,7 @@
 
                   <section class="silence-block utility-folder-action-card" aria-label="폴더 정리 미리보기 실행">
                     <div class="utility-actions utility-preview-actions">
-                      <button id="previewUtilityOrganizationButton" class="primary-action" type="button">정리 미리보기</button>
+                      <button id="previewUtilityOrganizationButton" class="primary-action tf-button tf-button-primary" type="button">정리 미리보기</button>
                     </div>
                     <span class="utility-folder-action-note">프로젝트 파일은 이동하지 않습니다. Project panel 변경 계획만 먼저 만듭니다.</span>
                   </section>
@@ -586,15 +587,15 @@
                     </div>
                     <div id="utilityOrganizationSummary" class="utility-preview-summary">아직 미리보기 결과가 없습니다.</div>
                     <div class="utility-preview-tab-strip" role="tablist" aria-label="폴더 정리 미리보기 결과">
-                      <button id="utilityCreatedFoldersPreviewTabButton" class="utility-preview-tab active" type="button" role="tab" aria-controls="utilityCreatedFoldersPreviewPanel" aria-selected="true">생성할 폴더 <span id="utilityCreatedFoldersPreviewTabCount">0</span></button>
-                      <button id="utilityPlannedMovesPreviewTabButton" class="utility-preview-tab" type="button" role="tab" aria-controls="utilityPlannedMovesPreviewPanel" aria-selected="false">이동 예정 항목 <span id="utilityPlannedMovesPreviewTabCount">0</span></button>
+                      <button id="utilityCreatedFoldersPreviewTabButton" class="utility-preview-tab active tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-controls="utilityCreatedFoldersPreviewPanel" aria-selected="true">생성할 폴더 <span id="utilityCreatedFoldersPreviewTabCount">0</span></button>
+                      <button id="utilityPlannedMovesPreviewTabButton" class="utility-preview-tab tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-controls="utilityPlannedMovesPreviewPanel" aria-selected="false">이동 예정 항목 <span id="utilityPlannedMovesPreviewTabCount">0</span></button>
                     </div>
                     <div id="utilityCreatedFoldersPreviewPanel" class="utility-preview-list" role="tabpanel" aria-labelledby="utilityCreatedFoldersPreviewTabButton" aria-live="polite"></div>
                     <div id="utilityPlannedMovesPreviewPanel" class="utility-preview-list" role="tabpanel" aria-labelledby="utilityPlannedMovesPreviewTabButton" aria-live="polite" hidden></div>
                   </section>
                   <section class="silence-block utility-folder-action-card" aria-label="폴더 정리 적용">
                     <div class="utility-actions utility-apply-actions">
-                      <button id="applyUtilityOrganizationButton" class="danger-outline-action" type="button" disabled>검토한 정리 적용</button>
+                      <button id="applyUtilityOrganizationButton" class="danger-outline-action tf-button tf-button-danger" type="button" disabled>검토한 정리 적용</button>
                     </div>
                     <span class="utility-folder-action-note">미리보기와 현재 Project panel 상태가 일치할 때만 적용됩니다.</span>
                   </section>
@@ -613,8 +614,8 @@
                       <select id="audioSequenceSelect" aria-label="오디오 작업 시퀀스"></select>
                     </label>
                     <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
-                      <button id="refreshAudioSequencesButton" class="secondary" type="button">시퀀스 목록 갱신</button>
-                      <button id="applyAudioSequenceButton" type="button">이 시퀀스로 작업</button>
+                      <button id="refreshAudioSequencesButton" class="secondary tf-button tf-button-secondary" type="button">시퀀스 목록 갱신</button>
+                      <button id="applyAudioSequenceButton" class="tf-button tf-button-input tf-button-input-primary" type="button">이 시퀀스로 작업</button>
                       <span id="audioSequenceState" class="audio-sequence-state pending" aria-live="polite">목록 갱신 필요</span>
                     </div>
                   </section>
@@ -657,18 +658,18 @@
                     <div class="audio-speed-preset-row">
                       <span class="audio-speed-preset-label">속도 프리셋</span>
                       <div id="audioSpeedPresets" class="audio-speed-presets" role="group" aria-label="속도 프리셋">
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="80" aria-pressed="false">80%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="90" aria-pressed="false">90%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="100" aria-pressed="true">100%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="110" aria-pressed="false">110%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="120" aria-pressed="false">120%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="130" aria-pressed="false">130%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="140" aria-pressed="false">140%</button>
-                        <button class="audio-speed-preset" type="button" data-audio-speed-preset="150" aria-pressed="false">150%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="80" aria-pressed="false">80%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="90" aria-pressed="false">90%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="100" aria-pressed="true">100%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="110" aria-pressed="false">110%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="120" aria-pressed="false">120%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="130" aria-pressed="false">130%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="140" aria-pressed="false">140%</button>
+                        <button class="audio-speed-preset tf-button tf-button-segment tf-button-compact" type="button" data-audio-speed-preset="150" aria-pressed="false">150%</button>
                       </div>
                     </div>
                     <div class="button-row audio-apply-actions">
-                      <button id="applyAudioSpeedPitchButton" class="primary-action" type="button">선택 클립에 적용</button>
+                      <button id="applyAudioSpeedPitchButton" class="primary-action tf-button tf-button-primary" type="button">선택 클립에 적용</button>
                       <p id="audioApplyHint" class="audio-apply-hint" role="status" aria-live="polite" hidden></p>
                     </div>
                   </section>
@@ -680,8 +681,8 @@
                         <span>선택한 속도에 맞춰 실제 적용될 Pitch Shifter 값을 보여줍니다.</span>
                       </div>
                       <div class="audio-pitch-guide-actions">
-                        <button id="audioPitchCopyButton" class="audio-pitch-guide-expanded-action" type="button">값 복사</button>
-                        <button id="toggleAudioPitchGuideButton" type="button" aria-controls="audioPitchGuideContent" aria-expanded="false">펼치기</button>
+                        <button id="audioPitchCopyButton" class="audio-pitch-guide-expanded-action tf-button tf-button-secondary tf-button-compact" type="button">값 복사</button>
+                        <button id="toggleAudioPitchGuideButton" class="tf-button tf-button-secondary tf-button-compact" type="button" aria-controls="audioPitchGuideContent" aria-expanded="false">펼치기</button>
                       </div>
                     </div>
                     <div id="audioPitchGuideContent" class="audio-pitch-guide-grid" hidden>
@@ -749,29 +750,45 @@
                     <div class="cutout-heading">
                       <span>BACKGROUND REMOVAL</span>
                       <h2>이미지 누끼</h2>
-                      <p>Codex CLI로 U2Net 누끼를 실행하고 RGBA PNG를 만듭니다.</p>
+                      <p>정밀 객체 선택과 고해상도 알파 경계로 RGBA PNG를 만듭니다.</p>
                     </div>
                     <fieldset class="cutout-statuses">
                       <legend class="sr-only">누끼 연결 상태</legend>
-                      <span id="cutoutEngineStatus" class="cutout-status-badge checking">U2Net 확인 중</span>
+                      <span id="cutoutEngineStatus" class="cutout-status-badge checking">누끼 모델 확인 중</span>
                       <span id="cutoutCodexStatus" class="cutout-status-badge checking">Codex 확인 중</span>
                     </fieldset>
                   </header>
+
+                  <section class="cutout-mode-controls" aria-label="누끼 처리 설정">
+                    <fieldset class="cutout-quality-control">
+                      <legend class="cutout-control-label">처리 품질</legend>
+                      <div class="cutout-quality-segment">
+                        <button id="cutoutQualityPrecisionButton" class="active" type="button" aria-pressed="true"><strong>정밀</strong><small>경계 품질 우선</small></button>
+                        <button id="cutoutQualityFastButton" type="button" aria-pressed="false"><strong>빠른</strong><small>처리 속도 우선</small></button>
+                      </div>
+                    </fieldset>
+                    <label class="cutout-brush-toggle" for="cutoutUseBrushCheck">
+                      <input id="cutoutUseBrushCheck" type="checkbox" checked />
+                      <span><strong>브러시 선택 사용</strong><small>해제하면 전체 이미지에서 자동으로 찾습니다.</small></span>
+                    </label>
+                    <button id="cutoutOpenSettingsButton" class="cutout-quiet-button" type="button" hidden>설정에서 준비</button>
+                  </section>
 
                   <div class="cutout-preview-grid">
                     <section class="cutout-preview-card cutout-input-card">
                       <header><strong>남길 영역 표시</strong><span>KEEP BRUSH</span></header>
                       <div class="cutout-editor-toolbar" role="toolbar" aria-label="누끼 브러시 도구">
-                        <div class="cutout-tool-group">
-                          <button id="cutoutBrushButton" class="active" type="button" aria-pressed="true">브러시</button>
-                          <button id="cutoutEraserButton" type="button" aria-pressed="false">지우개</button>
+                        <div class="cutout-tool-group cutout-tool-segment">
+                          <button id="cutoutBrushButton" class="cutout-tool-button active" type="button" aria-pressed="true">브러시</button>
+                          <button id="cutoutEraserButton" class="cutout-tool-button" type="button" aria-pressed="false">지우개</button>
                         </div>
                         <label class="cutout-brush-size" for="cutoutBrushSizeInput"><span>크기</span><input id="cutoutBrushSizeInput" type="range" min="10" max="150" step="5" value="40" /><output id="cutoutBrushSizeValue" for="cutoutBrushSizeInput">40px</output></label>
                         <div class="cutout-tool-group cutout-zoom-tools">
-                          <button id="cutoutZoomOutButton" type="button" aria-label="누끼 편집 화면 축소">−</button>
+                          <button id="cutoutZoomOutButton" class="cutout-icon-button" type="button" aria-label="누끼 편집 화면 축소">−</button>
                           <output id="cutoutZoomValue" aria-live="polite">100%</output>
-                          <button id="cutoutZoomInButton" type="button" aria-label="누끼 편집 화면 확대">+</button>
-                          <button id="clearCutoutMaskButton" type="button">표시 지우기</button>
+                          <button id="cutoutZoomInButton" class="cutout-icon-button" type="button" aria-label="누끼 편집 화면 확대">+</button>
+                          <button id="clearCutoutMaskButton" class="cutout-quiet-button" type="button">표시 지우기</button>
+                          <button id="cutoutExpandEditorButton" class="cutout-focus-button" type="button" aria-pressed="false" disabled>크게 보기</button>
                         </div>
                       </div>
                       <div id="cutoutDropZone" class="cutout-stage-view cutout-drop-zone">
@@ -808,23 +825,20 @@
                     </section>
                   </div>
 
-                  <section class="cutout-settings" aria-label="누끼 설정">
-                    <div class="cutout-setting"><span>처리 모델</span><strong>U2Net · 가장자리 색 번짐 제거</strong></div>
-                    <div class="cutout-setting"><span>출력 형식</span><output>PNG + Alpha</output></div>
-                    <label class="cutout-setting" for="cutoutDurationInput"><span>지속 시간(초)</span><input id="cutoutDurationInput" type="number" min="0.1" max="3600" step="0.1" value="5" /></label>
-                    <label class="cutout-setting check" for="cutoutAutoAddCheck"><input id="cutoutAutoAddCheck" type="checkbox" /><span>완료 후 타임라인 자동 추가</span></label>
-                  </section>
-
                   <div class="cutout-actions">
                     <input id="cutoutFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-                    <button id="installCutoutRuntimeButton" class="secondary-action" type="button">설정에서 엔진 확인</button>
-                    <button id="chooseCutoutFileButton" type="button">이미지 선택</button>
-                    <button id="captureCutoutFrameButton" type="button">현재 프레임 가져오기</button>
-                    <button id="runCutoutButton" class="primary-action" type="button" disabled>누끼 만들기</button>
-                    <button id="addCutoutToTimelineButton" type="button" disabled>타임라인에 추가</button>
+                    <input id="cutoutDurationInput" type="number" min="0.1" max="3600" step="0.1" value="5" hidden />
+                    <button id="chooseCutoutFileButton" class="cutout-action-input cutout-action-input-primary" type="button">이미지 선택</button>
+                    <button id="captureCutoutFrameButton" class="cutout-action-input" type="button">현재 프레임 가져오기</button>
+                    <button id="runCutoutButton" class="primary-action cutout-action-run" type="button" disabled>누끼 만들기</button>
+                    <button id="addCutoutToTimelineButton" class="cutout-action-timeline" type="button" disabled>타임라인에 추가</button>
                   </div>
 
                   <section class="cutout-progress" aria-label="누끼 진행 단계">
+                    <div id="cutoutProgressBar" class="cutout-progress-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                      <div class="cutout-progress-track" aria-hidden="true"><span id="cutoutProgressFill"></span></div>
+                      <div class="cutout-progress-copy"><strong id="cutoutProgressMessage" aria-live="polite">작업 준비</strong><output id="cutoutProgressPercent">0%</output></div>
+                    </div>
                     <ol class="cutout-stage-list">
                       <li class="cutout-stage pending" data-cutout-stage="file"><strong>01 파일 확인</strong><small>원본 이미지 선택 대기</small></li>
                       <li class="cutout-stage pending" data-cutout-stage="process"><strong>02 누끼 처리</strong><small>Codex CLI · U2Net -dc</small></li>
@@ -2126,23 +2140,23 @@
             <div class="media-workspace">
               <div class="media-mode-shell">
               <div id="mediaWorkspaceTabs" class="media-mode-tabs" role="tablist" aria-label="사진/미디어 작업 방식">
-                <button id="mediaManualWorkspaceTab" type="button" role="tab" aria-selected="true" aria-controls="mediaManualWorkspacePanel">일반 검색</button>
-                <button id="mediaSentenceWorkspaceTab" type="button" role="tab" aria-selected="false" aria-controls="mediaSentenceWorkspacePanel">문장 클립 찾기</button>
+                <button id="mediaManualWorkspaceTab" class="tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-selected="true" aria-controls="mediaManualWorkspacePanel">일반 검색</button>
+                <button id="mediaSentenceWorkspaceTab" class="tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-selected="false" aria-controls="mediaSentenceWorkspacePanel">문장 클립 찾기</button>
               </div>
               <section id="mediaManualWorkspacePanel" class="media-workspace-panel" role="tabpanel" aria-labelledby="mediaManualWorkspaceTab">
               <section id="mediaSearchPanel" class="media-subpanel active" aria-label="미디어 검색">
                 <div class="media-search-toolbar">
                   <div class="media-search-mode-row">
                     <div class="media-view-tabs" role="tablist" aria-label="사진/미디어 보기">
-                      <button id="mediaSearchViewButton" class="media-view-button active" type="button" aria-selected="true" data-media-view="search">검색</button>
-                      <button id="mediaArchiveViewButton" class="media-view-button" type="button" aria-selected="false" data-media-view="archive">보관함</button>
+                      <button id="mediaSearchViewButton" class="media-view-button active tf-button tf-button-segment tf-button-compact" type="button" aria-selected="true" data-media-view="search">검색</button>
+                      <button id="mediaArchiveViewButton" class="media-view-button tf-button tf-button-segment tf-button-compact" type="button" aria-selected="false" data-media-view="archive">보관함</button>
                     </div>
                   </div>
                   <div class="media-type-tabs" role="group" aria-label="미디어 타입">
-                    <button class="media-type-button active" type="button" aria-pressed="true" data-media-type="photo">사진</button>
-                    <button class="media-type-button" type="button" aria-pressed="false" data-media-type="video">동영상</button>
-                    <button class="media-type-button" type="button" aria-pressed="false" data-media-type="gif">GIF</button>
-                    <button class="media-type-button" type="button" aria-pressed="false" data-media-type="sticker">스티커</button>
+                    <button class="media-type-button active tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="true" data-media-type="photo">사진</button>
+                    <button class="media-type-button tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false" data-media-type="video">동영상</button>
+                    <button class="media-type-button tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false" data-media-type="gif">GIF</button>
+                    <button class="media-type-button tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false" data-media-type="sticker">스티커</button>
                   </div>
                   <div class="media-search-row">
                     <label class="field media-search-field">
@@ -2161,17 +2175,17 @@
                     <fieldset id="mediaOrientationFilter" class="field media-orientation-field">
                       <legend>화면 방향</legend>
                       <div class="media-orientation-switch">
-                        <button type="button" data-media-orientation-choice="all" aria-pressed="false">전체</button>
-                        <button type="button" data-media-orientation-choice="landscape" aria-pressed="true">가로형</button>
-                        <button type="button" data-media-orientation-choice="portrait" aria-pressed="false">세로형</button>
+                        <button class="tf-button tf-button-segment tf-button-compact" type="button" data-media-orientation-choice="all" aria-pressed="false">전체</button>
+                        <button class="tf-button tf-button-segment tf-button-compact" type="button" data-media-orientation-choice="landscape" aria-pressed="true">가로형</button>
+                        <button class="tf-button tf-button-segment tf-button-compact" type="button" data-media-orientation-choice="portrait" aria-pressed="false">세로형</button>
                       </div>
                     </fieldset>
-                    <button id="searchMediaButton" class="primary-action media-search-button" type="button">검색</button>
+                    <button id="searchMediaButton" class="primary-action media-search-button tf-button tf-button-primary" type="button">검색</button>
                   </div>
                   <div class="media-status-row">
                     <span id="mediaSearchStatus">API 키를 설정한 뒤 미디어를 검색하세요.</span>
                     <span id="mediaArchiveSummary" class="media-archive-summary">보관함 0개</span>
-                    <button id="mediaLoadMoreButton" type="button" hidden>더 불러오기</button>
+                    <button id="mediaLoadMoreButton" class="tf-button tf-button-secondary" type="button" hidden>더 불러오기</button>
                   </div>
                 </div>
                 <div id="mediaResultGrid" class="media-result-grid view-card empty">검색 결과가 여기에 표시됩니다.</div>
@@ -2180,8 +2194,8 @@
                     <input id="mediaCardSizeRange" type="range" min="176" max="320" step="8" value="184" aria-label="미디어 카드 및 썸네일 크기" />
                   </label>
                   <div class="media-layout-switch" role="group" aria-label="미디어 결과 보기 방식">
-                    <button id="mediaCardViewButton" type="button" aria-pressed="true">카드형</button>
-                    <button id="mediaListViewButton" type="button" aria-pressed="false">리스트형</button>
+                    <button id="mediaCardViewButton" class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="true">카드형</button>
+                    <button id="mediaListViewButton" class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false">리스트형</button>
                   </div>
                 </div>
               </section>
@@ -2192,14 +2206,14 @@
                     <span>검색할 문장</span>
                     <input id="sentenceClipSearchInput" type="text" inputmode="search" maxlength="500" placeholder="예: 여행용 작은 병에 샴푸를 나눠 담는 모습" autocomplete="off" spellcheck="false" />
                   </label>
-                  <button id="searchSentenceClipsButton" class="primary-action sentence-clip-search-button" type="button">최대 검색</button>
+                  <button id="searchSentenceClipsButton" class="primary-action sentence-clip-search-button tf-button tf-button-primary" type="button">최대 검색</button>
                 </div>
                 <div class="sentence-clip-filter-bar">
                   <div class="sentence-clip-type-tabs" role="group" aria-label="문장 검색 미디어 타입">
-                    <button type="button" aria-pressed="false" data-sentence-clip-type="photo">사진</button>
-                    <button class="active" type="button" aria-pressed="true" data-sentence-clip-type="video">동영상</button>
-                    <button type="button" aria-pressed="false" data-sentence-clip-type="gif">GIF</button>
-                    <button type="button" aria-pressed="false" data-sentence-clip-type="sticker">스티커</button>
+                    <button class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false" data-sentence-clip-type="photo">사진</button>
+                    <button class="active tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="true" data-sentence-clip-type="video">동영상</button>
+                    <button class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false" data-sentence-clip-type="gif">GIF</button>
+                    <button class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false" data-sentence-clip-type="sticker">스티커</button>
                   </div>
                   <label class="field sentence-clip-source-field">
                     <span>소스</span>
@@ -2213,9 +2227,9 @@
                   <fieldset id="sentenceClipOrientationFilter" class="field sentence-clip-orientation-field">
                     <legend>화면 방향</legend>
                     <div class="media-orientation-switch">
-                      <button type="button" data-sentence-clip-orientation-choice="all" aria-pressed="false">전체</button>
-                      <button type="button" data-sentence-clip-orientation-choice="landscape" aria-pressed="true">가로형</button>
-                      <button type="button" data-sentence-clip-orientation-choice="portrait" aria-pressed="false">세로형</button>
+                      <button class="tf-button tf-button-segment tf-button-compact" type="button" data-sentence-clip-orientation-choice="all" aria-pressed="false">전체</button>
+                      <button class="tf-button tf-button-segment tf-button-compact" type="button" data-sentence-clip-orientation-choice="landscape" aria-pressed="true">가로형</button>
+                      <button class="tf-button tf-button-segment tf-button-compact" type="button" data-sentence-clip-orientation-choice="portrait" aria-pressed="false">세로형</button>
                     </div>
                   </fieldset>
                   <span id="sentenceClipCapacity" class="sentence-clip-capacity">Pexels 80 · Pixabay 200</span>
@@ -2225,8 +2239,8 @@
                 <div class="sentence-clip-display-footer" aria-label="문장 클립 결과 표시 설정">
                   <span>화면 주변 결과만 표시해 패널 성능을 유지합니다.</span>
                   <div class="media-layout-switch" role="group" aria-label="문장 클립 결과 보기 방식">
-                    <button id="sentenceClipCardViewButton" type="button" aria-pressed="true">카드형</button>
-                    <button id="sentenceClipListViewButton" type="button" aria-pressed="false">리스트형</button>
+                    <button id="sentenceClipCardViewButton" class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="true">카드형</button>
+                    <button id="sentenceClipListViewButton" class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false">리스트형</button>
                   </div>
                 </div>
               </section>
@@ -2483,7 +2497,7 @@
                     <div class="silence-default-bar">
                       <div class="silence-default-copy">
                         <strong>무음 기준</strong>
-                        <span id="silenceDefaultSummary">-30 dB · 0.5초 이상 · 앞뒤 0.3초 유지</span>
+                        <span id="silenceDefaultSummary">-30 dB · 0.30초 이상 · 앞뒤 0.08초 유지</span>
                       </div>
                       <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">세부 설정</button>
                     </div>
@@ -2524,12 +2538,12 @@
 
                         <label class="field">
                           <span>최소 길이(초)</span>
-                          <input id="silenceMinDurationInput" type="number" min="0.05" max="10" step="0.05" value="0.5" />
+                          <input id="silenceMinDurationInput" type="number" min="0.05" max="10" step="0.05" value="0.30" />
                         </label>
 
                         <label class="field">
                           <span>앞뒤 여유(초)</span>
-                          <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.3" />
+                          <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.08" />
                         </label>
 
                         <label class="checkbox-field inline-check">
@@ -2633,7 +2647,7 @@
             <h2 id="utilityOrganizationMethodTitle">정리 방식</h2>
             <p id="utilityOrganizationMethodDescription">원본 파일 위치는 유지하고 Premiere Project panel의 항목만 확장자 폴더로 이동합니다.</p>
           </div>
-          <button id="closeUtilityOrganizationMethodButton" type="button">닫기</button>
+          <button id="closeUtilityOrganizationMethodButton" class="tf-button tf-button-secondary tf-button-compact" type="button">닫기</button>
         </header>
         <div class="utility-workflow-steps" aria-label="폴더 정리 단계">
           <div class="utility-workflow-step">
@@ -2712,23 +2726,18 @@
     </div>
 
     <div id="pasteImageModal" class="paste-image-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pasteImageModalTitle" hidden>
-      <section class="paste-image-modal" aria-describedby="pasteImageModalLimitNotice">
+      <section class="paste-image-modal">
         <header class="paste-image-modal-header">
           <div>
             <h2 id="pasteImageModalTitle">최근 스크린샷 선택</h2>
-            <p id="pasteImageModalLimitNotice">Pictures\Screenshots와 OneDrive Screenshots에서 캡쳐 시점 기준 최신 스크린샷만 표시합니다. 클립보드 이미지와 최근 Paste 이미지는 제외합니다.</p>
           </div>
-          <button id="closePasteImageModalButton" class="paste-image-modal-close" type="button" aria-label="최근 스크린샷 선택 닫기">닫기</button>
+          <button id="closePasteImageModalButton" class="paste-image-modal-close tf-button tf-button-secondary tf-button-compact" type="button" aria-label="최근 스크린샷 선택 닫기">닫기</button>
         </header>
         <div class="paste-image-modal-toolbar">
-          <button id="refreshPasteImageCandidatesButton" type="button">새로고침</button>
-          <button id="addSelectedPasteImageButton" class="primary-action" type="button" disabled>선택 스크린샷 추가</button>
+          <button id="refreshPasteImageCandidatesButton" class="tf-button tf-button-input" type="button">새로고침</button>
+          <button id="addSelectedPasteImageButton" class="primary-action tf-button tf-button-primary" type="button" disabled>선택 스크린샷 추가</button>
         </div>
-        <p id="pasteImageModalStatus" class="paste-image-modal-status" role="status" aria-live="polite">최근 스크린샷을 불러오세요.</p>
-        <div class="paste-image-list-heading">
-          <strong>최근 스크린샷</strong>
-          <span id="pasteImageCandidateLimitHelp">최신순 6개 · 새 캡쳐 포함</span>
-        </div>
+        <p id="pasteImageModalStatus" class="paste-image-modal-status" role="status" aria-live="polite"></p>
         <div id="pasteImageCandidateList" class="paste-image-candidate-grid paste-image-candidate-list empty" role="listbox" aria-label="최근 스크린샷 후보"></div>
       </section>
     </div>
@@ -2740,7 +2749,7 @@
             <h2 id="pasteImagePreviewTitle">스크린샷 확대보기</h2>
             <p id="pasteImagePreviewMeta"></p>
           </div>
-          <button id="closePasteImagePreviewButton" class="paste-image-modal-close" type="button" aria-label="스크린샷 확대보기 닫기">닫기</button>
+          <button id="closePasteImagePreviewButton" class="paste-image-modal-close tf-button tf-button-secondary tf-button-compact" type="button" aria-label="스크린샷 확대보기 닫기">닫기</button>
         </header>
         <div class="paste-image-preview-stage">
           <img id="pasteImagePreviewImage" class="paste-image-preview-image" alt="확대된 스크린샷" />

@@ -25,6 +25,9 @@ $requiredFiles = @(
   "client\cutout-edge-refiner.js",
   "client\cutout-controller.js",
   "client\cutout-worker.py",
+  "client\cutout_engine.py",
+  "client\cutout_pipeline.py",
+  "client\cutout_selection.py",
   "client\cutout.css",
   "client\timeline-inventory-model.js",
   "client\audio-tool-model.js",
@@ -41,6 +44,7 @@ $requiredFiles = @(
   "install-premiere-agent.ps1",
   "setup-tf-agent.cmd",
   "setup-tf-agent.ps1",
+  "install-bundled-runtime.ps1",
   "runtime-common.ps1",
   "runtime-lock.json",
   "install-ffmpeg.ps1",
@@ -49,7 +53,9 @@ $requiredFiles = @(
   "install-cloud-tts.ps1",
   "install-background-removal.ps1",
   "remove-tf-agent-runtime.ps1",
+  "client\whisperx-worker.py",
   "client\tts-provider-worker\main.py",
+  "client\tts-provider-worker\requirements.txt",
   "client\tts-provider-worker\runtime-manifest.json",
   "verify-premiere-agent-package.ps1",
   "README.md",
@@ -73,6 +79,7 @@ $forbiddenPackageEntries = @(
 $powershellFiles = @(
   "install-premiere-agent.ps1",
   "setup-tf-agent.ps1",
+  "install-bundled-runtime.ps1",
   "runtime-common.ps1",
   "install-ffmpeg.ps1",
   "install-whisperx.ps1",
@@ -193,7 +200,7 @@ function Assert-NoDevelopmentArtifacts {
 
   $blockedDirectoryNames = @("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
   $blockedFileNames = @(".DS_Store", "Thumbs.db")
-  $blockedExtensions = @(".pyc", ".pyo", ".log", ".tmp", ".bak")
+  $blockedExtensions = @(".pyc", ".pyo", ".log", ".tmp", ".bak", ".onnx")
 
   foreach ($item in Get-ChildItem -LiteralPath $Root -Recurse -Force -ErrorAction Stop) {
     if ($item.PSIsContainer -and $item.Name -in $blockedDirectoryNames) {

@@ -1,0 +1,182 @@
+:root {
+  --tf-button-space-1: 4px;
+  --tf-button-space-2: 6px;
+  --tf-button-space-3: 8px;
+  --tf-button-space-4: 10px;
+  --tf-button-height: 30px;
+  --tf-button-compact-height: 28px;
+  --tf-button-radius-compact: 4px;
+  --tf-button-radius-control: 6px;
+  --tf-button-radius-panel: 8px;
+  --tf-button-font-control: 10.5px;
+  --tf-button-motion-fast: 140ms;
+  --tf-button-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button.tf-button {
+  box-sizing: border-box;
+  min-height: var(--tf-button-height) !important;
+  height: var(--tf-button-height);
+  padding: 0 var(--tf-button-space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--tf-button-radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--tf-button-font-control);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  word-break: keep-all;
+  transition:
+    background-color var(--tf-button-motion-fast) var(--tf-button-ease-out),
+    border-color var(--tf-button-motion-fast) var(--tf-button-ease-out),
+    color var(--tf-button-motion-fast) var(--tf-button-ease-out),
+    transform var(--tf-button-motion-fast) var(--tf-button-ease-out);
+}
+
+button.tf-button-compact {
+  min-height: var(--tf-button-compact-height) !important;
+  height: var(--tf-button-compact-height);
+  padding-inline: var(--tf-button-space-3);
+}
+
+button.tf-button-segment {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+button.tf-button-segment.active,
+button.tf-button-segment[aria-selected="true"],
+button.tf-button-segment[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+button.tf-button-input {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+button.tf-button-input-primary {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+button.tf-button-primary {
+  min-height: var(--tf-button-height) !important;
+  border-color: var(--accent) !important;
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+}
+
+button.tf-button-followup {
+  border-color: var(--cyan);
+  background: var(--surface-2);
+  color: var(--cyan);
+}
+
+button.tf-button-secondary {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+button.tf-button-danger {
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
+
+button.tf-button-icon {
+  width: var(--tf-button-height);
+  padding: 0;
+}
+
+button.tf-button:not(:disabled):hover {
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+button.tf-button-input-primary:not(:disabled):hover,
+button.tf-button-primary:not(:disabled):hover,
+button.tf-button-segment.active:not(:disabled):hover,
+button.tf-button-segment[aria-selected="true"]:not(:disabled):hover,
+button.tf-button-segment[aria-pressed="true"]:not(:disabled):hover {
+  border-color: var(--accent) !important;
+  background: var(--surface-3) !important;
+}
+
+button.tf-button-followup:not(:disabled):hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+button.tf-button-danger:not(:disabled):hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button.tf-button:focus-visible {
+  outline: 1px solid var(--cyan) !important;
+  outline-offset: 2px;
+}
+
+button.tf-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.paste-action-button {
+  border-color: var(--line);
+}
+
+.paste-action-button .tool-nav-icon {
+  background: var(--surface-2);
+  color: var(--green);
+}
+
+.paste-action-button:hover {
+  border-color: var(--line-strong);
+}
+
+.paste-action-button.paste-action-running {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.utility-folder-panel .utility-actions button.tf-button {
+  min-height: var(--tf-button-height) !important;
+  height: var(--tf-button-height);
+}
+
+.audio-apply-actions button.tf-button {
+  min-height: var(--tf-button-height) !important;
+  height: var(--tf-button-height);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.tf-button {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (max-width: 820px) {
+  .audio-speed-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .media-orientation-switch button.tf-button {
+    gap: 0;
+    padding-inline: var(--tf-button-space-1);
+  }
+
+  .media-orientation-switch button.tf-button::before {
+    display: none;
+  }
+}

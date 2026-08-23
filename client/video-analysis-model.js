@@ -365,30 +365,37 @@
   }
 
   function alignScenesToSegments(scenes, segments, durationSeconds) {
-    var normalized = normalizeScenes(scenes || [], durationSeconds);
-    return (segments || []).map(function (segment, index) {
-      var best = null;
-      var bestOverlap = 0;
-      normalized.forEach(function (scene) {
-        var overlap = Math.max(0, Math.min(scene.endSeconds, segment.endSeconds) - Math.max(scene.startSeconds, segment.startSeconds));
-        if (overlap > bestOverlap) {
-          best = scene;
-          bestOverlap = overlap;
+    var normalized = mergeScenes(normalizeScenes(scenes || [], durationSeconds));
+    var boundaries = [];
+    (segments || []).forEach(function (segment) {
+      [segment.startSeconds, segment.endSeconds].forEach(function (value) {
+        value = finiteNumber(value, -1);
+        if (value >= 0 && boundaries.indexOf(value) < 0) {
+          boundaries.push(value);
         }
       });
-      return {
-        id: segment.id || "segment-" + String(index),
-        startSeconds: segment.startSeconds,
-        endSeconds: segment.endSeconds,
-        startFrame: segment.startFrame,
-        endFrame: segment.endFrame,
-        title: best ? best.title : "장면 " + String(index + 1),
-        description: best ? best.description : "",
-        tags: best ? best.tags : [],
-        confidence: best ? best.confidence : 0,
-        sourceChunkIds: best ? best.sourceChunkIds : []
-      };
     });
+    return mergeScenes(normalized.map(function (scene) {
+      var start = scene.startSeconds;
+      var end = scene.endSeconds;
+      var startDistance = 1.25;
+      var endDistance = 1.25;
+      boundaries.forEach(function (boundary) {
+        if (Math.abs(boundary - scene.startSeconds) < startDistance) {
+          start = boundary;
+          startDistance = Math.abs(boundary - scene.startSeconds);
+        }
+        if (Math.abs(boundary - scene.endSeconds) < endDistance) {
+          end = boundary;
+          endDistance = Math.abs(boundary - scene.endSeconds);
+        }
+      });
+      if (end > start) {
+        scene.startSeconds = round(start, 3);
+        scene.endSeconds = round(end, 3);
+      }
+      return scene;
+    }));
   }
 
   function timelinePercent(seconds, durationSeconds) {

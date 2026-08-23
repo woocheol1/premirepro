@@ -28,6 +28,7 @@ $requiredEntries = @(
   "install-premiere-agent.ps1",
   "setup-tf-agent.cmd",
   "setup-tf-agent.ps1",
+  "install-bundled-runtime.ps1",
   "runtime-common.ps1",
   "runtime-lock.json",
   "install-ffmpeg.ps1",

@@ -221,7 +221,7 @@ test("createSceneSegments returns one whole-video segment when no cuts are detec
   assert.equal(segments[0].endSeconds, 4.2);
 });
 
-test("alignScenesToSegments keeps exact cut boundaries and assigns the strongest overlapping title", () => {
+test("alignScenesToSegments snaps nearby semantic boundaries without splitting titles", () => {
   // Given
   const model = loadModel();
   const segments = model.createSceneSegments([2, 4], 6, 30);
@@ -236,8 +236,26 @@ test("alignScenesToSegments keeps exact cut boundaries and assigns the strongest
   // Then
   assert.deepEqual(aligned.map((scene) => [scene.startSeconds, scene.endSeconds, scene.title]), [
     [0, 2, "입구"],
-    [2, 4, "시장"],
-    [4, 6, "시장"]
+    [2, 6, "시장"]
+  ]);
+});
+
+test("alignScenesToSegments does not duplicate one semantic scene across unrelated visual cuts", () => {
+  // Given
+  const model = loadModel();
+  const segments = model.createSceneSegments([2, 4, 8], 10, 30);
+  const semanticScenes = [
+    { startSeconds: 0, endSeconds: 6, title: "설명 화면", description: "설명을 진행한다", tags: ["설명"], confidence: 0.9 },
+    { startSeconds: 6, endSeconds: 10, title: "결과 화면", description: "결과를 확인한다", tags: ["결과"], confidence: 0.9 }
+  ];
+
+  // When
+  const aligned = model.alignScenesToSegments(semanticScenes, segments, 10);
+
+  // Then
+  assert.deepEqual(aligned.map((scene) => [scene.startSeconds, scene.endSeconds, scene.title]), [
+    [0, 6, "설명 화면"],
+    [6, 10, "결과 화면"]
   ]);
 });
 

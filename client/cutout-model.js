@@ -31,8 +31,10 @@
       outputPath: outputPath,
       reportPath: outputPath + ".json",
       keepMaskPath: pathRef.join(directory, stem + "-keep-mask.png"),
+      keepRegionsPath: pathRef.join(directory, stem + "-keep-regions.json"),
       refinedOutputPath: pathRef.join(directory, stem + "-cutout-refined.png"),
-      codexOutputPath: pathRef.join(directory, "codex-result.json")
+      codexOutputPath: pathRef.join(directory, "codex-result.json"),
+      progressPath: pathRef.join(directory, "cutout-progress.json")
     };
   }
 
@@ -60,6 +62,8 @@
   }
 
   function buildCodexPrompt(options) {
+    var qualityMode = options && options.qualityMode === "precision" ? "precision" : "fast";
+    var selectionMode = options && options.selectionMode === "automatic" ? "automatic" : "brush";
     var command = [
       "&",
       powerShellLiteral(options && options.pythonPath),
@@ -67,16 +71,34 @@
       "--input",
       powerShellLiteral(options && options.inputPath),
       "--output",
-      powerShellLiteral(options && options.outputPath),
-      "--keep-mask",
-      powerShellLiteral(options && options.keepMaskPath),
+      powerShellLiteral(options && options.outputPath)
+    ];
+    if (selectionMode === "brush") {
+      command.push(
+        "--keep-mask",
+        powerShellLiteral(options && options.keepMaskPath),
+        "--keep-regions",
+        powerShellLiteral(options && options.keepRegionsPath)
+      );
+    }
+    command.push(
       "--model-home",
       powerShellLiteral(options && options.modelHome),
+      "--quality",
+      powerShellLiteral(qualityMode),
+      "--selection",
+      powerShellLiteral(selectionMode)
+    );
+    if (options && options.progressPath) {
+      command.push("--progress", powerShellLiteral(options.progressPath));
+    }
+    command.push(
       "--decontaminate"
-    ].join(" ");
+    );
+    command = command.join(" ");
     return [
       "You are the local process orchestrator for TF agent's background-removal utility.",
-      "Execute the following deterministic U2Net command exactly once in PowerShell:",
+      "Execute the following deterministic local cutout command exactly once in PowerShell:",
       command,
       "Do not use image generation, imagegen, web services, or create substitute image content.",
       "The worker owns pixel processing, decontaminate edge cleanup, RGBA verification, and its JSON sidecar.",

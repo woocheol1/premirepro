@@ -9,7 +9,7 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  var PROMPT_VERSION = "video-analysis-v3";
+  var PROMPT_VERSION = "video-analysis-v4";
   var ANALYSIS_DETAIL_POLICY = {
     summarySentences: [2, 3],
     sceneDescriptionSentences: [1, 2],

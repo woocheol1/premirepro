@@ -115,6 +115,32 @@ test("analysis layout uses scoped token-driven responsive styles", () => {
   assert.doesNotMatch(section, /#[0-9a-f]{3,8}/i);
 });
 
+test("analysis uses a compact two-stage layout in wide short panels", () => {
+  // Given
+  const sectionStart = css.indexOf(".video-analysis-detail");
+  const section = sectionStart >= 0 ? css.slice(sectionStart) : "";
+
+  // When / Then
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-workspace\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) auto/);
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-title-block\s*\{[\s\S]*?display:\s*none/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-scroll-body\s*\{[\s\S]*?display:\s*grid/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-source-panel\s*\{[\s\S]*?grid-column:\s*1/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-preview-grid\s*\{[\s\S]*?grid-column:\s*2/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-timeline\s*\{[\s\S]*?grid-column:\s*1\s*\/\s*-1/);
+  assert.match(section, /--video-analysis-short-preview-min-height:\s*280px/);
+  assert.match(section, /--video-analysis-short-timeline-min-height:\s*124px/);
+  assert.match(section, /--video-analysis-short-timeline-empty-height:\s*84px/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-scroll-body\s*\{[\s\S]*?grid-template-rows:\s*auto minmax\(var\(--video-analysis-short-preview-min-height\),\s*1fr\) auto[\s\S]*?overflow-y:\s*auto/);
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-player-panel\s*\{[\s\S]*?display:\s*grid[\s\S]*?grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto/);
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-player-shell\s*\{[\s\S]*?height:\s*auto[\s\S]*?max-height:\s*none/);
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-player-shell video\s*\{[\s\S]*?position:\s*absolute[\s\S]*?inset:\s*0[\s\S]*?max-height:\s*100%/);
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-scroll-body > \.video-analysis-timeline\s*\{[\s\S]*?min-height:\s*var\(--video-analysis-short-timeline-min-height\)/);
+  assert.match(section, /@media all and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-tracks\.empty\s*\{[\s\S]*?min-height:\s*var\(--video-analysis-short-timeline-empty-height\)/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-width:\s*1800px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-section-heading\s*\{[\s\S]*?flex-direction:\s*column/);
+  assert.match(section, /@media all and \(min-width:\s*981px\) and \(max-width:\s*1800px\) and \(max-height:\s*700px\)[\s\S]*?\.video-analysis-source-tools button[\s\S]*?white-space:\s*nowrap/);
+  assert.match(css, /\.video-analysis-source-empty,[\s\S]*?word-break:\s*keep-all/);
+});
+
 test("scene list is the primary inspector view and timeline labels can wrap", () => {
   // Given
   const sectionStart = css.indexOf(".video-analysis-detail");
@@ -211,6 +237,20 @@ test("scene split progress and card playback preserve visible feedback", () => {
   assert.match(cardFn[1], /image\.addEventListener\("error"[\s\S]*segment\.sourcePosterPath/);
   assert.match(cardFn[1], /segment\.sourceSceneIndex\s*<\s*12\s*\?\s*"eager"\s*:\s*"lazy"/);
   assert.match(css, /\.video-scene-card-video:not\(\.is-ready\)\s*\{[\s\S]*opacity:\s*0/);
+});
+
+test("scene play hover keeps the first frame visible under analysis-wide button styling", () => {
+  // Given
+  const analysisSection = css.slice(css.indexOf(".video-analysis-detail"));
+  const finePointerSection = analysisSection.match(/@media \(hover:\s*hover\) and \(pointer:\s*fine\) \{([\s\S]*?)\n\}/);
+
+  // When / Then
+  assert.ok(finePointerSection, "fine-pointer interaction styles are missing");
+  assert.match(
+    finePointerSection[1],
+    /\.video-analysis-detail button\.video-scene-card-play:not\(:disabled\):hover\s*\{[\s\S]*?background-color:\s*transparent/,
+    "the full-card play target must stay transparent instead of covering the first frame"
+  );
 });
 
 test("completed inline scenes can restart from their exact in point", () => {

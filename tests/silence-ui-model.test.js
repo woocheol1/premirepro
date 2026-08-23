@@ -5,8 +5,8 @@ const silenceUi = require("../client/silence-ui-model.js");
 
 test("uses requested silence removal defaults", () => {
   assert.equal(silenceUi.DEFAULTS.silenceDb, -30);
-  assert.equal(silenceUi.DEFAULTS.minSilence, 0.5);
-  assert.equal(silenceUi.DEFAULTS.silencePadding, 0.3);
+  assert.equal(silenceUi.DEFAULTS.minSilence, 0.3, "default silence removal must require a 300 ms pause");
+  assert.equal(silenceUi.DEFAULTS.silencePadding, 0.08, "default edge padding must keep 80 ms of audible context");
 });
 
 test("summarizes keep and remove counts from silence range check state", () => {

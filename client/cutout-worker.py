@@ -13,21 +13,92 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
+from collections.abc import Callable
+from typing import Final, TypedDict
 
 import typer
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 from rembg import new_session, remove
+from rembg.sessions.base import BaseSession
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from client.cutout_engine import CutoutReport, parse_quality_mode, parse_selection_mode
+from client.cutout_engine import process_image as process_cutout_image
 
 app = typer.Typer(add_completion=False, pretty_exceptions_enable=False)
-MAX_SELECTION_EDGE = 1024
+MAX_SELECTION_EDGE: Final = 1024
+SELECTION_CONTEXT_RATIO: Final = 0.1
+MIN_IMAGE_CONTEXT_RATIO: Final = 0.05
+MAX_SELECTION_REGIONS: Final = 256
+
+
+class KeepMaskError(RuntimeError):
+    pass
+
+
+class CutoutProcessingError(RuntimeError):
+    pass
+
+
+class ModelReadiness(TypedDict):
+    u2net: bool
+    samEncoder: bool
+    samDecoder: bool
+    birefnetGeneralLite: bool
+
+
+class ModelPaths(TypedDict):
+    u2net: str
+    samEncoder: str
+    samDecoder: str
+    birefnetGeneralLite: str
+
+
+class ModelStatusPayload(TypedDict):
+    ok: bool
+    models: ModelReadiness
+    paths: ModelPaths
 
 
 def configure_model_home(model_home: Path) -> None:
     model_home.mkdir(parents=True, exist_ok=True)
     os.environ["U2NET_HOME"] = str(model_home)
     os.environ["REMBG_HOME"] = str(model_home)
+
+
+def create_session(model_name: str) -> BaseSession:
+    return new_session(model_name)
+
+
+def remove_background(
+    image: Image.Image,
+    *,
+    session: BaseSession,
+    alpha_matting: bool,
+    alpha_matting_foreground_threshold: int,
+    alpha_matting_background_threshold: int,
+    alpha_matting_erode_size: int,
+    post_process_mask: bool,
+    decontaminate: bool,
+) -> Image.Image:
+    result = remove(
+        image,
+        session=session,
+        alpha_matting=alpha_matting,
+        alpha_matting_foreground_threshold=alpha_matting_foreground_threshold,
+        alpha_matting_background_threshold=alpha_matting_background_threshold,
+        alpha_matting_erode_size=alpha_matting_erode_size,
+        post_process_mask=post_process_mask,
+        decontaminate=decontaminate,
+    )
+    if not isinstance(result, Image.Image):
+        raise CutoutProcessingError("Background removal did not return an image.")
+    return result
 
 
 def write_json_atomic(path: Path, payload: dict[str, object]) -> None:
@@ -40,8 +111,11 @@ def write_json_atomic(path: Path, payload: dict[str, object]) -> None:
 def alpha_report(output_path: Path, result: Image.Image) -> dict[str, object]:
     rgba = result.convert("RGBA")
     alpha = rgba.getchannel("A")
-    alpha_min, alpha_max = alpha.getextrema()
     histogram = alpha.histogram()
+    alpha_min = next((index for index, count in enumerate(histogram) if count), 0)
+    alpha_max = 255 - next(
+        (index for index, count in enumerate(reversed(histogram)) if count), 255
+    )
     transparent_pixels = sum(histogram[:255])
     opaque_pixels = histogram[255]
     if alpha_min >= 255 or transparent_pixels <= 0:
@@ -64,11 +138,120 @@ def alpha_report(output_path: Path, result: Image.Image) -> dict[str, object]:
     }
 
 
+def keep_mask_channel(keep_mask: Image.Image) -> Image.Image:
+    if "A" in keep_mask.getbands():
+        return keep_mask.getchannel("A")
+    return keep_mask.convert("L")
+
+
+def selection_crop_box(
+    keep_mask: Image.Image, source_size: tuple[int, int]
+) -> tuple[int, int, int, int]:
+    mask = keep_mask_channel(keep_mask)
+    if mask.size != source_size:
+        raise KeepMaskError("Keep mask dimensions do not match the input image.")
+    marked_bounds = mask.getbbox()
+    if marked_bounds is None:
+        raise KeepMaskError("Keep mask is empty.")
+    return expand_selection_bounds(marked_bounds, source_size)
+
+
+def expand_selection_bounds(
+    marked_bounds: tuple[int, int, int, int], source_size: tuple[int, int]
+) -> tuple[int, int, int, int]:
+    left, top, right, bottom = marked_bounds
+    marked_edge = max(right - left, bottom - top)
+    context = max(
+        round(marked_edge * SELECTION_CONTEXT_RATIO),
+        round(max(source_size) * MIN_IMAGE_CONTEXT_RATIO),
+        1,
+    )
+    return (
+        max(0, left - context),
+        max(0, top - context),
+        min(source_size[0], right + context),
+        min(source_size[1], bottom + context),
+    )
+
+
+def selection_crop_boxes(
+    keep_mask: Image.Image, source_size: tuple[int, int]
+) -> list[tuple[int, int, int, int]]:
+    mask = keep_mask_channel(keep_mask)
+    if mask.size != source_size:
+        raise KeepMaskError("Keep mask dimensions do not match the input image.")
+    crop_boxes: list[tuple[int, int, int, int]] = []
+    working = mask.point([255 if value > 0 else 0 for value in range(256)])
+    working_pixels = working.load()
+    if working_pixels is None:
+        raise CutoutProcessingError("Keep mask pixels are unavailable.")
+    for y_position in range(source_size[1]):
+        for x_position in range(source_size[0]):
+            if working_pixels[x_position, y_position] != 255:
+                continue
+            ImageDraw.floodfill(working, (x_position, y_position), 128, thresh=0)
+            component = working.point(
+                [255 if value == 128 else 0 for value in range(256)]
+            )
+            crop_boxes.append(selection_crop_box(component, source_size))
+            working = working.point(
+                [0 if value == 128 else value for value in range(256)]
+            )
+            working_pixels = working.load()
+            if working_pixels is None:
+                raise CutoutProcessingError("Keep mask pixels are unavailable.")
+    if not crop_boxes:
+        raise KeepMaskError("Keep mask is empty.")
+    return crop_boxes
+
+
+def metadata_crop_boxes(
+    regions_path: Path, keep_mask: Image.Image, source_size: tuple[int, int]
+) -> list[tuple[int, int, int, int]]:
+    if not regions_path.is_file():
+        raise FileNotFoundError(f"Keep regions do not exist: {regions_path}")
+    try:
+        payload = json.loads(regions_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise KeepMaskError("Keep regions JSON is invalid.") from error
+    if not isinstance(payload, dict):
+        raise KeepMaskError("Keep regions payload is invalid.")
+    regions = payload.get("regions")
+    if (
+        payload.get("version") != 1
+        or payload.get("width") != source_size[0]
+        or payload.get("height") != source_size[1]
+        or not isinstance(regions, list)
+        or not 0 < len(regions) <= MAX_SELECTION_REGIONS
+    ):
+        raise KeepMaskError("Keep regions metadata does not match the input image.")
+    mask = keep_mask_channel(keep_mask)
+    crop_boxes: list[tuple[int, int, int, int]] = []
+    for region in regions:
+        if (
+            not isinstance(region, list)
+            or len(region) != 4
+            or any(type(value) is not int for value in region)
+        ):
+            raise KeepMaskError("Keep region bounds are invalid.")
+        left, top, right, bottom = region
+        if not (0 <= left < right <= source_size[0] and 0 <= top < bottom <= source_size[1]):
+            raise KeepMaskError("Keep region bounds are outside the input image.")
+        if mask.crop((left, top, right, bottom)).getbbox() is None:
+            continue
+        crop_box = expand_selection_bounds((left, top, right, bottom), source_size)
+        if crop_box not in crop_boxes:
+            crop_boxes.append(crop_box)
+    if not crop_boxes:
+        raise KeepMaskError("Keep regions do not contain any marked pixels.")
+    return crop_boxes
+
+
 def select_marked_foreground(
     removed: Image.Image, keep_mask: Image.Image
 ) -> tuple[Image.Image, dict[str, int]]:
     rgba = removed.convert("RGBA")
-    mask = keep_mask.convert("L")
+    mask = keep_mask_channel(keep_mask)
     if mask.size != rgba.size:
         raise RuntimeError("Keep mask dimensions do not match the input image.")
     marked_pixels = sum(mask.histogram()[1:])
@@ -81,8 +264,8 @@ def select_marked_foreground(
         max(1, round(rgba.height * scale)),
     )
     alpha = rgba.getchannel("A")
-    foreground = alpha.point(lambda value: 255 if value > 8 else 0)
-    marked = mask.point(lambda value: 255 if value > 0 else 0)
+    foreground = alpha.point([255 if value > 8 else 0 for value in range(256)])
+    marked = mask.point([255 if value > 0 else 0 for value in range(256)])
     if work_size != rgba.size:
         foreground = foreground.resize(work_size, Image.Resampling.NEAREST)
         marked = marked.resize(work_size, Image.Resampling.NEAREST)
@@ -90,6 +273,8 @@ def select_marked_foreground(
     working = foreground.copy()
     working_pixels = working.load()
     marked_pixels_view = marked.load()
+    if working_pixels is None or marked_pixels_view is None:
+        raise CutoutProcessingError("Foreground selection pixels are unavailable.")
     selected_components = 0
     for y_position in range(work_size[1]):
         for x_position in range(work_size[0]):
@@ -99,7 +284,9 @@ def select_marked_foreground(
     if selected_components <= 0:
         raise RuntimeError("Keep mask did not overlap a detected foreground subject.")
 
-    selected_mask = working.point(lambda value: 255 if value == 128 else 0)
+    selected_mask = working.point(
+        [255 if value == 128 else 0 for value in range(256)]
+    )
     if selected_mask.size != rgba.size:
         selected_mask = selected_mask.resize(rgba.size, Image.Resampling.NEAREST)
     selected_alpha = ImageChops.multiply(alpha, selected_mask)
@@ -115,45 +302,62 @@ def select_marked_foreground(
 
 
 def process_image(
-    input_path: Path, output_path: Path, keep_mask_path: Path, model_home: Path
-) -> dict[str, object]:
-    if not input_path.is_file():
-        raise FileNotFoundError(f"Input image does not exist: {input_path}")
-    if input_path.resolve() == output_path.resolve():
-        raise ValueError("Output path must be different from the input path.")
+    input_path: Path,
+    output_path: Path,
+    keep_mask_path: Path | None,
+    model_home: Path,
+    keep_regions_path: Path | None = None,
+    quality_mode: str = "fast",
+    selection_mode: str = "brush",
+    progress_path: Path | None = None,
+) -> CutoutReport:
     configure_model_home(model_home)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    partial = output_path.with_suffix(".partial.png")
-    try:
-        with Image.open(input_path) as opened:
-            source = ImageOps.exif_transpose(opened).convert("RGBA")
-        session = new_session("u2net")
-        removed = remove(
-            source,
-            session=session,
-            alpha_matting=False,
-            alpha_matting_foreground_threshold=240,
-            alpha_matting_background_threshold=10,
-            alpha_matting_erode_size=10,
-            post_process_mask=False,
-            decontaminate=True,
-        )
-        if not isinstance(removed, Image.Image):
-            raise RuntimeError("Background removal did not return an image.")
-        if not keep_mask_path.is_file():
-            raise FileNotFoundError(f"Keep mask does not exist: {keep_mask_path}")
-        with Image.open(keep_mask_path) as opened_mask:
-            removed, selection_stats = select_marked_foreground(removed, opened_mask)
-        report = alpha_report(output_path, removed)
-        report.update(selection_stats)
-        removed.convert("RGBA").save(partial, format="PNG", optimize=True)
-        os.replace(partial, output_path)
-        report_path = output_path.with_suffix(output_path.suffix + ".json")
-        write_json_atomic(report_path, report)
-        return report
-    finally:
-        if partial.exists():
-            partial.unlink()
+    return process_cutout_image(
+        input_path=input_path,
+        output_path=output_path,
+        keep_mask_path=keep_mask_path,
+        model_home=model_home,
+        keep_regions_path=keep_regions_path,
+        quality_mode=parse_quality_mode(quality_mode),
+        selection_mode=parse_selection_mode(selection_mode),
+        progress_path=progress_path or output_path.parent / "cutout-progress.json",
+        session_factory=create_session,
+        remove_background=remove_background,
+    )
+
+
+def model_status(model_home: Path) -> ModelStatusPayload:
+    paths = ModelPaths(
+        u2net=str(model_home / "models" / "u2net" / "u2net.onnx"),
+        samEncoder=str(model_home / "models" / "sam" / "sam_vit_b_01ec64.encoder.onnx"),
+        samDecoder=str(model_home / "models" / "sam" / "sam_vit_b_01ec64.decoder.onnx"),
+        birefnetGeneralLite=str(model_home / "models" / "birefnet-general-lite" / "birefnet-general-lite.onnx"),
+    )
+    models = ModelReadiness(
+        u2net=Path(paths["u2net"]).is_file(),
+        samEncoder=Path(paths["samEncoder"]).is_file(),
+        samDecoder=Path(paths["samDecoder"]).is_file(),
+        birefnetGeneralLite=Path(paths["birefnetGeneralLite"]).is_file(),
+    )
+    return ModelStatusPayload(ok=all(models.values()), models=models, paths=paths)
+
+
+def install_models(
+    model_home: Path,
+    quality: str,
+    session_factory: Callable[[str], BaseSession] | None = None,
+) -> None:
+    configure_model_home(model_home)
+    if quality not in ("precision", "fast", "all"):
+        raise CutoutProcessingError(f"Unsupported model install quality: {quality}")
+    names = []
+    if quality in ("fast", "all"):
+        names.append("u2net")
+    if quality in ("precision", "all"):
+        names.extend(["sam", "birefnet-general-lite"])
+    factory = session_factory or create_session
+    for name in names:
+        factory(name)
 
 
 @app.command()
@@ -161,26 +365,49 @@ def main(
     input_path: Path | None = typer.Option(None, "--input", exists=False),
     output_path: Path | None = typer.Option(None, "--output"),
     keep_mask_path: Path | None = typer.Option(None, "--keep-mask"),
+    keep_regions_path: Path | None = typer.Option(None, "--keep-regions"),
     model_home: Path = typer.Option(..., "--model-home"),
+    quality: str = typer.Option("fast", "--quality"),
+    selection: str = typer.Option("brush", "--selection"),
+    progress_path: Path | None = typer.Option(None, "--progress"),
     decontaminate: bool = typer.Option(False, "--decontaminate"),
     install_model: bool = typer.Option(False, "--install-model"),
     status: bool = typer.Option(False, "--status"),
 ) -> None:
     configure_model_home(model_home)
-    model_path = model_home / "models" / "u2net" / "u2net.onnx"
     if status:
-        payload = {"ok": model_path.is_file(), "modelPath": str(model_path), "model": "u2net"}
+        payload = model_status(model_home)
+        if quality == "precision":
+            payload["ok"] = payload["models"]["samEncoder"] and payload["models"]["samDecoder"] and payload["models"]["birefnetGeneralLite"]
+        elif quality == "fast":
+            payload["ok"] = payload["models"]["u2net"]
         typer.echo(json.dumps(payload, ensure_ascii=False))
         raise typer.Exit(code=0 if payload["ok"] else 1)
     if install_model:
-        new_session("u2net")
-        typer.echo(json.dumps({"ok": model_path.is_file(), "modelPath": str(model_path)}, ensure_ascii=False))
-        raise typer.Exit(code=0 if model_path.is_file() else 1)
+        install_models(model_home, quality)
+        payload = model_status(model_home)
+        if quality == "precision":
+            payload["ok"] = payload["models"]["samEncoder"] and payload["models"]["samDecoder"] and payload["models"]["birefnetGeneralLite"]
+        elif quality == "fast":
+            payload["ok"] = payload["models"]["u2net"]
+        typer.echo(json.dumps(payload, ensure_ascii=False))
+        raise typer.Exit(code=0 if payload["ok"] else 1)
     if not decontaminate:
         raise typer.BadParameter("--decontaminate is required for the approved quality path.")
-    if input_path is None or output_path is None or keep_mask_path is None:
-        raise typer.BadParameter("--input, --output, and --keep-mask are required.")
-    report = process_image(input_path, output_path, keep_mask_path, model_home)
+    if input_path is None or output_path is None:
+        raise typer.BadParameter("--input and --output are required.")
+    if selection == "brush" and keep_mask_path is None:
+        raise typer.BadParameter("--keep-mask is required for brush selection.")
+    report = process_image(
+        input_path,
+        output_path,
+        keep_mask_path,
+        model_home,
+        keep_regions_path,
+        quality,
+        selection,
+        progress_path,
+    )
     typer.echo(json.dumps(report, ensure_ascii=False))
 
 

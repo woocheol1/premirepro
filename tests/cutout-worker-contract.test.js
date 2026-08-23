@@ -7,25 +7,35 @@ const repoRoot = path.resolve(__dirname, "..");
 
 test("cutout worker is deterministic, alpha-verifying, and sidecar-backed", () => {
   const worker = fs.readFileSync(path.join(repoRoot, "client", "cutout-worker.py"), "utf8");
+  const engine = fs.readFileSync(path.join(repoRoot, "client", "cutout_engine.py"), "utf8");
+  const pipeline = fs.readFileSync(path.join(repoRoot, "client", "cutout_pipeline.py"), "utf8");
+  const selection = fs.readFileSync(path.join(repoRoot, "client", "cutout_selection.py"), "utf8");
 
   assert.match(worker, /^#!\/usr\/bin\/env -S uv run --script/m);
   assert.match(worker, /rembg==/);
   assert.match(worker, /Pillow==/);
-  assert.match(worker, /new_session\("u2net"/);
-  assert.match(worker, /remove\([\s\S]*session=session[\s\S]*alpha_matting=False[\s\S]*post_process_mask=False/);
-  assert.match(worker, /decontaminate=True/);
-  assert.match(worker, /alphaMin/);
-  assert.match(worker, /transparentPixels/);
-  assert.match(worker, /keep_mask/);
-  assert.match(worker, /select_marked_foreground/);
-  assert.match(worker, /selectedPixels/);
-  assert.match(worker, /output_path\.with_suffix\(output_path\.suffix \+ "\.json"\)/);
+  assert.match(engine, /"sam"/);
+  assert.match(engine, /"birefnet-general-lite"/);
+  assert.match(engine, /"u2net"/);
+  assert.match(engine, /alpha_matting=False/);
+  assert.match(engine, /post_process_mask=False/);
+  assert.match(engine, /decontaminate=True/);
+  assert.match(engine, /alphaMin/);
+  assert.match(engine, /transparentPixels/);
+  assert.match(engine, /selectedPixels/);
+  assert.match(engine, /output_path\.with_suffix\(output_path\.suffix \+ "\.json"\)/);
+  assert.match(pipeline, /class ProgressWriter/);
+  assert.match(selection, /parse_brush_regions/);
+  assert.match(selection, /select_marked_foreground/);
 });
 
 test("cutout worker checks the nested model path produced by rembg 2.0.81", () => {
   const worker = fs.readFileSync(path.join(repoRoot, "client", "cutout-worker.py"), "utf8");
 
   assert.match(worker, /model_home \/ "models" \/ "u2net" \/ "u2net\.onnx"/);
+  assert.match(worker, /model_home \/ "models" \/ "sam" \/ "sam_vit_b_01ec64\.encoder\.onnx"/);
+  assert.match(worker, /model_home \/ "models" \/ "sam" \/ "sam_vit_b_01ec64\.decoder\.onnx"/);
+  assert.match(worker, /model_home \/ "models" \/ "birefnet-general-lite" \/ "birefnet-general-lite\.onnx"/);
 });
 
 test("cutout runtime is pinned, isolated, packaged, and visible to setup", () => {
@@ -40,12 +50,16 @@ test("cutout runtime is pinned, isolated, packaged, and visible to setup", () =>
   assert.match(lock.python_packages.pillow, /^\d/);
   assert.match(common, /"cutout"/);
   assert.match(installer, /Ensure-TFAgentComponentVenv -Name "cutout"/);
+  assert.match(installer, /uv pip install --python \$python --system --break-system-packages @packages/);
+  assert.doesNotMatch(installer, /Join-Path \(if \(/);
+  assert.match(installer, /--quality\s+all/);
   assert.match(installer, /Set-TFAgentComponentState -Name "cutout"/);
   assert.match(setup, /Background removal|Cutout|누끼/i);
   assert.match(packager, /install-background-removal\.ps1/);
-  for (const entry of ["install-background-removal.ps1", "client\\cutout-model.js", "client\\cutout-runtime.js", "client\\cutout-mask-editor.js", "client\\cutout-edge-refiner.js", "client\\cutout-controller.js", "client\\cutout-worker.py", "client\\cutout.css"]) {
+  for (const entry of ["install-background-removal.ps1", "client\\cutout-model.js", "client\\cutout-runtime.js", "client\\cutout-mask-editor.js", "client\\cutout-edge-refiner.js", "client\\cutout-controller.js", "client\\cutout-worker.py", "client\\cutout_engine.py", "client\\cutout_pipeline.py", "client\\cutout_selection.py", "client\\cutout.css"]) {
     assert.match(verifier, new RegExp(entry.replace(/[.\\]/g, "\\$&")));
   }
+  assert.match(verifier, /\.onnx/);
 });
 
 test("Codex workspace includes the managed model, environment, and output roots", () => {
@@ -57,12 +71,12 @@ test("Codex workspace includes the managed model, environment, and output roots"
   assert.doesNotMatch(controller, /runCodexCli\(runner, prompt, \{ cwd: outputs\.directory,/);
 });
 
-test("cutout controller reuses Premiere playhead capture and delegates runtime repair to settings", () => {
+test("cutout controller reuses Premiere playhead capture without exposing runtime repair", () => {
   const controller = fs.readFileSync(path.join(repoRoot, "client", "cutout-controller.js"), "utf8");
 
   assert.match(controller, /hostJsonCall\("captureCurrentFrameImage"/);
   assert.match(controller, /buildCapturePath/);
-  assert.match(controller, /options\.openRuntimeSettings\(\)/);
+  assert.doesNotMatch(controller, /openRuntimeSettings/);
   assert.doesNotMatch(controller, /install-background-removal\.ps1/);
   assert.doesNotMatch(controller, /childProcess\.execFile/);
 });
@@ -82,19 +96,39 @@ test("CEP Node process module anchors the managed Windows cutout paths", () => {
 
 test("cutout foreground editor exposes brush, eraser, zoom, and a managed keep mask", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "cutout.css"), "utf8");
   const controller = fs.readFileSync(path.join(repoRoot, "client", "cutout-controller.js"), "utf8");
   const editor = fs.readFileSync(path.join(repoRoot, "client", "cutout-mask-editor.js"), "utf8");
 
-  for (const id of ["cutoutBrushButton", "cutoutEraserButton", "cutoutBrushSizeInput", "cutoutZoomOutButton", "cutoutZoomInButton", "cutoutZoomValue", "clearCutoutMaskButton", "cutoutMaskCanvas", "cutoutBrushCursor"]) {
+  for (const id of ["cutoutBrushButton", "cutoutEraserButton", "cutoutBrushSizeInput", "cutoutZoomOutButton", "cutoutZoomInButton", "cutoutZoomValue", "clearCutoutMaskButton", "cutoutExpandEditorButton", "cutoutMaskCanvas", "cutoutBrushCursor"]) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.match(html, /id="cutoutBrushSizeInput"[^>]*min="10"[^>]*max="150"/);
   assert.match(editor, /destination-out/);
+  assert.match(editor, /brushRegions\.push\(activeBrushRegion\)/);
+  assert.match(editor, /version:\s*2,\s*width:\s*maskCanvas\.width,\s*height:\s*maskCanvas\.height,\s*regions:\s*regions/);
+  assert.match(editor, /bounds:\s*bounds/);
+  assert.match(editor, /point:\s*\[Math\.round\(region\.point\.x\),\s*Math\.round\(region\.point\.y\)\]/);
+  assert.match(editor, /markedPixels:\s*markedPixels/);
+  assert.match(editor, /setSelectionEnabled/);
   assert.match(editor, /pointerdown/);
   assert.match(editor, /pointerenter/);
   assert.match(editor, /brushSize \* scale/);
   assert.match(editor, /ctrlKey/);
   assert.match(editor, /Math\.max\(50, Math\.min\(400,/);
+  assert.match(css, /\.cutout-preview-grid\.editor-expanded/);
+  for (const className of ["cutout-tool-segment", "cutout-tool-button", "cutout-icon-button", "cutout-quiet-button", "cutout-focus-button", "cutout-action-input", "cutout-action-input-primary", "cutout-action-run", "cutout-action-timeline"]) {
+    assert.match(html, new RegExp(`class="[^"]*${className}`));
+  }
+  assert.match(css, /--cutout-control-height:\s*30px/);
+  assert.match(css, /--cutout-compact-control-height:\s*28px/);
+  assert.match(css, /--cutout-motion-fast:\s*140ms/);
+  assert.match(css, /\.cutout-tool-segment/);
+  assert.match(css, /\.cutout-action-input-primary/);
+  assert.match(css, /\.cutout-action-timeline/);
+  assert.match(css, /button:focus-visible/);
+  assert.match(editor, /cutoutExpandEditorButton/);
+  assert.match(editor, /event\.key !== "Escape"/);
   assert.match(controller, /keepMaskPath/);
   assert.match(controller, /saveMask/);
 });
@@ -111,4 +145,34 @@ test("cutout result editor exposes real-time zero-to-twenty pixel edge refinemen
   assert.match(refiner, /Uint8Array/);
   assert.match(refiner, /toDataURL\("image\/png"\)/);
   assert.match(controller, /refinedOutputPath/);
+});
+
+test("cutout precision controls expose optional brush selection and worker-backed progress", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(repoRoot, "client", "cutout.css"), "utf8");
+  const controller = fs.readFileSync(path.join(repoRoot, "client", "cutout-controller.js"), "utf8");
+
+  for (const id of [
+    "cutoutQualityPrecisionButton",
+    "cutoutQualityFastButton",
+    "cutoutUseBrushCheck",
+    "cutoutProgressBar",
+    "cutoutProgressFill",
+    "cutoutProgressPercent",
+    "cutoutProgressMessage",
+    "cutoutOpenSettingsButton"
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /id="cutoutUseBrushCheck"[^>]*checked/);
+  assert.match(html, /id="cutoutProgressBar"[^>]*role="progressbar"[^>]*aria-valuemin="0"[^>]*aria-valuemax="100"[^>]*aria-valuenow="0"/);
+  assert.match(html, /id="cutoutProgressMessage"[^>]*aria-live="polite"/);
+  assert.match(css, /\.cutout-mode-controls/);
+  assert.match(css, /\.cutout-progress-track/);
+  assert.match(controller, /qualityMode = "precision"/);
+  assert.match(controller, /selectionMode = "brush"/);
+  assert.match(controller, /setInterval\([^,]+, 250\)/);
+  assert.match(controller, /cancelToken/);
+  assert.match(controller, /adapter\.cancelRun/);
+  assert.match(controller, /maskEditor\.setSelectionEnabled/);
 });

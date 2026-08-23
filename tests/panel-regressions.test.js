@@ -180,7 +180,8 @@ test("cutout follows audio in utility and exposes the complete alpha workflow", 
   assert.match(html, /id="runCutoutButton"/);
   assert.match(html, /id="addCutoutToTimelineButton"/);
   assert.match(html, /id="captureCutoutFrameButton"/);
-  assert.match(html, /id="installCutoutRuntimeButton"[^>]*>설정에서 엔진 확인<\/button>/);
+  assert.doesNotMatch(html, /id="cutoutAutoAddCheck"|완료 후 타임라인 자동 추가/);
+  assert.doesNotMatch(html, /id="installCutoutRuntimeButton"|설정에서 엔진 확인/);
   assert.match(html, /data-cutout-stage="file"[\s\S]*data-cutout-stage="process"[\s\S]*data-cutout-stage="alpha"[\s\S]*data-cutout-stage="timeline"/);
   assert.match(js, /setUtilitySubtab\("cutout"\)/);
   assert.match(js, /\["folder",\s*"audio",\s*"cutout"\]/);
@@ -827,7 +828,11 @@ test("paste image selection modal collects recent screenshots only and inserts s
   assert.match(html, /선택 스크린샷 추가/);
   assert.match(html, /새로고침/);
   assert.match(html, /최근 스크린샷/);
-  assert.match(html, /클립보드 이미지와 최근 Paste 이미지는 제외/);
+  assert.doesNotMatch(html, /id="pasteImageModalLimitNotice"/);
+  assert.doesNotMatch(html, /id="pasteImageCandidateLimitHelp"/);
+  assert.doesNotMatch(html, /클립보드 이미지와 최근 Paste 이미지는 제외/);
+  assert.doesNotMatch(html, /새 캡쳐 포함/);
+  assert.doesNotMatch(js, /개를 최신순으로 불러왔습니다/);
   assert.match(css, /\.paste-image-modal-overlay/);
   assert.match(css, /\.paste-image-candidate-grid/);
   assert.match(css, /\.paste-image-candidate-list/);
@@ -3297,7 +3302,7 @@ test("silence removal shows every scanned clip group and applies all checked ran
   assert.match(js, /function selectedSilenceRanges\(\)[\s\S]*?state\.silencePreview\.ranges/);
   assert.doesNotMatch(js, /function selectedSilenceRanges\(\)[\s\S]*?visibleSilenceRanges\(\)/);
   assert.match(js, /function rangeTargetKey\(range\)/);
-  assert.match(js, /function silenceRangeMergeGap\(options\)/);
+  assert.doesNotMatch(js, /SILENCE_RANGE_MERGE_GAP_SECONDS|function silenceRangeMergeGap/);
   assert.match(js, /current\.timelineStart <= previous\.timelineEnd \+ gap && rangeTargetKey\(current\) === rangeTargetKey\(previous\)/);
   assert.match(js, /function renderSilenceRanges\(ranges\)[\s\S]*?visibleSilenceRanges\(\)/);
   assert.match(js, /function setActiveSilenceTarget\(targetId\)[\s\S]*?renderSilenceRanges\(state\.silencePreview\.ranges/);
@@ -3547,24 +3552,23 @@ test("silence scan seeks bounded source ranges for split clips", () => {
   assert.match(filterFn[0], /asetpts=PTS-STARTPTS/);
 });
 
-test("silence scan merges close fragments using the configured edit padding", () => {
+test("silence scan does not merge across audible fragments", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const mergeMatch = js.match(/function mergeTimelineRanges\(ranges, mergeGapSeconds\) \{([\s\S]*?)\n  function rangeTargetKey/);
-  const gapMatch = js.match(/function silenceRangeMergeGap\(options\) \{([\s\S]*?)\n  function mergeTimelineRanges/);
   const sourceMatch = js.match(/function sourceSilencesToTimelineRanges\(sourceRanges, target, options\) \{([\s\S]*?)\n  async function analyzeSilenceForOriginalTarget/);
+  const analyzeMatch = js.match(/async function analyzeSilenceForOriginalTarget\(originalTarget, options, cancelToken\) \{([\s\S]*?)\n  function markSilencePreviewStale/);
   const scanMatch = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
 
-  assert.match(js, /SILENCE_RANGE_MERGE_GAP_SECONDS\s*=\s*0\.6/);
-  assert.ok(gapMatch, "silenceRangeMergeGap is missing");
-  assert.match(gapMatch[1], /SILENCE_DEFAULT_PADDING/);
-  assert.match(gapMatch[1], /padding \* 2/);
+  assert.doesNotMatch(js, /SILENCE_RANGE_MERGE_GAP_SECONDS|function silenceRangeMergeGap/);
   assert.ok(mergeMatch, "mergeTimelineRanges with configurable gap is missing");
   assert.match(mergeMatch[1], /var gap = Number\(mergeGapSeconds\)/);
   assert.match(mergeMatch[1], /previous\.timelineEnd \+ gap/);
   assert.ok(sourceMatch, "source silence mapping is missing");
-  assert.match(sourceMatch[1], /mergeTimelineRanges\(ranges,\s*silenceRangeMergeGap\(options\)\)/);
+  assert.match(sourceMatch[1], /mergeTimelineRanges\(ranges\)/);
+  assert.ok(analyzeMatch, "silence target analysis is missing");
+  assert.match(analyzeMatch[1], /mergeTimelineRanges\(timelineRanges\)/);
   assert.ok(scanMatch, "scanSilenceRemoval is missing");
-  assert.match(scanMatch[1], /mergeTimelineRanges\(allRanges,\s*silenceRangeMergeGap\(payload\)\)/);
+  assert.match(scanMatch[1], /mergeTimelineRanges\(allRanges\)/);
 });
 
 test("silence scan keeps long-video ranges instead of truncating to the first 180 detections", () => {
@@ -3581,7 +3585,7 @@ test("silence scan keeps long-video ranges instead of truncating to the first 18
   assert.match(js, /SILENCE_MAX_APPLY_RANGES\s*=\s*5000/);
   assert.doesNotMatch(analyzeMatch[1], /var maxRanges = 180/);
   assert.doesNotMatch(analyzeMatch[1], /timelineRanges = timelineRanges\.slice\(0,\s*maxRanges\)/);
-  assert.match(sourceMatch[1], /return mergeTimelineRanges\(ranges,\s*silenceRangeMergeGap\(options\)\)/);
+  assert.match(sourceMatch[1], /return mergeTimelineRanges\(ranges\)/);
   assert.match(optionsMatch[1], /result\.maxRanges = SILENCE_MAX_APPLY_RANGES/);
   assert.match(applyMatch[1], /options:\s*silenceApplyOptions\(payload\)/);
   assert.match(applyMatch[1], /ranges\.length > SILENCE_MAX_APPLY_RANGES/);
@@ -5614,6 +5618,22 @@ test("photo media results persist card and list layouts with a shared size slide
   assert.match(css, /@media \(max-width:\s*620px\)[\s\S]*?\.media-result-grid\.view-list \.media-card\s*\{/);
 });
 
+test("photo media keeps display controls visible while only results scroll", () => {
+  const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
+  const workspacePanelRule = css.match(/\.media-workspace-panel\s*\{([\s\S]*?)\}/);
+  const subpanelRule = css.match(/\.media-subpanel\s*\{([\s\S]*?)\}/);
+
+  assert.ok(workspacePanelRule, "media workspace panel rule is missing");
+  assert.match(workspacePanelRule[1], /height:\s*100%;/);
+  assert.match(workspacePanelRule[1], /overflow:\s*hidden;/);
+  assert.ok(subpanelRule, "media subpanel rule is missing");
+  assert.match(subpanelRule[1], /height:\s*100%;/);
+  assert.match(subpanelRule[1], /overflow:\s*hidden;/);
+  assert.match(subpanelRule[1], /grid-template-rows:\s*auto minmax\(0,\s*1fr\) auto;/);
+  assert.match(css, /\.media-result-grid\s*\{[\s\S]*?overflow:\s*auto;/);
+  assert.match(css, /@media all and \(max-height:\s*700px\)[\s\S]*?\.media-search-toolbar\s*\{[\s\S]*?max-height:\s*46vh/);
+});
+
 test("photo media video and GIF cards play seekable previews on hover and keyboard focus", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const css = fs.readFileSync(path.join(repoRoot, "client", "styles.css"), "utf8");
@@ -6118,7 +6138,7 @@ test("TTS result list presents clearer file identity and primary actions", () =>
   assert.match(css, /\.tts-result-path\s*\{/);
 });
 
-test("subtitle, local TTS, and cloud TTS use isolated managed Python venvs", () => {
+test("subtitle, local TTS, and cloud TTS use one shared managed Python runtime", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const whisperMatch = js.match(/function managedWhisperxPythonPath\(\) \{([\s\S]*?)\n  \}/);
   const ttsMatch = js.match(/function managedTtsPythonPath\(\) \{([\s\S]*?)\n  \}/);
@@ -6126,7 +6146,7 @@ test("subtitle, local TTS, and cloud TTS use isolated managed Python venvs", () 
   const cloudMatch = js.match(/function managedCloudTtsPythonPath\(\) \{([\s\S]*?)\n  \}/);
 
   assert.match(js, /function managedComponentPythonPath\(componentName\)/);
-  assert.match(js, /node\.path\.join\(root, "envs", componentName, "\.venv"/);
+  assert.match(js, /node\.path\.join\(root, "runtime", "shared-python", "python\.exe"/);
   assert.ok(whisperMatch, "managed WhisperX Python path function is missing");
   assert.ok(ttsMatch, "managed TTS Python path function is missing");
   assert.ok(cloudMatch, "managed cloud TTS Python path function is missing");

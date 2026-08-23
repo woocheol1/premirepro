@@ -1,4 +1,16 @@
 .utility-cutout-panel {
+  --cutout-space-1: 4px;
+  --cutout-space-2: 6px;
+  --cutout-space-3: 8px;
+  --cutout-space-4: 10px;
+  --cutout-control-height: 30px;
+  --cutout-compact-control-height: 28px;
+  --cutout-radius-compact: 4px;
+  --cutout-radius-control: 6px;
+  --cutout-radius-panel: 8px;
+  --cutout-font-control: 10.5px;
+  --cutout-motion-fast: 140ms;
+  --cutout-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   min-width: 0;
   height: 100%;
   overflow: auto;
@@ -10,7 +22,6 @@
   padding: 10px;
 }
 .cutout-header,
-.cutout-settings,
 .cutout-progress,
 .cutout-actions {
   border: 1px solid var(--line);
@@ -77,6 +88,77 @@
 .cutout-status-badge.checking { border-color: var(--cyan); color: var(--cyan); }
 .cutout-status-badge.missing { border-color: var(--danger); color: var(--danger); }
 
+.cutout-mode-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--cutout-space-4);
+  min-width: 0;
+  padding: var(--cutout-space-3) var(--cutout-space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--cutout-radius-panel);
+  background: var(--surface);
+}
+
+.cutout-quality-control {
+  display: flex;
+  align-items: center;
+  gap: var(--cutout-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cutout-control-label {
+  flex: 0 0 auto;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--cutout-font-control);
+  font-weight: 800;
+}
+
+.cutout-quality-segment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(88px, 1fr));
+  gap: var(--cutout-space-1);
+  min-width: 0;
+  padding: var(--cutout-space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--cutout-radius-panel);
+  background: var(--surface-2);
+}
+
+.cutout-quality-segment button {
+  display: grid;
+  gap: var(--cutout-space-1);
+  min-height: var(--cutout-control-height);
+  padding: var(--cutout-space-1) var(--cutout-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--cutout-radius-control);
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+}
+
+.cutout-quality-segment button strong { font-size: var(--cutout-font-control); }
+.cutout-quality-segment button small { font-size: 9px; line-height: 1.25; }
+.cutout-quality-segment button.active { border-color: var(--accent); background: var(--surface-3); color: var(--text); }
+
+.cutout-brush-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--cutout-space-3);
+  min-width: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cutout-brush-toggle input { accent-color: var(--accent); }
+.cutout-brush-toggle span { display: grid; gap: var(--cutout-space-1); }
+.cutout-brush-toggle strong { font-size: var(--cutout-font-control); }
+.cutout-brush-toggle small { color: var(--muted); font-size: 9px; line-height: 1.25; }
+
 .cutout-preview-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -96,6 +178,15 @@
 
 .cutout-input-card { grid-template-rows: auto auto minmax(220px, 1fr) auto; }
 .cutout-result-card { grid-template-rows: auto minmax(220px, 1fr) auto auto; }
+
+.cutout-preview-grid.editor-expanded .cutout-input-card {
+  grid-column: 1 / -1;
+  grid-template-rows: auto auto clamp(360px, 70vh, 720px) auto;
+}
+
+.cutout-preview-grid.editor-expanded .cutout-result-card {
+  display: none;
+}
 
 .cutout-preview-card > header,
 .cutout-preview-card > footer {
@@ -156,6 +247,52 @@
   color: var(--accent);
 }
 
+.utility-cutout-panel button {
+  transition: background-color var(--cutout-motion-fast) var(--cutout-ease-out),
+    border-color var(--cutout-motion-fast) var(--cutout-ease-out),
+    color var(--cutout-motion-fast) var(--cutout-ease-out),
+    transform var(--cutout-motion-fast) var(--cutout-ease-out);
+}
+
+.cutout-editor-toolbar button,
+.cutout-actions button {
+  box-sizing: border-box;
+  min-height: var(--cutout-control-height);
+  border-radius: var(--cutout-radius-control);
+  font-size: var(--cutout-font-control);
+  font-weight: 800;
+}
+
+.cutout-tool-segment {
+  gap: var(--cutout-space-1);
+  padding: var(--cutout-space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--cutout-radius-panel);
+  background: var(--surface);
+}
+
+.cutout-tool-segment .cutout-tool-button {
+  min-height: var(--cutout-compact-control-height);
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.cutout-tool-segment .cutout-tool-button.active {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.cutout-icon-button {
+  flex: 0 0 var(--cutout-control-height);
+  width: var(--cutout-control-height);
+  padding: 0;
+}
+
+.cutout-quiet-button { color: var(--muted); }
+.cutout-focus-button.active { border-color: var(--accent); background: var(--surface-2); color: var(--text); }
+
 .cutout-brush-size {
   display: grid;
   flex: 1 1 160px;
@@ -170,7 +307,12 @@
 .cutout-brush-size input { min-width: 64px; width: 100%; }
 .cutout-brush-size output,
 .cutout-zoom-tools output { color: var(--text); font-size: 9px; font-variant-numeric: tabular-nums; }
-.cutout-zoom-tools { margin-left: 0; }
+.cutout-zoom-tools {
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-left: 0;
+}
 .cutout-zoom-tools output { min-width: 36px; text-align: center; }
 
 .cutout-stage-view {
@@ -281,7 +423,7 @@
   background-size: 16px 16px;
 }
 
-.cutout-stage-view img {
+.cutout-stage-view > img {
   width: 100%;
   height: 100%;
   max-height: 420px;
@@ -310,26 +452,6 @@
   outline-offset: -4px;
 }
 
-.cutout-settings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 8px;
-  padding: 10px;
-}
-
-.cutout-setting {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.cutout-setting strong,
-.cutout-setting output { color: var(--text); font-size: 11px; }
-.cutout-setting input[type="number"] { width: 100%; min-width: 0; }
-.cutout-setting.check { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-
 .cutout-actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
@@ -338,14 +460,57 @@
 }
 
 .cutout-actions button {
+  height: var(--cutout-control-height);
   min-width: 0;
+  padding: 0 var(--cutout-space-4);
   word-break: keep-all;
 }
 .cutout-actions .primary-action { border-color: var(--accent); }
+.cutout-action-input { border-color: var(--line-strong); background: var(--surface-2); color: var(--text); }
+.cutout-action-input-primary { border-color: var(--accent); }
+.utility-cutout-panel .cutout-action-run {
+  min-height: var(--cutout-control-height) !important;
+  border-color: var(--accent);
+}
+.cutout-action-timeline { border-color: var(--cyan); color: var(--cyan); }
+
+.utility-cutout-panel button:not(:disabled):hover {
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.utility-cutout-panel .cutout-action-input-primary:not(:disabled):hover,
+.utility-cutout-panel .cutout-action-run:not(:disabled):hover,
+.utility-cutout-panel .cutout-tool-button.active:not(:disabled):hover,
+.utility-cutout-panel .cutout-focus-button.active:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.utility-cutout-panel .cutout-action-timeline:not(:disabled):hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.utility-cutout-panel button:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: 2px;
+}
 
 .cutout-progress {
+  display: grid;
+  gap: var(--cutout-space-3);
   padding: 10px;
 }
+
+.cutout-progress-meter { display: grid; gap: var(--cutout-space-2); min-width: 0; }
+.cutout-progress-track { height: var(--cutout-space-2); overflow: hidden; border-radius: var(--cutout-radius-compact); background: var(--surface-3); }
+.cutout-progress-track span { display: block; width: 0%; height: 100%; background: var(--cyan); transition: width var(--cutout-motion-fast) var(--cutout-ease-out); }
+.cutout-progress-meter.complete .cutout-progress-track span { background: var(--green); }
+.cutout-progress-meter.error .cutout-progress-track span { background: var(--danger); }
+.cutout-progress-copy { display: flex; align-items: center; justify-content: space-between; gap: var(--cutout-space-3); min-width: 0; }
+.cutout-progress-copy strong { min-width: 0; color: var(--muted); font-size: var(--cutout-font-control); line-height: 1.35; }
+.cutout-progress-copy output { flex: 0 0 auto; color: var(--text); font-size: var(--cutout-font-control); font-variant-numeric: tabular-nums; }
 
 .cutout-stage-list {
   display: grid;
@@ -387,10 +552,11 @@
 .cutout-panel-status.error { color: var(--danger); }
 @media (max-width: 820px) {
   .cutout-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cutout-mode-controls { grid-template-columns: minmax(0, 1fr) auto; }
+  .cutout-mode-controls > .cutout-quiet-button { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .cutout-preview-grid,
-  .cutout-settings { grid-template-columns: minmax(0, 1fr); }
+  .cutout-preview-grid { grid-template-columns: minmax(0, 1fr); }
   .cutout-preview-card { min-height: 260px; }
   .cutout-stage-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cutout-editor-toolbar { flex-wrap: wrap; }
@@ -401,7 +567,11 @@
 @media (max-width: 520px) {
   .cutout-header { display: grid; }
   .cutout-statuses { justify-content: flex-start; }
+  .cutout-mode-controls,
+  .cutout-quality-control { grid-template-columns: minmax(0, 1fr); }
+  .cutout-mode-controls { display: grid; align-items: stretch; }
+  .cutout-quality-control { display: grid; }
+  .cutout-quality-segment { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cutout-actions,
   .cutout-stage-list { grid-template-columns: minmax(0, 1fr); }
-  .cutout-actions #installCutoutRuntimeButton { grid-column: auto; }
 }

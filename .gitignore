@@ -44,6 +44,10 @@ coverage/
 playwright-report/
 test-results/
 
+# Generated release and native build artifacts
+dist/
+native/zoom-effect/build/
+
 # Local development state
 .debug
 .debug-journal.md

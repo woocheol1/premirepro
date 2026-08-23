@@ -1,0 +1,70 @@
+Installer/runtime completion validation (2026-08-23)
+
+TDD red phase:
+  node --test tests/install-scripts.test.js
+  25 tests: 22 passed, 3 failed (new TTS engine probe, WhisperX status isolation, and payload requirements contracts).
+
+TDD green phase:
+  node --test tests/install-scripts.test.js tests/runtime-layout-install.test.js tests/tts-engine-install.test.js tests/tts-cloud-runtime-install.test.js tests/subtitle-engine-install.test.js
+  46 tests: 46 passed, 0 failed.
+
+PowerShell parser:
+  Windows PowerShell Parser.ParseFile over all 11 owned .ps1 files.
+  PASS: build-windows-installer.ps1
+  PASS: setup-tf-agent.ps1
+  PASS: runtime-common.ps1
+  PASS: install-ffmpeg.ps1
+  PASS: install-whisperx.ps1
+  PASS: install-supertone3-tts.ps1
+  PASS: install-cloud-tts.ps1
+  PASS: install-background-removal.ps1
+  PASS: install-premiere-agent.ps1
+  PASS: package-premiere-agent.ps1
+  PASS: verify-premiere-agent-package.ps1
+
+WhisperX status scenario:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-whisperx.ps1 -Mode Status
+  exit 0
+  [WhisperX Status] READY: Managed WhisperX venv, CUDA runtime, shared FFmpeg, worker, runner, and Korean model snapshots are ready.
+
+TTS status scenario:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-supertone3-tts.ps1 -Mode Status
+  exit 0
+  [TF agent TTS] READY: Supertonic engine, CUDA provider, and samples are ready.
+
+Setup Center healthy scenario:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-tf-agent.ps1 -Mode Status
+  exit 0; table reports WhisperX OK and TTS engine OK.
+
+Setup Center unhealthy child-isolation scenario:
+  setup-tf-agent.ps1 -Mode Status with LOCALAPPDATA redirected to a unique empty temp root.
+  wrapper exit 0; table reports WhisperX NEEDS SETUP with [WhisperX Status] MISSING and TTS NEEDS SETUP with [TF agent TTS] MISSING; AFTER_SETUP_STATUS printed.
+
+Diff validation:
+  git diff --check
+  exit 0 (only pre-existing Git line-ending warnings were printed).
+
+Review-blocker completion (2026-08-23):
+  TDD red: node --test tests/install-scripts.test.js
+  27 tests: 23 passed, 4 failed (TTS nonmutation, offline WhisperX prepare, partial repair, and worker payload contracts).
+
+  TDD green/final targeted suite:
+  node --test tests/install-scripts.test.js tests/runtime-layout-install.test.js tests/tts-engine-install.test.js tests/tts-cloud-runtime-install.test.js tests/subtitle-engine-install.test.js
+  48 tests: 48 passed, 0 failed.
+
+  Partial WhisperX repair ordering contract:
+  red against the previous branch: CUDA repair ordering assertion failed; green after fix: force-reinstall -> Ensure-CudaPyTorchForWhisperX -> compatibility verification.
+
+  TTS live status/nonmutation:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-supertone3-tts.ps1 -Mode Status
+  exit 0; READY: Supertonic engine, CUDA provider, and samples are ready.
+  fixed probe file before=False after=False; sample hashes unchanged=True; runtime-state hash unchanged=True.
+
+  WhisperX live status/nonmutation:
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-whisperx.ps1 -Mode Status
+  exit 0; READY: managed WhisperX venv, CUDA runtime, shared FFmpeg, worker, runner, and offline-prepared Korean model engines.
+  runtime-state, runner, and install-log hashes unchanged=True.
+
+  Empty-runtime Setup Center:
+  setup-tf-agent.ps1 -Mode Status with LOCALAPPDATA redirected to a unique empty temp root
+  wrapper exit 0; WhisperX and TTS report NEEDS SETUP with child MISSING details; AFTER_SETUP_STATUS printed.

@@ -174,6 +174,43 @@ test("audio utility resolves the active sequence's live selection before applyin
   assert.equal(response.data.results[0].clips[0].audioTrackIndex, 0);
 });
 
+test("audio utility applies only to the selected clip when adjacent clips share the same source", () => {
+  const sandbox = createHost({ selectVideo: true });
+  const sequence = sandbox.app.project.activeSequence;
+  const selectedClip = sequence.audioTracks[0].clips[0];
+  const selectedVideoClip = sequence.videoTracks[0].clips[0];
+  const beforeClip = Object.assign({}, selectedClip, {
+    nodeId: "audio-before",
+    start: { seconds: 2 },
+    end: { seconds: 12 },
+    inPoint: { seconds: 0 },
+    outPoint: { seconds: 10 },
+    components: []
+  });
+  const afterClip = Object.assign({}, selectedClip, {
+    nodeId: "audio-after",
+    start: { seconds: 22 },
+    end: { seconds: 32 },
+    inPoint: { seconds: 20 },
+    outPoint: { seconds: 30 },
+    components: []
+  });
+  sequence.audioTracks[0].clips = [beforeClip, selectedClip, afterClip];
+  sequence.getSelection = () => [selectedVideoClip, selectedClip];
+
+  const response = JSON.parse(sandbox.PremiereAgent.applyActions(JSON.stringify({
+    actions: [
+      { type: "inspectSelectedAudioClips" },
+      { type: "applyAudioSpeedPitch", speedPercent: 140, pitchRatio: 0.71 }
+    ]
+  })));
+
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.results[0].selectedCount, 1);
+  assert.equal(response.data.results[0].clips[0].clipIndex, 1);
+  assert.equal(response.data.results[1].selectedCount, 1);
+});
+
 test("audio utility follows the focused nested timeline when the public active sequence is stale staging", () => {
   const sandbox = createHost({ selectVideo: true, stalePublicActive: true });
   const listed = JSON.parse(sandbox.PremiereAgent.listProjectSequences(JSON.stringify({

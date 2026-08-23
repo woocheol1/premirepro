@@ -29,9 +29,8 @@ test("settings opens with one runtime health center and a serialized automatic r
   assert.match(js, /runSetupCenterMode\("RuntimeStatus"/);
   assert.match(js, /runSetupCenterMode\("RepairRuntimes"/);
   assert.match(js, /function openSettingsPanel\(\)[\s\S]*refreshRuntimeSetupStatus\(\)/);
-  assert.match(js, /function openCutoutRuntimeSettings\(\)/);
-  assert.match(js, /data-runtime-component=.?cutout/);
-  assert.match(js, /openRuntimeSettings:\s*openCutoutRuntimeSettings/);
+  assert.doesNotMatch(html, /id="installCutoutRuntimeButton"|설정에서 엔진 확인/);
+  assert.doesNotMatch(js, /function openCutoutRuntimeSettings\(\)|openRuntimeSettings:\s*openCutoutRuntimeSettings/);
   assert.match(js, /runtimeSetupBusy/);
   assert.match(js, /state\.subtitleInstallProcess\s*\|\|\s*state\.ttsInstallProcess/);
   assert.match(js, /function installWhisperxFromPanel\(\)[\s\S]*state\.runtimeSetupBusy/);

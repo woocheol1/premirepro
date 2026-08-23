@@ -259,7 +259,7 @@ test("setup center defaults to one automatic full dependency flow", () => {
   assert.match(text, /function Get-SetupStatus/);
   assert.match(text, /function Get-LegacyManagedPythonPath/);
   assert.match(text, /tools\\python\\\.venv/);
-  assert.match(text, /Test-PythonModulesInstalled -Modules @\("whisperx"\) -Component "whisperx" -PythonPath \$pythonPath/);
+  assert.match(text, /function Get-WhisperXStatus/);
   assert.match(text, /function Show-StatusTable/);
   assert.match(text, /function Show-SetupMenu/);
   assert.match(text, /function Install-Panel/);
@@ -358,6 +358,130 @@ test("setup center defaults to one automatic full dependency flow", () => {
   assert.doesNotMatch(automaticSetup[1], /Install-NodeRuntime -AssumeYes/);
 });
 
+test("Given an existing TTS venv, When SetupAll checks readiness, Then it verifies the GPU engine before skipping", () => {
+  const setup = fs.readFileSync(path.join(repoRoot, "setup-tf-agent.ps1"), "utf8");
+  const ttsInstaller = fs.readFileSync(path.join(repoRoot, "install-supertone3-tts.ps1"), "utf8");
+  const statusMatch = setup.match(/function Get-TtsStatus \{([\s\S]*?)\n\}/);
+  const engineReadyMatch = ttsInstaller.match(/function Test-TtsEngineReady \{([\s\S]*?)\n\}\n\nfunction Test-TtsSamplesReady/);
+  const pythonCodeResultMatch = ttsInstaller.match(/function Invoke-PythonCodeResult \{([\s\S]*?)\n\}\n\nfunction Find-Python/);
+  const ttsStatusStart = ttsInstaller.lastIndexOf('if ($Mode -eq "Status")');
+  const ttsInstallStart = ttsInstaller.indexOf('$runtimeMutex = Enter-TFAgentRuntimeMutation', ttsStatusStart);
+  const ttsStatusBlock = ttsInstaller.slice(ttsStatusStart, ttsInstallStart);
+
+  assert.ok(statusMatch, "Get-TtsStatus is missing");
+  assert.ok(engineReadyMatch, "Test-TtsEngineReady is missing");
+  assert.ok(pythonCodeResultMatch, "Invoke-PythonCodeResult is missing");
+  assert.ok(ttsStatusStart >= 0 && ttsInstallStart > ttsStatusStart, "TTS status branch is missing");
+  assert.match(statusMatch[1], /install-supertone3-tts\.ps1/);
+  assert.match(statusMatch[1], /Invoke-CaptureResult/);
+  assert.match(statusMatch[1], /powershell\.exe/);
+  assert.match(statusMatch[1], /"-File",\s*\$script/);
+  assert.match(statusMatch[1], /\$result\.ExitCode/);
+  assert.doesNotMatch(statusMatch[1], /& \$script -Mode Status/);
+  assert.match(ttsInstaller, /ValidateSet\("Status", "Install"\)/);
+  assert.match(ttsInstaller, /if \(\$Mode -eq "Status"\)/);
+  assert.match(ttsInstaller, /Test-TtsEngineReady/);
+  assert.match(ttsInstaller, /Test-TtsSamplesReady/);
+  assert.match(engineReadyMatch[1], /from supertonic import TTS/);
+  assert.match(engineReadyMatch[1], /TTS\(model="supertonic-3"\)/);
+  assert.match(engineReadyMatch[1], /session_providers/);
+  assert.match(engineReadyMatch[1], /tts\.model\.dp_ort\.get_providers\(\)/);
+  assert.match(engineReadyMatch[1], /tts\.model\.text_enc_ort\.get_providers\(\)/);
+  assert.match(engineReadyMatch[1], /tts\.model\.vector_est_ort\.get_providers\(\)/);
+  assert.match(engineReadyMatch[1], /tts\.model\.vocoder_ort\.get_providers\(\)/);
+  assert.match(engineReadyMatch[1], /all\("CUDAExecutionProvider" in item for item in session_providers\)/);
+  assert.match(pythonCodeResultMatch[1], /ToBase64String/);
+  assert.match(pythonCodeResultMatch[1], /&\s*\$PythonPath\s+"-c"/);
+  assert.doesNotMatch(engineReadyMatch[1], /Invoke-PythonScript/);
+  assert.doesNotMatch(engineReadyMatch[1], /synthesize|soundfile|\.wav|write\(/i);
+  assert.doesNotMatch(ttsStatusBlock, /Set-Content|Remove-Item|Set-TFAgentComponentState|Invoke-PythonScript|pip\s+install|synthesize|save_audio/i);
+});
+
+test("Given WhisperX is partially installed, When SetupAll checks readiness, Then it uses isolated full-runtime status without mutation", () => {
+  const setup = fs.readFileSync(path.join(repoRoot, "setup-tf-agent.ps1"), "utf8");
+  const whisperInstaller = fs.readFileSync(path.join(repoRoot, "install-whisperx.ps1"), "utf8");
+  const statusMatch = setup.match(/function Get-WhisperXStatus \{([\s\S]*?)\n\}\n\nfunction Get-TtsStatus/);
+  const statusBranchStart = whisperInstaller.lastIndexOf('if ($Mode -eq "Status")');
+  const installMutationStart = whisperInstaller.indexOf('New-Item -ItemType Directory -Force -Path $toolRoot');
+  const runtimeStatusMatch = whisperInstaller.match(/function Test-WhisperXRuntimeReady \{([\s\S]*?)\n\}\n\n/);
+  const offlinePrepareMatch = whisperInstaller.match(/function Test-WhisperXOfflinePrepare \{([\s\S]*?)\n\}\n\nfunction Test-WhisperXRuntimeReady/);
+  const whisperStatusBlock = whisperInstaller.slice(statusBranchStart, installMutationStart);
+
+  assert.ok(statusMatch, "Get-WhisperXStatus is missing");
+  assert.ok(runtimeStatusMatch, "Test-WhisperXRuntimeReady is missing");
+  assert.ok(offlinePrepareMatch, "Test-WhisperXOfflinePrepare is missing");
+  assert.match(statusMatch[1], /install-whisperx\.ps1/);
+  assert.match(statusMatch[1], /Invoke-CaptureResult/);
+  assert.match(statusMatch[1], /powershell\.exe/);
+  assert.match(statusMatch[1], /"-File",\s*\$script/);
+  assert.match(statusMatch[1], /\$result\.ExitCode/);
+  assert.doesNotMatch(statusMatch[1], /& \$script -Mode Status/);
+  assert.match(whisperInstaller, /ValidateSet\("Status", "Install"\)/);
+  assert.match(whisperInstaller, /if \(\$Mode -eq "Status"\)/);
+  assert.ok(statusBranchStart >= 0 && statusBranchStart < installMutationStart, "WhisperX status must run before install mutations");
+  assert.match(whisperInstaller, /Test-WhisperXModelsPrefetched/);
+  assert.match(runtimeStatusMatch[1], /Test-Path -LiteralPath \$venvPython/);
+  assert.match(runtimeStatusMatch[1], /Test-WhisperXInstalled/);
+  assert.match(runtimeStatusMatch[1], /Test-NvidiaGpu/);
+  assert.match(runtimeStatusMatch[1], /Test-CudaPyTorch/);
+  assert.match(runtimeStatusMatch[1], /Get-ManagedFfmpegPath/);
+  assert.match(runtimeStatusMatch[1], /Test-FfmpegAvailable/);
+  assert.match(runtimeStatusMatch[1], /whisperx-worker\.py/);
+  assert.match(whisperInstaller, /Join-Path \$toolRoot "whisperx\.cmd"/);
+  assert.match(runtimeStatusMatch[1], /\$runnerCmd/);
+  assert.match(runtimeStatusMatch[1], /Test-WhisperXModelsPrefetched/);
+  assert.match(runtimeStatusMatch[1], /Test-WhisperXOfflinePrepare/);
+  assert.match(offlinePrepareMatch[1], /whisperx-worker\.py/);
+  assert.match(offlinePrepareMatch[1], /action":"prepare"/);
+  assert.match(offlinePrepareMatch[1], /HF_HUB_OFFLINE/);
+  assert.match(offlinePrepareMatch[1], /TRANSFORMERS_OFFLINE/);
+  assert.match(offlinePrepareMatch[1], /HF_DATASETS_OFFLINE/);
+  assert.match(offlinePrepareMatch[1], /TF_AGENT_WHISPERX_MODEL_ROOT/);
+  assert.match(offlinePrepareMatch[1], /LASTEXITCODE/);
+  assert.match(offlinePrepareMatch[1], /type.*result/);
+  assert.doesNotMatch(whisperStatusBlock, /Set-TFAgentComponentState|New-Item|Set-Content|Remove-Item|pip\s+install|Install-Ffmpeg/);
+});
+
+test("Given WhisperX find_spec succeeds but runtime imports fail, When Install runs, Then it force-reinstalls the package before verification", () => {
+  const whisperInstaller = fs.readFileSync(path.join(repoRoot, "install-whisperx.ps1"), "utf8");
+  const repairPredicate = whisperInstaller.match(/function Test-WhisperXPackageCompatible \{([\s\S]*?)\n\}\n\n/);
+  const existingInstallBlock = whisperInstaller.match(/\$whisperxInstalled = Test-WhisperXInstalled([\s\S]*?)\nif \(!\$whisperxInstalled\)/);
+
+  assert.ok(repairPredicate, "Test-WhisperXPackageCompatible is missing");
+  assert.ok(existingInstallBlock, "existing WhisperX install branch is missing");
+  assert.match(repairPredicate[1], /Test-WhisperXImports/);
+  assert.match(repairPredicate[1], /Test-CudaPyTorch/);
+  assert.match(existingInstallBlock[1], /Test-WhisperXPackageCompatible/);
+  assert.match(existingInstallBlock[1], /--force-reinstall/);
+  assert.match(existingInstallBlock[1], /whisperxPackage/);
+  const forceReinstallIndex = existingInstallBlock[1].indexOf("--force-reinstall");
+  const postResolutionCudaRepairIndex = existingInstallBlock[1].indexOf("Ensure-CudaPyTorchForWhisperX");
+  assert.ok(forceReinstallIndex >= 0, "partial repair must force-reinstall WhisperX");
+  assert.ok(postResolutionCudaRepairIndex > forceReinstallIndex, "CUDA repair must run after WhisperX dependency resolution");
+  assert.doesNotMatch(existingInstallBlock[1].slice(0, forceReinstallIndex), /Install-PyTorch|Ensure-CudaPyTorchForWhisperX/);
+  assert.doesNotMatch(existingInstallBlock[1], /WhisperX is already installed in the managed environment\.[\s\S]*?exit 0/);
+});
+
+test("Given a packaged cloud TTS worker, When package verification runs, Then requirements.txt is a required payload file", () => {
+  const verifier = fs.readFileSync(path.join(repoRoot, "verify-premiere-agent-package.ps1"), "utf8");
+  const requiredFilesMatch = verifier.match(/\$requiredFiles = @\(([\s\S]*?)\n\)/);
+
+  assert.ok(requiredFilesMatch, "required package file list is missing");
+  assert.match(requiredFilesMatch[1], /client\\tts-provider-worker\\requirements\.txt/);
+  assert.match(verifier, /function Assert-RequiredFiles/);
+  assert.match(verifier, /Assert-RequiredFiles -Root \$packageRoot/);
+});
+
+test("Given a packaged WhisperX worker, When package verification runs, Then removing the worker would fail the required-file check", () => {
+  const verifier = fs.readFileSync(path.join(repoRoot, "verify-premiere-agent-package.ps1"), "utf8");
+  const requiredFilesMatch = verifier.match(/\$requiredFiles = @\(([\s\S]*?)\n\)/);
+
+  assert.ok(requiredFilesMatch, "required package file list is missing");
+  assert.match(requiredFilesMatch[1], /client\\whisperx-worker\.py/);
+  assert.match(verifier, /function Assert-RequiredFiles/);
+  assert.match(verifier, /foreach \(\$relativePath in \$requiredFiles\)/);
+});
+
 test("Windows installer builder uses Inno Setup over the verified package payload", () => {
   const buildScript = fs.readFileSync(path.join(repoRoot, "build-windows-installer.ps1"), "utf8");
   const innoScript = fs.readFileSync(path.join(repoRoot, "installer", "TF-agent.iss"), "utf8");
@@ -400,12 +524,38 @@ test("Windows installer builder uses Inno Setup over the verified package payloa
   assert.match(innoScript, /SetupScript := ExpandConstant\('\{app\}\\payload\\setup-tf-agent\.ps1'\)/);
   assert.match(innoScript, /-Mode SetupAll/);
   assert.match(innoScript, /ewWaitUntilTerminated/);
+  assert.equal(
+    (innoScript.match(/ExecAsOriginalUser\(PowerShellPath/g) || []).length,
+    3,
+    "per-user panel, bundled runtime, and final status setup must run with the original user's credentials",
+  );
+  assert.doesNotMatch(innoScript, /Exec\(PowerShellPath/);
   assert.match(innoScript, /ResultCode <> 0/);
   assert.match(innoScript, /RaiseException/);
   assert.match(innoScript, /UninstallDelete/);
   assert.match(innoScript, /native\\TFZoomEffect\.prm/);
   assert.match(innoScript, /\{commonpf64\}\\Adobe\\Common\\Plug-ins\\7\.0\\MediaCore\\TF Agent/);
   assert.doesNotMatch(innoScript, /C:\\Users\\/i);
+});
+
+test("Given long runtime checks, When the installer reaches setup, Then users see live staged progress", () => {
+  const innoScript = fs.readFileSync(path.join(repoRoot, "installer", "TF-agent.iss"), "utf8");
+  const setupScript = fs.readFileSync(path.join(repoRoot, "setup-tf-agent.ps1"), "utf8");
+  const automaticSetupStart = setupScript.indexOf("function Invoke-AutomaticSetup");
+  const firstComponentCheck = setupScript.indexOf('Invoke-RequiredSetupStep -Name "TF agent panel"', automaticSetupStart);
+  const firstStatusTable = setupScript.indexOf("Show-StatusTable", automaticSetupStart);
+
+  assert.match(innoScript, /WizardForm\.StatusLabel\.Caption := 'Preparing TF agent runtimes/);
+  assert.match(
+    innoScript,
+    /WizardForm\.Hide;[\s\S]*ExecAsOriginalUser\(PowerShellPath[\s\S]*SW_SHOWNORMAL[\s\S]*WizardForm\.Show;[\s\S]*WizardForm\.BringToFront;/,
+  );
+  assert.match(setupScript, /Write-Setup "CHECK \[1\/7\] TF agent panel"/);
+  assert.match(setupScript, /Write-Setup "CHECK \[7\/7\] Typecast\/ElevenLabs runtime"/);
+  assert.match(setupScript, /Write-Setup "FINAL CHECK:/);
+  assert.ok(automaticSetupStart >= 0, "automatic setup function is missing");
+  assert.ok(firstComponentCheck > automaticSetupStart, "component checks are missing");
+  assert.ok(firstStatusTable > firstComponentCheck, "a silent full status sweep must not run before component progress starts");
 });
 
 test("distribution guide documents automatic base installation and state-driven setup", () => {
@@ -440,6 +590,15 @@ test("distribution guide documents automatic base installation and state-driven 
   assert.match(text, /Confirm `TF agent Automatic Setup and Repair` is available/);
   assert.match(text, /Confirm healthy runtimes are skipped/);
   assert.match(text, /path with spaces/);
+});
+
+test("Given a clean Windows PC, When reading engine setup requirements, Then docs require only managed runtime bootstrap", () => {
+  const text = fs.readFileSync(path.join(repoRoot, "docs", "DISTRIBUTION_GUIDE.md"), "utf8");
+
+  assert.match(text, /private Python 3\.11.*installed automatically by pinned `uv`/);
+  assert.match(text, /No preinstalled Python or manual per-venv installation is required/i);
+  assert.doesNotMatch(text, /Automatic setup expects:\s+- Python installed and discoverable from the user environment/);
+  assert.doesNotMatch(text, /Automatic setup expects:\s+- Python installed and discoverable from the user environment[\s\S]*?local virtual environment under the TF agent tools folder/);
 });
 
 test("Korean manual install guide lists files links order and checks", () => {

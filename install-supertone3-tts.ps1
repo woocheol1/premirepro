@@ -1,4 +1,6 @@
 param(
+  [ValidateSet("Status", "Install")]
+  [string]$Mode = "Install",
   [string]$PythonVersion = "3.11",
   [switch]$Repair
 )
@@ -32,11 +34,16 @@ $ttsSampleManifestName = "samples-manifest.json"
 $runtimeMutex = $null
 
 trap {
+  $errorMessage = $_.Exception.Message
+  if ($Mode -eq "Status") {
+    Write-Host "[TF agent TTS] MISSING: status probe failed: $errorMessage"
+    exit 1
+  }
   Write-Host ""
-  Write-Step ("TTS setup could not finish: " + $_.Exception.Message)
+  Write-Step ("TTS setup could not finish: " + $errorMessage)
   Write-Step "The base Premiere panel is still installed and usable."
   Write-Step "Guide: docs\INSTALL-MANUAL-KO.md"
-  try { Set-TFAgentComponentState -Name "supertonic" -Ready $false -Version ([string] $runtimeLock.python_packages.supertonic) -Detail $_.Exception.Message | Out-Null } catch {}
+  try { Set-TFAgentComponentState -Name "supertonic" -Ready $false -Version ([string] $runtimeLock.python_packages.supertonic) -Detail $errorMessage | Out-Null } catch {}
   Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
   exit 1
 }
@@ -78,6 +85,24 @@ function Invoke-PythonScript {
   }
 }
 
+function Invoke-PythonCodeResult {
+  param(
+    [string]$PythonPath,
+    [string]$Code
+  )
+  try {
+    $encodedCode = [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Code))
+    $bootstrap = "import base64; exec(compile(base64.b64decode('$encodedCode'), '<tf-agent-probe>', 'exec'))"
+    $output = @(& $PythonPath "-c" $bootstrap 2>&1)
+    return @{
+      ExitCode = $LASTEXITCODE
+      Output = (($output | ForEach-Object { [string]$_ }) -join "`n").Trim()
+    }
+  } catch {
+    return @{ ExitCode = 1; Output = $_.Exception.Message }
+  }
+}
+
 function Find-Python {
   $managedPython = Resolve-TFAgentManagedPython
   return @{ File = $managedPython; Args = @() }
@@ -102,11 +127,13 @@ function Resolve-TtsSampleRoot {
 }
 
 function Test-TtsEngineReady {
+  param([switch]$Detailed)
   if (-not (Test-Path -LiteralPath $venvPython)) {
+    if ($Detailed) { return @{ Ready = $false; Detail = "Managed shared Python interpreter is missing: $venvPython" } }
     return $false
   }
   $readyCode = @"
-import contextlib, importlib.util, io, sys
+import contextlib, importlib.util, io, os, sys
 missing = [name for name in ("torch", "supertonic", "onnxruntime") if importlib.util.find_spec(name) is None]
 if missing:
     raise SystemExit(1)
@@ -125,14 +152,36 @@ with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.St
 providers = onnxruntime.get_available_providers()
 if "CUDAExecutionProvider" not in providers:
     raise SystemExit(3)
+os.environ["HF_HUB_OFFLINE"] = "1"
+import supertonic.loader as loader
+loader.DEFAULT_ONNX_PROVIDERS = ["CUDAExecutionProvider"]
+from supertonic import TTS
+with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+    tts = TTS(model="supertonic-3")
+session_providers = [
+    tts.model.dp_ort.get_providers(),
+    tts.model.text_enc_ort.get_providers(),
+    tts.model.vector_est_ort.get_providers(),
+    tts.model.vocoder_ort.get_providers(),
+]
+if not all("CUDAExecutionProvider" in item for item in session_providers):
+    raise SystemExit("TTS sessions did not bind to CUDAExecutionProvider: " + repr(session_providers))
 raise SystemExit(0)
 "@
-  try {
-    Invoke-PythonScript -PythonPath $venvPython -Code $readyCode -Name "test-tts-engine-ready.py"
+  $probe = Invoke-PythonCodeResult -PythonPath $venvPython -Code $readyCode
+  if ($probe.ExitCode -eq 0) {
+    if ($Detailed) { return @{ Ready = $true; Detail = "Supertonic engine and all ONNX sessions are bound to CUDAExecutionProvider." } }
     return $true
-  } catch {
-    return $false
   }
+  $detail = "Supertonic engine probe failed"
+  if ($probe.Output) {
+    $lastProbeLine = (($probe.Output -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -Last 1)
+    if ($lastProbeLine) { $detail += ": $lastProbeLine" }
+  }
+  if ($Detailed) {
+    return @{ Ready = $false; Detail = $detail }
+  }
+  return $false
 }
 
 function Test-TtsSamplesReady {
@@ -182,26 +231,48 @@ $root = Resolve-ManagedRoot
 $venv = Get-TFAgentComponentVenv -Name "supertonic"
 $venvPython = Get-TFAgentComponentPython -Name "supertonic"
 $modelRoot = Get-TFAgentModelRoot -Name "supertonic"
+$env:SUPERTONIC_CACHE_DIR = Join-Path $modelRoot "supertonic3"
 $env:HF_HOME = Join-Path $modelRoot "huggingface"
 $env:TORCH_HOME = Join-Path $modelRoot "torch"
 $env:XDG_CACHE_HOME = Get-TFAgentCacheRoot -Name "supertonic"
+$sampleRoot = Resolve-TtsSampleRoot
+
+if ($Mode -eq "Status") {
+  $statusMutex = $null
+  $statusExitCode = 1
+  try {
+    $statusMutex = Enter-TFAgentRuntimeMutation -TimeoutSeconds 30 -Name "supertonic"
+    $engineStatus = Test-TtsEngineReady -Detailed
+    $samplesReady = Test-TtsSamplesReady -SampleRoot $sampleRoot
+    if ($engineStatus.Ready -and $samplesReady) {
+      Write-Step "READY: Supertonic engine, CUDA provider, and samples are ready."
+      $statusExitCode = 0
+    } else {
+      $detail = if (!$engineStatus.Ready) { $engineStatus.Detail } else { "Required Korean TTS samples are missing or invalid." }
+      Write-Step ("MISSING: " + $detail)
+    }
+  } finally {
+    Exit-TFAgentRuntimeMutation -Mutex $statusMutex
+  }
+  exit $statusExitCode
+}
+
 $runtimeMutex = Enter-TFAgentRuntimeMutation -TimeoutSeconds 30 -Name "supertonic"
 
 if ($Repair -and (Test-Path $venv)) {
-  Write-Step "Repair requested. Reinstalling packages in the isolated Supertonic venv without deleting it."
+  Write-Step "Repair requested. Reinstalling Supertonic packages in shared Python without deleting it."
 }
 
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $python = Find-Python
 $component = Ensure-TFAgentComponentVenv -Name "supertonic"
 $venvPython = $component.Python
-Write-Step ("Using isolated Supertonic venv: " + $venv)
+Write-Step ("Using shared TF agent Python: " + $venv)
 
 if (-not (Test-Path $venvPython)) {
-  throw ("venv python was not created: " + $venvPython)
+  throw ("shared Python was not created: " + $venvPython)
 }
 
-$sampleRoot = Resolve-TtsSampleRoot
 $engineReady = $false
 $samplesReady = $false
 if (-not $Repair) {

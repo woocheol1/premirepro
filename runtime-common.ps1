@@ -20,21 +20,24 @@ function Get-TFAgentRuntimeLock {
 
 function Get-TFAgentComponentRoot {
   param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
-  return Join-Path (Get-TFAgentRoot) ("envs\" + $Name)
+  return Join-Path (Get-TFAgentRoot) ("components\" + $Name)
+}
+
+function Get-TFAgentSharedPythonRoot {
+  return Join-Path (Get-TFAgentRoot) "runtime\shared-python"
 }
 
 function Get-TFAgentComponentVenv {
   param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
-  return Join-Path (Get-TFAgentComponentRoot -Name $Name) ".venv"
+  return Get-TFAgentSharedPythonRoot
 }
 
 function Get-TFAgentComponentPython {
   param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
-  $venv = Get-TFAgentComponentVenv -Name $Name
   if ($env:OS -eq "Windows_NT") {
-    return Join-Path $venv "Scripts\python.exe"
+    return Join-Path (Get-TFAgentSharedPythonRoot) "python.exe"
   }
-  return Join-Path $venv "bin\python"
+  return Join-Path (Get-TFAgentSharedPythonRoot) "bin\python3"
 }
 
 function Get-TFAgentModelRoot {
@@ -69,8 +72,7 @@ function Find-TFAgentFfmpeg {
 
 function Enter-TFAgentRuntimeMutation {
   param([int] $TimeoutSeconds = 10, [string] $Name = "global")
-  $safeName = [regex]::Replace($Name, '[^A-Za-z0-9_.-]', '-')
-  $mutex = New-Object System.Threading.Mutex($false, ("Local\TFAgentRuntimeMutation-" + $safeName))
+  $mutex = New-Object System.Threading.Mutex($false, "Local\TFAgentRuntimeMutation-shared-python")
   if (!$mutex.WaitOne([TimeSpan]::FromSeconds($TimeoutSeconds))) {
     $mutex.Dispose()
     throw "Another TF agent install or repair is already running. Wait for it to finish, then retry."
@@ -218,10 +220,11 @@ function Ensure-TFAgentComponentVenv {
   $python = Get-TFAgentComponentPython -Name $Name
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $venv) | Out-Null
   if (!(Test-Path -LiteralPath $python -PathType Leaf)) {
-    & $uv venv --seed --python $managedPython $venv
-    if ($LASTEXITCODE -ne 0) { throw "uv failed to create the $Name environment at $venv." }
+    $managedRoot = Split-Path -Parent $managedPython
+    New-Item -ItemType Directory -Force -Path $venv | Out-Null
+    Copy-Item -Path (Join-Path $managedRoot "*") -Destination $venv -Recurse -Force
   }
-  if (!(Test-Path -LiteralPath $python -PathType Leaf)) { throw "$Name environment Python was not created: $python" }
+  if (!(Test-Path -LiteralPath $python -PathType Leaf)) { throw "Shared TF agent Python was not created: $python" }
   if (!(Test-TFAgentVenvPip -PythonPath $python)) {
     & $uv pip install --python $python "pip" "wheel" "setuptools<82"
     if ($LASTEXITCODE -ne 0) { throw "uv failed to repair pip in the $Name environment at $venv." }

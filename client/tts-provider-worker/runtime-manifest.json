@@ -4,9 +4,9 @@
   "requirements": "requirements.txt",
   "python": ">=3.10,<3.14",
   "managed_runtime": {
-    "windows": "envs/cloud-tts/.venv/Scripts/python.exe",
-    "macos": "envs/cloud-tts/.venv/bin/python",
-    "linux": "envs/cloud-tts/.venv/bin/python"
+    "windows": "runtime/shared-python/python.exe",
+    "macos": "runtime/shared-python/bin/python3",
+    "linux": "runtime/shared-python/bin/python3"
   },
   "environment": {
     "typecast": "TYPECAST_API_KEY",

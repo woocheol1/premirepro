@@ -1,0 +1,1142 @@
+[
+  {
+    "surface": "folder",
+    "width": 1280,
+    "buttons": {
+      "#openUtilityOrganizationMethodButton": {
+        "height": 28,
+        "clientWidth": 85,
+        "scrollWidth": 85,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#scanUtilityProjectButton": {
+        "height": 30,
+        "clientWidth": 82,
+        "scrollWidth": 82,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#utilityFolderCriteriaTabButton": {
+        "height": 28,
+        "clientWidth": 461,
+        "scrollWidth": 461,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#utilityFolderPreviewTabButton": {
+        "height": 28,
+        "clientWidth": 461,
+        "scrollWidth": 461,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#previewUtilityOrganizationButton": {
+        "height": 30,
+        "clientWidth": 228,
+        "scrollWidth": 228,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    }
+  },
+  {
+    "surface": "folder",
+    "width": 768,
+    "buttons": {
+      "#openUtilityOrganizationMethodButton": {
+        "height": 28,
+        "clientWidth": 85,
+        "scrollWidth": 85,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#scanUtilityProjectButton": {
+        "height": 30,
+        "clientWidth": 82,
+        "scrollWidth": 82,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(43, 48, 49)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#utilityFolderCriteriaTabButton": {
+        "height": 28,
+        "clientWidth": 305,
+        "scrollWidth": 305,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#utilityFolderPreviewTabButton": {
+        "height": 28,
+        "clientWidth": 305,
+        "scrollWidth": 305,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#previewUtilityOrganizationButton": {
+        "height": 30,
+        "clientWidth": 228,
+        "scrollWidth": 228,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768
+    }
+  },
+  {
+    "surface": "folder",
+    "width": 375,
+    "buttons": {
+      "#openUtilityOrganizationMethodButton": {
+        "height": 28,
+        "clientWidth": 223,
+        "scrollWidth": 223,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#scanUtilityProjectButton": {
+        "height": 30,
+        "clientWidth": 223,
+        "scrollWidth": 223,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(43, 48, 49)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#utilityFolderCriteriaTabButton": {
+        "height": 28,
+        "clientWidth": 117,
+        "scrollWidth": 117,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#utilityFolderPreviewTabButton": {
+        "height": 28,
+        "clientWidth": 117,
+        "scrollWidth": 117,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#previewUtilityOrganizationButton": {
+        "height": 30,
+        "clientWidth": 227,
+        "scrollWidth": 227,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 375,
+      "documentWidth": 375,
+      "bodyWidth": 375
+    }
+  },
+  {
+    "surface": "audio",
+    "width": 1280,
+    "buttons": {
+      "#refreshAudioSequencesButton": {
+        "height": 30,
+        "clientWidth": 205,
+        "scrollWidth": 205,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgba(255, 255, 255, 0.043)",
+        "border": "rgba(255, 255, 255, 0.11)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#applyAudioSequenceButton": {
+        "height": 30,
+        "clientWidth": 205,
+        "scrollWidth": 205,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgba(255, 255, 255, 0.043)",
+        "border": "rgba(255, 255, 255, 0.11)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".audio-speed-preset[data-audio-speed-preset='100']": {
+        "height": 28,
+        "clientWidth": 62,
+        "scrollWidth": 62,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".audio-speed-preset[data-audio-speed-preset='90']": {
+        "height": 28,
+        "clientWidth": 62,
+        "scrollWidth": 62,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#applyAudioSpeedPitchButton": {
+        "height": 30,
+        "clientWidth": 597,
+        "scrollWidth": 597,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#toggleAudioPitchGuideButton": {
+        "height": 28,
+        "clientWidth": 70,
+        "scrollWidth": 70,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    }
+  },
+  {
+    "surface": "audio",
+    "width": 768,
+    "buttons": {
+      "#refreshAudioSequencesButton": {
+        "height": 30,
+        "clientWidth": 171,
+        "scrollWidth": 171,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgba(255, 255, 255, 0.043)",
+        "border": "rgba(255, 255, 255, 0.11)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#applyAudioSequenceButton": {
+        "height": 30,
+        "clientWidth": 171,
+        "scrollWidth": 171,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgba(255, 255, 255, 0.043)",
+        "border": "rgba(255, 255, 255, 0.11)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".audio-speed-preset[data-audio-speed-preset='100']": {
+        "height": 28,
+        "clientWidth": 136,
+        "scrollWidth": 136,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".audio-speed-preset[data-audio-speed-preset='90']": {
+        "height": 28,
+        "clientWidth": 136,
+        "scrollWidth": 136,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#applyAudioSpeedPitchButton": {
+        "height": 30,
+        "clientWidth": 338,
+        "scrollWidth": 338,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#toggleAudioPitchGuideButton": {
+        "height": 28,
+        "clientWidth": 70,
+        "scrollWidth": 70,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768
+    }
+  },
+  {
+    "surface": "audio",
+    "width": 375,
+    "buttons": {
+      "#refreshAudioSequencesButton": {
+        "height": 30,
+        "clientWidth": 227,
+        "scrollWidth": 227,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgba(255, 255, 255, 0.043)",
+        "border": "rgba(255, 255, 255, 0.11)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#applyAudioSequenceButton": {
+        "height": 30,
+        "clientWidth": 227,
+        "scrollWidth": 227,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgba(255, 255, 255, 0.043)",
+        "border": "rgba(255, 255, 255, 0.11)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".audio-speed-preset[data-audio-speed-preset='100']": {
+        "height": 28,
+        "clientWidth": 107,
+        "scrollWidth": 107,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".audio-speed-preset[data-audio-speed-preset='90']": {
+        "height": 28,
+        "clientWidth": 107,
+        "scrollWidth": 107,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#applyAudioSpeedPitchButton": {
+        "height": 30,
+        "clientWidth": 219,
+        "scrollWidth": 219,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#toggleAudioPitchGuideButton": {
+        "height": 28,
+        "clientWidth": 219,
+        "scrollWidth": 219,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 375,
+      "documentWidth": 375,
+      "bodyWidth": 375
+    }
+  },
+  {
+    "surface": "frame-ai",
+    "width": 1280,
+    "buttons": {
+      "#addFrameAiReferenceButton": {
+        "height": 30,
+        "clientWidth": 99,
+        "scrollWidth": 99,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#generateFrameAiImageButton": {
+        "height": 30,
+        "clientWidth": 254,
+        "scrollWidth": 254,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#captureFrameAiSourceButton": {
+        "height": 30,
+        "clientWidth": 552,
+        "scrollWidth": 552,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(43, 48, 49)",
+        "border": "rgba(255, 176, 58, 0.72)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#addFrameAiImageButton": {
+        "height": 30,
+        "clientWidth": 552,
+        "scrollWidth": 552,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(86, 199, 216)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    }
+  },
+  {
+    "surface": "frame-ai",
+    "width": 768,
+    "buttons": {
+      "#addFrameAiReferenceButton": {
+        "height": 30,
+        "clientWidth": 99,
+        "scrollWidth": 99,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#generateFrameAiImageButton": {
+        "height": 30,
+        "clientWidth": 602,
+        "scrollWidth": 602,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#captureFrameAiSourceButton": {
+        "height": 30,
+        "clientWidth": 602,
+        "scrollWidth": 602,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(52, 54, 55)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#addFrameAiImageButton": {
+        "height": 30,
+        "clientWidth": 602,
+        "scrollWidth": 602,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(86, 199, 216)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768
+    }
+  },
+  {
+    "surface": "frame-ai",
+    "width": 375,
+    "buttons": {
+      "#addFrameAiReferenceButton": {
+        "height": 30,
+        "clientWidth": 99,
+        "scrollWidth": 99,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#generateFrameAiImageButton": {
+        "height": 30,
+        "clientWidth": 245,
+        "scrollWidth": 245,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#captureFrameAiSourceButton": {
+        "height": 30,
+        "clientWidth": 245,
+        "scrollWidth": 245,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(52, 54, 55)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#addFrameAiImageButton": {
+        "height": 30,
+        "clientWidth": 245,
+        "scrollWidth": 245,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(86, 199, 216)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 375,
+      "documentWidth": 375,
+      "bodyWidth": 375
+    }
+  },
+  {
+    "surface": "media",
+    "width": 1280,
+    "buttons": {
+      "#mediaManualWorkspaceTab": {
+        "height": 28,
+        "clientWidth": 560,
+        "scrollWidth": 560,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaSentenceWorkspaceTab": {
+        "height": 28,
+        "clientWidth": 560,
+        "scrollWidth": 560,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaSearchViewButton": {
+        "height": 28,
+        "clientWidth": 112,
+        "scrollWidth": 112,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".media-type-button[data-media-type='photo']": {
+        "height": 28,
+        "clientWidth": 37,
+        "scrollWidth": 37,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaOrientationFilter [data-media-orientation-choice='landscape']": {
+        "height": 28,
+        "clientWidth": 55,
+        "scrollWidth": 55,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#searchMediaButton": {
+        "height": 30,
+        "clientWidth": 76,
+        "scrollWidth": 76,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaCardViewButton": {
+        "height": 28,
+        "clientWidth": 56,
+        "scrollWidth": 56,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    }
+  },
+  {
+    "surface": "media",
+    "width": 768,
+    "buttons": {
+      "#mediaManualWorkspaceTab": {
+        "height": 28,
+        "clientWidth": 304,
+        "scrollWidth": 304,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaSentenceWorkspaceTab": {
+        "height": 28,
+        "clientWidth": 304,
+        "scrollWidth": 304,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaSearchViewButton": {
+        "height": 28,
+        "clientWidth": 112,
+        "scrollWidth": 112,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".media-type-button[data-media-type='photo']": {
+        "height": 28,
+        "clientWidth": 37,
+        "scrollWidth": 37,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaOrientationFilter [data-media-orientation-choice='landscape']": {
+        "height": 28,
+        "clientWidth": 55,
+        "scrollWidth": 55,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#searchMediaButton": {
+        "height": 30,
+        "clientWidth": 76,
+        "scrollWidth": 76,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(52, 54, 55)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#mediaCardViewButton": {
+        "height": 28,
+        "clientWidth": 56,
+        "scrollWidth": 56,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768
+    }
+  },
+  {
+    "surface": "media",
+    "width": 375,
+    "buttons": {
+      "#mediaManualWorkspaceTab": {
+        "height": 28,
+        "clientWidth": 126,
+        "scrollWidth": 126,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaSentenceWorkspaceTab": {
+        "height": 28,
+        "clientWidth": 126,
+        "scrollWidth": 126,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgba(0, 0, 0, 0)",
+        "border": "rgba(0, 0, 0, 0)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaSearchViewButton": {
+        "height": 28,
+        "clientWidth": 112,
+        "scrollWidth": 112,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      ".media-type-button[data-media-type='photo']": {
+        "height": 28,
+        "clientWidth": 37,
+        "scrollWidth": 37,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#mediaOrientationFilter [data-media-orientation-choice='landscape']": {
+        "height": 28,
+        "clientWidth": 35,
+        "scrollWidth": 35,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#searchMediaButton": {
+        "height": 30,
+        "clientWidth": 265,
+        "scrollWidth": 265,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(52, 54, 55)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#mediaCardViewButton": {
+        "height": 28,
+        "clientWidth": 56,
+        "scrollWidth": 56,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 375,
+      "documentWidth": 375,
+      "bodyWidth": 375
+    }
+  },
+  {
+    "surface": "paste",
+    "width": 1280,
+    "buttons": {
+      "#closePasteImageModalButton": {
+        "height": 28,
+        "clientWidth": 46,
+        "scrollWidth": 46,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#refreshPasteImageCandidatesButton": {
+        "height": 30,
+        "clientWidth": 272,
+        "scrollWidth": 272,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#addSelectedPasteImageButton": {
+        "height": 30,
+        "clientWidth": 402,
+        "scrollWidth": 402,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 1280,
+      "documentWidth": 1280,
+      "bodyWidth": 1280
+    }
+  },
+  {
+    "surface": "paste",
+    "width": 768,
+    "buttons": {
+      "#closePasteImageModalButton": {
+        "height": 28,
+        "clientWidth": 46,
+        "scrollWidth": 46,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#refreshPasteImageCandidatesButton": {
+        "height": 30,
+        "clientWidth": 272,
+        "scrollWidth": 272,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#addSelectedPasteImageButton": {
+        "height": 30,
+        "clientWidth": 402,
+        "scrollWidth": 402,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768
+    }
+  },
+  {
+    "surface": "paste",
+    "width": 375,
+    "buttons": {
+      "#closePasteImageModalButton": {
+        "height": 28,
+        "clientWidth": 331,
+        "scrollWidth": 331,
+        "clientHeight": 26,
+        "scrollHeight": 26,
+        "background": "rgb(29, 32, 33)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "solid",
+        "outlineWidth": 1,
+        "clipped": false
+      },
+      "#refreshPasteImageCandidatesButton": {
+        "height": 30,
+        "clientWidth": 331,
+        "scrollWidth": 331,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(70, 80, 83)",
+        "opacity": 1,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      },
+      "#addSelectedPasteImageButton": {
+        "height": 30,
+        "clientWidth": 331,
+        "scrollWidth": 331,
+        "clientHeight": 28,
+        "scrollHeight": 28,
+        "background": "rgb(36, 40, 41)",
+        "border": "rgb(255, 176, 58)",
+        "opacity": 0.5,
+        "outlineStyle": "none",
+        "outlineWidth": 3,
+        "clipped": false
+      }
+    },
+    "layout": {
+      "viewport": 375,
+      "documentWidth": 375,
+      "bodyWidth": 375
+    }
+  }
+]

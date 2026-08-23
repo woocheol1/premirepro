@@ -1,5 +1,7 @@
 [CmdletBinding()]
 param(
+  [ValidateSet("Status", "Install")]
+  [string] $Mode = "Install",
   [string] $PythonVersion = "3.11",
   [switch] $Force
 )
@@ -65,22 +67,21 @@ $cacheRoot = Get-TFAgentCacheRoot -Name "whisperx"
 $env:HF_HOME = Join-Path $modelRoot "huggingface"
 $env:TORCH_HOME = Join-Path $modelRoot "torch"
 $env:XDG_CACHE_HOME = $cacheRoot
+$env:TF_AGENT_WHISPERX_MODEL_ROOT = $modelRoot
 $runtimeMutex = $null
 
 trap {
-  try { Set-TFAgentComponentState -Name "whisperx" -Ready $false -Version ([string] $runtimeLock.python_packages.whisperx) -Detail $_.Exception.Message | Out-Null } catch {}
+  $errorMessage = $_.Exception.Message
+  if ($Mode -eq "Status") {
+    Write-Host "[WhisperX Status] MISSING: status probe failed: $errorMessage"
+    exit 1
+  }
+  try { Set-TFAgentComponentState -Name "whisperx" -Ready $false -Version ([string] $runtimeLock.python_packages.whisperx) -Detail $errorMessage | Out-Null } catch {}
   Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
-  Write-Host ("[WhisperX Install] FAILED: " + $_.Exception.Message)
+  Write-Host ("[WhisperX Install] FAILED: " + $errorMessage)
   exit 1
 }
-$venvPython = if ($isWindows) {
-  Join-ChildPath $venvDir @("Scripts", "python.exe")
-} else {
-  Join-ChildPath $venvDir @("bin", "python")
-}
-
-New-Item -ItemType Directory -Force -Path $toolRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $pythonToolRoot | Out-Null
+$venvPython = Get-TFAgentComponentPython -Name "whisperx"
 
 function Write-Step {
   param([string] $Message)
@@ -164,16 +165,40 @@ function Test-WhisperXInstalled {
   if (!(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
     return $false
   }
-  & $venvPython -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('whisperx') else 1)" | Out-Null
-  return $LASTEXITCODE -eq 0
+  try {
+    & $venvPython -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('whisperx') else 1)" *> $null
+    return $LASTEXITCODE -eq 0
+  } catch {
+    return $false
+  }
+}
+
+function Test-WhisperXImports {
+  if (!(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
+    return $false
+  }
+  try {
+    & $venvPython -c "import torch, torchaudio, whisperx" *> $null
+    return $LASTEXITCODE -eq 0
+  } catch {
+    return $false
+  }
 }
 
 function Test-CudaPyTorch {
   if (!(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
     return $false
   }
-  & $venvPython -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" | Out-Null
-  return $LASTEXITCODE -eq 0
+  try {
+    & $venvPython -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)" *> $null
+    return $LASTEXITCODE -eq 0
+  } catch {
+    return $false
+  }
+}
+
+function Test-WhisperXPackageCompatible {
+  return (Test-WhisperXImports) -and (Test-CudaPyTorch)
 }
 
 function Test-NvidiaGpu {
@@ -352,8 +377,163 @@ function Prefetch-WhisperxModels {
   }
 }
 
+function Test-WhisperXOfflinePrepare {
+  if (!(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
+    return @{ Ready = $false; Detail = "Managed shared Python interpreter is missing: $venvPython" }
+  }
+  $workerPath = Join-ChildPath $PSScriptRoot @("client", "whisperx-worker.py")
+  if (!(Test-Path -LiteralPath $workerPath -PathType Leaf)) {
+    return @{ Ready = $false; Detail = "WhisperX worker is missing: $workerPath" }
+  }
+  $env:HF_HOME = Join-Path $modelRoot "huggingface"
+  $env:TORCH_HOME = Join-Path $modelRoot "torch"
+  $env:XDG_CACHE_HOME = $cacheRoot
+  $env:TF_AGENT_WHISPERX_MODEL_ROOT = $modelRoot
+  $env:HF_HUB_OFFLINE = "1"
+  $env:TRANSFORMERS_OFFLINE = "1"
+  $env:HF_DATASETS_OFFLINE = "1"
+  $request = '{"id":"status-probe","action":"prepare","model":"large-v3-turbo","language":"ko"}'
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = "Continue"
+    $output = @($request | & $venvPython $workerPath 2>&1)
+    $exitCode = $LASTEXITCODE
+  } catch {
+    return @{ Ready = $false; Detail = "WhisperX offline prepare probe failed to start: $($_.Exception.Message)" }
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+  $lines = @($output | ForEach-Object { [string]$_ })
+  $protocolPrefix = "TF_AGENT_WHISPERX "
+  $resultLine = $lines | Where-Object { $_.StartsWith($protocolPrefix, [System.StringComparison]::Ordinal) } | Select-Object -Last 1
+  if ($exitCode -ne 0) {
+    $detail = "WhisperX offline prepare exited with code $exitCode"
+    $lastLine = $lines | Where-Object { $_.Trim() } | Select-Object -Last 1
+    if ($lastLine) { $detail += ": $lastLine" }
+    return @{ Ready = $false; Detail = $detail }
+  }
+  if (!$resultLine) {
+    return @{ Ready = $false; Detail = "WhisperX offline prepare returned no worker protocol result." }
+  }
+  try {
+    $message = $resultLine.Substring($protocolPrefix.Length) | ConvertFrom-Json
+    if ([string]$message.type -ne "result") {
+      return @{ Ready = $false; Detail = "WhisperX offline prepare returned worker type '$($message.type)' instead of result." }
+    }
+  } catch {
+    return @{ Ready = $false; Detail = "WhisperX offline prepare returned invalid worker protocol JSON." }
+  }
+  return @{ Ready = $true; Detail = "WhisperX worker prepared the cached ASR and Korean alignment engines offline." }
+}
+
+function Test-WhisperXModelSnapshot {
+  param(
+    [string] $CacheRoot,
+    [string] $ModelDirectory,
+    [string[]] $RequiredFiles
+  )
+  $modelRootPath = Join-Path $CacheRoot $ModelDirectory
+  $snapshotsRoot = Join-Path $modelRootPath "snapshots"
+  if (!(Test-Path -LiteralPath $snapshotsRoot -PathType Container)) {
+    return $false
+  }
+  $snapshot = Get-ChildItem -LiteralPath $snapshotsRoot -Directory -Force -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+  if (!$snapshot) {
+    return $false
+  }
+  foreach ($requiredFile in $RequiredFiles) {
+    $filePath = Join-Path $snapshot.FullName $requiredFile
+    if (!(Test-Path -LiteralPath $filePath -PathType Leaf)) {
+      return $false
+    }
+    try {
+      if ((Get-Item -LiteralPath $filePath).Length -le 0) {
+        return $false
+      }
+    } catch {
+      return $false
+    }
+  }
+  return $true
+}
+
+function Test-WhisperXModelsPrefetched {
+  $asrFiles = @("config.json", "model.bin", "preprocessor_config.json", "tokenizer.json", "vocabulary.json")
+  $alignFiles = @("config.json", "model.safetensors", "preprocessor_config.json", "tokenizer_config.json", "vocab.json")
+  $asrModelDirectory = "models--mobiuslabsgmbh--faster" + "-whisper-large-v3-turbo"
+  $asrReady = Test-WhisperXModelSnapshot -CacheRoot $modelRoot -ModelDirectory $asrModelDirectory -RequiredFiles $asrFiles
+  $huggingfaceHubRoot = Join-Path $env:HF_HOME "hub"
+  $alignReady = Test-WhisperXModelSnapshot -CacheRoot $huggingfaceHubRoot -ModelDirectory "models--kresnik--wav2vec2-large-xlsr-korean" -RequiredFiles $alignFiles
+  return $asrReady -and $alignReady
+}
+
+function Test-WhisperXRuntimeReady {
+  try {
+    if (!(Test-Path -LiteralPath $venvPython -PathType Leaf)) {
+      return @{ Ready = $false; Detail = "Managed shared Python interpreter is missing: $venvPython" }
+    }
+    if (!(Test-WhisperXInstalled)) {
+      return @{ Ready = $false; Detail = "WhisperX package import is unavailable in shared Python." }
+    }
+    if (!(Test-WhisperXImports)) {
+      return @{ Ready = $false; Detail = "WhisperX runtime imports failed in shared Python." }
+    }
+    if (!(Test-NvidiaGpu)) {
+      return @{ Ready = $false; Detail = "NVIDIA GPU was not detected by nvidia-smi or the Windows video controller." }
+    }
+    if (!(Test-CudaPyTorch)) {
+      return @{ Ready = $false; Detail = "Managed PyTorch reports torch.cuda.is_available() = false." }
+    }
+    $workerPath = Join-ChildPath $PSScriptRoot @("client", "whisperx-worker.py")
+    if (!(Test-Path -LiteralPath $workerPath -PathType Leaf)) {
+      return @{ Ready = $false; Detail = "WhisperX worker is missing: $workerPath" }
+    }
+    if (!(Test-Path -LiteralPath $runnerCmd -PathType Leaf)) {
+      return @{ Ready = $false; Detail = "WhisperX runner is missing: $runnerCmd" }
+    }
+    $ffmpegPath = Get-ManagedFfmpegPath
+    if (!$ffmpegPath -or !(Test-FfmpegAvailable -Path $ffmpegPath)) {
+      return @{ Ready = $false; Detail = "Shared managed FFmpeg is missing or ffmpeg -version failed." }
+    }
+    try {
+      & $runnerCmd "--help" *> $null
+      $runnerExitCode = $LASTEXITCODE
+    } catch {
+      $runnerExitCode = 1
+    }
+    if ($runnerExitCode -ne 0) {
+      return @{ Ready = $false; Detail = "WhisperX runner health probe failed with exit code ${runnerExitCode}: $runnerCmd" }
+    }
+    if (!(Test-WhisperXModelsPrefetched)) {
+      return @{ Ready = $false; Detail = "Required Korean WhisperX ASR and alignment model snapshots are not fully prefetched." }
+    }
+    $prepareStatus = Test-WhisperXOfflinePrepare
+    if (!$prepareStatus.Ready) {
+      return @{ Ready = $false; Detail = $prepareStatus.Detail }
+    }
+    return @{ Ready = $true; Detail = "Shared Python, WhisperX CUDA runtime, FFmpeg, worker, runner, and offline-prepared Korean model engines are ready."; PythonPath = $venvPython }
+  } catch {
+    return @{ Ready = $false; Detail = "WhisperX status probe failed: $($_.Exception.Message)" }
+  }
+}
+
+if ($Mode -eq "Status") {
+  $status = Test-WhisperXRuntimeReady
+  if ($status.Ready) {
+    Write-Host "[WhisperX Status] READY: $($status.Detail)"
+    exit 0
+  }
+  Write-Host "[WhisperX Status] MISSING: $($status.Detail)"
+  exit 1
+}
+
+New-Item -ItemType Directory -Force -Path $toolRoot | Out-Null
+New-Item -ItemType Directory -Force -Path $pythonToolRoot | Out-Null
+
 Write-Step "Managed tools: $managedToolLabel"
-Write-Step "Target venv: $venvDir"
+Write-Step "Target shared Python: $venvDir"
 Write-Step "Log file: $logPath"
 
 $runtimeMutex = Enter-TFAgentRuntimeMutation -TimeoutSeconds 30 -Name "whisperx"
@@ -362,43 +542,45 @@ $component = Ensure-TFAgentComponentVenv -Name "whisperx"
 $venvPython = $component.Python
 
 if ($Force) {
-  Write-Step "Force requested. Reinstalling packages in the isolated WhisperX venv without deleting it."
+  Write-Step "Force requested. Reinstalling WhisperX packages in shared Python without deleting it."
 }
 
-if (Test-WhisperXInstalled) {
-  Write-Step "WhisperX is already installed in the managed environment."
-  if (!(Test-CudaPyTorch)) {
-    Write-Step "Existing environment does not expose CUDA PyTorch. Repairing GPU packages."
-    Install-PyTorch
+$whisperxInstalled = Test-WhisperXInstalled
+$whisperxPackageRepairNeeded = $false
+if ($whisperxInstalled) {
+  $whisperxPackageRepairNeeded = $Force -or !(Test-WhisperXPackageCompatible)
+  if ($whisperxPackageRepairNeeded) {
+    Write-Step "WhisperX package is present but its managed imports or CUDA runtime are incompatible. Repairing with a force reinstall."
+    Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "--force-reinstall", $whisperxPackage)
+    Ensure-CudaPyTorchForWhisperX
+    if (!(Test-WhisperXPackageCompatible)) {
+      throw "WhisperX package repair completed, but the managed imports or CUDA runtime are still unhealthy."
+    }
+  } else {
+    Write-Step "WhisperX package imports and CUDA runtime are already compatible in the managed environment."
   }
-  $ffmpegPath = Ensure-Ffmpeg
-  $runnerPath = Write-Runner -FfmpegPath $ffmpegPath
-  Write-Step "Installation verification"
-  & $venvPython -c "import whisperx; print('WhisperX import ok')" | Out-Null
-  & $ffmpegPath -version | Out-Null
-  Invoke-Logged -FilePath $runnerPath -Arguments @("--help")
-  Prefetch-WhisperxModels
-  Set-TFAgentComponentState -Name "whisperx" -Ready $true -Version ([string] $runtimeLock.python_packages.whisperx) -Command $venvPython -Detail "WhisperX and the default Korean models are ready." | Out-Null
-  Write-Step "WhisperX and FFmpeg verification completed."
-  Exit-TFAgentRuntimeMutation -Mutex $runtimeMutex
-  $runtimeMutex = $null
-  exit 0
 }
 
-Write-Step "Using isolated WhisperX venv: $venvDir"
+if (!$whisperxInstalled) {
+  Write-Step "Using shared TF agent Python: $venvDir"
 
-Write-Step "Upgrading pip"
-Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools<82")
-Install-PyTorch
+  Write-Step "Upgrading pip"
+  Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools<82")
+  Install-PyTorch
 
-Write-Step "Installing WhisperX"
-Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", $whisperxPackage)
+  Write-Step "Installing WhisperX"
+  Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", $whisperxPackage)
 
-if (!(Test-WhisperXInstalled)) {
-  throw "WhisperX import verification failed after installation."
+  if (!(Test-WhisperXInstalled)) {
+    throw "WhisperX import verification failed after installation."
+  }
+  Ensure-CudaPyTorchForWhisperX
+  $whisperxInstalled = $true
 }
 
-Ensure-CudaPyTorchForWhisperX
+if (!(Test-CudaPyTorch)) {
+  Install-PyTorch
+}
 $ffmpegPath = Ensure-Ffmpeg
 $runnerPath = Write-Runner -FfmpegPath $ffmpegPath
 Write-Step "Installation verification"

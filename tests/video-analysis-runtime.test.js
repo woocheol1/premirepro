@@ -379,7 +379,7 @@ test("detectSceneSegments returns frame-aligned cached segments", async () => {
   assert.deepEqual(cached, segments);
 });
 
-test("reducer aligns semantic scenes to detected cut segments", async () => {
+test("reducer preserves one semantic scene across unrelated detected cuts", async () => {
   // Given
   const fixture = createRuntime();
   const prepared = {
@@ -394,7 +394,7 @@ test("reducer aligns semantic scenes to detected cut segments", async () => {
   const result = await fixture.runtime.reduceSource(prepared, [], { cancelToken: {} });
 
   // Then
-  assert.deepEqual(result.scenes.map((scene) => [scene.startSeconds, scene.endSeconds]), [[0, 2], [2, 4], [4, 6]]);
+  assert.deepEqual(result.scenes.map((scene) => [scene.startSeconds, scene.endSeconds]), [[0, 6]]);
 });
 
 test("analysis prompt detail policy asks for concise but concrete Korean scene information", () => {
@@ -475,10 +475,15 @@ test("cached semantic results require the current source, prompt, and model", as
     sourceFingerprint: crypto.createHash("sha256").update(source.fingerprintInput).digest("hex"),
     framePlan: [0]
   }), "utf8");
+  const initial = await fixture.runtime.prepareSource(source, {
+    durationSeconds: 1,
+    hasAudio: false
+  }, [{ index: 0, timeSeconds: 0 }], {}, null);
   fs.writeFileSync(path.join(directory, "result.json"), JSON.stringify({
     sourceFingerprint: crypto.createHash("sha256").update(source.fingerprintInput).digest("hex"),
-    promptVersion: "old-prompt",
-    model: "gpt-5.6-terra"
+    preparationFingerprint: initial.preparationFingerprint,
+    promptVersion: "video-analysis-v3",
+    model: "codex"
   }), "utf8");
 
   // When

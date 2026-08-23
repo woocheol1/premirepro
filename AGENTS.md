@@ -4,6 +4,19 @@ For gstack, use the canonical global skills root `~/.agents/skills`, resolved fr
 
 ## Release Distribution Policy
 
+### Mandatory offline installer harness
+
+Before changing installer packaging, runtime paths, bundled dependencies, models, FFmpeg, Codex, release cleanup, installer size, offline behavior, or install/reinstall/uninstall QA, read and follow:
+
+- `harnesses/offline-installer-release/README.md`
+- `harnesses/offline-installer-release/manifest.md`
+- `harnesses/offline-installer-release/rules/core.md`
+- `harnesses/offline-installer-release/workflow.md`
+- `harnesses/offline-installer-release/qa/rubric.md`
+- `harnesses/offline-installer-release/runs/latest-status.md`
+
+Update the harness run status and save artifact-backed evidence for every public installer candidate. A build-only result is not a release pass.
+
 Public end-user distribution must be installer-first.
 
 - Public release output belongs under `dist\release`.
@@ -14,6 +27,8 @@ Public end-user distribution must be installer-first.
 - Before deleting generated artifacts, verify every computed delete target is inside the intended `dist` root and use `Remove-Item -LiteralPath`; never use broad `git clean`, `git reset --hard`, or wildcard deletion for this cleanup.
 
 Optional runtime dependencies must be separated from the public installer.
+
+When the user explicitly requests a self-contained, no-download installer, the runtime pack remains an internal build/QA artifact but may be embedded in the single public setup EXE through the Zip64 bootstrap workflow defined by `harnesses/offline-installer-release`. In that mode, do not publish the runtime pack as a second artifact.
 
 - If offline or low-network distribution is needed, create a separate optional runtime pack instead of stuffing everything into a raw zip payload.
 - Recommended layout:

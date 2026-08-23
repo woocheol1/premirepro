@@ -65,7 +65,7 @@ def mount_fixture_controller(page: Page) -> None:
     page.evaluate("""() => {
       const outputPath='C:/TFAgent/cutouts/fixture/fox-cutout.png';
       const capturedPath='C:/TFAgent/cutouts/captures/playhead-fixture.png';
-      const report={ok:true,outputPath,format:'PNG',mode:'RGBA',width:1254,height:1254,alphaMin:0,alphaMax:255,transparentPixels:1524304,opaquePixels:48212,selectedComponents:1,model:'u2net',decontaminate:true};
+      const report={ok:true,outputPath,format:'PNG',mode:'RGBA',width:1254,height:1254,alphaMin:0,alphaMax:255,transparentPixels:1524304,opaquePixels:48212,selectedComponents:1,qualityMode:'precision',selectionMode:'brush',model:'birefnet-general-lite',decontaminate:true};
       const pathApi={
         join:(...parts)=>parts.join('\\\\').replace(/\\\\+/g,'\\\\'),
         extname:value=>{const base=String(value).split(/[\\\\/]/).pop();const at=base.lastIndexOf('.');return at<0?'':base.slice(at);},
@@ -76,22 +76,29 @@ def mount_fixture_controller(page: Page) -> None:
       pathApi.win32=pathApi;
       const previousRequire=window.require;
       window.require=name=>name==='path'?pathApi:previousRequire(name);
-      const fsApi={existsSync:()=>true,mkdirSync:()=>{},readFileSync:()=>JSON.stringify(report),writeFileSync:()=>{},renameSync:()=>{},unlinkSync:()=>{}};
+      let progressState=null;
+      const fsApi={existsSync:()=>true,mkdirSync:()=>{},readFileSync:path=>String(path).includes('cutout-progress.json')&&progressState?JSON.stringify(progressState):JSON.stringify(report),writeFileSync:()=>{},renameSync:()=>{},unlinkSync:()=>{}};
       let maskChangeHandler=()=>{};
+      let fixtureHasSelection=true;
       const maskEditor={
-        setChangeHandler:handler=>{maskChangeHandler=handler;},setDisabled:()=>{},hasSelection:()=>true,
-        loadSource:async()=>{const stage=document.getElementById('cutoutEditorStage');stage.style.width='100%';stage.style.height='100%';document.getElementById('cutoutEditorViewport').hidden=false;document.getElementById('cutoutOriginalPreview').hidden=false;maskChangeHandler(true);},exportMaskBase64:()=>"AA==",saveMask:()=>{}
+        setChangeHandler:handler=>{maskChangeHandler=handler;},setDisabled:()=>{},setSelectionEnabled:()=>{},hasSelection:()=>fixtureHasSelection,
+        loadSource:async()=>{const stage=document.getElementById('cutoutEditorStage');stage.style.width='100%';stage.style.height='100%';document.getElementById('cutoutEditorViewport').hidden=false;document.getElementById('cutoutOriginalPreview').hidden=false;maskChangeHandler(fixtureHasSelection);},exportMaskBase64:()=>"AA==",saveMask:()=>{}
       };
       const edgeRefiner={setDisabled:()=>{},clear:()=>{},value:()=>0,save:()=>outputPath,loadResult:async()=>{document.getElementById('cutoutResultCanvas').hidden=true;document.getElementById('cutoutResultPreview').hidden=false;}};
       const runtime={
         resolveLocalRoot:()=>"C:/TFAgent",
-        paths:()=>({localRoot:"C:/TFAgent",python:"C:/TFAgent/python.exe",model:"C:/TFAgent/u2net.onnx",worker:"F:/TF-agent/client/cutout-worker.py",modelHome:"C:/TFAgent/models"})
+        paths:()=>({localRoot:"C:/TFAgent",python:"C:/TFAgent/python.exe",model:"C:/TFAgent/u2net.onnx",models:{u2net:"C:/TFAgent/u2net.onnx",samEncoder:"C:/TFAgent/sam-encoder.onnx",samDecoder:"C:/TFAgent/sam-decoder.onnx",birefnetGeneralLite:"C:/TFAgent/birefnet.onnx"},worker:"F:/TF-agent/client/cutout-worker.py",modelHome:"C:/TFAgent/models"})
       };
+      let resolveHeldRun=null;
+      window.__holdCutoutRun=false;
       const adapter={
         findCodexRunner:()=>({command:'codex'}),
         checkCodexConnection:async()=>({status:'connected'}),
-        runCodexCli:async()=>({stdout:JSON.stringify(report),stderr:'',code:0})
+        runCodexCli:async()=>{if(window.__holdCutoutRun)await new Promise(resolve=>{resolveHeldRun=resolve;});return {stdout:JSON.stringify(report),stderr:'',code:0};},
+        cancelRun:()=>{if(resolveHeldRun){resolveHeldRun();resolveHeldRun=null;}return true;}
       };
+      window.__setCutoutFixtureSelection=value=>{fixtureHasSelection=!!value;maskChangeHandler(fixtureHasSelection);};
+      window.__setCutoutProgress=value=>{progressState=value;};
       window.__cutoutTimelinePayload=null;
       window.__cutoutCapturePayload=null;
       window.__cutoutCaptureShouldFail=false;
@@ -109,13 +116,7 @@ def mount_fixture_controller(page: Page) -> None:
           window.__cutoutTimelinePayload={name,payload};
           return JSON.stringify({ok:true,data:{trackName:'V2'}});
         },
-        parseHostResult:raw=>JSON.parse(raw),
-        openRuntimeSettings:()=>{
-          document.getElementById('settingsPanel').classList.add('open');
-          const target=document.querySelector('[data-runtime-component="cutout"]');
-          target.setAttribute('data-targeted','true');
-          document.getElementById('repairRuntimeSetupButton').focus();
-        }
+        parseHostResult:raw=>JSON.parse(raw)
       }).init();
       window.__cutoutFixtureController=controller;
     }""")
@@ -128,6 +129,12 @@ def run(page: Page) -> None:
     page.locator("#utilityToolButton").click()
     page.locator("#utilityCutoutTabButton").click()
     expect(page.locator("#utilityCutoutPanel")).to_be_visible()
+    expect(page.locator("#cutoutAutoAddCheck")).to_have_count(0)
+    expect(page.locator("#cutoutQualityPrecisionButton")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#cutoutQualityFastButton")).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#cutoutUseBrushCheck")).to_be_checked()
+    expect(page.locator("#cutoutProgressBar")).to_have_attribute("aria-valuenow", "0")
+    expect(page.locator("#installCutoutRuntimeButton")).to_have_count(0)
     expect(page.locator("#utilityAudioPanel")).to_be_hidden()
     runtime_paths = page.evaluate("""() => window.TFAgentCutoutRuntime.create({
       fs:window.require('fs'),path:window.require('path'),os:window.require('os'),process:window.process,
@@ -143,6 +150,8 @@ def run(page: Page) -> None:
       window.__maskEditor=editor;
     }""")
     mask_canvas = page.locator("#cutoutMaskCanvas")
+    expect(page.locator("#cutoutBrushButton")).to_have_class("cutout-tool-button active")
+    expect(page.locator("#cutoutEraserButton")).to_have_class("cutout-tool-button")
     mask_box = mask_canvas.bounding_box()
     assert mask_box, "mask canvas has no bounding box"
     brush_x = mask_box["x"] + mask_box["width"] * 0.42
@@ -180,6 +189,8 @@ def run(page: Page) -> None:
     assert painted_mask["max"] == 255, painted_mask
     page.locator("#cutoutEraserButton").click()
     expect(page.locator("#cutoutEraserButton")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#cutoutEraserButton")).to_have_class("cutout-tool-button active")
+    expect(page.locator("#cutoutBrushButton")).to_have_class("cutout-tool-button")
     mask_box = mask_canvas.bounding_box()
     assert mask_box, "mask canvas moved out of view after selecting eraser"
     page.mouse.move(mask_box["x"] + mask_box["width"] * 0.49, mask_box["y"] + mask_box["height"] * 0.49)
@@ -195,9 +206,43 @@ def run(page: Page) -> None:
     assert 0 < erased_alpha < painted_alpha, (painted_alpha, erased_alpha)
     page.locator("#cutoutBrushButton").click()
     expect(page.locator("#cutoutBrushButton")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#cutoutBrushButton")).to_have_class("cutout-tool-button active")
+    expect(page.locator("#cutoutEraserButton")).to_have_class("cutout-tool-button")
     page.locator("#cutoutZoomInButton").click()
     page.locator("#cutoutZoomInButton").click()
     expect(page.locator("#cutoutZoomValue")).to_have_text("150%")
+    page.evaluate("window.__maskBeforeExpand=window.__maskEditor.exportMaskBase64()")
+    page.evaluate("window.__maskEditor.setSelectionEnabled(false)")
+    expect(page.locator("#cutoutMaskCanvas")).to_have_class("selection-disabled")
+    assert page.evaluate("window.__maskEditor.exportMaskBase64() === window.__maskBeforeExpand")
+    page.evaluate("window.__maskEditor.setSelectionEnabled(true)")
+    assert page.evaluate("window.__maskEditor.exportMaskBase64() === window.__maskBeforeExpand")
+    before_expand_box = mask_canvas.bounding_box()
+    assert before_expand_box, "mask canvas has no bounding box before focus mode"
+    page.locator("#cutoutExpandEditorButton").click()
+    expect(page.locator("#cutoutExpandEditorButton")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#cutoutExpandEditorButton")).to_have_text("원래 크기")
+    expect(page.locator(".cutout-result-card")).to_be_hidden()
+    expect(page.locator("#cutoutZoomValue")).to_have_text("150%")
+    assert page.evaluate("window.__maskEditor.exportMaskBase64() === window.__maskBeforeExpand")
+    expanded_box = mask_canvas.bounding_box()
+    assert expanded_box, "mask canvas has no bounding box in focus mode"
+    assert expanded_box["width"] > before_expand_box["width"], (before_expand_box, expanded_box)
+    assert expanded_box["height"] > before_expand_box["height"], (before_expand_box, expanded_box)
+    editor_alignment = page.evaluate("""() => {
+      const image=document.getElementById('cutoutOriginalPreview').getBoundingClientRect();
+      const canvas=document.getElementById('cutoutMaskCanvas').getBoundingClientRect();
+      return {image:{width:image.width,height:image.height},canvas:{width:canvas.width,height:canvas.height}};
+    }""")
+    assert abs(editor_alignment["image"]["width"] - editor_alignment["canvas"]["width"]) < 1, editor_alignment
+    assert abs(editor_alignment["image"]["height"] - editor_alignment["canvas"]["height"]) < 1, editor_alignment
+    page.screenshot(path=EVIDENCE / "cutout-editor-expanded-1280.png", full_page=True)
+    page.keyboard.press("Escape")
+    expect(page.locator("#cutoutExpandEditorButton")).to_be_focused()
+    expect(page.locator("#cutoutExpandEditorButton")).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#cutoutExpandEditorButton")).to_have_text("크게 보기")
+    expect(page.locator("#cutoutZoomValue")).to_have_text("150%")
+    assert page.evaluate("window.__maskEditor.exportMaskBase64() === window.__maskBeforeExpand")
     mask_box = mask_canvas.bounding_box()
     assert mask_box, "mask canvas has no bounding box after zoom"
     cursor_x = mask_box["x"] + mask_box["width"] * 0.68
@@ -240,6 +285,24 @@ def run(page: Page) -> None:
 
     page.evaluate("window.__edgeRefiner.clear()")
     mount_fixture_controller(page)
+    page.evaluate("window.__setCutoutFixtureSelection(false)")
+    page.evaluate("window.__cutoutFixtureController.selectSource('C:/TFAgent/cutouts/captures/playhead-fixture.png')")
+    expect(page.locator("#runCutoutButton")).to_be_disabled()
+    page.locator("#cutoutUseBrushCheck").uncheck()
+    expect(page.locator("#runCutoutButton")).to_be_enabled()
+    page.evaluate("window.__holdCutoutRun=true")
+    page.locator("#runCutoutButton").click()
+    expect(page.locator("#runCutoutButton")).to_have_text("취소")
+    page.evaluate("window.__setCutoutProgress({version:1,stage:'objectSegmentation',percent:40,currentRegion:1,totalRegions:2,selectionMode:'automatic',qualityMode:'precision',message:'객체 분리 중'})")
+    page.wait_for_timeout(320)
+    expect(page.locator("#cutoutProgressBar")).to_have_attribute("aria-valuenow", "40")
+    page.evaluate("window.__setCutoutProgress({version:1,stage:'edgeRefinement',percent:20,currentRegion:1,totalRegions:2,selectionMode:'automatic',qualityMode:'precision',message:'경계 정밀화 중'})")
+    page.wait_for_timeout(320)
+    expect(page.locator("#cutoutProgressBar")).to_have_attribute("aria-valuenow", "40")
+    page.locator("#runCutoutButton").click()
+    expect(page.locator("#cutoutStatus")).to_contain_text("취소")
+    page.wait_for_function("() => document.getElementById('runCutoutButton').textContent === '누끼 만들기'")
+    page.evaluate("window.__holdCutoutRun=false")
     page.locator("#captureCutoutFrameButton").click()
     expect(page.locator('[data-cutout-stage="file"]')).to_have_class("cutout-stage complete")
     capture_payload = page.evaluate("window.__cutoutCapturePayload")
@@ -247,25 +310,13 @@ def run(page: Page) -> None:
     assert "cutouts\\captures\\playhead-" in capture_payload["payload"]["outputPath"], capture_payload
     expect(page.locator("#cutoutOriginalName")).to_have_text("playhead-fixture.png")
     page.locator("#cutoutOriginalPreview").evaluate("(img)=>img.src='/.omo/evidence/cutout-utility-20260821/fox-original.png'")
-    page.locator("#cutoutAutoAddCheck").check()
-
-    page.locator("#installCutoutRuntimeButton").click()
-    expect(page.locator("#settingsPanel")).to_have_class("side-panel settings-panel open")
-    page.wait_for_function("""() => {
-      const rect=document.getElementById('settingsPanel').getBoundingClientRect();
-      return rect.width > 100 && rect.right <= window.innerWidth + 1;
-    }""")
-    expect(page.locator('[data-runtime-component="cutout"]')).to_have_attribute("data-targeted", "true")
-    expect(page.locator("#repairRuntimeSetupButton")).to_be_focused()
-    page.screenshot(path=EVIDENCE / "cutout-settings-target-1280.png", full_page=True)
-    page.locator("#closeSettingsButton").click()
-    page.locator("#settingsPanel").evaluate("node=>{node.style.transition='none';node.classList.remove('open');}")
-
     page.locator("#runCutoutButton").click()
     page.wait_for_function("() => /complete|error/.test(document.querySelector('[data-cutout-stage=\"process\"]').className)")
     if "error" in page.locator('[data-cutout-stage="process"]').get_attribute("class"):
         raise AssertionError(page.locator("#cutoutStatus").text_content())
     expect(page.locator('[data-cutout-stage="alpha"]')).to_have_class("cutout-stage complete")
+    expect(page.locator('[data-cutout-stage="timeline"]')).to_have_class("cutout-stage pending")
+    page.locator("#addCutoutToTimelineButton").click()
     if "error" in page.locator('[data-cutout-stage="timeline"]').get_attribute("class"):
         raise AssertionError(page.locator("#cutoutStatus").text_content())
     expect(page.locator('[data-cutout-stage="timeline"]')).to_have_class("cutout-stage complete")

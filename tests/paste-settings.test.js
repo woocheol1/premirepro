@@ -48,8 +48,7 @@ test("Paste screenshot count loads, clamps, and persists through local settings"
     isFinite,
     state: { pasteScreenshotLimit: 6 },
     els: {
-      pasteScreenshotLimitSelect: { value: "6" },
-      pasteImageCandidateLimitHelp: { textContent: "" }
+      pasteScreenshotLimitSelect: { value: "6" }
     },
     localStorage: {
       getItem(key) { return stored.get(key) || null; },
@@ -63,13 +62,12 @@ test("Paste screenshot count loads, clamps, and persists through local settings"
   };
   vm.runInNewContext([
     functionSource("normalizePasteScreenshotLimit"),
-    functionSource("pasteScreenshotLimitHelpText"),
     functionSource("updatePasteScreenshotLimitControls"),
     functionSource("loadPasteSettings"),
     functionSource("savePasteSettings"),
     functionSource("handlePasteScreenshotLimitChange"),
     "loadPasteSettings();",
-    "result={loaded:state.pasteScreenshotLimit,select:els.pasteScreenshotLimitSelect.value,help:els.pasteImageCandidateLimitHelp.textContent};",
+    "result={loaded:state.pasteScreenshotLimit,select:els.pasteScreenshotLimitSelect.value};",
     "els.pasteScreenshotLimitSelect.value='4'; handlePasteScreenshotLimitChange();",
     "result.saved=JSON.parse(localStorage.getItem(PASTE_SETTINGS_STORAGE_KEY)).screenshotLimit;",
     "result.clamped=normalizePasteScreenshotLimit(99);",
@@ -79,7 +77,6 @@ test("Paste screenshot count loads, clamps, and persists through local settings"
   assert.deepEqual(JSON.parse(JSON.stringify(context.result)), {
     loaded: 10,
     select: "10",
-    help: "limit-10",
     saved: 4,
     clamped: 10,
     fallback: 6
@@ -116,4 +113,5 @@ test("Paste collection uses the saved screenshot count for both scans and the me
   const result = await context.result;
   assert.deepEqual(calls, [["scan", 9], ["scan", 9], ["merge", 9]]);
   assert.equal(result.candidates.length, 2);
+  assert.equal(result.status, undefined);
 });

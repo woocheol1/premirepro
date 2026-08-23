@@ -52,7 +52,7 @@
   var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;
   var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;
   var silenceUiModel = window.PremiereSilenceUiModel || {
-    DEFAULTS: { silenceDb: -30, minSilence: 0.5, silencePadding: 0.3 },
+    DEFAULTS: { silenceDb: -30, minSilence: 0.3, silencePadding: 0.08 },
     summarizeRanges: null,
     groupRangesByTarget: null,
     groupSilenceTargetsBySource: null,
@@ -106,7 +106,6 @@
   var SILENCE_DEFAULT_DB = silenceUiModel.DEFAULTS.silenceDb;
   var SILENCE_DEFAULT_MIN_DURATION = silenceUiModel.DEFAULTS.minSilence;
   var SILENCE_DEFAULT_PADDING = silenceUiModel.DEFAULTS.silencePadding;
-  var SILENCE_RANGE_MERGE_GAP_SECONDS = 0.6;
   var SILENCE_MAX_APPLY_RANGES = 5000;
   var SILENCE_APPLY_BATCH_SIZE = 64;
   var SILENCE_DOM_REFRESH_DELAY_MS = 1000;
@@ -1173,10 +1172,8 @@
       "pasteToolButton",
       "pasteImageModal",
       "pasteImageModalTitle",
-      "pasteImageModalLimitNotice",
       "pasteImageCandidateList",
       "pasteImageModalStatus",
-      "pasteImageCandidateLimitHelp",
       "refreshPasteImageCandidatesButton",
       "addSelectedPasteImageButton",
       "closePasteImageModalButton",
@@ -4382,25 +4379,28 @@
     body.appendChild(source);
     actions.className = "media-card-actions";
     addButton.type = "button";
+    addButton.className = "tf-button tf-button-input tf-button-input-primary";
     addButton.textContent = "시퀀스 추가";
     addButton.setAttribute("aria-label", "시퀀스에 추가");
     addButton.setAttribute("data-media-add-index", String(index));
     archiveButton.type = "button";
-    archiveButton.className = "media-archive-add-button";
+    archiveButton.className = "media-archive-add-button tf-button tf-button-followup";
     archiveButton.textContent = archived ? "보관됨" : "보관함 추가";
     archiveButton.setAttribute("aria-label", archived ? "보관함에 추가됨" : "보관함에 추가");
     archiveButton.setAttribute("data-media-archive-add-index", String(index));
     archiveButton.disabled = archived || !archiveAdditionAvailable;
     archiveRemoveButton.type = "button";
-    archiveRemoveButton.className = "media-archive-remove-button";
+    archiveRemoveButton.className = "media-archive-remove-button tf-button tf-button-danger";
     archiveRemoveButton.textContent = "보관함 제거";
     archiveRemoveButton.setAttribute("aria-label", "보관함에서 제거");
     archiveRemoveButton.setAttribute("data-media-archive-remove-index", String(index));
     editButton.type = "button";
+    editButton.className = "tf-button tf-button-secondary";
     editButton.textContent = "편집하기";
     editButton.setAttribute("aria-label", "클립 편집하기");
     editButton.setAttribute("data-media-edit-index", String(index));
     sourceButton.type = "button";
+    sourceButton.className = "tf-button tf-button-secondary";
     sourceButton.textContent = "출처";
     sourceButton.setAttribute("aria-label", "원본 출처 열기");
     sourceButton.setAttribute("data-media-source-index", String(index));
@@ -6258,10 +6258,7 @@
     return {
       candidates: candidates,
       method: "screenshot-folder",
-      clipboardHistoryAvailable: false,
-      status: candidates.length
-        ? "최근 스크린샷 " + String(candidates.length) + "개를 최신순으로 불러왔습니다. 클립보드 이미지와 최근 Paste 이미지는 제외했습니다."
-        : "Pictures\\Screenshots 또는 OneDrive Screenshots에서 표시할 스크린샷을 찾지 못했습니다."
+      clipboardHistoryAvailable: false
     };
   }
 
@@ -6460,8 +6457,8 @@
       return "";
     }
     pythonPath = process.platform === "win32"
-      ? node.path.join(root, "envs", componentName, ".venv", "Scripts", "python.exe")
-      : node.path.join(root, "envs", componentName, ".venv", "bin", "python");
+      ? node.path.join(root, "runtime", "shared-python", "python.exe")
+      : node.path.join(root, "runtime", "shared-python", "bin", "python3");
     return node.fs.existsSync(pythonPath) ? pythonPath : "";
   }
 
@@ -6915,21 +6912,6 @@
     refreshRuntimeSetupStatus();
   }
 
-  function openCutoutRuntimeSettings() {
-    var target;
-    openSettingsPanel();
-    target = els.runtimeSetupComponentList ? els.runtimeSetupComponentList.querySelector('[data-runtime-component="cutout"]') : null;
-    if (target) {
-      target.setAttribute("data-targeted", "true");
-      if (target.scrollIntoView) {
-        target.scrollIntoView({ block: "nearest" });
-      }
-    }
-    if (els.repairRuntimeSetupButton) {
-      els.repairRuntimeSetupButton.focus();
-    }
-  }
-
   function setSettingsTab(tabName, shouldFocus) {
     var tabs;
     var panels;
@@ -6993,21 +6975,10 @@
     return Math.max(1, Math.min(SCREENSHOT_CANDIDATE_MAX_LIMIT, limit));
   }
 
-  function pasteScreenshotLimitHelpText() {
-    var count = normalizePasteScreenshotLimit(state.pasteScreenshotLimit);
-    if (window.TFAgentI18n && typeof window.TFAgentI18n.translate === "function") {
-      return window.TFAgentI18n.translate("paste.recent.help.dynamic", null, { count: count });
-    }
-    return "최신순 " + String(count) + "개 · 새 캡쳐 포함";
-  }
-
   function updatePasteScreenshotLimitControls() {
     state.pasteScreenshotLimit = normalizePasteScreenshotLimit(state.pasteScreenshotLimit);
     if (els.pasteScreenshotLimitSelect) {
       els.pasteScreenshotLimitSelect.value = String(state.pasteScreenshotLimit);
-    }
-    if (els.pasteImageCandidateLimitHelp) {
-      els.pasteImageCandidateLimitHelp.textContent = pasteScreenshotLimitHelpText();
     }
   }
 
@@ -9892,7 +9863,7 @@
       copy.appendChild(title);
       copy.appendChild(role);
       remove.type = "button";
-      remove.className = "frame-ai-reference-remove";
+      remove.className = "frame-ai-reference-remove tf-button tf-button-secondary tf-button-icon";
       remove.setAttribute("data-frame-ai-reference-remove", String(index));
       remove.setAttribute("aria-label", String(reference.name || "참고 이미지") + " 제거");
       remove.textContent = "×";
@@ -11023,8 +10994,7 @@
       codexDeps: codexAdapterDeps(),
       model: cutoutModel,
       hostJsonCall: hostJsonCall,
-      parseHostResult: parseHostResult,
-      openRuntimeSettings: openCutoutRuntimeSettings
+      parseHostResult: parseHostResult
     });
     cutoutController = controller.init();
   }
@@ -16675,7 +16645,7 @@
       meta.textContent = metaText || "스크린샷";
       previewButton = document.createElement("button");
       previewButton.type = "button";
-      previewButton.className = "paste-image-candidate-preview";
+      previewButton.className = "paste-image-candidate-preview tf-button tf-button-secondary tf-button-compact";
       previewButton.setAttribute("data-paste-candidate-preview", candidate.id);
       previewButton.textContent = "확대보기";
       previewButton.setAttribute("aria-label", (candidate.name || "Screenshot") + " 확대보기");
@@ -16837,7 +16807,7 @@
       state.pasteSelectedCandidateId = state.pasteImageCandidates.length ? state.pasteImageCandidates[0].id : "";
       renderPasteImageCandidateList();
       if (state.pasteImageCandidates.length) {
-        setPasteStatus((result && result.status) || ("최근 스크린샷 " + String(state.pasteImageCandidates.length) + "개를 불러왔습니다."), false);
+        setPasteStatus("", false);
       } else {
         setPasteStatus("표시할 최근 스크린샷이 없습니다.", true);
       }
@@ -17259,9 +17229,10 @@
       body.textContent = utilityApplyConfirmMessage(preview).split("\n").slice(2).join("\n");
       actions.className = "utility-confirm-actions";
       cancelButton.type = "button";
+      cancelButton.className = "tf-button tf-button-secondary";
       cancelButton.textContent = "취소";
       applyButton.type = "button";
-      applyButton.className = "danger-outline-action";
+      applyButton.className = "danger-outline-action tf-button tf-button-danger";
       applyButton.textContent = "적용";
       cancelButton.addEventListener("click", function () { close(false); });
       applyButton.addEventListener("click", function () { close(true); });
@@ -18126,16 +18097,6 @@
     });
   }
 
-  function silenceRangeMergeGap(options) {
-    var padding = Number(options && options.padding !== undefined ? options.padding : SILENCE_DEFAULT_PADDING);
-    var paddingGap;
-    if (isNaN(padding) || padding < 0) {
-      padding = 0;
-    }
-    paddingGap = padding * 2;
-    return Math.max(0.15, Math.min(0.8, Math.max(SILENCE_RANGE_MERGE_GAP_SECONDS, paddingGap)));
-  }
-
   function mergeTimelineRanges(ranges, mergeGapSeconds) {
     var sorted = ranges.slice().sort(function (a, b) { return a.timelineStart - b.timelineStart; });
     var merged = [];
@@ -18144,7 +18105,7 @@
     var current;
     var previous;
     if (isNaN(gap) || gap < 0) {
-      gap = 0.04;
+      gap = 0;
     }
     for (i = 0; i < sorted.length; i += 1) {
       current = sorted[i];
@@ -18270,7 +18231,7 @@
         });
       }
     }
-    return mergeTimelineRanges(ranges, silenceRangeMergeGap(options));
+    return mergeTimelineRanges(ranges);
   }
 
   function sourceSilencesToSpeechTimelineRanges(sourceRanges, target, options) {
@@ -18368,7 +18329,7 @@
     for (i = 0; i < parts.length; i += 1) {
       timelineRanges = timelineRanges.concat(sourceSilencesToTimelineRanges(sourceRanges, parts[i], options));
     }
-    timelineRanges = mergeTimelineRanges(timelineRanges, silenceRangeMergeGap(options));
+    timelineRanges = mergeTimelineRanges(timelineRanges);
     return {
       sourceRanges: sourceRanges,
       ranges: timelineRanges,
@@ -20203,7 +20164,7 @@
         truncated = truncated || !!analysis.truncated;
       }
       throwIfStaleSilenceScanRun(scanCancelToken);
-      merged = assignRangeIds(mergeTimelineRanges(allRanges, silenceRangeMergeGap(payload)));
+      merged = assignRangeIds(mergeTimelineRanges(allRanges));
       previewTargets = groupSilenceTargetsForReview(targets);
       state.silencePreview = {
         options: payload,
@@ -27427,6 +27388,10 @@
   }
 
   function managedTtsPythonPath() {
+    var root = agentLocalRoot();
+    if (root && process && process.env) {
+      process.env.SUPERTONIC_CACHE_DIR = node.path.join(root, "models", "supertonic", "supertonic3");
+    }
     return managedComponentPythonPath("supertonic");
   }
 
@@ -35918,21 +35883,6 @@
     try {
       stored = JSON.parse(localStorage.getItem(FEATURE_DEFAULTS_STORAGE_KEY) || "{}");
       if (stored && typeof stored === "object") {
-        if (Number(stored.silenceDb) === -35 && Number(stored.minSilence) === 0.35 && stored.silencePadding === undefined) {
-          return defaults;
-        }
-        if (Number(stored.silenceDb) === -35 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.8) {
-          return defaults;
-        }
-        if (Number(stored.silenceDb) === -35 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.3) {
-          return defaults;
-        }
-        if (Number(stored.silenceDb) === -30 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.25) {
-          return defaults;
-        }
-        if (Number(stored.silenceDb) === -45 && Number(stored.minSilence) === 0.5 && Number(stored.silencePadding) === 0.25) {
-          return defaults;
-        }
         defaults.silenceDb = clampNumberValue(stored.silenceDb, defaults.silenceDb, -70, -10);
         defaults.minSilence = clampNumberValue(stored.minSilence, defaults.minSilence, 0.05, 10);
         defaults.silencePadding = clampNumberValue(stored.silencePadding, defaults.silencePadding, 0, 3);

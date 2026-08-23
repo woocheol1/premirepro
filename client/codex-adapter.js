@@ -369,24 +369,35 @@
       variantIndex: Number(options && options.variantIndex ? options.variantIndex : 1),
       variantCount: Number(options && options.variantCount ? options.variantCount : 1)
     };
-    return [
+    var lines = [
       "You are running in Codex CLI for the Premiere Pro CEP extension TF agent.",
       "Use imagegen2 to edit the provided source frame image. Do not create a placeholder, copy, or empty file.",
-      "If payload.referenceThumbnailPath or payload.referenceThumbnailUrl is present, inspect that thumbnail image as the visual reference before editing the current frame.",
-      "Treat the source frame as the edit target. Treat payload.referenceImages only as identity references, bound by each entry name and path.",
-      "Preserve each referenced person's recognizable face, hair, body proportions, age, and signature styling unless payload.userRequest explicitly asks to change one of those traits.",
-      "Keep every intended person unique and present only once. Do not clone, mirror, merge, or duplicate a person, and do not add extra people unless payload.userRequest explicitly requests them.",
-      "Use the references as strong guidance without freezing pose, camera, lighting, expression, or scene changes requested by the user.",
-      "Extract the reference thumbnail structure: composition, subject scale, crop, text placement, typography weight, color contrast, background separation, emotional hook, and visual hierarchy.",
-      "Analyze the reference text treatment as style only: font shape, weight, size hierarchy, color, stroke, shadow, spacing, rotation, position, and any floating text or callout blocks.",
-      "Do not copy the exact words from the reference thumbnail. Replace all thumbnail text with copy derived from payload.userRequest and the latest subtitle insight.",
+      "Primary creative direction (apply this strongly): " + JSON.stringify(payload.userRequest),
+      "Use the source frame at payload.sourceFramePath as the visual base and edit target; create a new image and leave the source unchanged."
+    ];
+    if (payload.referenceImages.length) {
+      lines.push(
+        "Treat later reference images only as identity references, bound by each entry name and path.",
+        "Preserve each referenced person's recognizable identity while allowing the primary creative direction to change pose, framing, expression, lighting, background, and style.",
+        "Render each intended person exactly once. Never clone, mirror, merge, or duplicate a person unless the primary creative direction explicitly requests it."
+      );
+    }
+    if (payload.referenceThumbnailPath || payload.referenceThumbnailUrl) {
+      lines.push(
+        "Inspect the reference thumbnail as visual guidance for composition, subject scale, crop, text placement, color contrast, and visual hierarchy.",
+        "Analyze the reference text treatment as style only: font shape, weight, size hierarchy, color, stroke, shadow, spacing, rotation, position, and any floating text or callout blocks.",
+        "Do not copy the exact words from the reference thumbnail. Replace all thumbnail text with copy derived from payload.userRequest and the latest subtitle insight."
+      );
+    }
+    lines.push(
       "Write the generated PNG exactly to payload.outputPath. The source image must remain unchanged.",
       "Return JSON only, with this schema:",
       "{\"ok\":true,\"outputPath\":\"\",\"sourceFramePath\":\"\",\"promptUsed\":\"\",\"notes\":[]}",
       "If imagegen2 cannot produce the requested file, return {\"ok\":false,\"outputPath\":\"\",\"sourceFramePath\":\"" + payload.sourceFramePath.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\",\"promptUsed\":\"\",\"notes\":[\"reason\"]}.",
       "Payload:",
       JSON.stringify(payload, null, 2)
-    ].join("\n");
+    );
+    return lines.join("\n");
   }
 
   function imagegenPayload(options) {
@@ -411,23 +422,36 @@
 
   function buildImagegenAppServerPrompt(options) {
     var payload = imagegenPayload(options || {});
-    return [
+    var lines = [
       "You are running in Codex app-server for the Premiere Pro CEP extension TF agent.",
       "Use the built-in image_generation capability to create exactly one edited 16:9 PNG from the attached local source frame.",
+      "Primary creative direction (apply this strongly): " + JSON.stringify(payload.userRequest),
+      "Use input image 1, the source frame, as the visual base and edit target; create a new image and leave the source unchanged.",
       "Do not use shell commands, direct OpenAI APIs, provider credentials, placeholder files, copied files, or empty files.",
-      "If payload.referenceThumbnailPath or payload.referenceThumbnailUrl is present, inspect that thumbnail as a visual reference before editing the current frame.",
-      "Input image 1 is the edit target. Any later attached images listed in payload.referenceImages are identity references, each bound to the person named by that entry.",
-      "Base the result on the edit target and preserve each referenced person's recognizable identity, face, hair, body proportions, age, and signature styling unless the user's request explicitly changes a trait.",
-      "Render each intended person exactly once. Never clone, mirror, merge, or duplicate a person, and do not introduce extra people unless the user explicitly asks for them.",
-      "Identity consistency is a strong invariant, but pose, framing, expression, lighting, background, and artistic treatment remain flexible wherever the user's request calls for change.",
-      "When payload.variantCount is greater than 1, make this one result a distinct but faithful variation identified by payload.variantIndex while keeping the same identities and request.",
-      "Operationalize the style contract into rendering medium, line quality, texture, color palette, lighting, composition, camera/framing, typography hierarchy, subject scale, crop, and realism level while preserving the scene content.",
-      "Use reference text treatment as style only. Do not copy exact wording; derive any thumbnail text from payload.userRequest and subtitle insight content.",
       "Prefer saving the generated image under payload.outputDirectory with the requested output filename when the app-server supports savedPath.",
-      "If savedPath is unavailable, return the imageGeneration result artifact so the host can decode it into payload.outputPath.",
+      "If savedPath is unavailable, return the imageGeneration result artifact so the host can decode it into payload.outputPath."
+    ];
+    if (payload.referenceImages.length) {
+      lines.push(
+        "Any later attached images listed in payload.referenceImages are identity references, each bound to the person named by that entry.",
+        "Preserve each referenced person's recognizable identity while allowing the primary creative direction to change pose, framing, expression, lighting, background, and style.",
+        "Render each intended person exactly once. Never clone, mirror, merge, or duplicate a person unless the primary creative direction explicitly requests it."
+      );
+    }
+    if (payload.referenceThumbnailPath || payload.referenceThumbnailUrl) {
+      lines.push(
+        "Inspect the reference thumbnail as visual guidance for composition, subject scale, crop, text placement, color contrast, and visual hierarchy.",
+        "Use reference text treatment as style only. Do not copy exact wording; derive any thumbnail text from payload.userRequest and subtitle insight content."
+      );
+    }
+    if (payload.variantCount > 1) {
+      lines.push("Create a distinct but faithful variation identified by payload.variantIndex while following the same primary creative direction.");
+    }
+    lines.push(
       "Payload:",
       JSON.stringify(payload, null, 2)
-    ].join("\n");
+    );
+    return lines.join("\n");
   }
 
   function joinTextList(value) {

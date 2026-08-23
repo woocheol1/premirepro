@@ -1,0 +1,1166 @@
+
+{
+    "version": "1.39.10",
+    "time": "1787499403119",
+    "generalDiagnostics": [
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "가져오기 \"ImageOps\"에 액세스하지 않았습니다.",
+            "range": {
+                "start": {
+                    "line": 21,
+                    "character": 46
+                },
+                "end": {
+                    "line": 21,
+                    "character": 54
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"rembg\"에 대한 stub 파일을 찾을 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 22,
+                    "character": 5
+                },
+                "end": {
+                    "line": 22,
+                    "character": 10
+                }
+            },
+            "rule": "reportMissingTypeStubs"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"new_session\"의 형식을 부분적으로 알 수 없습니다.\n  ‘new_session’의 유형이 ‘(model_name: str = \"bria-rmbg\", ..., sess_opts: Unknown | None = None) -> BaseSession’입니다.",
+            "range": {
+                "start": {
+                    "line": 22,
+                    "character": 18
+                },
+                "end": {
+                    "line": 22,
+                    "character": 29
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"rembg.sessions.base\"에 대한 stub 파일을 찾을 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 23,
+                    "character": 5
+                },
+                "end": {
+                    "line": 23,
+                    "character": 24
+                }
+            },
+            "rule": "reportMissingTypeStubs"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "호출 식의 결과가 ‘int’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "range": {
+                "start": {
+                    "line": 106,
+                    "character": 4
+                },
+                "end": {
+                    "line": 106,
+                    "character": 81
+                }
+            },
+            "rule": "reportUnusedCallResult"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "Type of \"payload\" is Any",
+            "range": {
+                "start": {
+                    "line": 213,
+                    "character": 8
+                },
+                "end": {
+                    "line": 213,
+                    "character": 15
+                }
+            },
+            "rule": "reportAny"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"regions\"의 형식을 부분적으로 알 수 없습니다.\n  ‘regions’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 218,
+                    "character": 4
+                },
+                "end": {
+                    "line": 218,
+                    "character": 11
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 218,
+                    "character": 14
+                },
+                "end": {
+                    "line": 218,
+                    "character": 25
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 220,
+                    "character": 8
+                },
+                "end": {
+                    "line": 220,
+                    "character": 19
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 221,
+                    "character": 11
+                },
+                "end": {
+                    "line": 221,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 222,
+                    "character": 11
+                },
+                "end": {
+                    "line": 222,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"len\" 함수의 \"obj\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 224,
+                    "character": 23
+                },
+                "end": {
+                    "line": 224,
+                    "character": 30
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"region\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 229,
+                    "character": 8
+                },
+                "end": {
+                    "line": 229,
+                    "character": 14
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"len\" 함수의 \"obj\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 232,
+                    "character": 19
+                },
+                "end": {
+                    "line": 232,
+                    "character": 25
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"__init__\" 함수의 \"o\" 매개 변수에 해당합니다.",
+            "range": {
+                "start": {
+                    "line": 233,
+                    "character": 24
+                },
+                "end": {
+                    "line": 233,
+                    "character": 29
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"value\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 233,
+                    "character": 46
+                },
+                "end": {
+                    "line": 233,
+                    "character": 51
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"left\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 236,
+                    "character": 8
+                },
+                "end": {
+                    "line": 236,
+                    "character": 12
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"top\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 236,
+                    "character": 14
+                },
+                "end": {
+                    "line": 236,
+                    "character": 17
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"right\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 236,
+                    "character": 19
+                },
+                "end": {
+                    "line": 236,
+                    "character": 24
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"bottom\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 236,
+                    "character": 26
+                },
+                "end": {
+                    "line": 236,
+                    "character": 32
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"crop\" 함수의 \"box\" 매개 변수에 해당합니다.\n  인수 형식이 \"tuple[Unknown, Unknown, Unknown, Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 239,
+                    "character": 21
+                },
+                "end": {
+                    "line": 239,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"expand_selection_bounds\" 함수의 \"marked_bounds\" 매개 변수에 해당합니다.\n  인수 형식이 \"tuple[Unknown, Unknown, Unknown, Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 241,
+                    "character": 43
+                },
+                "end": {
+                    "line": 241,
+                    "character": 69
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"append\"의 형식을 부분적으로 알 수 없습니다.\n  ‘append’의 유형이 ‘(object: Unknown, /) -> None’입니다.",
+            "range": {
+                "start": {
+                    "line": 354,
+                    "character": 8
+                },
+                "end": {
+                    "line": 354,
+                    "character": 20
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"extend\"의 형식을 부분적으로 알 수 없습니다.\n  ‘extend’의 유형이 ‘(iterable: Iterable[Unknown], /) -> None’입니다.",
+            "range": {
+                "start": {
+                    "line": 356,
+                    "character": 8
+                },
+                "end": {
+                    "line": 356,
+                    "character": 20
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"name\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 358,
+                    "character": 8
+                },
+                "end": {
+                    "line": 358,
+                    "character": 12
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "호출 식의 결과가 ‘BaseSession’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "range": {
+                "start": {
+                    "line": 359,
+                    "character": 8
+                },
+                "end": {
+                    "line": 359,
+                    "character": 21
+                }
+            },
+            "rule": "reportUnusedCallResult"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"__p0\" 매개 변수에 해당합니다.",
+            "range": {
+                "start": {
+                    "line": 359,
+                    "character": 16
+                },
+                "end": {
+                    "line": 359,
+                    "character": 20
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"create_session\" 함수의 \"model_name\" 매개 변수에 해당합니다.",
+            "range": {
+                "start": {
+                    "line": 359,
+                    "character": 16
+                },
+                "end": {
+                    "line": 359,
+                    "character": 20
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 364,
+                    "character": 30
+                },
+                "end": {
+                    "line": 364,
+                    "character": 73
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 365,
+                    "character": 31
+                },
+                "end": {
+                    "line": 365,
+                    "character": 61
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 366,
+                    "character": 34
+                },
+                "end": {
+                    "line": 366,
+                    "character": 67
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 367,
+                    "character": 37
+                },
+                "end": {
+                    "line": 367,
+                    "character": 73
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 368,
+                    "character": 23
+                },
+                "end": {
+                    "line": 368,
+                    "character": 56
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 369,
+                    "character": 19
+                },
+                "end": {
+                    "line": 369,
+                    "character": 52
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 370,
+                    "character": 21
+                },
+                "end": {
+                    "line": 370,
+                    "character": 57
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 371,
+                    "character": 33
+                },
+                "end": {
+                    "line": 371,
+                    "character": 65
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 372,
+                    "character": 26
+                },
+                "end": {
+                    "line": 372,
+                    "character": 64
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 373,
+                    "character": 26
+                },
+                "end": {
+                    "line": 373,
+                    "character": 64
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 374,
+                    "character": 19
+                },
+                "end": {
+                    "line": 374,
+                    "character": 50
+                }
+            },
+            "rule": "reportCallInDefaultInitializer"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"onnxruntime\"에 대한 stub 파일을 찾을 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 8,
+                    "character": 7
+                },
+                "end": {
+                    "line": 8,
+                    "character": 18
+                }
+            },
+            "rule": "reportMissingTypeStubs"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"rembg.bg\"에 대한 stub 파일을 찾을 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 10,
+                    "character": 5
+                },
+                "end": {
+                    "line": 10,
+                    "character": 13
+                }
+            },
+            "rule": "reportMissingTypeStubs"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"rembg.sessions.base\"에 대한 stub 파일을 찾을 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 11,
+                    "character": 5
+                },
+                "end": {
+                    "line": 11,
+                    "character": 24
+                }
+            },
+            "rule": "reportMissingTypeStubs"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "가져오기 \"SelectionStats\"에 액세스하지 않았습니다.",
+            "range": {
+                "start": {
+                    "line": 25,
+                    "character": 4
+                },
+                "end": {
+                    "line": 25,
+                    "character": 18
+                }
+            },
+            "rule": "reportUnusedImport"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"available\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 117,
+                    "character": 4
+                },
+                "end": {
+                    "line": 117,
+                    "character": 13
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"get_available_providers\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 117,
+                    "character": 16
+                },
+                "end": {
+                    "line": 117,
+                    "character": 43
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"get_device\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 118,
+                    "character": 7
+                },
+                "end": {
+                    "line": 118,
+                    "character": 21
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "불필요한 isinstance 호출입니다. \"Image\"은(는) 항상 \"Image\"의 인스턴스입니다.",
+            "range": {
+                "start": {
+                    "line": 138,
+                    "character": 11
+                },
+                "end": {
+                    "line": 138,
+                    "character": 43
+                }
+            },
+            "rule": "reportUnnecessaryIsInstance"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"predict\"의 형식을 부분적으로 알 수 없습니다.\n  ‘predict’의 유형이 ‘(img: Image, ...) -> List[Image]’입니다.",
+            "range": {
+                "start": {
+                    "line": 152,
+                    "character": 12
+                },
+                "end": {
+                    "line": 152,
+                    "character": 31
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "호출 식의 결과가 ‘int’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "range": {
+                "start": {
+                    "line": 214,
+                    "character": 4
+                },
+                "end": {
+                    "line": 214,
+                    "character": 80
+                }
+            },
+            "rule": "reportUnusedCallResult"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_engine.py",
+            "severity": "warning",
+            "message": "\"model_home\"에 액세스하지 않았습니다.",
+            "range": {
+                "start": {
+                    "line": 222,
+                    "character": 4
+                },
+                "end": {
+                    "line": 222,
+                    "character": 14
+                }
+            },
+            "rule": "reportUnusedParameter"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_pipeline.py",
+            "severity": "warning",
+            "message": "호출 식의 결과가 ‘int’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "range": {
+                "start": {
+                    "line": 193,
+                    "character": 8
+                },
+                "end": {
+                    "line": 193,
+                    "character": 85
+                }
+            },
+            "rule": "reportUnusedCallResult"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "Type of \"payload\" is Any",
+            "range": {
+                "start": {
+                    "line": 99,
+                    "character": 8
+                },
+                "end": {
+                    "line": 99,
+                    "character": 15
+                }
+            },
+            "rule": "reportAny"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"version\"의 형식을 부분적으로 알 수 없습니다.\n  ‘version’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 104,
+                    "character": 4
+                },
+                "end": {
+                    "line": 104,
+                    "character": 11
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 104,
+                    "character": 14
+                },
+                "end": {
+                    "line": 104,
+                    "character": 25
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"regions\"의 형식을 부분적으로 알 수 없습니다.\n  ‘regions’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 105,
+                    "character": 4
+                },
+                "end": {
+                    "line": 105,
+                    "character": 11
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 105,
+                    "character": 14
+                },
+                "end": {
+                    "line": 105,
+                    "character": 25
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 110,
+                    "character": 11
+                },
+                "end": {
+                    "line": 110,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 111,
+                    "character": 11
+                },
+                "end": {
+                    "line": 111,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"len\" 함수의 \"obj\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 112,
+                    "character": 23
+                },
+                "end": {
+                    "line": 112,
+                    "character": 30
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"raw_region\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 117,
+                    "character": 8
+                },
+                "end": {
+                    "line": 117,
+                    "character": 18
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"raw_bounds\"의 형식을 부분적으로 알 수 없습니다.\n  ‘raw_bounds’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 122,
+                    "character": 12
+                },
+                "end": {
+                    "line": 122,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 122,
+                    "character": 25
+                },
+                "end": {
+                    "line": 122,
+                    "character": 39
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"raw_point\"의 형식을 부분적으로 알 수 없습니다.\n  ‘raw_point’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 123,
+                    "character": 12
+                },
+                "end": {
+                    "line": 123,
+                    "character": 21
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 123,
+                    "character": 24
+                },
+                "end": {
+                    "line": 123,
+                    "character": 38
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"raw_bounds\"의 형식을 부분적으로 알 수 없습니다.\n  ‘raw_bounds’의 유형이 ‘list[Unknown]’입니다.",
+            "range": {
+                "start": {
+                    "line": 129,
+                    "character": 12
+                },
+                "end": {
+                    "line": 129,
+                    "character": 22
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"_parse_bounds\" 함수의 \"raw_region\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 131,
+                    "character": 31
+                },
+                "end": {
+                    "line": 131,
+                    "character": 41
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"len\" 함수의 \"obj\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 136,
+                    "character": 19
+                },
+                "end": {
+                    "line": 136,
+                    "character": 28
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"__init__\" 함수의 \"o\" 매개 변수에 해당합니다.",
+            "range": {
+                "start": {
+                    "line": 136,
+                    "character": 47
+                },
+                "end": {
+                    "line": 136,
+                    "character": 52
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"value\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 136,
+                    "character": 69
+                },
+                "end": {
+                    "line": 136,
+                    "character": 74
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "\"point\"의 형식을 부분적으로 알 수 없습니다.\n  ‘point’의 유형이 ‘tuple[Unknown, Unknown]’입니다.",
+            "range": {
+                "start": {
+                    "line": 138,
+                    "character": 12
+                },
+                "end": {
+                    "line": 138,
+                    "character": 17
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"crop\" 함수의 \"box\" 매개 변수에 해당합니다.\n  인수 형식이 \"tuple[Unknown, Unknown, Unknown, Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 141,
+                    "character": 25
+                },
+                "end": {
+                    "line": 141,
+                    "character": 73
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout_selection.py",
+            "severity": "warning",
+            "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"__init__\" 함수의 \"point\" 매개 변수에 해당합니다.\n  인수 형식이 \"tuple[int, int] | tuple[Unknown, Unknown]\"입니다.",
+            "range": {
+                "start": {
+                    "line": 145,
+                    "character": 42
+                },
+                "end": {
+                    "line": 145,
+                    "character": 47
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        }
+    ],
+    "summary": {
+        "filesAnalyzed": 4,
+        "errorCount": 0,
+        "warningCount": 72,
+        "informationCount": 0,
+        "timeInSec": 1.706
+    }
+}

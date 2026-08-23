@@ -747,7 +747,7 @@ test("current frame AI image screen exposes simplified controls, previews, and s
   assert.match(html, /id="frameAiProgress" class="frame-ai-generation-progress"[^>]*hidden/);
   assert.match(html, /class="frame-ai-progress-track"/);
   assert.match(html, /class="frame-ai-prompt-command"[\s\S]*id="frameAiPromptInput"[\s\S]*id="generateFrameAiImageButton"/);
-  assert.match(html, /class="frame-ai-preview-zoom"[^>]*disabled[^>]*hidden/);
+  assert.match(html, /class="[^"]*\bframe-ai-preview-zoom\b[^"]*"[^>]*disabled[^>]*hidden/);
   assert.match(html, /class="frame-ai-preview-shell is-empty"/);
   assert.match(html, /class="frame-ai-preview-empty"/);
   const actionRow = html.match(/<div class="action-row frame-ai-actions">([\s\S]*?)<\/div>/);
@@ -812,6 +812,45 @@ test("Frame AI accepts identity references, shows uncropped results, and dispatc
   assert.match(adapter, /Render each intended person exactly once/);
   assert.match(adapter, /Never clone, mirror, merge, or duplicate a person/);
   assert.match(adapter, /referenceImages = cleanReferenceImages/);
+});
+
+test("Frame AI generation direction leads the prompt without unrelated reference constraints", () => {
+  const direction = "비 오는 거리 장면을 같은 구도로 유지하면서 따뜻한 일출 분위기로 강하게 바꿔줘";
+  const builders = [
+    codexAdapter.buildImagegenAppServerPrompt,
+    codexAdapter.buildImagegen2Prompt
+  ];
+
+  builders.forEach((buildPrompt) => {
+    const prompt = buildPrompt({
+      sourceFramePath: "C:\\TFAgent\\frame-ai\\source\\frame.png",
+      outputPath: "C:\\TFAgent\\frame-ai\\generated\\result.png",
+      userRequest: direction
+    });
+    const payloadIndex = prompt.indexOf("Payload:");
+    const instructionLines = prompt.slice(0, payloadIndex).split("\n").filter(Boolean);
+
+    assert.match(prompt, /primary creative direction/i);
+    assert.ok(prompt.indexOf(direction) < payloadIndex, "the direction must be explicit before the payload");
+    assert.match(prompt, /source frame[^\n]*(?:visual base|edit target)/i);
+    assert.doesNotMatch(prompt.slice(0, payloadIndex), /identity reference|thumbnail|typography/i);
+    assert.ok(instructionLines.length <= 8, "a normal edit must not accumulate unrelated prompt constraints");
+  });
+
+  const promptWithReferences = codexAdapter.buildImagegenAppServerPrompt({
+    sourceFramePath: "C:\\TFAgent\\frame-ai\\source\\frame.png",
+    outputPath: "C:\\TFAgent\\frame-ai\\generated\\result.png",
+    userRequest: direction,
+    referenceImages: [
+      { path: "C:\\TFAgent\\frame-ai\\reference\\mina.png", name: "mina", role: "identity reference" }
+    ]
+  });
+
+  assert.match(promptWithReferences, /identity reference/i);
+  assert.ok(
+    promptWithReferences.indexOf(direction) < promptWithReferences.search(/identity reference/i),
+    "the direction must remain ahead of optional reference guidance"
+  );
 });
 
 test("Frame AI thumbnail request combines YouTube reference and latest subtitle insight", () => {

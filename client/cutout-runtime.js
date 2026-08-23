@@ -103,11 +103,20 @@
     function paths() {
       var localRoot = resolveLocalRoot();
       var model = findModel(localRoot);
+      var modelHome = options.model.inferModelHome(model, localRoot);
+      var models = {
+        u2net: model,
+        samEncoder: pathRef.join(modelHome, "models", "sam", "sam_vit_b_01ec64.encoder.onnx"),
+        samDecoder: pathRef.join(modelHome, "models", "sam", "sam_vit_b_01ec64.decoder.onnx"),
+        birefnetGeneralLite: pathRef.join(modelHome, "models", "birefnet-general-lite", "birefnet-general-lite.onnx")
+      };
       return {
         localRoot: localRoot,
         python: findPython(localRoot),
         model: model,
-        modelHome: options.model.inferModelHome(model, localRoot),
+        models: models,
+        missingModels: Object.keys(models).filter(function (name) { return !fsRef.existsSync(models[name]); }),
+        modelHome: modelHome,
         worker: findWorker()
       };
     }

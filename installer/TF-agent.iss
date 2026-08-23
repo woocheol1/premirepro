@@ -61,7 +61,9 @@ var
   ResultCode: Integer;
   PowerShellPath: String;
   InstallScript: String;
+  BundledRuntimeScript: String;
   SetupScript: String;
+  RuntimePackRoot: String;
   Parameters: String;
 begin
   if CurStep <> ssPostInstall then
@@ -71,17 +73,42 @@ begin
   InstallScript := ExpandConstant('{app}\payload\install-premiere-agent.ps1');
   Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + InstallScript + '" -Mode Copy -SkipTtsSetup';
 
-  if not Exec(PowerShellPath, Parameters, ExpandConstant('{app}\payload'), SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  if not ExecAsOriginalUser(PowerShellPath, Parameters, ExpandConstant('{app}\payload'), SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     RaiseException('Unable to start the TF agent panel installer. Windows error: ' + SysErrorMessage(ResultCode));
 
   if ResultCode <> 0 then
     RaiseException(Format('TF agent panel installation failed with exit code %d. Run TF agent Setup Center for the detailed failing step.', [ResultCode]));
 
+  RuntimePackRoot := ExpandConstant('{param:RUNTIMEPACK|}');
+  if RuntimePackRoot <> '' then
+  begin
+    if not FileExists(AddBackslash(RuntimePackRoot) + 'manifest.json') then
+      RaiseException('The bundled offline runtime manifest is missing: ' + RuntimePackRoot);
+    BundledRuntimeScript := ExpandConstant('{app}\payload\install-bundled-runtime.ps1');
+    Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + BundledRuntimeScript + '" -PackRoot "' + RuntimePackRoot + '"';
+    WizardForm.StatusLabel.Caption := 'Installing the bundled offline runtime. The setup window shows the current file group.';
+    WizardForm.Update;
+    if not ExecAsOriginalUser(PowerShellPath, Parameters, ExpandConstant('{app}\payload'), SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Unable to start the bundled runtime installer. Windows error: ' + SysErrorMessage(ResultCode));
+    if ResultCode <> 0 then
+      RaiseException(Format('Bundled runtime installation failed with exit code %d.', [ResultCode]));
+  end;
+
   SetupScript := ExpandConstant('{app}\payload\setup-tf-agent.ps1');
   Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + SetupScript + '" -Mode SetupAll';
+  if RuntimePackRoot <> '' then
+    Parameters := Parameters + ' -OfflineOnly';
 
-  if not Exec(PowerShellPath, Parameters, ExpandConstant('{app}\payload'), SW_SHOW, ewWaitUntilTerminated, ResultCode) then
-    RaiseException('Unable to start automatic TF agent runtime setup. Windows error: ' + SysErrorMessage(ResultCode));
+  WizardForm.StatusLabel.Caption := 'Preparing TF agent runtimes. The setup window will show each current step.';
+  WizardForm.Update;
+  WizardForm.Hide;
+  try
+    if not ExecAsOriginalUser(PowerShellPath, Parameters, ExpandConstant('{app}\payload'), SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Unable to start automatic TF agent runtime setup. Windows error: ' + SysErrorMessage(ResultCode));
+  finally
+    WizardForm.Show;
+    WizardForm.BringToFront;
+  end;
 
   if ResultCode <> 0 then
     RaiseException(Format('TF agent automatic runtime setup failed with exit code %d. Run TF agent Setup Center to retry the exact failing step.', [ResultCode]));

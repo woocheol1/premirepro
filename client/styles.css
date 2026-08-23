@@ -1065,6 +1065,8 @@ button:disabled {
   color: var(--muted);
   font-size: 10px;
   text-align: center;
+  text-wrap: pretty;
+  word-break: keep-all;
 }
 
 .video-analysis-source-empty strong,
@@ -14256,8 +14258,10 @@ input[type="checkbox"] {
 }
 
 .media-workspace-panel {
+  height: 100%;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
 .media-workspace-panel[hidden] {
@@ -14795,7 +14799,9 @@ input[type="checkbox"] {
 .media-subpanel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 
 .media-subpanel[hidden] {
@@ -14805,13 +14811,13 @@ input[type="checkbox"] {
 @media (max-width: 760px) {
   .media-detail,
   .media-workspace {
-    height: auto;
-    min-height: 100%;
+    height: 100%;
+    min-height: 0;
   }
 
   .media-subpanel {
-    grid-template-rows: auto minmax(260px, 1fr) auto;
-    min-height: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
   }
 }
 
@@ -15518,29 +15524,6 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 
-.paste-image-list-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: end;
-  min-width: 0;
-  padding-top: 3px;
-}
-
-.paste-image-list-heading strong {
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.25;
-}
-
-.paste-image-list-heading span {
-  min-width: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.25;
-  text-align: right;
-}
-
 .paste-image-candidate-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -16036,6 +16019,19 @@ input[type="checkbox"] {
     width: 100%;
   }
 
+  .media-search-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .media-search-field {
+    grid-column: 1 / -1;
+  }
+
+  .media-search-button {
+    grid-column: 1 / -1;
+  }
+
 }
 
 @media (max-width: 620px) {
@@ -16195,8 +16191,7 @@ input[type="checkbox"] {
 
   .paste-image-modal-header,
   .paste-image-preview-header,
-  .paste-image-modal-toolbar,
-  .paste-image-list-heading {
+  .paste-image-modal-toolbar {
     grid-template-columns: 1fr;
   }
 
@@ -16206,10 +16201,6 @@ input[type="checkbox"] {
 
   .paste-image-preview-image {
     max-height: calc(100vh - 188px);
-  }
-
-  .paste-image-list-heading span {
-    text-align: left;
   }
 
   .paste-image-modal-toolbar button {
@@ -16326,19 +16317,6 @@ input[type="checkbox"] {
 
   .multicam-actions {
     grid-template-columns: 1fr;
-  }
-
-  .media-search-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-
-  .media-search-field {
-    grid-column: 1 / -1;
-  }
-
-  .media-search-button {
-    grid-column: 1 / -1;
   }
 
   .media-result-grid {
@@ -17222,7 +17200,7 @@ input[type="checkbox"] {
 }
 
 .library-catalog-view .library-toolbar {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 6px;
   padding: 8px 10px;
   border-width: 0 0 1px;
@@ -19716,6 +19694,16 @@ input[type="checkbox"] {
 }
 
 @media (max-width: 760px) {
+  .project-media-detail {
+    overflow-y: auto;
+  }
+
+  .project-media-workspace {
+    height: auto;
+    min-height: 100%;
+    overflow-y: visible;
+  }
+
   .project-media-preview-overlay {
     padding: 8px;
   }
@@ -21362,6 +21350,10 @@ input[type="checkbox"] {
   --video-analysis-progress-line-height: 2px;
   --video-analysis-mobile-control-row-height: 26px;
   --video-analysis-timeline-min-height: 210px;
+  --video-analysis-short-preview-min-height: 280px;
+  --video-analysis-short-preview-mobile-min-height: 240px;
+  --video-analysis-short-timeline-min-height: 124px;
+  --video-analysis-short-timeline-empty-height: 84px;
   --video-analysis-scene-list-height: 310px;
   --video-analysis-scene-empty-height: 132px;
   --video-analysis-scene-index-size: 14px;
@@ -22531,6 +22523,10 @@ input[type="checkbox"] {
     color: var(--text);
   }
 
+  .video-analysis-detail button.video-scene-card-play:not(:disabled):hover {
+    background-color: transparent;
+  }
+
   .video-analysis-detail button:not(:disabled):active {
     transform: scale(0.97);
   }
@@ -22704,6 +22700,195 @@ input[type="checkbox"] {
   .video-analysis-ruler-mark:last-child span {
     right: var(--video-analysis-scene-block-inset);
     left: auto;
+  }
+}
+
+@media all and (max-height: 700px) {
+  [id="videoAnalysisDetail"] {
+    --video-analysis-lane-height: 30px;
+  }
+
+  .video-analysis-detail.active {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .video-analysis-workspace {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: var(--video-analysis-space-2);
+    padding: var(--video-analysis-space-2);
+  }
+
+  .video-analysis-mode-tabs {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .video-analysis-header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .video-analysis-title-block {
+    display: none;
+  }
+
+  .video-analysis-readiness {
+    height: 100%;
+  }
+
+  .video-analysis-command-row {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: var(--video-analysis-space-2);
+  }
+
+  .video-analysis-scroll-body {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: var(--video-analysis-space-2);
+  }
+
+  .video-analysis-player-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .video-analysis-player-shell {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .video-analysis-player-shell video {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .video-analysis-scroll-body > .video-analysis-timeline {
+    min-height: var(--video-analysis-short-timeline-min-height);
+  }
+
+  .video-analysis-tracks.empty {
+    min-height: var(--video-analysis-short-timeline-empty-height);
+  }
+
+  .video-analysis-status-dock {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    padding: var(--video-analysis-space-2);
+  }
+
+  .video-scene-split-panel {
+    grid-column: 1 / -1;
+    grid-row: 2 / -1;
+  }
+
+  .media-search-toolbar {
+    max-height: 46vh;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .media-display-footer {
+    position: relative;
+    z-index: 1;
+    background: var(--bg);
+  }
+}
+
+@media all and (min-width: 981px) and (max-height: 700px) {
+  .video-analysis-scroll-body {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.48fr) minmax(0, 1.52fr);
+    grid-template-rows: auto minmax(var(--video-analysis-short-preview-min-height), 1fr) auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .video-analysis-run-banner {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .video-analysis-source-panel {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .video-analysis-source-strip {
+    max-height: none;
+    min-height: 0;
+  }
+
+  .video-analysis-preview-grid {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .video-analysis-player-panel,
+  .video-analysis-scene-inspector {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .video-analysis-timeline {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+@media all and (max-width: 980px) and (max-height: 700px) {
+  .video-analysis-player-panel {
+    min-height: var(--video-analysis-short-preview-min-height);
+  }
+}
+
+@media all and (min-width: 981px) and (max-width: 1800px) and (max-height: 700px) {
+  .video-analysis-section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .video-analysis-source-tools {
+    justify-content: flex-start;
+  }
+
+  .video-analysis-section-heading strong,
+  .video-analysis-source-tools button,
+  .video-analysis-select-all span {
+    white-space: nowrap;
+    word-break: keep-all;
+  }
+}
+
+@media all and (max-height: 700px) and (max-width: 620px) {
+  .video-analysis-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .video-analysis-mode-tabs {
+    grid-column: 1;
+  }
+
+  .video-analysis-header {
+    display: none;
+  }
+
+  .video-analysis-player-panel {
+    min-height: var(--video-analysis-short-preview-mobile-min-height);
   }
 }
 

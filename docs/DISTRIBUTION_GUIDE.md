@@ -347,12 +347,13 @@ WhisperX is used by the subtitle/NG workflow. Automatic setup is available from 
 
 Automatic setup expects:
 
-- Python installed and discoverable from the user environment
-- a local virtual environment under the TF agent tools folder
+- No preinstalled Python or manual per-venv installation is required
+- a private Python 3.11 runtime bootstrapped automatically by the pinned, hash-verified `uv` under `%LOCALAPPDATA%\TFAgent\runtime\python`
+- an isolated environment under `%LOCALAPPDATA%\TFAgent\envs\whisperx\.venv`
 - FFmpeg available through TF agent's local tool path or the user environment
 - NVIDIA GPU/CUDA availability for GPU-only execution
 
-The setup flow must not install Python packages into global site-packages by default. It uses a local venv and reports failures in the panel with Korean status messages.
+The setup flow installs packages only into the managed WhisperX environment and reports failures in the panel with Korean status messages.
 
 ## TTS engine setup
 
@@ -360,12 +361,13 @@ TTS setup is provided by `install-supertone3-tts.ps1` and the TTS panel install/
 
 Automatic setup expects:
 
-- Python installed and discoverable from the user environment
-- a local virtual environment under the TF agent tools folder
+- No preinstalled Python or manual per-venv installation is required
+- a private Python 3.11 runtime bootstrapped automatically by the pinned, hash-verified `uv` under `%LOCALAPPDATA%\TFAgent\runtime\python`
+- an isolated environment under `%LOCALAPPDATA%\TFAgent\envs\supertonic\.venv`
 - NVIDIA GPU detection through `nvidia-smi` or Windows device information
 - access to the supported TTS engine package, license, and runtime API on the target machine
 
-CPU fallback is intentionally not provided. If GPU or engine access is unavailable, the panel should show a clear failure and the next action the user must take.
+CPU fallback is intentionally not provided. If GPU or engine access is unavailable, the setup center shows the exact failing step and the next action the user must take.
 
 ## Package verification
 

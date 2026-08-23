@@ -1,0 +1,7 @@
+INVOCATION: python -m pytest -q tests/test_cutout_precision_pipeline.py
+EXIT: 1
+OUTPUT: C:\\Users\\PC\\AppData\\Local\\hermes\\hermes-agent\\venv\\Scripts\\python.exe: No module named pytest
+
+INVOCATION: python -m unittest -v tests/test_cutout_precision_pipeline.py
+EXIT: 1
+OUTPUT: ModuleNotFoundError: No module named 'typer' while importing client/cutout-worker.py. The suite also imports Pillow.

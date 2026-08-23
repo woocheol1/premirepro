@@ -1,0 +1,4 @@
+﻿precision-automatic quality=precision selection=automatic report_ok=True mode=RGBA alpha=[0,255] selectedRegions=1 regionSource=automatic progress=complete/100 verdict=PASS
+fast-automatic quality=fast selection=automatic report_ok=True mode=RGBA alpha=[0,255] selectedRegions=1 regionSource=automatic progress=complete/100 verdict=PASS
+precision-brush-final quality=precision selection=brush report_ok=True mode=RGBA alpha=[0,255] selectedRegions=2 regionSource=metadata progress=complete/100 verdict=PASS
+fast-brush quality=fast selection=brush report_ok=True mode=RGBA alpha=[0,255] selectedRegions=2 regionSource=metadata progress=complete/100 verdict=PASS

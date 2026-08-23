@@ -13,8 +13,8 @@ const packageScript = fs.readFileSync(path.join(root, "package-premiere-agent.ps
 assert.strictEqual(manifest.schema_version, 1);
 assert.strictEqual(manifest.entrypoint, "main.py");
 assert.strictEqual(manifest.requirements, "requirements.txt");
-assert.strictEqual(manifest.managed_runtime.windows, "envs/cloud-tts/.venv/Scripts/python.exe");
-assert.strictEqual(manifest.managed_runtime.macos, "envs/cloud-tts/.venv/bin/python");
+assert.strictEqual(manifest.managed_runtime.windows, "runtime/shared-python/python.exe");
+assert.strictEqual(manifest.managed_runtime.macos, "runtime/shared-python/bin/python3");
 assert.deepStrictEqual(manifest.environment, {
   typecast: "TYPECAST_API_KEY",
   elevenlabs: "ELEVENLABS_API_KEY"

@@ -1,0 +1,333 @@
+#define RSCL32(a,b,c,d)   0x ## c ## d, 0x ## a ## b
+#define LC(a,b,c,d)       #d, #c, #b, #a
+#define RSCS32(a)         a, 0
+
+16000  PiPL  DISCARDABLE
+BEGIN
+	1, /* First byte must always be 1 */
+	0L, /* kCurrentPiPL Version */
+	00018L, /* Property count */
+	"MIB8", /* '8BIM' */
+	"dnik", /* 'kind' PIKindProperty */
+	0L, /* Index */
+	00004L, /* Length */
+	"XFPS", /* 'SPFX' Premiere Effect plug-in */
+
+	"MIB8", /* '8BIM' */
+	"eman", /* 'name' PINameProperty */
+	0L, /* Index */
+	00016L, /* Length */
+	"\x0DTF Agent Zoom\0\0", 
+
+	"MIB8", /* '8BIM' */
+	"ANMe", /* 'eMNA' After Effects Name */
+	0L, /* Index */
+	00016L, /* Length */
+	"\x0DTF Agent Zoom\0\0", 
+
+	"MIB8", /* '8BIM' */
+	"gtac", /* 'catg' PICategoryProperty */
+	0L, /* Index */
+	00012L, /* Length */
+	"\x08TF Agent\0\0\0", 
+
+	"MIB8", /* '8BIM' */
+	"RVPe", /* 'ePVR' AE_PiPL_Version */
+	0L, /* Index */
+	00004L, /* Length */
+	2, /* Minor vers */
+	3, /* Major vers */
+
+	"MIB8", /* '8BIM' */
+	"TLFa", /* 'aFLT' ANIM_FilterInfo */
+	0L, /* Index */
+	00068L, /* Length */
+	1L, /* Major version */
+	2L, /* Minor version */
+	0L, /* Filter params version */
+	0X0001000CL, /* Flags */
+	12L, /* Number of parameters */
+	"TF Agent Zoom\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* Match name */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	0L, /* Index */
+	00100L, /* Length */
+	"Mode\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	1L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X3FF00000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X3FF00000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	1L, /* Index */
+	00100L, /* Length */
+	"Curve Mode\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	2L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40000000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40000000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	2L, /* Index */
+	00100L, /* Length */
+	"Start\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	3L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40590000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40590000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	3L, /* Index */
+	00100L, /* Length */
+	"Zoom In End\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	4L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40590000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40590000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	4L, /* Index */
+	00100L, /* Length */
+	"Hold End\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	5L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40590000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40590000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	5L, /* Index */
+	00100L, /* Length */
+	"Zoom Out End\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	6L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40590000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40590000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	6L, /* Index */
+	00100L, /* Length */
+	"Target X\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	7L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40590000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40590000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	7L, /* Index */
+	00100L, /* Length */
+	"Target Y\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	8L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40590000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40590000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	8L, /* Index */
+	00100L, /* Length */
+	"Scale\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	9L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0X40590000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X409F4000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0X40590000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X409F4000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	9L, /* Index */
+	00100L, /* Length */
+	"Shutter Angle\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	10L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0000000000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40768000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0000000000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40768000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	10L, /* Index */
+	00100L, /* Length */
+	"Zoom In Frames\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	11L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0X3FF00000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40B00000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0X3FF00000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40B00000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+	"MIB8", /* '8BIM' */
+	"RAPa", /* 'aPAR' ANIM_ParamAtom */
+	11L, /* Index */
+	00100L, /* Length */
+	"Zoom Out Frames\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", /* External name */
+	12L, /* Match ID */
+	11L, /* Anim data type */
+	2L, /* Anim UI type */
+	0X3FF00000L, /* Valid_min high long (2) */
+	0000000000L, /* Valid_min low long (1) */
+	0X40B00000L, /* Valid_max high long (2) */
+	0000000000L, /* Valid_max low long (1) */
+	0X3FF00000L, /* UI_min high long (2) */
+	0000000000L, /* UI_min low long (1) */
+	0X40B00000L, /* UI_max high long (2) */
+	0000000000L, /* UI_max low long (1) */
+	0L, /* Flags */
+	4L, /* Total size in bytes */
+	0L, /* Reserved 0 */
+	0L, /* Reserved 1 */
+	0L, /* Reserved 2 */
+	0L, /* Reserved 3 */
+
+END
+

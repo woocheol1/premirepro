@@ -85,7 +85,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-premiere-agent
 .\setup-tf-agent.ps1 -Mode Status
 ```
 
-Normal installer removal preserves downloaded runtimes and models so reinstall/upgrade does not download them again. To explicitly purge all managed optional runtime data, close Premiere Pro and run `remove-tf-agent-runtime.ps1 -Purge` from the installed payload.
+Normal installer removal preserves downloaded runtimes and models so reinstall/upgrade does not download them again. Before uninstalling, an explicit purge is available by closing Premiere Pro and running `remove-tf-agent-runtime.ps1 -Purge` from the installed payload; after uninstall, reinstall the setup executable or use a retained internal payload copy to run the purge script.
 
 Then restart Premiere Pro and open `Window > Extensions` or `Window > Extensions (Legacy) > TF agent`.
 

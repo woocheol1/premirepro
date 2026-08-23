@@ -70,11 +70,16 @@ test("one-click panel install skips optional Python engines and links first-inst
 
 test("TTS installer skips repeated automatic setup when engine and samples are ready", () => {
   const text = fs.readFileSync(scriptPath, "utf8");
+  const statusStart = text.lastIndexOf('if ($Mode -eq "Status")');
+  const statusEnd = text.indexOf('$runtimeMutex = Enter-TFAgentRuntimeMutation', statusStart);
+  const statusText = text.slice(statusStart, statusEnd);
 
   assert.match(text, /function Test-TtsEngineReady/);
   assert.match(text, /function Test-TtsSamplesReady/);
-  assert.match(text, /test-tts-engine-ready\.py/);
-  assert.doesNotMatch(text, /& \$venvPython -c \$readyCode/);
+  assert.match(text, /function Invoke-PythonCodeResult/);
+  assert.match(text, /& \$PythonPath "-c"/);
+  assert.doesNotMatch(statusText, /test-tts-engine-ready\.py/);
+  assert.doesNotMatch(statusText, /Set-Content|Remove-Item|Set-TFAgentComponentState/);
   assert.match(text, /TTS engine already ready\. Skipping automatic setup\./);
   assert.match(text, /if \(\$engineReady -and \$samplesReady\)/);
   assert.match(text, /Fixed Korean TTS voice samples already exist\. Reusing them\./);

@@ -3,7 +3,9 @@ param(
   [ValidateSet("Menu", "Status", "RuntimeStatus", "RepairRuntimes", "InstallPanel", "SetupRequired", "SetupAll", "Links")]
   [string] $Mode = "SetupAll",
 
-  [switch] $NoInstall
+  [switch] $NoInstall,
+
+  [switch] $OfflineOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -359,14 +361,32 @@ function Get-WhisperXStatus {
   if (!$root) {
     return @{ Ready = $false; Detail = "LOCALAPPDATA is not available." }
   }
-  $runner = Join-Path $root "tools\subtitle\whisperx.cmd"
-  foreach ($pythonPath in Get-WhisperXPythonCandidates) {
-    if (Test-PythonModulesInstalled -Modules @("whisperx") -Component "whisperx" -PythonPath $pythonPath) {
-      $detail = if (Test-Path -LiteralPath $runner -PathType Leaf) { $runner } else { "$pythonPath (compatible managed runtime)" }
-      return @{ Ready = $true; Detail = $detail; PythonPath = $pythonPath }
-    }
+  $script = Join-Path $scriptRoot "install-whisperx.ps1"
+  if (!(Test-Path -LiteralPath $script -PathType Leaf)) {
+    return @{ Ready = $false; Detail = "install-whisperx.ps1 is missing." }
   }
-  return @{ Ready = $false; Detail = "Not installed. Full automatic setup installs it after Python and NVIDIA GPU are ready." }
+  $powershell = Get-Command "powershell.exe" -ErrorAction SilentlyContinue
+  if (!$powershell) {
+    return @{ Ready = $false; Detail = "Windows PowerShell is unavailable for the WhisperX status check." }
+  }
+  $result = Invoke-CaptureResult -FilePath $powershell.Source -Arguments @(
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    $script,
+    "-Mode",
+    "Status"
+  )
+  if ($result.ExitCode -eq 0) {
+    return @{ Ready = $true; Detail = "Managed WhisperX runtime, worker, runner, FFmpeg, CUDA, and prefetched models are ready." }
+  }
+  $detail = "Not installed or unhealthy. Full automatic setup installs or repairs it after Python and NVIDIA GPU are ready."
+  if ($result.Output) {
+    $lastStatusLine = (($result.Output -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -Last 1)
+    if ($lastStatusLine) { $detail += " Status: $lastStatusLine" }
+  }
+  return @{ Ready = $false; Detail = $detail }
 }
 
 function Get-TtsStatus {
@@ -374,11 +394,32 @@ function Get-TtsStatus {
   if (!$root) {
     return @{ Ready = $false; Detail = "LOCALAPPDATA is not available." }
   }
-  $manifest = Join-Path $root "tts\samples\samples-manifest.json"
-  if ((Test-Path -LiteralPath $manifest -PathType Leaf) -and (Test-PythonModulesInstalled -Modules @("torch", "supertonic", "onnxruntime") -Component "supertonic")) {
-    return @{ Ready = $true; Detail = $manifest }
+  $script = Join-Path $scriptRoot "install-supertone3-tts.ps1"
+  if (!(Test-Path -LiteralPath $script -PathType Leaf)) {
+    return @{ Ready = $false; Detail = "install-supertone3-tts.ps1 is missing." }
   }
-  return @{ Ready = $false; Detail = "Not installed. Full automatic setup installs it after Python and NVIDIA GPU are ready." }
+  $powershell = Get-Command "powershell.exe" -ErrorAction SilentlyContinue
+  if (!$powershell) {
+    return @{ Ready = $false; Detail = "Windows PowerShell is unavailable for the TTS status check." }
+  }
+  $result = Invoke-CaptureResult -FilePath $powershell.Source -Arguments @(
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    $script,
+    "-Mode",
+    "Status"
+  )
+  if ($result.ExitCode -eq 0) {
+    return @{ Ready = $true; Detail = "Supertonic engine, CUDA provider, and samples are ready." }
+  }
+  $detail = "Not installed or unhealthy. Full automatic setup installs or repairs it after Python and NVIDIA GPU are ready."
+  if ($result.Output) {
+    $lastStatusLine = (($result.Output -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -Last 1)
+    if ($lastStatusLine) { $detail += " Status: $lastStatusLine" }
+  }
+  return @{ Ready = $false; Detail = $detail }
 }
 
 function Get-CloudTtsStatus {
@@ -393,7 +434,7 @@ function Get-CutoutStatus {
   $script = Join-Path $scriptRoot "install-background-removal.ps1"
   if (!(Test-Path -LiteralPath $script -PathType Leaf)) { return @{ Ready = $false; Detail = "install-background-removal.ps1 is missing." } }
   & $script -Mode Status *> $null
-  if ($LASTEXITCODE -eq 0) { return @{ Ready = $true; Detail = "U2Net background removal is ready." } }
+  if ($LASTEXITCODE -eq 0) { return @{ Ready = $true; Detail = "Precision and fast cutout models are ready." } }
   return @{ Ready = $false; Detail = "Not installed. Run install-background-removal.ps1 -Mode Install." }
 }
 
@@ -436,17 +477,40 @@ function Get-PanelStatus {
 }
 
 function Get-SetupStatus {
+  param([switch] $ShowProgress)
+
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: Premiere Pro" }
+  $premiere = Get-PremiereStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: TF agent panel" }
+  $panel = Get-PanelStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: Codex CLI" }
+  $codex = Get-CodexStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: FFmpeg" }
+  $ffmpeg = Get-FfmpegStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: Background removal" }
+  $cutout = Get-CutoutStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: Managed Python" }
+  $python = Get-PythonStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: NVIDIA GPU" }
+  $nvidia = Get-NvidiaStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: WhisperX (deep engine check; this can take several minutes)" }
+  $whisperx = Get-WhisperXStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: TTS engine (deep engine check; this can take several minutes)" }
+  $tts = Get-TtsStatus
+  if ($ShowProgress) { Write-Setup "FINAL CHECK: Cloud TTS providers" }
+  $cloudTts = Get-CloudTtsStatus
+
   return [ordered]@{
-    "Premiere Pro" = Get-PremiereStatus
-    "TF agent panel" = Get-PanelStatus
-    "Codex CLI" = Get-CodexStatus
-    "FFmpeg" = Get-FfmpegStatus
-    "Background removal" = Get-CutoutStatus
-    "Managed Python" = Get-PythonStatus
-    "NVIDIA GPU" = Get-NvidiaStatus
-    "WhisperX" = Get-WhisperXStatus
-    "TTS engine" = Get-TtsStatus
-    "Cloud TTS providers" = Get-CloudTtsStatus
+    "Premiere Pro" = $premiere
+    "TF agent panel" = $panel
+    "Codex CLI" = $codex
+    "FFmpeg" = $ffmpeg
+    "Background removal" = $cutout
+    "Managed Python" = $python
+    "NVIDIA GPU" = $nvidia
+    "WhisperX" = $whisperx
+    "TTS engine" = $tts
+    "Cloud TTS providers" = $cloudTts
   }
 }
 
@@ -512,7 +576,7 @@ function Write-RuntimeStatusJson {
 }
 
 function Show-StatusTable {
-  $status = Get-SetupStatus
+  $status = Get-SetupStatus -ShowProgress
   Write-Host ""
   Write-Host "TF agent setup center"
   Write-Host "====================="
@@ -686,6 +750,12 @@ function Invoke-RequiredSetupStep {
   }
 
   Write-Setup "INSTALL ${Name}: $($current.Detail)"
+  if ($OfflineOnly) {
+    $message = "$Name FAILED: bundled offline runtime item is missing or unhealthy. $($current.Detail)"
+    Write-Setup $message
+    $Failures.Add($message) | Out-Null
+    return
+  }
   if ($NoInstall) {
     Write-Setup "NoInstall mode: would install $Name."
     return
@@ -713,24 +783,30 @@ function Invoke-AutomaticSetup {
   } else {
     Write-Setup "Automatic required setup: checking and installing missing required items."
   }
-  Show-StatusTable
-
   $failures = [System.Collections.Generic.List[string]]::new()
 
+  Write-Setup "CHECK [1/7] TF agent panel"
   Invoke-RequiredSetupStep -Name "TF agent panel" -Status { Get-PanelStatus } -Install { Install-Panel -AssumeYes } -Failures $failures
+  Write-Setup "CHECK [2/7] Codex CLI"
   Invoke-RequiredSetupStep -Name "Codex CLI" -Status { Get-CodexStatus } -Install { Install-CodexCli -AssumeYes } -Failures $failures
+  Write-Setup "CHECK [3/7] Shared FFmpeg"
   Invoke-RequiredSetupStep -Name "Shared FFmpeg" -Status { Get-FfmpegStatus } -Install { Install-FfmpegRuntime -AssumeYes } -Failures $failures
+  Write-Setup "CHECK [4/7] Background removal"
   Invoke-RequiredSetupStep -Name "Background removal" -Status { Get-CutoutStatus } -Install { Install-CutoutRuntime } -Failures $failures
 
   if ($IncludeOptional) {
     $nvidiaStatus = Get-NvidiaStatus
+    Write-Setup "CHECK [5/7] WhisperX subtitles"
     if ($nvidiaStatus.Ready) {
       Invoke-RequiredSetupStep -Name "WhisperX subtitles" -Status { Get-WhisperXStatus } -Install { Install-WhisperXEngine -AssumeYes } -Failures $failures
+      Write-Setup "CHECK [6/7] TTS voice engine"
       Invoke-RequiredSetupStep -Name "TTS voice engine" -Status { Get-TtsStatus } -Install { Install-TtsEngine -AssumeYes } -Failures $failures
     } else {
       Write-Setup "NOT_APPLICABLE WhisperX subtitles: $($nvidiaStatus.Detail)"
+      Write-Setup "CHECK [6/7] TTS voice engine"
       Write-Setup "NOT_APPLICABLE TTS voice engine: $($nvidiaStatus.Detail)"
     }
+    Write-Setup "CHECK [7/7] Typecast/ElevenLabs runtime"
     Invoke-RequiredSetupStep -Name "Typecast/ElevenLabs runtime" -Status { Get-CloudTtsStatus } -Install { Install-CloudTtsRuntime } -Failures $failures
   }
 
@@ -742,6 +818,7 @@ function Invoke-AutomaticSetup {
     }
   }
 
+  Write-Setup "FINAL CHECK: validating every installed component. Deep GPU checks can take several minutes."
   Show-StatusTable
   if (!$IncludeOptional) {
     Write-Setup "Optional next steps: menu item 2 for full setup, or 6 for WhisperX and 7 for TTS."
@@ -789,11 +866,11 @@ function Show-SetupMenu {
     Write-Host ""
     Write-Host "[Enter] Recommended setup (panel + Codex CLI + shared FFmpeg + background removal)"
     Write-Host "1. Recommended setup (panel + Codex CLI + shared FFmpeg + background removal)"
-    Write-Host "2. Full automatic setup (recommended + isolated WhisperX + TTS runtimes)"
+    Write-Host "2. Full automatic setup (recommended + shared WhisperX/TTS runtime)"
     Write-Host "3. Install/repair the Premiere panel only"
     Write-Host "4. Install Codex CLI for AI features"
     Write-Host "5. Install/repair shared FFmpeg"
-    Write-Host "6. Install/repair U2Net background removal"
+    Write-Host "6. Install/repair precision cutout models"
     Write-Host "7. Optional: Install/repair WhisperX subtitles"
     Write-Host "8. Optional: Install/repair TTS voice engine"
     Write-Host "9. Optional: Install cloud TTS runtime"

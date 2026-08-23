@@ -19,11 +19,11 @@ test("runtime lock pins downloadable archives and Python packages", () => {
   assert.doesNotMatch(JSON.stringify(lock), /api[_-]?key|token|license|C:\\Users\\/i);
 });
 
-test("runtime helpers isolate Python features and share only FFmpeg", () => {
+test("runtime helpers share one Python runtime while keeping feature workers separate", () => {
   const common = fs.readFileSync(path.join(repoRoot, "runtime-common.ps1"), "utf8");
   const client = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
 
-  assert.match(common, /envs\\" \+ \$Name/);
+  assert.match(common, /runtime\\shared-python/);
   assert.match(common, /runtime\\python/);
   assert.match(common, /tools\\ffmpeg/);
   assert.match(common, /Test-TFAgentSha256/);
@@ -36,13 +36,13 @@ test("runtime helpers isolate Python features and share only FFmpeg", () => {
   assert.match(client, /TF_AGENT_PARENT_PID/);
 });
 
-test("component venv creation seeds pip and repairs an existing unseeded environment", () => {
+test("shared Python creation copies the portable interpreter and repairs pip tooling", () => {
   const common = fs.readFileSync(path.join(repoRoot, "runtime-common.ps1"), "utf8");
 
   assert.match(common, /function Test-TFAgentVenvPip/);
   assert.match(common, /\$previousErrorActionPreference = \$ErrorActionPreference/);
   assert.match(common, /\$ErrorActionPreference = "Continue"/);
-  assert.match(common, /& \$uv venv --seed --python \$managedPython \$venv/);
+  assert.match(common, /Copy-Item -Path \(Join-Path \$managedRoot "\*"\) -Destination \$venv -Recurse -Force/);
   assert.match(common, /Test-TFAgentVenvPip -PythonPath \$python/);
   assert.match(common, /& \$uv pip install --python \$python "pip" "wheel" "setuptools<82"/);
   assert.match(common, /pip is unavailable after repair/);

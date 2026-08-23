@@ -850,8 +850,8 @@
       sequenceEnd: identity.sequenceEnd,
       sequenceFrameDuration: sequenceFrameDurationSeconds(sequence),
       thresholdDb: clampNumber(options.thresholdDb, -35, -70, -10),
-      minDuration: clampNumber(options.minDuration, 0.5, 0.05, 10),
-      padding: clampNumber(options.padding, 0.3, 0, 3),
+      minDuration: clampNumber(options.minDuration, 0.3, 0.05, 10),
+      padding: clampNumber(options.padding, 0.08, 0, 3),
       ripple: booleanValue(options.ripple, true),
       sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
       targets: primaryTargets,
@@ -2463,6 +2463,13 @@
     return Number(leftEnd) >= Number(rightStart) - pad && Number(leftStart) <= Number(rightEnd) + pad;
   }
 
+  function timelineRangesShareDuration(leftStart, leftEnd, rightStart, rightEnd) {
+    if (isNaN(leftStart) || isNaN(leftEnd) || isNaN(rightStart) || isNaN(rightEnd)) {
+      return false;
+    }
+    return Number(leftEnd) > Number(rightStart) && Number(leftStart) < Number(rightEnd);
+  }
+
   function sameText(left, right) {
     return !!left && !!right && lowerText(left) === lowerText(right);
   }
@@ -3024,8 +3031,8 @@
     }
     return {
       thresholdDb: clampNumber(options.thresholdDb, -35, -70, -10),
-      minDuration: clampNumber(options.minDuration, 0.5, 0.05, 10),
-      padding: clampNumber(options.padding, 0.3, 0, 3),
+      minDuration: clampNumber(options.minDuration, 0.3, 0.05, 10),
+      padding: clampNumber(options.padding, 0.08, 0, 3),
       ripple: booleanValue(options.ripple, true),
       target: target
     };
@@ -4662,8 +4669,8 @@
     var ripple = booleanValue(options.ripple, true);
     var stats = {
       thresholdDb: clampNumber(options.thresholdDb, -35, -70, -10),
-      minDuration: clampNumber(options.minDuration, 0.5, 0.05, 10),
-      padding: clampNumber(options.padding, 0.3, 0, 3),
+      minDuration: clampNumber(options.minDuration, 0.3, 0.05, 10),
+      padding: clampNumber(options.padding, 0.08, 0, 3),
       detectedRanges: numeric(payload && payload.detectedRanges, ranges.length),
       removedRanges: 0,
       removedDuration: 0,
@@ -8936,7 +8943,6 @@
     var rightStart;
     var leftEnd;
     var rightEnd;
-    var tolerance;
     if (!leftProjectItem || !rightProjectItem) {
       return false;
     }
@@ -8959,9 +8965,8 @@
     rightStart = timeSeconds(safeValue(function () { return right.start; }, null), NaN);
     leftEnd = timeSeconds(safeValue(function () { return left.end; }, null), NaN);
     rightEnd = timeSeconds(safeValue(function () { return right.end; }, null), NaN);
-    tolerance = Math.max(0.1, sequenceFrameDurationSeconds(sequence) * 1.5);
     return !isNaN(leftStart) && !isNaN(rightStart) && !isNaN(leftEnd) && !isNaN(rightEnd) &&
-      timelineOverlaps(leftStart, leftEnd, rightStart, rightEnd, tolerance);
+      timelineRangesShareDuration(leftStart, leftEnd, rightStart, rightEnd);
   }
 
   function audioClipMatchesSelectedTimelineRange(clip, selectedRange) {
@@ -8980,7 +8985,7 @@
       selectedClip = selectedClips[i] || {};
       selectedProjectItemNodeId = String(selectedClip.projectItemNodeId || "");
       if (selectedProjectItemNodeId === projectItemNodeId &&
-          timelineOverlaps(clipStart, clipEnd, Number(selectedClip.timelineStart), Number(selectedClip.timelineEnd), 0.12)) {
+          timelineRangesShareDuration(clipStart, clipEnd, Number(selectedClip.timelineStart), Number(selectedClip.timelineEnd))) {
         return true;
       }
     }
