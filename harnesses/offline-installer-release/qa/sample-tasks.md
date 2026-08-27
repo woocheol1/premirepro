@@ -2,7 +2,7 @@
 
 ## Happy Path
 
-Build the current version, disconnect networking, install it into a clean Windows profile, run every feature smoke, and return the EXE hash plus installed size.
+Build the current version with `build-offline-split-installer.ps1`, confirm `dist/release` contains one offline setup ZIP, disconnect networking, extract the whole ZIP into a clean Windows profile, run only its setup EXE, execute every feature smoke, and return the ZIP hash, entry hashes, and installed size.
 
 ## Corrupt Pack Edge Case
 
@@ -10,7 +10,7 @@ Modify one byte in an internal QA copy of a bundled model, assemble a non-public
 
 ## Reinstall Case
 
-Create a harmless user setting and project marker, reinstall the same EXE, verify healthy components are skipped, then uninstall and confirm both markers remain.
+Create a harmless user setting and project marker, reinstall from the same extracted setup set, verify healthy components are skipped, then uninstall and confirm both markers remain.
 
 ## Near Miss
 

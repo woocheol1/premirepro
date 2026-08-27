@@ -1,0 +1,32 @@
+{
+  "format": "tf-mask-to-motion-probe",
+  "formatVersion": 1,
+  "generatedAt": "2026-08-27T03:24:47.300Z",
+  "inputs": [
+    {
+      "fileName": "silence-performance-qa.prproj",
+      "sha256": "f52ddeea9e66b6ec8b22d88989da98db1d9e480381ff57964abdc4527f6446da",
+      "compressedBytes": 957296,
+      "uncompressedBytes": 13094121,
+      "rootName": "PremiereData",
+      "recordCount": 232934
+    },
+    {
+      "fileName": "silence-performance-qa.prproj",
+      "sha256": "f52ddeea9e66b6ec8b22d88989da98db1d9e480381ff57964abdc4527f6446da",
+      "compressedBytes": 957296,
+      "uncompressedBytes": 13094121,
+      "rootName": "PremiereData",
+      "recordCount": 232934
+    }
+  ],
+  "diffs": [
+    {
+      "from": "silence-performance-qa.prproj",
+      "to": "silence-performance-qa.prproj",
+      "added": [],
+      "removed": [],
+      "changed": []
+    }
+  ]
+}

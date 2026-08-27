@@ -2440,6 +2440,7 @@ test("Codex adapter soft timeout reports progress without killing a slow process
   child.stdin = { end() {} };
   child.kill = () => {
     child.killed = true;
+    return true;
   };
   let softTimeouts = 0;
   const deps = {
@@ -2839,6 +2840,41 @@ test("Codex adapter cancelRun reports failure when the process cannot be killed"
       readFileSync() {
         return "";
       }
+    }
+  };
+
+  const run = adapter.runCodexCli(
+    { command: "codex" },
+    "prompt",
+    { cancelToken, timeoutMs: 500 },
+    deps
+  );
+
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(adapter.cancelRun(cancelToken), false);
+  assert.equal(cancelToken.child, child);
+  child.emit("close", 1);
+  await assert.rejects(run);
+});
+
+test("Codex adapter cancelRun rejects nonzero taskkill and a false direct kill", async () => {
+  const adapter = require(path.join(repoRoot, "client", "codex-adapter.js"));
+  const child = new EventEmitter();
+  child.pid = 6790;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { end() {} };
+  child.kill = () => false;
+  const cancelToken = {};
+  const deps = {
+    process: { platform: "win32" },
+    childProcess: {
+      spawn() { return child; },
+      spawnSync() { return { status: 128 }; }
+    },
+    fs: {
+      existsSync() { return false; },
+      readFileSync() { return ""; }
     }
   };
 

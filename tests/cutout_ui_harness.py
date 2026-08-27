@@ -77,7 +77,7 @@ def mount_fixture_controller(page: Page) -> None:
       const previousRequire=window.require;
       window.require=name=>name==='path'?pathApi:previousRequire(name);
       let progressState=null;
-      const fsApi={existsSync:()=>true,mkdirSync:()=>{},readFileSync:path=>String(path).includes('cutout-progress.json')&&progressState?JSON.stringify(progressState):JSON.stringify(report),writeFileSync:()=>{},renameSync:()=>{},unlinkSync:()=>{}};
+      const fsApi={existsSync:()=>true,mkdirSync:()=>{},copyFileSync:()=>{},readFileSync:path=>String(path).includes('cutout-progress.json')&&progressState?JSON.stringify(progressState):JSON.stringify(report),writeFileSync:()=>{},renameSync:()=>{},unlinkSync:()=>{}};
       let maskChangeHandler=()=>{};
       let fixtureHasSelection=true;
       const maskEditor={
@@ -91,10 +91,11 @@ def mount_fixture_controller(page: Page) -> None:
       };
       let resolveHeldRun=null;
       window.__holdCutoutRun=false;
+      window.__cutoutRunShouldFail=false;
       const adapter={
         findCodexRunner:()=>({command:'codex'}),
         checkCodexConnection:async()=>({status:'connected'}),
-        runCodexCli:async()=>{if(window.__holdCutoutRun)await new Promise(resolve=>{resolveHeldRun=resolve;});return {stdout:JSON.stringify(report),stderr:'',code:0};},
+        runCodexCli:async()=>{if(window.__holdCutoutRun)await new Promise(resolve=>{resolveHeldRun=resolve;});if(window.__cutoutRunShouldFail)throw new Error('fixture worker failed');return {stdout:JSON.stringify(report),stderr:'',code:0};},
         cancelRun:()=>{if(resolveHeldRun){resolveHeldRun();resolveHeldRun=null;}return true;}
       };
       window.__setCutoutFixtureSelection=value=>{fixtureHasSelection=!!value;maskChangeHandler(fixtureHasSelection);};
@@ -285,6 +286,12 @@ def run(page: Page) -> None:
 
     page.evaluate("window.__edgeRefiner.clear()")
     mount_fixture_controller(page)
+    page.locator("#cutoutQualityFastButton").click()
+    expect(page.locator("#cutoutQualityPrecisionButton")).to_have_attribute("aria-pressed", "false")
+    expect(page.locator("#cutoutQualityFastButton")).to_have_attribute("aria-pressed", "true")
+    page.locator("#cutoutQualityPrecisionButton").click()
+    expect(page.locator("#cutoutQualityPrecisionButton")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#cutoutQualityFastButton")).to_have_attribute("aria-pressed", "false")
     page.evaluate("window.__setCutoutFixtureSelection(false)")
     page.evaluate("window.__cutoutFixtureController.selectSource('C:/TFAgent/cutouts/captures/playhead-fixture.png')")
     expect(page.locator("#runCutoutButton")).to_be_disabled()
@@ -302,6 +309,8 @@ def run(page: Page) -> None:
     page.locator("#runCutoutButton").click()
     expect(page.locator("#cutoutStatus")).to_contain_text("취소")
     page.wait_for_function("() => document.getElementById('runCutoutButton').textContent === '누끼 만들기'")
+    expect(page.locator('[data-cutout-stage="process"]')).to_have_class("cutout-stage pending")
+    expect(page.locator("#cutoutProgressMessage")).to_contain_text("취소")
     page.evaluate("window.__holdCutoutRun=false")
     page.locator("#captureCutoutFrameButton").click()
     expect(page.locator('[data-cutout-stage="file"]')).to_have_class("cutout-stage complete")
@@ -325,7 +334,18 @@ def run(page: Page) -> None:
     assert payload["name"] == "addLibraryAssetToTimeline", payload
     assert payload["payload"]["durationSeconds"] == 5, payload
     assert payload["payload"]["targetBinPath"] == ["TFagent", "PNG"], payload
-    assert payload["payload"]["source"] == "utility-cutout-u2net", payload
+    assert payload["payload"]["source"] == "utility-cutout", payload
+
+    page.evaluate("""() => {
+      window.__cutoutRunShouldFail=true;
+      window.__setCutoutProgress({version:1,stage:'error',percent:62,selectionMode:'automatic',qualityMode:'precision',message:'누끼 처리 중 오류가 발생했습니다.',errorStep:'edgeRefinement',errorDetail:'SAM과 BiRefNet 결과가 겹치지 않습니다.'});
+    }""")
+    page.locator("#runCutoutButton").click()
+    page.wait_for_function("() => document.getElementById('runCutoutButton').textContent === '누끼 만들기'")
+    expect(page.locator("#cutoutStatus")).to_contain_text("SAM과 BiRefNet 결과가 겹치지 않습니다.")
+    expect(page.locator("#cutoutProgressMessage")).to_contain_text("SAM과 BiRefNet 결과가 겹치지 않습니다.")
+    expect(page.locator('[data-cutout-stage="process"] small')).to_contain_text("SAM과 BiRefNet 결과가 겹치지 않습니다.")
+    page.evaluate("window.__cutoutRunShouldFail=false")
 
     for width in (1280, 876, 768, 375):
         page.set_viewport_size({"width": width, "height": 820})

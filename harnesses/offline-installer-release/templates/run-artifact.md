@@ -21,7 +21,9 @@
 - Commands and exit codes:
 - Runtime manifest pack ID:
 - Runtime files / installed bytes:
-- Final EXE path / bytes / SHA-256:
+- Final ZIP path / bytes / SHA-256:
+- ZIP entry list / bytes / SHA-256 per setup EXE and BIN slice:
+- Inno disk slice ceiling:
 - `dist/release` listing:
 
 ## Package Audit
@@ -34,7 +36,9 @@
 ## Disconnected Installation
 
 - Test profile/machine:
+- ZIP extraction path and extracted entry verification:
 - Network-disabled evidence:
+- Setup EXE launched with every BIN slice adjacent:
 - Setup duration and visible steps:
 - Setup log:
 - Final component status:

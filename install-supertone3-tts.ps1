@@ -113,7 +113,7 @@ function Resolve-ManagedRoot {
 }
 
 function Resolve-TtsSampleRoot {
-  if ($IsWindows -or $env:OS -eq "Windows_NT") {
+  if (Test-TFAgentWindowsPlatform) {
     $localRoot = $env:LOCALAPPDATA
     if (-not $localRoot) {
       throw "LOCALAPPDATA is not available."
@@ -289,16 +289,16 @@ if (-not $Repair) {
 
 if (-not $engineReady) {
   Write-Step "Upgrading pip tooling."
-  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools<82")
+  Invoke-Checked $venvPython @("-m", "pip", "install", "--break-system-packages", "--upgrade", "pip", "wheel", "setuptools<82")
 
   Write-Step "Installing PyTorch CUDA 12.6 runtime for ONNX Runtime GPU DLL preload."
-  Invoke-Checked $venvPython (@("-m", "pip", "install", "--upgrade") + $cudaTorchPackages + @("--index-url", "https://download.pytorch.org/whl/cu126"))
+  Invoke-Checked $venvPython (@("-m", "pip", "install", "--break-system-packages", "--upgrade") + $cudaTorchPackages + @("--index-url", "https://download.pytorch.org/whl/cu126"))
 
   Write-Step "Installing TTS adapter dependencies."
-  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", $supertonicPackage, "numpy", "soundfile", "hf-xet", $onnxRuntimeCpuPackage)
+  Invoke-Checked $venvPython @("-m", "pip", "install", "--break-system-packages", "--upgrade", $supertonicPackage, "numpy", "soundfile", "hf-xet", $onnxRuntimeCpuPackage)
 
   Write-Step "Installing CUDA 12 compatible onnxruntime-gpu so it owns the onnxruntime module."
-  Invoke-Checked $venvPython @("-m", "pip", "install", "--upgrade", "--force-reinstall", $onnxRuntimeGpuPackage, "protobuf<7")
+  Invoke-Checked $venvPython @("-m", "pip", "install", "--break-system-packages", "--upgrade", "--force-reinstall", $onnxRuntimeGpuPackage, "protobuf<7")
 
   Write-Step "Verifying supertonic and onnxruntime-gpu CUDA provider."
   $verifyCode = @"

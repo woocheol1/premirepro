@@ -26,18 +26,21 @@ Output: `dist/internal/self-contained-runtime-pack` with `manifest.json`
 Validation: one shared Python path; exact package roots resolve locally; `.lib`, headers and tests are excluded; duplicate Whisper ASR cache is absent; every file has size and SHA-256  
 Retry: rebuild the entire pack from clean staging after correcting the named source; never hand-edit a completed pack
 
-## Phase 4: Single Installer Assembly
+## Phase 4: Approved Installer Assembly
 
 Owner: Release Packager  
 Input: verified core Inno installer and offline runtime pack  
-Output: `dist/release/TF-agent-<version>-setup.exe`  
-Validation: Zip64 bootstrap compiles, opens the embedded archive, shows extraction progress and launches the core installer with `RUNTIMEPACK`; release folder contains one file  
+Output: `dist/release/TF-agent-<version>-offline-setup.zip` or a recorded build blocker
+Command: `.\build-offline-split-installer.ps1`
+Validation: the ZIP opens as Zip64, contains one launchable setup EXE plus every required BIN slice, contains no raw CEP/runtime folder, and `dist/release` contains only that ZIP
 Retry: distinguish bootstrap, archive, core installer and payload failures; retry only the failing phase
+
+A connected or direct single-EXE release is outside the default workflow and requires a new explicit user request. Never replace the default ZIP by silently reducing runtimes or models.
 
 ## Phase 5: Skeptical Package Review
 
 Owner: Installer Reviewer  
-Input: runtime manifest, setup EXE, package graph and run artifact  
+Input: runtime manifest, final ZIP, installer-set manifest, package graph and run artifact
 Output: pass/fail review recorded in the run artifact  
 Validation: all required feature roots are present; no unselected duplicate wheels/raw pack/public ZIP/BIN files; no secrets or absolute developer paths; byte totals reconcile  
 Retry: classify as source, harness or scope defect and return to the owning phase; maximum two review retries
@@ -45,9 +48,9 @@ Retry: classify as source, harness or scope defect and return to the owning phas
 ## Phase 6: Disconnected Install
 
 Owner: Runtime QA Executor  
-Input: final setup EXE and clean Windows test profile  
+Input: final ZIP and clean Windows test profile
 Output: setup log, installed manifest/status, installed byte count  
-Validation: disable networking, run setup normally, observe visible progress, verify `-OfflineOnly` final status and zero download attempts  
+Validation: extract the whole ZIP, keep every BIN slice adjacent, disable networking, run only the setup EXE, observe visible progress, verify `-OfflineOnly` final status and zero download attempts
 Retry: preserve the exact failing step and log; fix the installer instead of manually repairing the test profile
 
 ## Phase 7: Feature Smoke
@@ -63,7 +66,7 @@ Retry: one targeted repair attempt followed by a clean reinstall; recurring fail
 Owner: Installer Reviewer  
 Input: passing feature evidence and installed profile  
 Output: reinstall/uninstall result, final run artifact and updated `runs/latest-status.md`  
-Validation: reinstall skips healthy items and preserves settings; uninstall removes installed binaries without deleting user projects/settings; public folder still contains one EXE  
+Validation: reinstall skips healthy items and preserves settings; uninstall removes installed binaries without deleting user projects/settings; public folder still contains one ZIP
 Retry: any data-loss or public-artifact failure blocks handoff
 
 ## Handoff Contract
@@ -78,7 +81,7 @@ Retry: any data-loss or public-artifact failure blocks handoff
 ## Approval Gates
 
 - Ask before removing a previously supported runtime feature or model.
-- Ask before changing public release shape away from one installer EXE.
+- Ask before changing public release shape away from the default offline spanned ZIP.
 - Ask before deleting user settings, projects, media or authentication state.
 
 ## Stop Conditions

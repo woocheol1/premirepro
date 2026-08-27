@@ -1,0 +1,40 @@
+[TF agent setup] Full automatic setup: checking and installing missing required and optional items.
+[TF agent setup] CHECK [1/7] TF agent panel
+[TF agent setup] SKIP TF agent panel: already ready. <USERPROFILE>\AppData\Roaming\Adobe\CEP\extensions\com.dnal.premiereagent
+[TF agent setup] CHECK [2/7] Codex CLI
+[TF agent setup] SKIP Codex CLI: already ready. <USERPROFILE>\AppData\Roaming\npm\codex.ps1 (codex-cli 0.149.1; login ready)
+[TF agent setup] CHECK [3/7] Shared FFmpeg
+[TF agent setup] SKIP Shared FFmpeg: already ready. <USERPROFILE>\AppData\Local\TFAgent\tools\ffmpeg\8.0.1\ffmpeg-8.0.1-essentials_build\bin\ffmpeg.exe
+[TF agent setup] CHECK [4/7] Background removal
+[TF agent setup] SKIP Background removal: already ready. Precision and fast cutout models are ready.
+[TF agent setup] CHECK [5/7] WhisperX subtitles
+[TF agent setup] SKIP WhisperX subtitles: already ready. Managed WhisperX runtime, worker, runner, FFmpeg, CUDA, and prefetched models are ready.
+[TF agent setup] CHECK [6/7] TTS voice engine
+[TF agent setup] SKIP TTS voice engine: already ready. Supertonic engine, CUDA provider, and samples are ready.
+[TF agent setup] CHECK [7/7] Typecast/ElevenLabs runtime
+[TF agent setup] SKIP Typecast/ElevenLabs runtime: already ready. Typecast/ElevenLabs worker dependencies are ready.
+[TF agent setup] FINAL CHECK: validating every installed component. Deep GPU checks can take several minutes.
+[TF agent setup] FINAL CHECK: Premiere Pro
+[TF agent setup] FINAL CHECK: TF agent panel
+[TF agent setup] FINAL CHECK: Codex CLI
+[TF agent setup] FINAL CHECK: FFmpeg
+[TF agent setup] FINAL CHECK: Background removal
+[TF agent setup] FINAL CHECK: Managed Python
+[TF agent setup] FINAL CHECK: NVIDIA GPU
+[TF agent setup] FINAL CHECK: WhisperX (deep engine check; this can take several minutes)
+[TF agent setup] FINAL CHECK: TTS engine (deep engine check; this can take several minutes)
+[TF agent setup] FINAL CHECK: Cloud TTS providers
+
+TF agent setup center
+=====================
+Premiere Pro     OK           C:\Program Files\Adobe\Adobe Premiere Pro 2025
+TF agent panel   OK           <USERPROFILE>\AppData\Roaming\Adobe\CEP\extensions\com.dnal.premiereagent
+Codex CLI        OK           <USERPROFILE>\AppData\Roaming\npm\codex.ps1 (codex-cli 0.149.1; login ready)
+FFmpeg           OK           <USERPROFILE>\AppData\Local\TFAgent\tools\ffmpeg\8.0.1\ffmpeg-8.0.1-essentials_build\bin\ffmpeg.exe
+Background removal OK           Precision and fast cutout models are ready.
+Managed Python   OK           <USERPROFILE>\AppData\Local\TFAgent\runtime\python\cpython-3.11.15-windows-x86_64-none\python.exe
+NVIDIA GPU       OK           Mon Aug 24 11:16:13 2026
+WhisperX         OK           Managed WhisperX runtime, worker, runner, FFmpeg, CUDA, and prefetched models are ready.
+TTS engine       OK           Supertonic engine, CUDA provider, and samples are ready.
+Cloud TTS providers OK           Typecast/ElevenLabs worker dependencies are ready.
+

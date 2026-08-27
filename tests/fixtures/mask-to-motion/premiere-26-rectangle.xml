@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<PremiereData Version="3">
+  <Project ObjectID="1" Version="45">
+    <Node Version="1">
+      <Properties Version="1">
+        <MZ.BuildVersion.Modified>26.3.2x2 - fixture</MZ.BuildVersion.Modified>
+      </Properties>
+    </Node>
+  </Project>
+  <Sequence ObjectUID="sequence-fixture" Version="12">
+    <TrackGroups Version="1">
+      <TrackGroup Version="1" Index="0">
+        <First>228cda18-3625-4d2d-951e-348879e4ed93</First>
+        <Second ObjectRef="58"/>
+      </TrackGroup>
+    </TrackGroups>
+    <Name>Fixture Sequence</Name>
+  </Sequence>
+  <VideoTrackGroup ObjectID="58" Version="6">
+    <TrackGroup Version="1">
+      <Tracks Version="1">
+        <Track Index="0" ObjectURef="track-fixture"/>
+      </Tracks>
+    </TrackGroup>
+  </VideoTrackGroup>
+  <VideoClipTrack ObjectUID="track-fixture" Version="1">
+    <ClipTrack Version="2">
+      <Track Version="4"><Index>0</Index></Track>
+      <ClipItems Version="3">
+        <TrackItems Version="1"><TrackItem Index="0" ObjectRef="63"/></TrackItems>
+      </ClipItems>
+    </ClipTrack>
+  </VideoClipTrack>
+  <VideoClipTrackItem ObjectID="63" Version="8">
+    <ClipTrackItem Version="8">
+      <TrackItem Version="4"><Start>254016000000</Start><End>1270080000000</End></TrackItem>
+      <SubClip ObjectRef="74"/>
+    </ClipTrackItem>
+    <SelectionComponents ObjectRef="75"/>
+    <FrameRect>0,0,640,360</FrameRect>
+  </VideoClipTrackItem>
+  <SubClip ObjectID="74" Version="6">
+    <MasterClip ObjectURef="master-fixture"/>
+    <Name>fixture.mp4</Name>
+  </SubClip>
+  <VideoComponentChain ObjectID="75" Version="3">
+    <ComponentChain Version="3">
+      <Components Version="1"><Component Index="0" ObjectRef="88"/></Components>
+    </ComponentChain>
+  </VideoComponentChain>
+  <VideoFilterComponent ObjectID="88" Version="9">
+    <Component Version="7"><DisplayName>Mask2</DisplayName></Component>
+    <SubComponents Version="1"><SubComponent Index="0" ObjectRef="125"/></SubComponents>
+    <MatchName>AE.ADBE AEMask2</MatchName>
+  </VideoFilterComponent>
+  <VideoFilterComponent ObjectID="125" Version="9">
+    <Component Version="7">
+      <Params Version="1">
+        <Param Index="11" ObjectRef="164"/>
+        <Param Index="25" ObjectRef="178"/>
+      </Params>
+      <DisplayName>Mask2</DisplayName>
+      <InstanceName>02</InstanceName>
+    </Component>
+    <MatchName>AE.ADBE AEMask2</MatchName>
+  </VideoFilterComponent>
+  <PointComponentParam ObjectID="164" Version="4">
+    <Name>Position</Name>
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterID>9</ParameterID>
+    <StartKeyframe>-91445760000000000,0.2:0.5,0,0,0,0,0,0,5,4,0,0,0,0</StartKeyframe>
+    <Keyframes>16934400000,0.25:0.52,0,0,0,0,0,0,0,0,4,0,0,0,0;0,0.2:0.5,0,0,0,0,0,0,0,0,4,0,0,0,0;8467200000,0.225:0.51,0,0,0,0,0,0,0,0,4,0,0,0,0;</Keyframes>
+  </PointComponentParam>
+  <VideoComponentParam ObjectID="178" Version="10">
+    <Name>Type</Name>
+    <ParameterID>22</ParameterID>
+    <StartKeyframe>-91445760000000000,2,0,0,0,0,0,0</StartKeyframe>
+  </VideoComponentParam>
+</PremiereData>

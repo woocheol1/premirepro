@@ -1,0 +1,27 @@
+{
+  "expanded": {
+    "ariaExpanded": "true",
+    "collapsedClass": false,
+    "panelWidth": 220,
+    "mainWidth": 918
+  },
+  "collapsed": {
+    "ariaExpanded": "false",
+    "collapsedClass": true,
+    "panelWidth": 36,
+    "mainWidth": 1106,
+    "storedExpanded": false
+  },
+  "reloadedCollapsed": {
+    "ariaExpanded": "false",
+    "collapsedClass": true
+  },
+  "restored": {
+    "ariaExpanded": "true",
+    "collapsedClass": false,
+    "storedExpanded": true
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "passed": true
+}

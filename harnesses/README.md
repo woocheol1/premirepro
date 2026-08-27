@@ -6,12 +6,12 @@ This directory stores project-local portable automation harnesses.
 
 - `premiere-extension-docs-ops`: documentation operations for the Adobe official-docs research folder.
 - `premiere-agent-runtime-qa`: runtime, installer, bridge, and UI regression QA for the Premiere Pro CEP extension.
-- `offline-installer-release`: self-contained single-EXE packaging, offline runtime integrity, disconnected install, feature smoke, and lifecycle release gate.
+- `offline-installer-release`: one-ZIP Inno setup plus BIN-slice packaging, offline runtime integrity, disconnected install, feature smoke, and lifecycle release gate.
 - `subtitle-sequence-refresh-gate`: focused workflow for subtitle-tab project sequence list selection, explicit refresh gating, and stale multi-sequence state prevention.
 
 ## Contract
 
-- Harness Contract Version: 0.2.0
+- Harness Contract Version: 0.3.0
 - Keep core harness files tool-agnostic.
 - Put tool-specific execution notes in `adapters/`.
 - Put one-time execution output in `runs/`.

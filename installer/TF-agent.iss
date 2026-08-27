@@ -14,6 +14,10 @@
 #define OutputBaseFilename "TF-agent-setup"
 #endif
 
+#ifndef DiskSliceSize
+#define DiskSliceSize 2100000000
+#endif
+
 [Setup]
 AppId={{6F4E6D37-9B6E-48F4-9A6F-1F1AB12F3C5A}
 AppName=TF agent
@@ -34,6 +38,11 @@ SetupLogging=yes
 UninstallDisplayName=TF agent Premiere extension
 CloseApplications=yes
 InfoAfterFile={#SourceDir}\docs\INSTALL-MANUAL-KO.md
+#ifdef EnableDiskSpanning
+DiskSpanning=yes
+DiskSliceSize={#DiskSliceSize}
+SlicesPerDisk=1
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -41,6 +50,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}\payload"; Excludes: "native\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\native\TFZoomEffect.prm"; DestDir: "{commonpf64}\Adobe\Common\Plug-ins\7.0\MediaCore\TF Agent"; Flags: ignoreversion
+#ifdef BundledRuntimeDir
+Source: "{#BundledRuntimeDir}\*"; DestDir: "{tmp}\TF-agent-offline-runtime"; Flags: ignoreversion recursesubdirs createallsubdirs deleteafterinstall
+#endif
 
 [Icons]
 Name: "{userprograms}\TF agent\TF agent Automatic Setup and Repair"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\payload\setup-tf-agent.ps1"" -Mode SetupAll"; WorkingDir: "{app}\payload"
@@ -80,6 +92,10 @@ begin
     RaiseException(Format('TF agent panel installation failed with exit code %d. Run TF agent Setup Center for the detailed failing step.', [ResultCode]));
 
   RuntimePackRoot := ExpandConstant('{param:RUNTIMEPACK|}');
+#ifdef BundledRuntimeDir
+  if RuntimePackRoot = '' then
+    RuntimePackRoot := ExpandConstant('{tmp}\TF-agent-offline-runtime');
+#endif
   if RuntimePackRoot <> '' then
   begin
     if not FileExists(AddBackslash(RuntimePackRoot) + 'manifest.json') then

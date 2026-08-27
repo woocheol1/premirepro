@@ -2,7 +2,7 @@
 
 ## Original User Explanation
 
-Create one installer file that contains every required dependency, installs to managed locations, performs no install-time downloads, and works immediately on another PC. Preserve a reusable harness and require future agents to consult it through `AGENTS.md`.
+Create one distributable ZIP that contains every required dependency as an Inno setup EXE plus adjacent BIN slices, installs to managed locations, performs no install-time downloads, and works immediately on another PC after extraction. Preserve this as the default workflow and require future agents to consult it through `AGENTS.md`.
 
 ## Parsed Goal
 
@@ -10,7 +10,7 @@ Build and repeatedly verify a self-contained TF agent Windows release.
 
 ## Repeated Output
 
-`dist/release/TF-agent-<version>-setup.exe` plus internal run evidence under this harness.
+`dist/release/TF-agent-<version>-offline-setup.zip` plus internal run evidence under this harness.
 
 ## Current Process Hypothesis
 
@@ -18,7 +18,8 @@ The previous installer copied the panel, then launched runtime setup that could 
 
 ## Constraints
 
-- Public output is installer-first and contains one EXE only.
+- Public output is installer-first and contains one ZIP only.
+- The ZIP contains one setup EXE and all numbered BIN slices; users extract all files and run only the EXE.
 - Installation is state-driven and shows the current step and exact underlying failure.
 - All Python workers use one shared portable Python runtime but remain separate processes.
 - No network is allowed during self-contained installation.
@@ -27,13 +28,13 @@ The previous installer copied the panel, then launched runtime setup that could 
 
 ## Examples
 
-- Another PC receives only the setup EXE and can install immediately.
+- Another PC receives only the ZIP, extracts it, and can install immediately by running its setup EXE.
 - Reinstall skips healthy items and prints final status.
 - A missing or corrupt bundled file names the exact file and stops before online fallback.
 
 ## Risks
 
-- Inno's approximately 4 GB single-EXE ceiling.
+- A monolithic setup cannot cross the Windows executable boundary; DiskSpanning must keep payload data in adjacent BIN slices.
 - Raw venvs contain absolute paths and duplicate Torch/CUDA files.
 - CPU/GPU ONNX packages overwrite the same module.
 - Models are duplicated across cache layouts.
@@ -50,4 +51,4 @@ Hardware-specific GPU execution cannot be accepted on a machine without a suppor
 
 ## First Sample Task
 
-Build version 0.1.10, disconnect networking, install it into a clean Windows test profile, run all component status and feature smokes, then verify that `dist/release` contains only the versioned EXE.
+Build the current version with `build-offline-split-installer.ps1`, disconnect networking, extract and install it into a clean Windows test profile, run all component status and feature smokes, then verify that `dist/release` contains only the versioned offline setup ZIP.

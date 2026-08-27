@@ -20,7 +20,7 @@ test("cloud TTS setup is uv-managed, state-driven, and secret-free", () => {
   assert.match(script, /elevenlabs_key_present\s*-isnot\s*\[bool\]/);
   assert.match(script, /Resolve-TFAgentUv/);
   assert.match(script, /Ensure-TFAgentComponentVenv -Name "cloud-tts"/);
-  assert.match(script, /& \$uv pip install --python \$python --requirements \$requirements/);
+  assert.match(script, /& \$uv pip install --python \$python --system --break-system-packages --requirements \$requirements/);
   assert.match(script, /READY: cloud TTS worker dependencies are installed/);
   assert.match(script, /MISSING: run \.\\install-cloud-tts\.ps1 -Mode Install/);
   assert.doesNotMatch(script, /TYPECAST_API_KEY|ELEVENLABS_API_KEY|Read-Host/);

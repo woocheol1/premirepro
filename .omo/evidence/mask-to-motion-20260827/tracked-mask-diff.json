@@ -1,0 +1,208 @@
+{
+  "format": "tf-mask-to-motion-probe",
+  "formatVersion": 1,
+  "generatedAt": "2026-08-27T03:39:51.305Z",
+  "inputs": [
+    {
+      "fileName": "object-mask.prproj",
+      "sha256": "08ceb08f7e36b64ea5bf9375786d73bc50d3ff533783004e84923dbcb2764461",
+      "compressedBytes": 15127,
+      "uncompressedBytes": 113977,
+      "rootName": "PremiereData",
+      "recordCount": 1820
+    },
+    {
+      "fileName": "tracked-mask.prproj",
+      "sha256": "c403f12490ca117d847147ce75a5466654031af921831cdc6fe67738fae514b6",
+      "compressedBytes": 15353,
+      "uncompressedBytes": 114418,
+      "rootName": "PremiereData",
+      "recordCount": 1820
+    }
+  ],
+  "diffs": [
+    {
+      "from": "object-mask.prproj",
+      "to": "tracked-mask.prproj",
+      "added": [],
+      "removed": [],
+      "changed": [
+        {
+          "path": "/PremiereData[1]/ArbVideoComponentParam[ObjectID=133]/StartKeyframeValue[1]",
+          "before": {
+            "path": "/PremiereData[1]/ArbVideoComponentParam[ObjectID=133]/StartKeyframeValue[1]",
+            "name": "StartKeyframeValue",
+            "attributes": {
+              "BinaryHash": "sha256:e965885fc46dd581",
+              "Encoding": "sha256:371a286d5872a373"
+            },
+            "occurrence": 1,
+            "textFingerprint": "b06a3ead",
+            "numericTokenShapes": []
+          },
+          "after": {
+            "path": "/PremiereData[1]/ArbVideoComponentParam[ObjectID=133]/StartKeyframeValue[1]",
+            "name": "StartKeyframeValue",
+            "attributes": {
+              "BinaryHash": "sha256:d19892d2832bfeb1",
+              "Encoding": "sha256:371a286d5872a373"
+            },
+            "occurrence": 1,
+            "textFingerprint": "6961bf3a",
+            "numericTokenShapes": []
+          }
+        },
+        {
+          "path": "/PremiereData[1]/ArbVideoComponentParam[ObjectID=151]/StartKeyframeValue[1]",
+          "before": {
+            "path": "/PremiereData[1]/ArbVideoComponentParam[ObjectID=151]/StartKeyframeValue[1]",
+            "name": "StartKeyframeValue",
+            "attributes": {
+              "BinaryHash": "sha256:cd689d9a7c73be86",
+              "Encoding": "sha256:371a286d5872a373"
+            },
+            "occurrence": 1,
+            "textFingerprint": "b34a3615",
+            "numericTokenShapes": []
+          },
+          "after": {
+            "path": "/PremiereData[1]/ArbVideoComponentParam[ObjectID=151]/StartKeyframeValue[1]",
+            "name": "StartKeyframeValue",
+            "attributes": {
+              "BinaryHash": "sha256:bd9cb5fdc94fbfce",
+              "Encoding": "sha256:371a286d5872a373"
+            },
+            "occurrence": 1,
+            "textFingerprint": "28940fdb",
+            "numericTokenShapes": []
+          }
+        },
+        {
+          "path": "/PremiereData[1]/MasterClip[2]/MasterClipChangeVersion[1]",
+          "before": {
+            "path": "/PremiereData[1]/MasterClip[2]/MasterClipChangeVersion[1]",
+            "name": "MasterClipChangeVersion",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "1ceb2bd7",
+            "numericTokenShapes": [
+              "integer"
+            ]
+          },
+          "after": {
+            "path": "/PremiereData[1]/MasterClip[2]/MasterClipChangeVersion[1]",
+            "name": "MasterClipChangeVersion",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "8bf29659",
+            "numericTokenShapes": [
+              "integer"
+            ]
+          }
+        },
+        {
+          "path": "/PremiereData[1]/Project[ObjectID=1]/Node[1]/Properties[1]/MZ.BuildVersion.Modified[1]",
+          "before": {
+            "path": "/PremiereData[1]/Project[ObjectID=1]/Node[1]/Properties[1]/MZ.BuildVersion.Modified[1]",
+            "name": "MZ.BuildVersion.Modified",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "ae0341c1",
+            "numericTokenShapes": []
+          },
+          "after": {
+            "path": "/PremiereData[1]/Project[ObjectID=1]/Node[1]/Properties[1]/MZ.BuildVersion.Modified[1]",
+            "name": "MZ.BuildVersion.Modified",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "f49d3801",
+            "numericTokenShapes": []
+          }
+        },
+        {
+          "path": "/PremiereData[1]/Sequence[1]/Node[1]/Properties[1]/MZ.EditLine[1]",
+          "before": {
+            "path": "/PremiereData[1]/Sequence[1]/Node[1]/Properties[1]/MZ.EditLine[1]",
+            "name": "MZ.EditLine",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "350ca8af",
+            "numericTokenShapes": [
+              "integer"
+            ]
+          },
+          "after": {
+            "path": "/PremiereData[1]/Sequence[1]/Node[1]/Properties[1]/MZ.EditLine[1]",
+            "name": "MZ.EditLine",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "f3b5273b",
+            "numericTokenShapes": [
+              "integer"
+            ]
+          }
+        },
+        {
+          "path": "/PremiereData[1]/VideoComponentParam[ObjectID=130]/StartKeyframe[1]",
+          "before": {
+            "path": "/PremiereData[1]/VideoComponentParam[ObjectID=130]/StartKeyframe[1]",
+            "name": "StartKeyframe",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "6715cfcb",
+            "numericTokenShapes": [
+              "integer",
+              "integer",
+              "integer",
+              "integer",
+              "integer",
+              "integer",
+              "integer"
+            ]
+          },
+          "after": {
+            "path": "/PremiereData[1]/VideoComponentParam[ObjectID=130]/StartKeyframe[1]",
+            "name": "StartKeyframe",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "30b7eff0",
+            "numericTokenShapes": [
+              "integer",
+              "integer",
+              "integer",
+              "integer",
+              "integer",
+              "integer",
+              "integer"
+            ]
+          }
+        },
+        {
+          "path": "/PremiereData[1]/VideoFilterComponent[ObjectID=124]/PremiereFilterPrivateData[1]",
+          "before": {
+            "path": "/PremiereData[1]/VideoFilterComponent[ObjectID=124]/PremiereFilterPrivateData[1]",
+            "name": "PremiereFilterPrivateData",
+            "attributes": {
+              "BinaryHash": "sha256:ee2691c24d4a0073",
+              "Encoding": "sha256:371a286d5872a373"
+            },
+            "occurrence": 1,
+            "textFingerprint": "811c9dc5",
+            "numericTokenShapes": []
+          },
+          "after": {
+            "path": "/PremiereData[1]/VideoFilterComponent[ObjectID=124]/PremiereFilterPrivateData[1]",
+            "name": "PremiereFilterPrivateData",
+            "attributes": {
+              "BinaryHash": "sha256:da05e24fbe31182a",
+              "Encoding": "sha256:371a286d5872a373"
+            },
+            "occurrence": 1,
+            "textFingerprint": "6d6545cc",
+            "numericTokenShapes": []
+          }
+        }
+      ]
+    }
+  ]
+}

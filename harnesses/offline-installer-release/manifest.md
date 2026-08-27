@@ -3,14 +3,15 @@
 ## Identity
 
 - Name: offline-installer-release
-- Version: 0.1.0
+- Version: 0.2.0
 - Harness Contract Version: 0.3.0
 - Created: 2026-08-24
+- Updated: 2026-08-25
 - Status: active
 
 ## Purpose
 
-Produce one transferable Windows setup executable that contains the TF agent panel, native plug-in, shared Python runtime, required Python distributions, WhisperX Korean models, Cutout models, Supertonic model, FFmpeg/ffprobe, and standalone local agent CLI without user secrets or install-time downloads.
+Produce one transferable Windows ZIP containing an Inno setup EXE and adjacent checksum-protected BIN slices. The installer set contains the TF agent panel, native plug-in, shared Python runtime, required Python distributions, WhisperX Korean models, Cutout models, Supertonic model, FFmpeg/ffprobe, and standalone local agent CLI without user secrets or install-time downloads.
 
 ## Portable Contract
 
@@ -34,7 +35,7 @@ Quality gates are checks that must run before QA or final delivery when they are
   - Failure signal: first mismatched or prohibited file
 - Gate: Single public artifact
   - Trigger: after outer setup construction
-  - Pass signal: `dist/release` contains only one correctly versioned setup EXE
+  - Pass signal: `dist/release` contains only one correctly versioned `TF-agent-<version>-offline-setup.zip`
   - Failure signal: unexpected file list or filename
 - Gate: Disconnected install
   - Trigger: every candidate release
@@ -55,7 +56,7 @@ Quality gates are checks that must run before QA or final delivery when they are
 
 - Windows PowerShell execution and parsing
 - Inno Setup compilation
-- Zip64 single-file bootstrap compilation
+- Inno DiskSpanning compilation and ZIP64 packaging
 - Filesystem hashing and byte accounting
 - Disconnected Windows installation and feature smoke testing
 
@@ -74,4 +75,4 @@ Quality gates are checks that must run before QA or final delivery when they are
 
 ## Success Criterion
 
-The harness succeeds when a fresh Windows profile can install from the one public EXE with networking disabled, use every bundled feature, and reproduce the recorded installed size and component manifest.
+The harness succeeds when a fresh Windows profile can extract the one-file ZIP distribution, run its setup EXE while all BIN slices remain adjacent, install with networking disabled, use every bundled feature, and reproduce the recorded installed size and component manifest.

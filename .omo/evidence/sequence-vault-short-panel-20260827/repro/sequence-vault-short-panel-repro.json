@@ -1,0 +1,186 @@
+{
+  "before": [
+    {
+      "viewport": [
+        531,
+        534
+      ],
+      "poster": {
+        "left": 137,
+        "right": 494,
+        "top": 341.421875,
+        "bottom": 542.234375,
+        "width": 357,
+        "height": 200.8125
+      },
+      "heading": {
+        "left": 137,
+        "right": 494,
+        "top": 553.234375,
+        "bottom": 575.734375,
+        "width": 357,
+        "height": 22.5
+      },
+      "posterHeadingOverlap": false,
+      "inspectorColumns": "357px",
+      "inspectorRows": "15.9375px 200.812px 22.5px 22px 35.75px 35px 128px",
+      "posterMinHeight": "132px",
+      "posterPosition": "relative",
+      "documentWidth": 531,
+      "scrollOwnerClientHeight": 534,
+      "scrollOwnerScrollHeight": 1789
+    },
+    {
+      "viewport": [
+        700,
+        534
+      ],
+      "poster": {
+        "left": 177,
+        "right": 411.65625,
+        "top": 224.515625,
+        "bottom": 356.515625,
+        "width": 234.65625,
+        "height": 132
+      },
+      "heading": {
+        "left": 388,
+        "right": 651,
+        "top": 224.515625,
+        "bottom": 247.015625,
+        "width": 263,
+        "height": 22.5
+      },
+      "posterHeadingOverlap": true,
+      "inspectorColumns": "200px 263px",
+      "inspectorRows": "22.5px 22px 35.75px 35px 85px",
+      "posterMinHeight": "132px",
+      "posterPosition": "relative",
+      "documentWidth": 700,
+      "scrollOwnerClientHeight": 534,
+      "scrollOwnerScrollHeight": 1117
+    },
+    {
+      "viewport": [
+        760,
+        534
+      ],
+      "poster": {
+        "left": 177,
+        "right": 411.65625,
+        "top": 224.984375,
+        "bottom": 356.984375,
+        "width": 234.65625,
+        "height": 132
+      },
+      "heading": {
+        "left": 388,
+        "right": 711,
+        "top": 224.984375,
+        "bottom": 247.484375,
+        "width": 323,
+        "height": 22.5
+      },
+      "posterHeadingOverlap": true,
+      "inspectorColumns": "200px 323px",
+      "inspectorRows": "22.5px 22px 35.75px 35px 85px",
+      "posterMinHeight": "132px",
+      "posterPosition": "relative",
+      "documentWidth": 760,
+      "scrollOwnerClientHeight": 534,
+      "scrollOwnerScrollHeight": 1131
+    }
+  ],
+  "afterToggle": [
+    {
+      "viewport": [
+        531,
+        534
+      ],
+      "poster": {
+        "left": 137,
+        "right": 494,
+        "top": 341.421875,
+        "bottom": 542.234375,
+        "width": 357,
+        "height": 200.8125
+      },
+      "heading": {
+        "left": 137,
+        "right": 494,
+        "top": 553.234375,
+        "bottom": 575.734375,
+        "width": 357,
+        "height": 22.5
+      },
+      "posterHeadingOverlap": false,
+      "inspectorColumns": "357px",
+      "inspectorRows": "15.9375px 200.812px 22.5px 22px 35.75px 35px 128px",
+      "posterMinHeight": "132px",
+      "posterPosition": "relative",
+      "documentWidth": 531,
+      "scrollOwnerClientHeight": 534,
+      "scrollOwnerScrollHeight": 1789
+    },
+    {
+      "viewport": [
+        700,
+        534
+      ],
+      "poster": {
+        "left": 177,
+        "right": 377,
+        "top": 224.515625,
+        "bottom": 337.015625,
+        "width": 200,
+        "height": 112.5
+      },
+      "heading": {
+        "left": 388,
+        "right": 651,
+        "top": 224.515625,
+        "bottom": 247.015625,
+        "width": 263,
+        "height": 22.5
+      },
+      "posterHeadingOverlap": false,
+      "inspectorColumns": "200px 263px",
+      "inspectorRows": "22.5px 22px 35.75px 35px 85px",
+      "posterMinHeight": "0px",
+      "posterPosition": "relative",
+      "documentWidth": 700,
+      "scrollOwnerClientHeight": 534,
+      "scrollOwnerScrollHeight": 1117
+    },
+    {
+      "viewport": [
+        760,
+        534
+      ],
+      "poster": {
+        "left": 177,
+        "right": 377,
+        "top": 224.984375,
+        "bottom": 337.484375,
+        "width": 200,
+        "height": 112.5
+      },
+      "heading": {
+        "left": 388,
+        "right": 711,
+        "top": 224.984375,
+        "bottom": 247.484375,
+        "width": 323,
+        "height": 22.5
+      },
+      "posterHeadingOverlap": false,
+      "inspectorColumns": "200px 323px",
+      "inspectorRows": "22.5px 22px 35.75px 35px 85px",
+      "posterMinHeight": "0px",
+      "posterPosition": "relative",
+      "documentWidth": 760,
+      "scrollOwnerClientHeight": 534,
+      "scrollOwnerScrollHeight": 1131
+    }
+  ]
+}

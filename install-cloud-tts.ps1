@@ -56,7 +56,7 @@ New-Item -ItemType Directory -Force -Path $managedRoot | Out-Null
 $component = Ensure-TFAgentComponentVenv -Name "cloud-tts"
 $python = $component.Python
 Write-CloudTts "Installing pinned cloud TTS worker requirements with uv."
-& $uv pip install --python $python --requirements $requirements
+& $uv pip install --python $python --system --break-system-packages --requirements $requirements
 if ($LASTEXITCODE -ne 0) { throw "Cloud TTS dependency install failed while installing requirements." }
 if (!(Test-CloudTtsReady)) { throw "Cloud TTS dependency install completed, but worker status verification failed." }
 Set-TFAgentComponentState -Name "cloud-tts" -Ready $true -Version "1" -Command $python -Detail "Cloud TTS worker dependencies are ready." | Out-Null

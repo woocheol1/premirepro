@@ -7507,6 +7507,178 @@
     return target;
   }
 
+  function maskToMotionComponent(clip) {
+    var components = safeValue(function () { return clip && clip.components; }, null);
+    var count = collectionCount(components);
+    var component;
+    var text;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      component = itemAt(components, i);
+      text = zoomInComponentText(component);
+      if ((text.indexOf("adbe motion") >= 0 || text.indexOf("모션") >= 0 || text.indexOf("モーション") >= 0 || trimText(text) === "motion") &&
+          text.indexOf("transform") < 0 && text.indexOf("변형") < 0 && findZoomInProperty(component, "position")) {
+        return component;
+      }
+    }
+    return null;
+  }
+
+  function maskToMotionPositionPair(value, fallback) {
+    if (!isArray(value) || value.length < 2 || !isFinite(Number(value[0])) || !isFinite(Number(value[1]))) {
+      return fallback;
+    }
+    return [Number(value[0]), Number(value[1])];
+  }
+
+  function inspectMaskToMotionTarget() {
+    var sequence = requireActiveSequence();
+    var target = zoomInPlayheadTarget(sequence);
+    var format = zoomInSequenceFormat(sequence);
+    var component = maskToMotionComponent(target.clip);
+    var positionProperty;
+    var playheadSeconds;
+    var positionAtStart;
+    var positionAtPlayhead;
+    var fallback = [format.frameWidth / 2, format.frameHeight / 2];
+    var nodeId;
+    if (!component) {
+      throw new Error("선택 클립의 내장 Motion 효과를 찾지 못했습니다.");
+    }
+    positionProperty = findZoomInProperty(component, "position");
+    if (!positionProperty) {
+      throw new Error("선택 클립의 Motion > Position 속성을 찾지 못했습니다.");
+    }
+    playheadSeconds = Math.max(target.timelineStart, Math.min(target.timelineEnd, activePlayerSeconds(sequence)));
+    positionAtStart = maskToMotionPositionPair(zoomInPropertyValue(positionProperty, makeTime(target.timelineStart), fallback), fallback);
+    positionAtPlayhead = maskToMotionPositionPair(zoomInPropertyValue(positionProperty, makeTime(playheadSeconds), positionAtStart), positionAtStart);
+    nodeId = safeValue(function () {
+      return target.clip && target.clip.projectItem ? String(target.clip.projectItem.nodeId || "") : "";
+    }, "");
+    return {
+      type: "inspectMaskToMotionTarget",
+      clipName: target.clipName,
+      trackIndex: target.trackIndex,
+      clipIndex: target.clipIndex,
+      nodeId: nodeId,
+      clipStartTicks: Math.round(target.timelineStart * TICKS_PER_SECOND),
+      clipEndTicks: Math.round(target.timelineEnd * TICKS_PER_SECOND),
+      playheadTicks: Math.round(playheadSeconds * TICKS_PER_SECOND),
+      projectPath: safeValue(function () { return String(app.project.path || ""); }, ""),
+      sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
+      sequenceID: sequenceIdentity(sequence).sequenceID,
+      frameWidth: format.frameWidth,
+      frameHeight: format.frameHeight,
+      positionSpace: Math.abs(positionAtStart[0]) <= 2 && Math.abs(positionAtStart[1]) <= 2 ? "normalized" : "pixels",
+      positionAtStart: positionAtStart,
+      positionAtPlayhead: positionAtPlayhead
+    };
+  }
+
+  function maskToMotionTargetFromPayload(sequence, options) {
+    var identity = sequenceIdentity(sequence);
+    var trackIndex = Math.floor(numeric(options.trackIndex, -1));
+    var clipIndex = Math.floor(numeric(options.clipIndex, -1));
+    var tracks;
+    var track;
+    var clips;
+    var clip;
+    var nodeId;
+    if (options.sequenceID && String(options.sequenceID) !== identity.sequenceID) {
+      throw new Error("활성 시퀀스가 마스크를 불러온 시퀀스와 다릅니다.");
+    }
+    tracks = safeValue(function () { return sequence.videoTracks; }, null);
+    track = itemAt(tracks, trackIndex);
+    clips = safeValue(function () { return track && track.clips; }, null);
+    clip = itemAt(clips, clipIndex);
+    if (!clip) {
+      throw new Error("마스크를 불러온 타임라인 클립을 찾지 못했습니다.");
+    }
+    nodeId = safeValue(function () {
+      return clip.projectItem ? String(clip.projectItem.nodeId || "") : "";
+    }, "");
+    if (options.nodeId && nodeId && String(options.nodeId) !== nodeId) {
+      throw new Error("선택 클립이 마스크를 불러온 원본 클립과 다릅니다.");
+    }
+    return {
+      clip: clip,
+      trackIndex: trackIndex,
+      clipIndex: clipIndex,
+      nodeId: nodeId,
+      timelineStart: timeSeconds(safeValue(function () { return clip.start; }, null), NaN),
+      timelineEnd: timeSeconds(safeValue(function () { return clip.end; }, null), NaN),
+      clipName: safeValue(function () { return String(clip.name || ""); }, "Selected clip")
+    };
+  }
+
+  function maskToMotionTime(ticks) {
+    var time = new Time();
+    time.ticks = String(Math.round(Number(ticks)));
+    return time;
+  }
+
+  function applyMaskToMotionPosition(payload) {
+    var options = payload || {};
+    var sequence = requireActiveSequence();
+    var target = maskToMotionTargetFromPayload(sequence, options);
+    var component = maskToMotionComponent(target.clip);
+    var positionProperty;
+    var inputKeyframes = isArray(options.keyframes) ? options.keyframes : [];
+    var keyframes = [];
+    var removal;
+    var keyframe;
+    var value;
+    var ticks;
+    var clipStartTicks = Math.round(target.timelineStart * TICKS_PER_SECOND);
+    var clipEndTicks = Math.round(target.timelineEnd * TICKS_PER_SECOND);
+    var i;
+    if (!component) {
+      throw new Error("선택 클립의 내장 Motion 효과를 찾지 못했습니다.");
+    }
+    positionProperty = findZoomInProperty(component, "position");
+    if (!positionProperty || typeof positionProperty.setTimeVarying !== "function" || typeof positionProperty.setValueAtKey !== "function") {
+      throw new Error("Motion > Position 속성이 키프레임 API를 제공하지 않습니다.");
+    }
+    for (i = 0; i < inputKeyframes.length; i += 1) {
+      ticks = Number(inputKeyframes[i] && inputKeyframes[i].ticks);
+      value = maskToMotionPositionPair(inputKeyframes[i] && inputKeyframes[i].value, null);
+      if (!isFinite(ticks) || !value || ticks < clipStartTicks || ticks > clipEndTicks) {
+        throw new Error("변환할 Motion Position 키프레임 데이터가 올바르지 않습니다.");
+      }
+      keyframes.push({ ticks: ticks, time: maskToMotionTime(ticks), value: value });
+    }
+    keyframes.sort(function (left, right) { return left.ticks - right.ticks; });
+    if (!keyframes.length) {
+      throw new Error("변환할 Motion Position 키프레임이 없습니다.");
+    }
+    removal = removeZoomInKeyframes(positionProperty, keyframes[0].time, keyframes[keyframes.length - 1].time, "replace-range");
+    positionProperty.setTimeVarying(true);
+    for (i = 0; i < keyframes.length; i += 1) {
+      keyframe = keyframes[i];
+      if (typeof positionProperty.addKey === "function") {
+        try { positionProperty.addKey(keyframe.time); } catch (_) {}
+      }
+      positionProperty.setValueAtKey(keyframe.time, keyframe.value, i === keyframes.length - 1 ? 1 : 0);
+    }
+    if (typeof positionProperty.setInterpolationTypeAtKey === "function") {
+      for (i = 0; i < keyframes.length; i += 1) {
+        positionProperty.setInterpolationTypeAtKey(keyframes[i].time, 0, i === keyframes.length - 1 ? 1 : 0);
+      }
+    }
+    return {
+      type: "applyMaskToMotionPosition",
+      clipName: target.clipName,
+      trackIndex: target.trackIndex,
+      clipIndex: target.clipIndex,
+      keyframeCount: keyframes.length,
+      removedKeyframeCount: removal.removedCount,
+      preservedKeyframeCount: removal.preservedCount,
+      startTicks: keyframes[0].ticks,
+      endTicks: keyframes[keyframes.length - 1].ticks,
+      message: target.clipName + "의 Motion > Position에 마스크 추적 키 " + keyframes.length + "개를 적용했습니다."
+    };
+  }
+
   function inspectZoomInTarget() {
     var sequence = requireActiveSequence();
     var target = zoomInPlayheadTarget(sequence);
@@ -16220,6 +16392,22 @@
     inspectZoomInTarget: function () {
       try {
         return ok(inspectZoomInTarget());
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    inspectMaskToMotionTarget: function () {
+      try {
+        return ok(inspectMaskToMotionTarget());
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    applyMaskToMotionPosition: function (jsonString) {
+      try {
+        return ok(applyMaskToMotionPosition(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

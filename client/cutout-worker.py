@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import hashlib
 from pathlib import Path
 from collections.abc import Callable
 from typing import Final, TypedDict
@@ -35,6 +36,17 @@ MAX_SELECTION_EDGE: Final = 1024
 SELECTION_CONTEXT_RATIO: Final = 0.1
 MIN_IMAGE_CONTEXT_RATIO: Final = 0.05
 MAX_SELECTION_REGIONS: Final = 256
+MODEL_RELATIVE_PATHS: Final = {
+    "u2net": Path("models/u2net/u2net.onnx"),
+    "samEncoder": Path("models/sam/sam_vit_b_01ec64.encoder.onnx"),
+    "samDecoder": Path("models/sam/sam_vit_b_01ec64.decoder.onnx"),
+    "birefnetGeneralLite": Path("models/birefnet-general-lite/birefnet-general-lite.onnx"),
+}
+SESSION_MODEL_KEYS: Final = {
+    "u2net": ("u2net",),
+    "sam": ("samEncoder", "samDecoder"),
+    "birefnet-general-lite": ("birefnetGeneralLite",),
+}
 
 
 class KeepMaskError(RuntimeError):
@@ -71,7 +83,56 @@ def configure_model_home(model_home: Path) -> None:
     os.environ["REMBG_HOME"] = str(model_home)
 
 
+def approved_model_hashes() -> dict[str, str]:
+    lock_path = PROJECT_ROOT / "runtime-lock.json"
+    try:
+        payload = json.loads(lock_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise CutoutProcessingError(f"Cutout runtime lock is unavailable: {error}") from error
+    raw_hashes = payload.get("cutout_models") if isinstance(payload, dict) else None
+    if not isinstance(raw_hashes, dict):
+        raise CutoutProcessingError("Cutout model hashes are missing from runtime-lock.json.")
+    hashes: dict[str, str] = {}
+    for key in MODEL_RELATIVE_PATHS:
+        value = raw_hashes.get(key)
+        if not isinstance(value, str) or len(value) != 64:
+            raise CutoutProcessingError(f"Approved SHA-256 is invalid for {key}.")
+        hashes[key] = value.lower()
+    return hashes
+
+
+def model_paths(model_home: Path) -> dict[str, Path]:
+    return {key: model_home / relative for key, relative in MODEL_RELATIVE_PATHS.items()}
+
+
+def sha256_matches(path: Path, expected: str) -> bool:
+    if not path.is_file():
+        return False
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return False
+    return digest.hexdigest() == expected
+
+
+def session_models_ready(model_home: Path, model_name: str) -> bool:
+    keys = SESSION_MODEL_KEYS.get(model_name)
+    if keys is None:
+        raise CutoutProcessingError(f"Unsupported cutout model session: {model_name}")
+    hashes = approved_model_hashes()
+    paths = model_paths(model_home)
+    return all(sha256_matches(paths[key], hashes[key]) for key in keys)
+
+
 def create_session(model_name: str) -> BaseSession:
+    model_home_value = os.environ.get("REMBG_HOME")
+    if not model_home_value:
+        raise CutoutProcessingError("Cutout model home is not configured.")
+    if not session_models_ready(Path(model_home_value), model_name):
+        raise CutoutProcessingError(f"Cutout model integrity verification failed: {model_name}")
     return new_session(model_name)
 
 
@@ -327,17 +388,19 @@ def process_image(
 
 
 def model_status(model_home: Path) -> ModelStatusPayload:
+    hashes = approved_model_hashes()
+    resolved_paths = model_paths(model_home)
     paths = ModelPaths(
-        u2net=str(model_home / "models" / "u2net" / "u2net.onnx"),
-        samEncoder=str(model_home / "models" / "sam" / "sam_vit_b_01ec64.encoder.onnx"),
-        samDecoder=str(model_home / "models" / "sam" / "sam_vit_b_01ec64.decoder.onnx"),
-        birefnetGeneralLite=str(model_home / "models" / "birefnet-general-lite" / "birefnet-general-lite.onnx"),
+        u2net=str(resolved_paths["u2net"]),
+        samEncoder=str(resolved_paths["samEncoder"]),
+        samDecoder=str(resolved_paths["samDecoder"]),
+        birefnetGeneralLite=str(resolved_paths["birefnetGeneralLite"]),
     )
     models = ModelReadiness(
-        u2net=Path(paths["u2net"]).is_file(),
-        samEncoder=Path(paths["samEncoder"]).is_file(),
-        samDecoder=Path(paths["samDecoder"]).is_file(),
-        birefnetGeneralLite=Path(paths["birefnetGeneralLite"]).is_file(),
+        u2net=sha256_matches(resolved_paths["u2net"], hashes["u2net"]),
+        samEncoder=sha256_matches(resolved_paths["samEncoder"], hashes["samEncoder"]),
+        samDecoder=sha256_matches(resolved_paths["samDecoder"], hashes["samDecoder"]),
+        birefnetGeneralLite=sha256_matches(resolved_paths["birefnetGeneralLite"], hashes["birefnetGeneralLite"]),
     )
     return ModelStatusPayload(ok=all(models.values()), models=models, paths=paths)
 
@@ -355,9 +418,20 @@ def install_models(
         names.append("u2net")
     if quality in ("precision", "all"):
         names.extend(["sam", "birefnet-general-lite"])
-    factory = session_factory or create_session
+    if session_factory is not None:
+        for name in names:
+            session_factory(name)
+        return
+    hashes = approved_model_hashes()
+    paths = model_paths(model_home)
     for name in names:
-        factory(name)
+        for key in SESSION_MODEL_KEYS[name]:
+            path = paths[key]
+            if path.is_file() and not sha256_matches(path, hashes[key]):
+                path.unlink()
+        new_session(name)
+        if not session_models_ready(model_home, name):
+            raise CutoutProcessingError(f"Downloaded model integrity verification failed: {name}")
 
 
 @app.command()

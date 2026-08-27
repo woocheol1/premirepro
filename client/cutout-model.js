@@ -16,23 +16,20 @@
     throw new Error("경로 모듈을 사용할 수 없습니다.");
   }
 
-  function safeStem(inputPath, pathRef) {
-    var stem = pathRef.basename(inputPath, pathRef.extname(inputPath));
-    return stem.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/[. ]+$/g, "").trim() || "image";
-  }
-
   function buildOutputPaths(inputPath, localRoot, stamp) {
     var pathRef = pathModule(localRoot || inputPath);
     var directory = pathRef.join(String(localRoot || ""), "cutouts", String(stamp || "run"));
-    var stem = safeStem(String(inputPath || ""), pathRef);
-    var outputPath = pathRef.join(directory, stem + "-cutout.png");
+    var inputExtension = pathRef.extname(String(inputPath || "")).toLowerCase();
+    if (![".png", ".jpg", ".jpeg", ".webp"].includes(inputExtension)) inputExtension = ".png";
+    var outputPath = pathRef.join(directory, "cutout-result.png");
     return {
       directory: directory,
+      sourceCopyPath: pathRef.join(directory, "cutout-input" + inputExtension),
       outputPath: outputPath,
       reportPath: outputPath + ".json",
-      keepMaskPath: pathRef.join(directory, stem + "-keep-mask.png"),
-      keepRegionsPath: pathRef.join(directory, stem + "-keep-regions.json"),
-      refinedOutputPath: pathRef.join(directory, stem + "-cutout-refined.png"),
+      keepMaskPath: pathRef.join(directory, "cutout-keep-mask.png"),
+      keepRegionsPath: pathRef.join(directory, "cutout-keep-regions.json"),
+      refinedOutputPath: pathRef.join(directory, "cutout-result-refined.png"),
       codexOutputPath: pathRef.join(directory, "codex-result.json"),
       progressPath: pathRef.join(directory, "cutout-progress.json")
     };
@@ -145,7 +142,7 @@
       requireEmptyTimelineTrack: true,
       allowCreateVideoTrack: true,
       targetBinPath: ["TFagent", "PNG"],
-      source: "utility-cutout-u2net",
+      source: "utility-cutout",
       assetId: "utility-cutout:" + outputPath
     };
   }

@@ -27,6 +27,10 @@ function Get-TFAgentSharedPythonRoot {
   return Join-Path (Get-TFAgentRoot) "runtime\shared-python"
 }
 
+function Test-TFAgentWindowsPlatform {
+  return [Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
+}
+
 function Get-TFAgentComponentVenv {
   param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
   return Get-TFAgentSharedPythonRoot
@@ -34,7 +38,7 @@ function Get-TFAgentComponentVenv {
 
 function Get-TFAgentComponentPython {
   param([Parameter(Mandatory = $true)][ValidateSet("whisperx", "supertonic", "cloud-tts", "cutout")][string] $Name)
-  if ($env:OS -eq "Windows_NT") {
+  if (Test-TFAgentWindowsPlatform) {
     return Join-Path (Get-TFAgentSharedPythonRoot) "python.exe"
   }
   return Join-Path (Get-TFAgentSharedPythonRoot) "bin\python3"
@@ -226,7 +230,7 @@ function Ensure-TFAgentComponentVenv {
   }
   if (!(Test-Path -LiteralPath $python -PathType Leaf)) { throw "Shared TF agent Python was not created: $python" }
   if (!(Test-TFAgentVenvPip -PythonPath $python)) {
-    & $uv pip install --python $python "pip" "wheel" "setuptools<82"
+    & $uv pip install --python $python --system --break-system-packages "pip" "wheel" "setuptools<82"
     if ($LASTEXITCODE -ne 0) { throw "uv failed to repair pip in the $Name environment at $venv." }
     if (!(Test-TFAgentVenvPip -PythonPath $python)) { throw "$Name environment pip is unavailable after repair: $python" }
   }

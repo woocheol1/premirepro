@@ -43,23 +43,42 @@ The packaging script resolves the source folder from its own script location, va
 
 Do not ship the extracted package folder or raw zip package to end users. CEP panels are installed as HTML/JS/ExtendScript assets, so distributing the folder directly makes casual modification trivial. Use the Windows executable installer as the public artifact, and reserve folder/zip outputs for QA, smoke tests, and installer payload verification.
 
+An explicitly approved offline spanned-installer ZIP is different from a raw payload ZIP: it contains only an Inno setup EXE and its checksum-protected BIN slices. End users must extract all parts together and run the EXE.
+
 ## Windows executable installer
 
 Use the executable installer for public Windows distribution. Do not distribute extracted payload folders or raw zip packages to end users.
 
-Build it from the repository root:
+Build the default public release from the repository root:
 
 ```powershell
-.\build-windows-installer.ps1
+.\build-offline-split-installer.ps1
 ```
 
 The builder:
 
 - creates a verified payload with `package-premiere-agent.ps1`
 - verifies that payload with `verify-premiere-agent-package.ps1`
-- compiles `installer/TF-agent.iss` with Inno Setup
-- writes only `dist/release/TF-agent-<version>-setup.exe` by default, or the `-OutputRoot` you provide
+- verifies every complete runtime-pack file against `manifest.json`
+- compiles `installer/TF-agent.iss` with Inno DiskSpanning
+- writes only `dist/release/TF-agent-<version>-offline-setup.zip` by default, or the `-OutputRoot` you provide
 - does not require a user-specific path or a fixed checkout location
+
+### Full offline spanned installer ZIP
+
+The default release uses a split Inno installer set wrapped in one transferable ZIP so the complete runtime does not cross the Windows single-EXE boundary:
+
+```powershell
+.\build-offline-split-installer.ps1
+```
+
+The public output is:
+
+```text
+dist\release\TF-agent-<version>-offline-setup.zip
+```
+
+After extraction, keep `TF-agent-<version>-offline-setup.exe` and every numbered `.bin` file in the same folder. Run only the EXE. Inno reads the adjacent slices automatically, verifies their checksums, installs the complete local runtime pack, and runs final setup with downloads disabled.
 
 The build machine must have Inno Setup installed. The builder finds the compiler in this order:
 
@@ -204,12 +223,13 @@ Developer/package verification:
 For public distribution:
 
 1. Close Premiere Pro if it is running.
-2. Run `TF-agent-<version>-setup.exe`. The installer installs the compiled native zoom effect and the base TF agent CEP panel automatically.
-3. Let Automatic Setup and Repair check every applicable component. Healthy items are skipped.
-4. Restart Premiere Pro.
-5. Open `Window > Extensions (Legacy) > TF agent`.
+2. Extract the entire `TF-agent-<version>-offline-setup.zip` into one folder.
+3. Keep the setup EXE and every numbered BIN slice together, then run only `TF-agent-<version>-offline-setup.exe`.
+4. Let Automatic Setup and Repair check every applicable component. Healthy items are skipped.
+5. Restart Premiere Pro.
+6. Open `Window > Extensions (Legacy) > TF agent`.
 
-For an existing installation, run the newer `TF-agent-<version>-setup.exe`. The stable Inno Setup AppId upgrades the installed files, uses the same state checks, and does not reinstall healthy runtimes. If a release introduces a new required component, only that component is installed by the automatic flow.
+For an existing installation, extract the newer offline ZIP and run its setup EXE with all BIN slices adjacent. The stable Inno Setup AppId upgrades the installed files, uses the same state checks, and does not reinstall healthy runtimes. If a release introduces a new required component, only that component is installed by the automatic flow.
 
 ### Managed runtime layout and lifecycle
 
@@ -451,16 +471,16 @@ If an engine setup fails, verify Python, NVIDIA driver/CUDA availability, packag
    .\package-premiere-agent.ps1
    ```
 
-3. For executable installer releases, run:
+3. For public installer releases, run:
 
    ```powershell
-   .\build-windows-installer.ps1 -OutputRoot dist\release -NoPackageZip
+   .\build-offline-split-installer.ps1
    ```
 
-4. Keep the generated folder, `.zip`, and `.exe` only if needed for QA.
-5. Test the executable installer on a clean Windows user profile when possible.
-6. Keep only `TF-agent-<version>-setup.exe` in `dist\release` for public distribution.
-7. Do not distribute raw zip packages or extracted payload folders except to internal QA.
+4. Keep internal setup parts and extracted copies only while needed for QA.
+5. Test the extracted setup set on a clean Windows user profile when possible.
+6. Keep only `TF-agent-<version>-offline-setup.zip` in `dist\release` for public distribution.
+7. Do not distribute standalone BIN files, raw payload zip packages, or extracted payload folders except to internal QA.
 
 ## Prohibited distribution behavior
 

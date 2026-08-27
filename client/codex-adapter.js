@@ -270,17 +270,17 @@
     var killed = false;
     if (child && child.pid && processRef && processRef.platform === "win32" && childProcess && typeof childProcess.spawnSync === "function") {
       try {
-        childProcess.spawnSync("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
+        var taskkillResult = childProcess.spawnSync("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], {
           windowsHide: true,
           stdio: "ignore"
         });
-        killed = true;
+        killed = !!taskkillResult && !taskkillResult.error && taskkillResult.status === 0;
       } catch (_) {}
     }
     try {
       if (child && typeof child.kill === "function") {
-        child.kill();
-        killed = true;
+        var directKillResult = child.kill();
+        if (directKillResult !== false) killed = true;
       }
     } catch (_) {}
     return killed;

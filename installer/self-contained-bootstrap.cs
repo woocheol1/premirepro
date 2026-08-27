@@ -4,7 +4,6 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
-using System.Threading;
 using System.Windows.Forms;
 
 internal sealed class SegmentStream : Stream
@@ -61,7 +60,7 @@ internal sealed class BootstrapForm : Form
 
     internal BootstrapForm()
     {
-        Text = "TF agent 설치";
+        Text = "TF agent offline setup";
         Width = 620;
         Height = 180;
         StartPosition = FormStartPosition.CenterScreen;
@@ -71,7 +70,7 @@ internal sealed class BootstrapForm : Form
         ControlBox = false;
         Font = new Font("Segoe UI", 10F);
 
-        status = new Label { Left = 28, Top = 28, Width = 545, Height = 48, Text = "포함된 오프라인 런타임을 준비하는 중입니다." };
+        status = new Label { Left = 28, Top = 28, Width = 545, Height = 48, Text = "Preparing the bundled offline runtime..." };
         progress = new ProgressBar { Left = 28, Top = 86, Width = 545, Height = 24, Minimum = 0, Maximum = 1000 };
         Controls.Add(status);
         Controls.Add(progress);
@@ -126,7 +125,7 @@ internal sealed class BootstrapForm : Form
                         continue;
                     }
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    UpdateProgress("압축 해제 중: " + entry.FullName, completed, total);
+                    UpdateProgress("Extracting offline runtime: " + entry.FullName, completed, total);
                     using (Stream input = entry.Open())
                     using (FileStream output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
                     {
@@ -135,7 +134,7 @@ internal sealed class BootstrapForm : Form
                         {
                             output.Write(buffer, 0, read);
                             completed += read;
-                            UpdateProgress("압축 해제 중: " + entry.FullName, completed, total);
+                            UpdateProgress("Extracting offline runtime: " + entry.FullName, completed, total);
                         }
                     }
                 }
@@ -143,7 +142,14 @@ internal sealed class BootstrapForm : Form
         }
     }
 
-    internal void RunInstaller()
+    private static string QuoteArgument(string value)
+    {
+        if (String.IsNullOrEmpty(value)) return "\"\"";
+        if (value.IndexOfAny(new[] { ' ', '\t', '\"' }) < 0) return value;
+        return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    }
+
+    internal void RunInstaller(string[] forwardedArguments)
     {
         string extractionRoot = Path.Combine(Path.GetTempPath(), "TF-agent-self-contained-" + Guid.NewGuid().ToString("N"));
         try
@@ -155,14 +161,17 @@ internal sealed class BootstrapForm : Form
             if (!File.Exists(setup) || !File.Exists(Path.Combine(pack, "manifest.json")))
                 throw new FileNotFoundException("Extracted installer or runtime manifest is missing.");
 
-            UpdateProgress("TF agent 설치 화면을 여는 중입니다.", 1000, 1000);
+            UpdateProgress("Opening TF agent setup...", 1000, 1000);
             Hide();
-            ProcessStartInfo startInfo = new ProcessStartInfo(setup, "/RUNTIMEPACK=\"" + pack + "\"");
+            string arguments = "/RUNTIMEPACK=\"" + pack + "\"";
+            foreach (string argument in forwardedArguments)
+                arguments += " " + QuoteArgument(argument);
+            ProcessStartInfo startInfo = new ProcessStartInfo(setup, arguments);
             startInfo.UseShellExecute = true;
             using (Process process = Process.Start(startInfo))
             {
                 while (!process.WaitForExit(250)) Application.DoEvents();
-                if (process.ExitCode != 0) throw new InvalidOperationException("TF agent 설치가 종료 코드 " + process.ExitCode + "로 실패했습니다.");
+                if (process.ExitCode != 0) throw new InvalidOperationException("TF agent setup failed with exit code " + process.ExitCode + ".");
             }
         }
         finally
@@ -179,17 +188,17 @@ internal sealed class BootstrapForm : Form
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         BootstrapForm form = new BootstrapForm();
         form.Shown += delegate
         {
-            try { form.RunInstaller(); form.Close(); }
+            try { form.RunInstaller(args); form.Close(); }
             catch (Exception error)
             {
-                MessageBox.Show(error.Message, "TF agent 설치 실패", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(error.Message, "TF agent setup failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 form.Close();
                 Environment.ExitCode = 1;
             }

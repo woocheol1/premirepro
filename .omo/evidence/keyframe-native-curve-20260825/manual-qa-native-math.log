@@ -1,0 +1,15 @@
+Manual QA execution: current-tree native curve math test
+Surface: MSVC x64 command shell; standalone native test executable
+Invocation: cmd.exe /d /c 'call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" && cl.exe /nologo /std:c++20 /EHsc /W4 /WX native\zoom-effect\tests\zoom_math_test.cpp /Fe:tmp\manual-qa-native\zoom_math_test.exe /Fo:tmp\manual-qa-native\zoom_math_test.obj && tmp\manual-qa-native\zoom_math_test.exe'
+Compiler: Visual Studio 2022 Developer Command Prompt v17.14.37; MSVC 19.44.35228 (x64)
+Exit: 0
+Stdout:
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.37
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+zoom_math_test.cpp
+zoom_math_test: PASS
+Stdout/stderr verdict: PASS; no stderr observed.
+Coverage observed in test source: matched/bezier/linear progress endpoints and samples; zoom-in/hold/zoom-out timeline boundaries; crop clamping within 1920x1080.
+Limitation: this compiles only native/zoom-effect/tests/zoom_math_test.cpp, which includes zoom_math.hpp; it does not compile or load TFZoomEffect.cpp in Premiere.

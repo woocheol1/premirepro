@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build the verified offline runtime pack and one public setup executable.
+Build the verified offline runtime pack and one public spanned-installer ZIP.
 
 ## Inputs
 
@@ -13,7 +13,8 @@ Build the verified offline runtime pack and one public setup executable.
 ## Outputs
 
 - runtime manifest and internal pack
-- `dist/release/TF-agent-<version>-setup.exe`
+- `dist/release/TF-agent-<version>-offline-setup.zip`
+- internal setup EXE, BIN slices, and installer-set manifest for QA
 - build sections of the run artifact
 
 ## Boundaries

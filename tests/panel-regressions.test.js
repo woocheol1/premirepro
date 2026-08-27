@@ -137,8 +137,8 @@ test("audio tool is moved into utility subtabs and exposes speed pitch controls"
 
   assert.ok(ttsIndex >= 0, "TTS tab is missing");
   assert.equal(html.indexOf('id="audioToolButton"'), -1, "audio should not remain as a main sidebar tab");
-  assert.ok(utilityIndex > ttsIndex, "utility tab should be below TTS");
-  assert.ok(libraryIndex > utilityIndex, "library tab should follow utility");
+  assert.ok(utilityIndex < ttsIndex, "utility tab should be before TTS in the Codex-backed group");
+  assert.ok(libraryIndex > ttsIndex, "library tab should follow TTS");
   assert.ok(audioIndex > folderIndex, "audio subtab should follow folder organization");
   assert.equal(html.indexOf('id="utilityChapterTabButton"'), -1, "chapter marker utility tab should be removed");
   assert.equal(html.indexOf('id="utilitySubtitleRemovalTabButton"'), -1, "subtitle removal utility tab should be removed");
@@ -3778,12 +3778,15 @@ test("silence settings changes immediately invalidate scanned ranges and show pa
   assert.match(formatResult[0], /formatSeconds\(result\.padding \|\| 0\)/);
 });
 
-test("subtitle tool is presented as subtitle under silence removal", () => {
+test("subtitle tool is presented before zoom and silence removal", () => {
   const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
   const sidebarMatch = html.match(/<aside class="tool-sidebar"[\s\S]*?<\/aside>/);
+  const subtitleIndex = sidebarMatch ? sidebarMatch[0].indexOf('id="subtitleToolButton"') : -1;
+  const zoomIndex = sidebarMatch ? sidebarMatch[0].indexOf('id="zoomInToolButton"') : -1;
+  const silenceIndex = sidebarMatch ? sidebarMatch[0].indexOf('id="silenceToolButton"') : -1;
 
   assert.ok(sidebarMatch, "tool sidebar is missing");
-  assert.ok(sidebarMatch[0].indexOf('id="silenceToolButton"') < sidebarMatch[0].indexOf('id="subtitleToolButton"'), "subtitle tool should sit under silence removal");
+  assert.ok(subtitleIndex < zoomIndex && zoomIndex < silenceIndex, "subtitle, zoom, and silence tools should follow the requested order");
   assert.match(sidebarMatch[0], /<strong>자막<\/strong>/);
   assert.match(sidebarMatch[0], /<small>WhisperX<\/small>/);
   assert.doesNotMatch(sidebarMatch[0], /<strong>자막\/NG<\/strong>/);

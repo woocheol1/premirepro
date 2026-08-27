@@ -107,7 +107,7 @@ function Get-FirstExistingFile {
 
 function Get-WindowsRegisteredCodexCandidates {
   $candidates = @()
-  if ($env:OS -ne "Windows_NT") { return $candidates }
+  if (!(Test-TFAgentWindowsPlatform)) { return $candidates }
   foreach ($location in @(
     @{ Hive = [Microsoft.Win32.Registry]::CurrentUser; Path = "Environment" },
     @{ Hive = [Microsoft.Win32.Registry]::LocalMachine; Path = "SYSTEM\CurrentControlSet\Control\Session Manager\Environment" }
@@ -259,7 +259,7 @@ function Get-ComponentVenvPythonPath {
 function Get-LegacyManagedPythonPath {
   $root = Get-LocalDataRoot
   if (!$root) { return "" }
-  if ($env:OS -eq "Windows_NT") {
+  if (Test-TFAgentWindowsPlatform) {
     return Join-Path $root "tools\python\.venv\Scripts\python.exe"
   }
   return Join-Path $root "tools/python/.venv/bin/python"

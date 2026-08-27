@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import importlib.util
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -207,7 +208,7 @@ class CutoutPrecisionModuleTests(unittest.TestCase):
                 output_path = root / f"{quality_mode}-{selection_mode}.png"
                 progress_path = root / f"{quality_mode}-{selection_mode}-progress.json"
                 with (
-                    patch.object(WORKER, "new_session", side_effect=new_session),
+                    patch.object(WORKER, "create_session", side_effect=new_session),
                     patch.object(WORKER, "remove", side_effect=remove),
                 ):
                     report = WORKER.process_image(
@@ -237,7 +238,7 @@ class CutoutPrecisionModuleTests(unittest.TestCase):
                     return FakeSession(model_name, Image.new("L", (80, 60), 0))
                 return FakeSession(model_name)
 
-            with patch.object(WORKER, "new_session", side_effect=new_session):
+            with patch.object(WORKER, "create_session", side_effect=new_session):
                 with self.assertRaisesRegex(RuntimeError, "Region 1.*SAM"):
                     WORKER.process_image(
                         source_path,
@@ -264,7 +265,7 @@ class CutoutPrecisionModuleTests(unittest.TestCase):
                 return cutout
 
             with (
-                patch.object(WORKER, "new_session", return_value=FakeSession("birefnet-general-lite")),
+                patch.object(WORKER, "create_session", return_value=FakeSession("birefnet-general-lite")),
                 patch.object(WORKER, "remove", side_effect=remove),
             ):
                 report = WORKER.process_image(
@@ -297,6 +298,11 @@ class CutoutPrecisionModuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             initial = WORKER.model_status(root)
+            for path_value in initial["paths"].values():
+                model_path = Path(path_value)
+                model_path.parent.mkdir(parents=True, exist_ok=True)
+                model_path.touch()
+            empty_files = WORKER.model_status(root)
             created_models: list[str] = []
 
             WORKER.install_models(root, "precision", lambda name: created_models.append(name) or FakeSession(name))
@@ -307,7 +313,17 @@ class CutoutPrecisionModuleTests(unittest.TestCase):
             "samDecoder": False,
             "birefnetGeneralLite": False,
         })
+        self.assertEqual(empty_files["models"], initial["models"])
         self.assertEqual(created_models, ["sam", "birefnet-general-lite"])
+
+    def test_model_integrity_rejects_a_one_byte_tamper(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            model_path = Path(directory) / "model.onnx"
+            model_path.write_bytes(b"trusted-model")
+            expected = hashlib.sha256(b"trusted-model").hexdigest()
+            self.assertTrue(WORKER.sha256_matches(model_path, expected))
+            model_path.write_bytes(b"trusted-modeL")
+            self.assertFalse(WORKER.sha256_matches(model_path, expected))
 
     def _write_brush_job(self, root: Path) -> tuple[Path, Path, Path]:
         source_path = root / "source.png"

@@ -1,7 +1,7 @@
 
 {
     "version": "1.39.10",
-    "time": "1787499403119",
+    "time": "1787500926601",
     "generalDiagnostics": [
         {
             "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
@@ -9,11 +9,11 @@
             "message": "가져오기 \"ImageOps\"에 액세스하지 않았습니다.",
             "range": {
                 "start": {
-                    "line": 21,
+                    "line": 22,
                     "character": 46
                 },
                 "end": {
-                    "line": 21,
+                    "line": 22,
                     "character": 54
                 }
             },
@@ -25,11 +25,11 @@
             "message": "\"rembg\"에 대한 stub 파일을 찾을 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 22,
+                    "line": 23,
                     "character": 5
                 },
                 "end": {
-                    "line": 22,
+                    "line": 23,
                     "character": 10
                 }
             },
@@ -41,11 +41,11 @@
             "message": "\"new_session\"의 형식을 부분적으로 알 수 없습니다.\n  ‘new_session’의 유형이 ‘(model_name: str = \"bria-rmbg\", ..., sess_opts: Unknown | None = None) -> BaseSession’입니다.",
             "range": {
                 "start": {
-                    "line": 22,
+                    "line": 23,
                     "character": 18
                 },
                 "end": {
-                    "line": 22,
+                    "line": 23,
                     "character": 29
                 }
             },
@@ -57,11 +57,11 @@
             "message": "\"rembg.sessions.base\"에 대한 stub 파일을 찾을 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 23,
+                    "line": 24,
                     "character": 5
                 },
                 "end": {
-                    "line": 23,
+                    "line": 24,
                     "character": 24
                 }
             },
@@ -70,14 +70,94 @@
         {
             "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
             "severity": "warning",
-            "message": "호출 식의 결과가 ‘int’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "message": "Type of \"payload\" is Any",
             "range": {
                 "start": {
-                    "line": 106,
+                    "line": 88,
+                    "character": 8
+                },
+                "end": {
+                    "line": 88,
+                    "character": 15
+                }
+            },
+            "rule": "reportAny"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"raw_hashes\"의 형식을 부분적으로 알 수 없습니다.\n  ‘raw_hashes’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 91,
                     "character": 4
                 },
                 "end": {
-                    "line": 106,
+                    "line": 91,
+                    "character": 14
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 91,
+                    "character": 17
+                },
+                "end": {
+                    "line": 91,
+                    "character": 28
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"value\"의 형식을 부분적으로 알 수 없습니다.\n  ‘value’의 유형이 ‘Unknown | None’입니다.",
+            "range": {
+                "start": {
+                    "line": 96,
+                    "character": 8
+                },
+                "end": {
+                    "line": 96,
+                    "character": 13
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
+            "range": {
+                "start": {
+                    "line": 96,
+                    "character": 16
+                },
+                "end": {
+                    "line": 96,
+                    "character": 30
+                }
+            },
+            "rule": "reportUnknownMemberType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "호출 식의 결과가 ‘int’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "range": {
+                "start": {
+                    "line": 167,
+                    "character": 4
+                },
+                "end": {
+                    "line": 167,
                     "character": 81
                 }
             },
@@ -89,11 +169,11 @@
             "message": "Type of \"payload\" is Any",
             "range": {
                 "start": {
-                    "line": 213,
+                    "line": 274,
                     "character": 8
                 },
                 "end": {
-                    "line": 213,
+                    "line": 274,
                     "character": 15
                 }
             },
@@ -105,11 +185,11 @@
             "message": "\"regions\"의 형식을 부분적으로 알 수 없습니다.\n  ‘regions’의 유형이 ‘Unknown | None’입니다.",
             "range": {
                 "start": {
-                    "line": 218,
+                    "line": 279,
                     "character": 4
                 },
                 "end": {
-                    "line": 218,
+                    "line": 279,
                     "character": 11
                 }
             },
@@ -121,11 +201,11 @@
             "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
             "range": {
                 "start": {
-                    "line": 218,
+                    "line": 279,
                     "character": 14
                 },
                 "end": {
-                    "line": 218,
+                    "line": 279,
                     "character": 25
                 }
             },
@@ -137,11 +217,11 @@
             "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
             "range": {
                 "start": {
-                    "line": 220,
+                    "line": 281,
                     "character": 8
                 },
                 "end": {
-                    "line": 220,
+                    "line": 281,
                     "character": 19
                 }
             },
@@ -153,11 +233,11 @@
             "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
             "range": {
                 "start": {
-                    "line": 221,
+                    "line": 282,
                     "character": 11
                 },
                 "end": {
-                    "line": 221,
+                    "line": 282,
                     "character": 22
                 }
             },
@@ -169,11 +249,11 @@
             "message": "\"get\"의 형식을 부분적으로 알 수 없습니다.\n  ‘get’의 유형이 ‘Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]’입니다.",
             "range": {
                 "start": {
-                    "line": 222,
+                    "line": 283,
                     "character": 11
                 },
                 "end": {
-                    "line": 222,
+                    "line": 283,
                     "character": 22
                 }
             },
@@ -185,11 +265,11 @@
             "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"len\" 함수의 \"obj\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
             "range": {
                 "start": {
-                    "line": 224,
+                    "line": 285,
                     "character": 23
                 },
                 "end": {
-                    "line": 224,
+                    "line": 285,
                     "character": 30
                 }
             },
@@ -201,11 +281,11 @@
             "message": "\"region\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 229,
+                    "line": 290,
                     "character": 8
                 },
                 "end": {
-                    "line": 229,
+                    "line": 290,
                     "character": 14
                 }
             },
@@ -217,11 +297,11 @@
             "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"len\" 함수의 \"obj\" 매개 변수에 해당합니다.\n  인수 형식이 \"list[Unknown]\"입니다.",
             "range": {
                 "start": {
-                    "line": 232,
+                    "line": 293,
                     "character": 19
                 },
                 "end": {
-                    "line": 232,
+                    "line": 293,
                     "character": 25
                 }
             },
@@ -233,11 +313,11 @@
             "message": "인수 형식을 알 수 없습니다.\n  인수가 \"__init__\" 함수의 \"o\" 매개 변수에 해당합니다.",
             "range": {
                 "start": {
-                    "line": 233,
+                    "line": 294,
                     "character": 24
                 },
                 "end": {
-                    "line": 233,
+                    "line": 294,
                     "character": 29
                 }
             },
@@ -249,11 +329,11 @@
             "message": "\"value\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 233,
+                    "line": 294,
                     "character": 46
                 },
                 "end": {
-                    "line": 233,
+                    "line": 294,
                     "character": 51
                 }
             },
@@ -265,11 +345,11 @@
             "message": "\"left\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 236,
+                    "line": 297,
                     "character": 8
                 },
                 "end": {
-                    "line": 236,
+                    "line": 297,
                     "character": 12
                 }
             },
@@ -281,11 +361,11 @@
             "message": "\"top\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 236,
+                    "line": 297,
                     "character": 14
                 },
                 "end": {
-                    "line": 236,
+                    "line": 297,
                     "character": 17
                 }
             },
@@ -297,11 +377,11 @@
             "message": "\"right\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 236,
+                    "line": 297,
                     "character": 19
                 },
                 "end": {
-                    "line": 236,
+                    "line": 297,
                     "character": 24
                 }
             },
@@ -313,11 +393,11 @@
             "message": "\"bottom\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 236,
+                    "line": 297,
                     "character": 26
                 },
                 "end": {
-                    "line": 236,
+                    "line": 297,
                     "character": 32
                 }
             },
@@ -329,11 +409,11 @@
             "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"crop\" 함수의 \"box\" 매개 변수에 해당합니다.\n  인수 형식이 \"tuple[Unknown, Unknown, Unknown, Unknown]\"입니다.",
             "range": {
                 "start": {
-                    "line": 239,
+                    "line": 300,
                     "character": 21
                 },
                 "end": {
-                    "line": 239,
+                    "line": 300,
                     "character": 47
                 }
             },
@@ -345,11 +425,11 @@
             "message": "인수 형식을 부분적으로 알 수 없습니다.\n  인수가 \"expand_selection_bounds\" 함수의 \"marked_bounds\" 매개 변수에 해당합니다.\n  인수 형식이 \"tuple[Unknown, Unknown, Unknown, Unknown]\"입니다.",
             "range": {
                 "start": {
-                    "line": 241,
+                    "line": 302,
                     "character": 43
                 },
                 "end": {
-                    "line": 241,
+                    "line": 302,
                     "character": 69
                 }
             },
@@ -361,11 +441,11 @@
             "message": "\"append\"의 형식을 부분적으로 알 수 없습니다.\n  ‘append’의 유형이 ‘(object: Unknown, /) -> None’입니다.",
             "range": {
                 "start": {
-                    "line": 354,
+                    "line": 417,
                     "character": 8
                 },
                 "end": {
-                    "line": 354,
+                    "line": 417,
                     "character": 20
                 }
             },
@@ -377,11 +457,11 @@
             "message": "\"extend\"의 형식을 부분적으로 알 수 없습니다.\n  ‘extend’의 유형이 ‘(iterable: Iterable[Unknown], /) -> None’입니다.",
             "range": {
                 "start": {
-                    "line": 356,
+                    "line": 419,
                     "character": 8
                 },
                 "end": {
-                    "line": 356,
+                    "line": 419,
                     "character": 20
                 }
             },
@@ -393,11 +473,59 @@
             "message": "\"name\" 유형을 알 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 358,
+                    "line": 421,
+                    "character": 12
+                },
+                "end": {
+                    "line": 421,
+                    "character": 16
+                }
+            },
+            "rule": "reportUnknownVariableType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "호출 식의 결과가 ‘BaseSession’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
+            "range": {
+                "start": {
+                    "line": 422,
+                    "character": 12
+                },
+                "end": {
+                    "line": 422,
+                    "character": 33
+                }
+            },
+            "rule": "reportUnusedCallResult"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"__p0\" 매개 변수에 해당합니다.",
+            "range": {
+                "start": {
+                    "line": 422,
+                    "character": 28
+                },
+                "end": {
+                    "line": 422,
+                    "character": 32
+                }
+            },
+            "rule": "reportUnknownArgumentType"
+        },
+        {
+            "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
+            "severity": "warning",
+            "message": "\"name\" 유형을 알 수 없습니다.",
+            "range": {
+                "start": {
+                    "line": 426,
                     "character": 8
                 },
                 "end": {
-                    "line": 358,
+                    "line": 426,
                     "character": 12
                 }
             },
@@ -409,12 +537,12 @@
             "message": "호출 식의 결과가 ‘BaseSession’ 형식이므로 사용되지 않습니다. 의도적인 경우 변수 ‘_’에 할당하세요.",
             "range": {
                 "start": {
-                    "line": 359,
+                    "line": 431,
                     "character": 8
                 },
                 "end": {
-                    "line": 359,
-                    "character": 21
+                    "line": 431,
+                    "character": 25
                 }
             },
             "rule": "reportUnusedCallResult"
@@ -422,15 +550,15 @@
         {
             "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
             "severity": "warning",
-            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"__p0\" 매개 변수에 해당합니다.",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"new_session\" 함수의 \"model_name\" 매개 변수에 해당합니다.",
             "range": {
                 "start": {
-                    "line": 359,
-                    "character": 16
+                    "line": 431,
+                    "character": 20
                 },
                 "end": {
-                    "line": 359,
-                    "character": 20
+                    "line": 431,
+                    "character": 24
                 }
             },
             "rule": "reportUnknownArgumentType"
@@ -438,15 +566,15 @@
         {
             "file": "f:\\CursorDevelopment\\app\\premirepro\\client\\cutout-worker.py",
             "severity": "warning",
-            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"create_session\" 함수의 \"model_name\" 매개 변수에 해당합니다.",
+            "message": "인수 형식을 알 수 없습니다.\n  인수가 \"session_models_ready\" 함수의 \"model_name\" 매개 변수에 해당합니다.",
             "range": {
                 "start": {
-                    "line": 359,
-                    "character": 16
+                    "line": 432,
+                    "character": 48
                 },
                 "end": {
-                    "line": 359,
-                    "character": 20
+                    "line": 432,
+                    "character": 52
                 }
             },
             "rule": "reportUnknownArgumentType"
@@ -457,11 +585,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 364,
+                    "line": 438,
                     "character": 30
                 },
                 "end": {
-                    "line": 364,
+                    "line": 438,
                     "character": 73
                 }
             },
@@ -473,11 +601,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 365,
+                    "line": 439,
                     "character": 31
                 },
                 "end": {
-                    "line": 365,
+                    "line": 439,
                     "character": 61
                 }
             },
@@ -489,11 +617,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 366,
+                    "line": 440,
                     "character": 34
                 },
                 "end": {
-                    "line": 366,
+                    "line": 440,
                     "character": 67
                 }
             },
@@ -505,11 +633,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 367,
+                    "line": 441,
                     "character": 37
                 },
                 "end": {
-                    "line": 367,
+                    "line": 441,
                     "character": 73
                 }
             },
@@ -521,11 +649,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 368,
+                    "line": 442,
                     "character": 23
                 },
                 "end": {
-                    "line": 368,
+                    "line": 442,
                     "character": 56
                 }
             },
@@ -537,11 +665,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 369,
+                    "line": 443,
                     "character": 19
                 },
                 "end": {
-                    "line": 369,
+                    "line": 443,
                     "character": 52
                 }
             },
@@ -553,11 +681,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 370,
+                    "line": 444,
                     "character": 21
                 },
                 "end": {
-                    "line": 370,
+                    "line": 444,
                     "character": 57
                 }
             },
@@ -569,11 +697,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 371,
+                    "line": 445,
                     "character": 33
                 },
                 "end": {
-                    "line": 371,
+                    "line": 445,
                     "character": 65
                 }
             },
@@ -585,11 +713,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 372,
+                    "line": 446,
                     "character": 26
                 },
                 "end": {
-                    "line": 372,
+                    "line": 446,
                     "character": 64
                 }
             },
@@ -601,11 +729,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 373,
+                    "line": 447,
                     "character": 26
                 },
                 "end": {
-                    "line": 373,
+                    "line": 447,
                     "character": 64
                 }
             },
@@ -617,11 +745,11 @@
             "message": "매개 변수 기본값 식 내에서는 함수 호출 및 변경 가능한 개체를 사용할 수 없습니다.",
             "range": {
                 "start": {
-                    "line": 374,
+                    "line": 448,
                     "character": 19
                 },
                 "end": {
-                    "line": 374,
+                    "line": 448,
                     "character": 50
                 }
             },
@@ -1159,8 +1287,8 @@
     "summary": {
         "filesAnalyzed": 4,
         "errorCount": 0,
-        "warningCount": 72,
+        "warningCount": 80,
         "informationCount": 0,
-        "timeInSec": 1.706
+        "timeInSec": 1.51
     }
 }

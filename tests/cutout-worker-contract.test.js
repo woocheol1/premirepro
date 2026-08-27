@@ -32,10 +32,11 @@ test("cutout worker is deterministic, alpha-verifying, and sidecar-backed", () =
 test("cutout worker checks the nested model path produced by rembg 2.0.81", () => {
   const worker = fs.readFileSync(path.join(repoRoot, "client", "cutout-worker.py"), "utf8");
 
-  assert.match(worker, /model_home \/ "models" \/ "u2net" \/ "u2net\.onnx"/);
-  assert.match(worker, /model_home \/ "models" \/ "sam" \/ "sam_vit_b_01ec64\.encoder\.onnx"/);
-  assert.match(worker, /model_home \/ "models" \/ "sam" \/ "sam_vit_b_01ec64\.decoder\.onnx"/);
-  assert.match(worker, /model_home \/ "models" \/ "birefnet-general-lite" \/ "birefnet-general-lite\.onnx"/);
+  assert.match(worker, /Path\("models\/u2net\/u2net\.onnx"\)/);
+  assert.match(worker, /Path\("models\/sam\/sam_vit_b_01ec64\.encoder\.onnx"\)/);
+  assert.match(worker, /Path\("models\/sam\/sam_vit_b_01ec64\.decoder\.onnx"\)/);
+  assert.match(worker, /Path\("models\/birefnet-general-lite\/birefnet-general-lite\.onnx"\)/);
+  assert.match(worker, /sha256_matches/);
 });
 
 test("cutout runtime is pinned, isolated, packaged, and visible to setup", () => {
@@ -67,7 +68,11 @@ test("Codex workspace includes the managed model, environment, and output roots"
 
   assert.match(controller, /runCodexCli\(runner, prompt, \{/);
   assert.match(controller, /cwd: options\.localRoot,/);
-  assert.match(controller, /additionalDirectories: \[pathRef\.dirname\(paths\.worker\), pathRef\.dirname\(sourcePath\)\]/);
+  assert.match(controller, /fsRef\.copyFileSync\(sourcePath, outputs\.sourceCopyPath\)/);
+  assert.match(controller, /inputPath: outputs\.sourceCopyPath/);
+  assert.match(controller, /additionalDirectories: \[\]/);
+  assert.doesNotMatch(controller, /additionalDirectories: \[[^\]]*dirname\(sourcePath\)/);
+  assert.doesNotMatch(controller, /additionalDirectories: \[[^\]]*dirname\(paths\.worker\)/);
   assert.doesNotMatch(controller, /runCodexCli\(runner, prompt, \{ cwd: outputs\.directory,/);
 });
 

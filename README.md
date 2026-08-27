@@ -35,6 +35,14 @@ dist\release\TF-agent-0.1.10-setup.exe
 
 The setup executable installs the base Premiere CEP panel and the compiled `TFZoomEffect.prm` native zoom effect, then starts `TF agent Setup Center` in automatic full mode. It automatically checks every applicable component, skips ready items, and installs only missing items. It skips every healthy compatible runtime during installation and upgrades. It never installs a global Python or Node.js runtime. GPU-only WhisperX and Supertonic are marked not applicable when NVIDIA hardware or its driver is unavailable. The same setup executable upgrades an existing installation while preserving healthy compatible runtimes. End-user PCs do not need the Premiere SDK or Visual Studio; administrator approval is used only to install the native effect into Adobe's shared MediaCore plug-in folder.
 
+For the approved full offline distribution, give the user one ZIP:
+
+```text
+dist\release\TF-agent-0.1.10-offline-setup.zip
+```
+
+The ZIP contains one `TF-agent-0.1.10-offline-setup.exe` and its adjacent numbered BIN slices. Extract every file into one folder, then run only the EXE. Do not rename, omit, or move an individual BIN slice. The spanned installer installs the bundled shared Python runtime, GPU packages, models, FFmpeg, Codex CLI, panel, and native plug-in without downloading them during setup.
+
 ```text
 docs\INSTALL-MANUAL-KO.md
 ```
@@ -91,13 +99,19 @@ Then restart Premiere Pro and open `Window > Extensions` or `Window > Extensions
 
 ## Distribution
 
-Create the public Windows release installer from the repository root:
+Create the default full-offline Windows release from the repository root:
+
+```powershell
+.\build-offline-split-installer.ps1
+```
+
+The default public artifact is only `dist\release\TF-agent-<version>-offline-setup.zip`. It contains one opaque Inno setup EXE and all adjacent BIN slices, with the complete runtime and models embedded. The recipient extracts the entire ZIP and runs only the setup EXE. Do not ship standalone BIN files, extracted payload folders, or raw payload zip packages to end users; those are intended only for internal QA.
+
+Build a connected direct EXE only when a user explicitly requests that non-default release shape:
 
 ```powershell
 .\build-windows-installer.ps1 -OutputRoot dist\release -NoPackageZip
 ```
-
-The only public artifact is `dist\release\TF-agent-<version>-setup.exe`. Do not ship extracted payload folders or raw zip packages to end users; those expose the CEP HTML/JS payload directly and are intended only for internal QA.
 
 Create an internal verified payload package when testing the installer contents:
 

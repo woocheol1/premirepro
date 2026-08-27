@@ -11,6 +11,15 @@
     "url": "https://github.com/GyanD/codexffmpeg/releases/download/8.0.1/ffmpeg-8.0.1-essentials_build.zip",
     "sha256": "e2aaeaa0fdbc397d4794828086424d4aaa2102cef1fb6874f6ffd29c0b88b673"
   },
+  "codex": {
+    "version": "0.149.0"
+  },
+  "cutout_models": {
+    "u2net": "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491",
+    "samEncoder": "62a29c39ebc8ae4dfc3d9ec8eae28c28efc8360233fa8ffba229eb9f6ac0c30a",
+    "samDecoder": "9820a48a2d002aead7b4dab204d813176a810a5f1dc8f32e32f759cc070ae97e",
+    "birefnetGeneralLite": "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333"
+  },
   "python_packages": {
     "whisperx": "3.8.6",
     "torch": "2.8.0+cu126",

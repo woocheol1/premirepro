@@ -1,9 +1,26 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const repoRoot = path.resolve(__dirname, "..");
+
+test("Windows PowerShell resolves the shared Python executable when the inherited OS variable is missing", { skip: process.platform !== "win32" }, () => {
+  const environment = { ...process.env };
+  for (const name of Object.keys(environment)) {
+    if (name.toLowerCase() === "os") delete environment[name];
+  }
+  const commonPath = path.join(repoRoot, "runtime-common.ps1").replaceAll("'", "''");
+  const result = spawnSync(
+    "powershell.exe",
+    ["-NoProfile", "-Command", `. '${commonPath}'; Get-TFAgentComponentPython -Name whisperx`],
+    { encoding: "utf8", env: environment },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout.trim(), /runtime\\shared-python\\python\.exe$/i);
+});
 
 test("runtime lock pins downloadable archives and Python packages", () => {
   const lock = JSON.parse(fs.readFileSync(path.join(repoRoot, "runtime-lock.json"), "utf8"));
@@ -44,8 +61,32 @@ test("shared Python creation copies the portable interpreter and repairs pip too
   assert.match(common, /\$ErrorActionPreference = "Continue"/);
   assert.match(common, /Copy-Item -Path \(Join-Path \$managedRoot "\*"\) -Destination \$venv -Recurse -Force/);
   assert.match(common, /Test-TFAgentVenvPip -PythonPath \$python/);
-  assert.match(common, /& \$uv pip install --python \$python "pip" "wheel" "setuptools<82"/);
+  assert.match(common, /& \$uv pip install --python \$python --system --break-system-packages "pip" "wheel" "setuptools<82"/);
   assert.match(common, /pip is unavailable after repair/);
+});
+
+test("direct pip installers opt in to modifying the uv-managed shared Python", () => {
+  for (const scriptName of ["install-whisperx.ps1", "install-supertone3-tts.ps1"]) {
+    const script = fs.readFileSync(path.join(repoRoot, scriptName), "utf8");
+    const installCommands = script
+      .split(/\r?\n/)
+      .filter((line) => /Invoke-(?:Logged|Checked).*"pip", "install"/.test(line));
+
+    assert.ok(installCommands.length > 0, `${scriptName} has no pip install commands`);
+    for (const command of installCommands) {
+      assert.match(command, /"--break-system-packages"/, `${scriptName} can be blocked by PEP 668: ${command}`);
+    }
+  }
+});
+
+test("Windows-specific setup paths do not depend on an inherited OS variable", () => {
+  const setup = fs.readFileSync(path.join(repoRoot, "setup-tf-agent.ps1"), "utf8");
+  const tts = fs.readFileSync(path.join(repoRoot, "install-supertone3-tts.ps1"), "utf8");
+
+  assert.doesNotMatch(setup, /\$env:OS/);
+  assert.doesNotMatch(tts, /\$env:OS|\$IsWindows/);
+  assert.match(setup, /Test-TFAgentWindowsPlatform/);
+  assert.match(tts, /Test-TFAgentWindowsPlatform/);
 });
 
 test("runtime removal is explicit and installer output is release-first", () => {

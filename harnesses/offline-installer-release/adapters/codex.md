@@ -11,7 +11,7 @@
 
 ```powershell
 node --test tests/self-contained-installer.test.js tests/install-scripts.test.js tests/runtime-layout-install.test.js tests/tts-provider-runtime-manifest.test.js
-.\build-self-contained-installer.ps1
+.\build-offline-split-installer.ps1
 ```
 
 Resolve harness-manager commands from `~/.agents/skills`; never hard-code an actual Windows profile path. Use project PowerShell scripts for deterministic building and validation. Do not require subagents for the core workflow.

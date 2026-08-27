@@ -94,6 +94,9 @@
   var autoEditModel = window.TFAutoEditModel || {};
   var autoEditPlanner = window.TFAutoEditPlanner || {};
   var autoEditTransaction = window.TFAutoEditTransaction || {};
+  var maskToMotionProject = window.TFAgentMaskToMotionProject || {};
+  var maskToMotionParser = window.TFAgentMaskToMotionParser || {};
+  var maskToMotionModel = window.TFAgentMaskToMotionModel || {};
   var zoomInModel = window.TFAgentZoomInModel || {};
   var zoomTemplateView = window.TFAgentZoomTemplateView || {};
   var zoomTemplateUi = window.TFAgentZoomTemplateUi || {};
@@ -249,6 +252,11 @@
     zoomInRecents: [],
     zoomInDrag: null,
     zoomInSpacePressed: false,
+    maskToMotionBusy: false,
+    maskToMotionTarget: null,
+    maskToMotionExtraction: null,
+    maskToMotionMaskId: "",
+    maskToMotionProjectSignature: null,
     toolsSidebarCollapsed: false,
     libraryBusy: false,
     libraryFolders: [],
@@ -256,6 +264,7 @@
     librarySourceTab: "folders",
     activeLibraryFolder: "",
     libraryCurrentPath: "",
+    libraryComputerView: false,
     libraryForwardPaths: [],
     libraryAssets: [],
     libraryFilteredAssets: [],
@@ -276,6 +285,7 @@
     libraryDraggedSourceFolderPath: "",
     libraryPage: 1,
     libraryPageSize: 120,
+    librarySidebarExpanded: true,
     librarySidebarWidth: 220,
     libraryPreviewWidth: 320,
     libraryPreviewLayout: "stack",
@@ -614,6 +624,7 @@
         http: require("http"),
         https: require("https"),
         crypto: require("crypto"),
+        zlib: require("zlib"),
         childProcess: require("child_process"),
         process: typeof process !== "undefined" ? process : require("process"),
         Buffer: require("buffer").Buffer
@@ -1251,6 +1262,19 @@
       "resetZoomInButton",
       "applyZoomInButton",
       "zoomInStatus",
+      "maskToMotionToolButton",
+      "maskToMotionDetail",
+      "maskToMotionReadyBadge",
+      "loadMaskToMotionButton",
+      "maskToMotionClipName",
+      "maskToMotionClipMeta",
+      "maskToMotionMaskSelect",
+      "maskToMotionOutputSelect",
+      "maskToMotionReferenceSelect",
+      "maskToMotionSampleCount",
+      "maskToMotionRange",
+      "applyMaskToMotionButton",
+      "maskToMotionStatus",
       "autoEditSequenceGate",
       "autoEditSequenceGateMessage",
       "autoEditActiveSequenceName",
@@ -1377,6 +1401,7 @@
       "utilityPlannedMovesPreviewPanel",
       "utilityOrganizationMethodModal",
       "closeUtilityOrganizationMethodButton",
+      "toggleLibrarySidebarButton",
       "librarySidebarResizer",
       "libraryFolderList",
       "libraryFolderSummary",
@@ -2603,6 +2628,13 @@
     on(els.toggleToolSidebarButton, "click", toggleToolsSidebar);
     on(els.frameAiToolButton, "click", openFrameAiWorkflow);
     on(els.zoomInToolButton, "click", openZoomInWorkflow);
+    on(els.maskToMotionToolButton, "click", openMaskToMotionWorkflow);
+    on(els.loadMaskToMotionButton, "click", loadMaskToMotion);
+    on(els.applyMaskToMotionButton, "click", applyMaskToMotion);
+    on(els.maskToMotionMaskSelect, "change", function () {
+      state.maskToMotionMaskId = String(els.maskToMotionMaskSelect.value || "");
+      renderMaskToMotionPanel();
+    });
     wireZoomInEvents();
     on(els.autoEditToolButton, "click", openAutoEditWorkflow);
     wireAutoEditEvents();
@@ -2770,6 +2802,7 @@
     on(els.libraryCoverPreviewButton, "click", function () { setLibraryPreviewFit("cover"); });
     on(els.libraryThumbSizeRange, "input", updateLibraryViewSettings);
     on(els.libraryThumbSizeRange, "dblclick", resetLibraryThumbSize);
+    on(els.toggleLibrarySidebarButton, "click", toggleLibrarySidebar);
     on(els.toggleLibraryInfoButton, "click", toggleLibraryPreviewInfo);
     on(els.pinLibraryCurrentPathButton, "click", pinCurrentLibraryPathAsSourceFolder);
     on(els.toggleLibraryFavoritesButton, "click", toggleLibraryFavoritesView);
@@ -7298,7 +7331,9 @@
       path: node.path,
       tempRoot: node.os && typeof node.os.tmpdir === "function" ? node.os.tmpdir() : extensionRootPath(),
       fileUrl: localFileUrl,
-      hostCall: hostJsonCall,
+      hostCall: function (name, payload) {
+        return hostJsonCall(name, payload, HOST_DIALOG_TIMEOUT_MS);
+      },
       chooseFolder: async function () {
         var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", HOST_DIALOG_TIMEOUT_MS));
         return result && result.ok && result.data ? result.data.path : "";
@@ -7350,6 +7385,219 @@
       } catch (__error) {}
     }
     return removed;
+  }
+
+  function openMaskToMotionWorkflow() {
+    closePanel(els.settingsPanel);
+    setWorkspaceTab("tools");
+    setToolDetail("maskToMotion");
+    renderMaskToMotionPanel();
+  }
+
+  function setMaskToMotionStatus(message, status) {
+    var stateName = status || "idle";
+    if (els.maskToMotionStatus) {
+      els.maskToMotionStatus.textContent = String(message || "");
+      els.maskToMotionStatus.setAttribute("data-state", stateName);
+    }
+    if (els.maskToMotionReadyBadge) {
+      els.maskToMotionReadyBadge.setAttribute("data-state", stateName);
+      els.maskToMotionReadyBadge.textContent = stateName === "busy"
+        ? "확인 중"
+        : (stateName === "ready" ? "준비됨" : (stateName === "success" ? "완료" : (stateName === "error" ? "오류" : "대기")));
+    }
+  }
+
+  function maskToMotionFileSignature(filePath) {
+    var stat = node.fs.statSync(filePath);
+    var modified = Number(stat.mtimeMs);
+    if (!isFinite(modified)) {
+      modified = stat.mtime && stat.mtime.getTime ? Number(stat.mtime.getTime()) : 0;
+    }
+    return { size: Number(stat.size), modified: modified };
+  }
+
+  function maskToMotionSameSignature(left, right) {
+    return !!left && !!right && left.size === right.size && left.modified === right.modified;
+  }
+
+  function maskToMotionSelectedMask() {
+    var extraction = state.maskToMotionExtraction;
+    var masks = extraction && extraction.masks ? extraction.masks : [];
+    var i;
+    for (i = 0; i < masks.length; i += 1) {
+      if (String(masks[i].id) === String(state.maskToMotionMaskId)) return masks[i];
+    }
+    return masks.length ? masks[0] : null;
+  }
+
+  function maskToMotionRangeLabel(mask) {
+    var samples = mask && mask.samples ? mask.samples : [];
+    var first;
+    var last;
+    if (!samples.length) return "-";
+    first = Math.round((Number(samples[0].ticks) / 254016000000) * 100) / 100;
+    last = Math.round((Number(samples[samples.length - 1].ticks) / 254016000000) * 100) / 100;
+    return first + "초 - " + last + "초";
+  }
+
+  function renderMaskToMotionPanel() {
+    var extraction = state.maskToMotionExtraction;
+    var masks = extraction && extraction.masks ? extraction.masks : [];
+    var mask = maskToMotionSelectedMask();
+    var option;
+    var i;
+    if (mask && !state.maskToMotionMaskId) state.maskToMotionMaskId = String(mask.id);
+    if (els.maskToMotionDetail) {
+      els.maskToMotionDetail.setAttribute("data-mask-motion-state", state.maskToMotionBusy ? "busy" : (mask ? "ready" : "idle"));
+      els.maskToMotionDetail.setAttribute("aria-busy", state.maskToMotionBusy ? "true" : "false");
+    }
+    if (els.maskToMotionMaskSelect) {
+      els.maskToMotionMaskSelect.innerHTML = "";
+      if (!masks.length) {
+        option = document.createElement("option");
+        option.value = "";
+        option.textContent = "마스크를 먼저 불러오세요";
+        els.maskToMotionMaskSelect.appendChild(option);
+      } else {
+        for (i = 0; i < masks.length; i += 1) {
+          option = document.createElement("option");
+          option.value = String(masks[i].id);
+          option.textContent = masks[i].name + " (" + masks[i].samples.length + "키)";
+          option.selected = option.value === String(state.maskToMotionMaskId);
+          els.maskToMotionMaskSelect.appendChild(option);
+        }
+      }
+      els.maskToMotionMaskSelect.disabled = state.maskToMotionBusy || !masks.length;
+    }
+    if (els.maskToMotionReferenceSelect) els.maskToMotionReferenceSelect.disabled = state.maskToMotionBusy || !mask;
+    if (els.loadMaskToMotionButton) {
+      els.loadMaskToMotionButton.disabled = state.maskToMotionBusy;
+      els.loadMaskToMotionButton.textContent = state.maskToMotionBusy ? "프로젝트 확인 중" : "마스크 불러오기";
+    }
+    if (els.applyMaskToMotionButton) els.applyMaskToMotionButton.disabled = state.maskToMotionBusy || !mask;
+    if (els.maskToMotionClipName) {
+      els.maskToMotionClipName.textContent = state.maskToMotionTarget ? state.maskToMotionTarget.clipName : "선택된 클립 없음";
+    }
+    if (els.maskToMotionClipMeta) {
+      els.maskToMotionClipMeta.textContent = state.maskToMotionTarget && extraction
+        ? extraction.premiereVersion + " / " + state.maskToMotionTarget.sequenceName
+        : "Premiere 26 프로젝트와 일반 마스크가 필요합니다.";
+    }
+    if (els.maskToMotionSampleCount) els.maskToMotionSampleCount.textContent = mask ? String(mask.samples.length) : "0";
+    if (els.maskToMotionRange) els.maskToMotionRange.textContent = maskToMotionRangeLabel(mask);
+  }
+
+  async function loadMaskToMotion() {
+    var inspectResult;
+    var target;
+    var before;
+    var after;
+    var buffer;
+    var decoded;
+    var extraction;
+    if (state.maskToMotionBusy) return;
+    state.maskToMotionBusy = true;
+    setMaskToMotionStatus("선택 클립과 저장된 Premiere 프로젝트를 확인하고 있습니다.", "busy");
+    renderMaskToMotionPanel();
+    try {
+      if (!node.available || !node.fs || !node.zlib) throw new Error("CEP Node 파일 판독 기능을 사용할 수 없습니다.");
+      if (typeof maskToMotionProject.decodeProject !== "function" || typeof maskToMotionParser.extractRegularMaskTracks !== "function") {
+        throw new Error("마스크 프로젝트 판독 모듈을 불러오지 못했습니다.");
+      }
+      inspectResult = parseHostResult(await hostJsonCall("inspectMaskToMotionTarget", {}));
+      if (!inspectResult.ok) throw new Error(inspectResult.error || "선택 클립을 확인하지 못했습니다.");
+      target = inspectResult.data || {};
+      if (!target.projectPath) throw new Error("Premiere 프로젝트를 먼저 저장하세요.");
+      before = maskToMotionFileSignature(target.projectPath);
+      buffer = node.fs.readFileSync(target.projectPath);
+      after = maskToMotionFileSignature(target.projectPath);
+      if (!maskToMotionSameSignature(before, after)) throw new Error("프로젝트 저장 중입니다. 저장이 끝난 뒤 다시 불러오세요.");
+      decoded = maskToMotionProject.decodeProject(buffer, node.zlib.gunzipSync);
+      extraction = maskToMotionParser.extractRegularMaskTracks(decoded.xml, {
+        sequenceId: target.sequenceID,
+        trackIndex: target.trackIndex,
+        clipIndex: target.clipIndex
+      });
+      if (target.nodeId && extraction.source.nodeId && String(target.nodeId) !== String(extraction.source.nodeId)) {
+        throw new Error("선택 클립과 저장된 프로젝트의 마스크 클립이 일치하지 않습니다.");
+      }
+      state.maskToMotionTarget = target;
+      state.maskToMotionExtraction = extraction;
+      state.maskToMotionMaskId = extraction.masks.length ? String(extraction.masks[0].id) : "";
+      state.maskToMotionProjectSignature = after;
+      setMaskToMotionStatus("일반 마스크 " + extraction.masks.length + "개를 불러왔습니다. 기준 위치를 확인한 뒤 변환하세요.", "ready");
+    } catch (error) {
+      state.maskToMotionTarget = null;
+      state.maskToMotionExtraction = null;
+      state.maskToMotionMaskId = "";
+      state.maskToMotionProjectSignature = null;
+      setMaskToMotionStatus(errorMessage(error), "error");
+    } finally {
+      state.maskToMotionBusy = false;
+      renderMaskToMotionPanel();
+    }
+  }
+
+  function maskToMotionSameTarget(left, right) {
+    return !!left && !!right &&
+      String(left.sequenceID) === String(right.sequenceID) &&
+      Number(left.trackIndex) === Number(right.trackIndex) &&
+      Number(left.clipIndex) === Number(right.clipIndex) &&
+      (!left.nodeId || !right.nodeId || String(left.nodeId) === String(right.nodeId));
+  }
+
+  async function applyMaskToMotion() {
+    var mask = maskToMotionSelectedMask();
+    var referenceMode;
+    var inspectResult;
+    var target;
+    var signature;
+    var conversion;
+    var applyResult;
+    if (state.maskToMotionBusy || !mask || !state.maskToMotionTarget) return;
+    state.maskToMotionBusy = true;
+    setMaskToMotionStatus("현재 Motion 위치를 확인하고 키프레임을 준비하고 있습니다.", "busy");
+    renderMaskToMotionPanel();
+    try {
+      if (typeof maskToMotionModel.buildPositionKeyframes !== "function") throw new Error("마스크 변환 모듈을 불러오지 못했습니다.");
+      signature = maskToMotionFileSignature(state.maskToMotionTarget.projectPath);
+      if (!maskToMotionSameSignature(signature, state.maskToMotionProjectSignature)) {
+        throw new Error("프로젝트가 변경되었습니다. 마스크를 다시 불러오세요.");
+      }
+      inspectResult = parseHostResult(await hostJsonCall("inspectMaskToMotionTarget", {}));
+      if (!inspectResult.ok) throw new Error(inspectResult.error || "현재 선택 클립을 확인하지 못했습니다.");
+      target = inspectResult.data || {};
+      if (!maskToMotionSameTarget(state.maskToMotionTarget, target)) {
+        throw new Error("현재 선택 클립이 마스크를 불러온 클립과 다릅니다.");
+      }
+      referenceMode = els.maskToMotionReferenceSelect && els.maskToMotionReferenceSelect.value === "playhead" ? "playhead" : "first";
+      conversion = maskToMotionModel.buildPositionKeyframes({
+        samples: mask.samples,
+        referenceMode: referenceMode,
+        referenceTicks: Number(target.playheadTicks) - Number(target.clipStartTicks),
+        clipStartTicks: Number(target.clipStartTicks),
+        basePosition: referenceMode === "playhead" ? target.positionAtPlayhead : target.positionAtStart,
+        frameSize: [Number(target.frameWidth), Number(target.frameHeight)],
+        coordinateSpace: target.positionSpace
+      });
+      applyResult = parseHostResult(await hostJsonCall("applyMaskToMotionPosition", {
+        sequenceID: target.sequenceID,
+        trackIndex: target.trackIndex,
+        clipIndex: target.clipIndex,
+        nodeId: target.nodeId,
+        keyframes: conversion.keyframes
+      }));
+      if (!applyResult.ok) throw new Error(applyResult.error || "Motion Position 키프레임을 적용하지 못했습니다.");
+      setMaskToMotionStatus(applyResult.data && applyResult.data.message
+        ? applyResult.data.message
+        : "Motion Position 변환이 완료되었습니다.", "success");
+    } catch (error) {
+      setMaskToMotionStatus(errorMessage(error), "error");
+    } finally {
+      state.maskToMotionBusy = false;
+      renderMaskToMotionPanel();
+    }
   }
 
   function openZoomInWorkflow() {
@@ -11067,6 +11315,7 @@
     }
     toggleToolButton(els.frameAiToolButton, active === "frameAi");
     toggleToolButton(els.zoomInToolButton, active === "zoomIn");
+    toggleToolButton(els.maskToMotionToolButton, active === "maskToMotion");
     toggleToolButton(els.autoEditToolButton, active === "autoEdit");
     toggleToolButton(els.silenceToolButton, active === "silence");
     toggleToolButton(els.utilityToolButton, active === "utility");
@@ -11080,6 +11329,7 @@
     toggleToolButton(els.ttsToolButton, active === "tts");
     toggleToolDetail(els.frameAiDetail, active === "frameAi");
     toggleToolDetail(els.zoomInDetail, active === "zoomIn");
+    toggleToolDetail(els.maskToMotionDetail, active === "maskToMotion");
     toggleToolDetail(els.autoEditDetail, active === "autoEdit");
     toggleToolDetail(els.silenceDetail, active === "silence");
     toggleToolDetail(els.utilityDetail, active === "utility");
@@ -11558,6 +11808,7 @@
     applyAutoEditBatch: true,
     authorizeAutoEditTransaction: true,
     applyMulticamCutPlan: true,
+    applyMaskToMotionPosition: true,
     applySilenceRanges: true,
     applyUtilityFolderOrganization: true,
     beginAutoEditTransaction: true,
@@ -11579,8 +11830,9 @@
   }
 
   function hostJsonCall(name, payload, timeoutMs) {
+    var resolvedTimeoutMs = timeoutMs === 0 ? 0 : (timeoutMs || HOST_ACTION_TIMEOUT_MS);
     function invoke() {
-      return evalHost("PremiereAgent." + name + "(" + JSON.stringify(JSON.stringify(payload || {})) + ")", timeoutMs || HOST_ACTION_TIMEOUT_MS);
+      return evalHost("PremiereAgent." + name + "(" + JSON.stringify(JSON.stringify(payload || {})) + ")", resolvedTimeoutMs);
     }
     function invalidateAfterCall(raw) {
       if (timelineInventoryStore && timelineInventoryInvalidatedBy(name) &&
@@ -11613,7 +11865,10 @@
       state.librarySourceTab = "drives";
     }
     state.activeLibraryFolder = resolveSavedLibraryFolder(persisted && persisted.activeLibraryFolder ? persisted.activeLibraryFolder : "");
-    state.libraryCurrentPath = resolveSavedLibraryCurrentPath(persisted && persisted.activeLibraryPath ? persisted.activeLibraryPath : "");
+    state.libraryComputerView = !!(state.activeLibraryFolder && persisted && persisted.activeLibraryComputerView);
+    state.libraryCurrentPath = state.libraryComputerView
+      ? ""
+      : resolveSavedLibraryCurrentPath(persisted && persisted.activeLibraryPath ? persisted.activeLibraryPath : "");
     state.libraryForwardPaths = [];
     applyLibrarySessionControls();
     writeLibraryStateFile();
@@ -11636,6 +11891,7 @@
     state.librarySearchScope = librarySearchScopeValue(stored && stored.searchScope);
     state.libraryThumbSize = normalizeLibraryThumbSize(stored && stored.catalogVersion === 3 ? stored.size : 220);
     state.libraryPageSize = 120;
+    state.librarySidebarExpanded = !stored || stored.sidebarExpanded !== false;
     state.librarySidebarWidth = clampNumberValue(stored && stored.sidebarWidth, 220, 168, 360);
     state.libraryPreviewWidth = clampNumberValue(stored && stored.previewWidth, 320, 250, 640);
     state.libraryPreviewLayout = "stack";
@@ -11815,7 +12071,25 @@
       els.libraryDetail.style.setProperty("--library-preview-w", String(state.libraryPreviewWidth || 320) + "px");
       els.libraryDetail.classList.toggle("library-preview-stack", state.libraryPreviewLayout === "stack");
     }
+    applyLibrarySidebarState();
     applyLibraryPreviewInfoState();
+  }
+
+  function applyLibrarySidebarState() {
+    if (els.libraryDetail && els.libraryDetail.classList) {
+      els.libraryDetail.classList.toggle("library-sidebar-collapsed", !state.librarySidebarExpanded);
+    }
+    if (els.toggleLibrarySidebarButton) {
+      els.toggleLibrarySidebarButton.setAttribute("aria-expanded", state.librarySidebarExpanded ? "true" : "false");
+      els.toggleLibrarySidebarButton.setAttribute("aria-label", state.librarySidebarExpanded ? "소스 목록 접기" : "소스 목록 펼치기");
+      els.toggleLibrarySidebarButton.title = state.librarySidebarExpanded ? "소스 목록 접기" : "소스 목록 펼치기";
+    }
+  }
+
+  function toggleLibrarySidebar() {
+    state.librarySidebarExpanded = !state.librarySidebarExpanded;
+    saveLibraryViewSettings();
+    applyLibrarySidebarState();
   }
 
   function libraryPreviewInfoAutoCollapsed() {
@@ -11873,6 +12147,7 @@
       previewFit: state.libraryPreviewFit,
       browseMode: "folder",
       size: state.libraryThumbSize,
+      sidebarExpanded: state.librarySidebarExpanded,
       sidebarWidth: state.librarySidebarWidth,
       previewWidth: state.libraryPreviewWidth,
       previewLayout: state.libraryPreviewLayout,
@@ -12194,6 +12469,22 @@
     return drives;
   }
 
+  function libraryComputerAssets() {
+    return state.libraryDrives.map(function (drive) {
+      return {
+        path: drive.path,
+        name: drive.name,
+        ext: "",
+        kind: "folder",
+        relativePath: drive.detail || drive.path,
+        folder: "",
+        size: 0,
+        modifiedAt: "",
+        computerDrive: true
+      };
+    });
+  }
+
   function refreshLibraryDrives() {
     state.libraryDrives = detectLibraryDrives();
     renderLibraryDrives();
@@ -12269,7 +12560,7 @@
     if (!state.activeLibraryFolder) {
       return "";
     }
-    if (!normalized || !pathInsideLibraryRoot(normalized, state.activeLibraryFolder)) {
+    if (!normalized) {
       return state.activeLibraryFolder;
     }
     if (node.available && node.fs) {
@@ -12326,7 +12617,8 @@
         version: 1,
         savedAt: new Date().toISOString(),
         activeLibraryFolder: state.activeLibraryFolder || "",
-        activeLibraryPath: state.libraryCurrentPath || state.activeLibraryFolder || "",
+        activeLibraryPath: state.libraryComputerView ? "" : (state.libraryCurrentPath || state.activeLibraryFolder || ""),
+        activeLibraryComputerView: state.libraryComputerView,
         libraryFolders: state.libraryFolders || [],
         libraryView: libraryViewSettingsPayload(),
         libraryFavorites: libraryFavoritesPayload()
@@ -12692,6 +12984,7 @@
     }
     state.activeLibraryFolder = normalized;
     state.libraryCurrentPath = normalized;
+    state.libraryComputerView = false;
     state.libraryForwardPaths = [];
     state.librarySourceTab = "folders";
     state.libraryFavoritesOnly = false;
@@ -12728,6 +13021,7 @@
     state.libraryFolders = next;
     state.activeLibraryFolder = next.length ? next[0].path : "";
     state.libraryCurrentPath = state.activeLibraryFolder;
+    state.libraryComputerView = false;
     state.libraryForwardPaths = [];
     state.libraryAssets = [];
     clearLibrarySearchAssets();
@@ -12767,6 +13061,7 @@
     }
     state.activeLibraryFolder = normalized;
     state.libraryCurrentPath = normalized;
+    state.libraryComputerView = false;
     state.libraryForwardPaths = [];
     state.librarySourceTab = "folders";
     state.libraryFavoritesOnly = false;
@@ -12804,6 +13099,7 @@
     }
     state.activeLibraryFolder = normalized;
     state.libraryCurrentPath = normalized;
+    state.libraryComputerView = false;
     state.libraryForwardPaths = [];
     state.librarySourceTab = "drives";
     state.libraryFavoritesOnly = false;
@@ -12827,7 +13123,7 @@
   function currentLibrarySourcePinTarget() {
     var root = normalizePath(state.activeLibraryFolder);
     var current = normalizePath(state.libraryCurrentPath || root);
-    if (!root || !current || state.libraryFavoritesOnly || state.libraryBrowseMode === "all") {
+    if (!root || !current || state.libraryComputerView || state.libraryFavoritesOnly || state.libraryBrowseMode === "all") {
       return "";
     }
     if (!pathInsideLibraryRoot(current, root)) {
@@ -13168,6 +13464,19 @@
     if (state.libraryBusy) {
       return;
     }
+    if (state.libraryComputerView) {
+      state.libraryDrives = detectLibraryDrives();
+      state.libraryAssets = libraryComputerAssets();
+      state.selectedLibraryAsset = null;
+      clearLibrarySearchAssets();
+      renderLibraryDrives();
+      renderLibrarySourceTabs();
+      renderLibraryExtensionFilter();
+      renderLibraryAssets();
+      renderLibraryPreview();
+      setLibraryStatus(state.libraryAssets.length ? "내 PC의 드라이브를 표시합니다." : "사용 가능한 드라이브가 없습니다.", !state.libraryAssets.length);
+      return;
+    }
     if (!state.activeLibraryFolder) {
       setLibraryStatus("먼저 폴더를 연결하세요.", true);
       return;
@@ -13235,6 +13544,7 @@
     return !!state.librarySearchQuery &&
       state.librarySearchScope === "descendants" &&
       !state.libraryFavoritesOnly &&
+      !state.libraryComputerView &&
       !!state.activeLibraryFolder;
   }
 
@@ -13284,6 +13594,7 @@
   function scanLibraryFolder(rootPath, currentPath) {
     var root = normalizePath(rootPath);
     var current = normalizePath(currentPath || root);
+    var scanRoot;
     var result = [];
     if (!node.fs.existsSync(root)) {
       throw new Error("폴더를 찾을 수 없습니다: " + root);
@@ -13293,16 +13604,13 @@
       sortLibraryEntries(result);
       return result;
     }
-    if (!pathInsideLibraryRoot(current, root)) {
-      current = root;
-      state.libraryCurrentPath = root;
-    }
     if (!node.fs.existsSync(current) || !node.fs.statSync(current).isDirectory()) {
       current = root;
       state.libraryCurrentPath = root;
     }
-    pushLibraryParentEntry(root, current, result);
-    scanLibraryDirectory(root, current, result);
+    scanRoot = pathInsideLibraryRoot(current, root) ? root : current;
+    pushLibraryParentEntry(scanRoot, current, result);
+    scanLibraryDirectory(scanRoot, current, result);
     sortLibraryEntries(result);
     return result;
   }
@@ -13425,21 +13733,17 @@
   function pushLibraryParentEntry(rootPath, currentPath, result) {
     var root = normalizePath(rootPath);
     var current = normalizePath(currentPath || root);
-    var atRoot = current === root;
-    var parent = atRoot || !node.available || !node.path ? root : normalizePath(node.path.dirname(current));
-    if (!pathInsideLibraryRoot(parent, root)) {
-      parent = root;
-    }
+    var parent = !node.available || !node.path ? current : normalizePath(node.path.dirname(current));
     result.push({
-      path: parent,
-      name: "상위 폴더",
+      path: parent === current ? "" : parent,
+      name: parent === current ? "내 PC" : "상위 폴더",
       ext: "",
       kind: "parent",
-      relativePath: atRoot ? "연결 폴더 루트" : node.path.relative(root, parent).replace(/\\/g, "/") || "루트",
+      relativePath: parent === current ? "내 PC" : node.path.relative(root, parent).replace(/\\/g, "/") || parent,
       folder: root,
       size: 0,
       modifiedAt: "",
-      parentAtRoot: atRoot
+      parentComputer: parent === current
     });
   }
 
@@ -13457,7 +13761,7 @@
   function libraryCurrentRelativePath() {
     var root = normalizePath(state.activeLibraryFolder);
     var current = normalizePath(state.libraryCurrentPath || root);
-    if (!root || !current || current === root || !node.available || !node.path) {
+    if (state.libraryComputerView || !root || !current || current === root || !node.available || !node.path) {
       return "";
     }
     return node.path.relative(root, current).replace(/\\/g, "/");
@@ -13490,23 +13794,23 @@
   }
 
   function goLibraryParentFolder() {
-    var root = normalizePath(state.activeLibraryFolder);
-    var current = normalizePath(state.libraryCurrentPath || root);
+    var current = normalizePath(state.libraryCurrentPath || state.activeLibraryFolder);
     var parent;
-    if (!root || !current || current === root || !node.available || !node.path) {
+    if (state.libraryComputerView || !current || !node.available || !node.path) {
       return;
     }
     parent = normalizePath(node.path.dirname(current));
-    if (!pathInsideLibraryRoot(parent, root)) {
-      parent = root;
-    }
     state.libraryForwardPaths.push(current);
+    if (parent === current) {
+      openLibraryComputerView(true);
+      return;
+    }
     openLibraryFolderPath(parent, true);
   }
 
   function goLibraryForwardFolder() {
     var target = normalizePath(state.libraryForwardPaths.pop());
-    if (!target || !pathInsideLibraryRoot(target, state.activeLibraryFolder)) {
+    if (!target) {
       return;
     }
     openLibraryFolderPath(target, true);
@@ -13521,14 +13825,36 @@
     event.button === 3 ? goLibraryParentFolder() : goLibraryForwardFolder();
   }
 
+  function openLibraryComputerView(preserveForward) {
+    if (!preserveForward) {
+      state.libraryForwardPaths = [];
+    }
+    state.libraryComputerView = true;
+    state.libraryCurrentPath = "";
+    state.librarySourceTab = "drives";
+    state.libraryPage = 1;
+    state.selectedLibraryAsset = null;
+    state.libraryAssets = [];
+    clearLibrarySearchAssets();
+    state.libraryVideoThumbs = {};
+    state.libraryThumbRunId += 1;
+    saveLibrarySessionState();
+    writeLibraryStateFile();
+    renderLibrarySourceTabs();
+    renderLibraryAssets();
+    renderLibraryPreview();
+    refreshLibraryAssets();
+  }
+
   function openLibraryFolderPath(folderPath, preserveForward) {
     var normalized = normalizePath(folderPath);
-    if (!normalized || !pathInsideLibraryRoot(normalized, state.activeLibraryFolder)) {
-      normalized = state.activeLibraryFolder;
+    if (!normalized) {
+      return;
     }
     if (!preserveForward) {
       state.libraryForwardPaths = [];
     }
+    state.libraryComputerView = false;
     state.libraryCurrentPath = normalized;
     state.libraryPage = 1;
     state.selectedLibraryAsset = null;
@@ -13544,16 +13870,19 @@
 
   function renderLibraryPathControls() {
     var relative = libraryCurrentRelativePath();
-    var atRoot = !relative;
-    var label = state.libraryFavoritesOnly
-      ? "즐겨찾기 / " + activeFavoriteGroup().name
-      : (state.libraryBrowseMode === "all" ? "전체보기" : (relative || (findLibraryFolder(state.activeLibraryFolder) ? "루트" : state.activeLibraryFolder || "루트")));
+    var current = normalizePath(state.libraryCurrentPath || state.activeLibraryFolder);
+    var outsideSource = current && state.activeLibraryFolder && !pathInsideLibraryRoot(current, state.activeLibraryFolder);
+    var label = state.libraryComputerView
+      ? "내 PC"
+      : state.libraryFavoritesOnly
+        ? "즐겨찾기 / " + activeFavoriteGroup().name
+        : (state.libraryBrowseMode === "all" ? "전체보기" : (outsideSource ? current : (relative || (findLibraryFolder(state.activeLibraryFolder) ? "루트" : state.activeLibraryFolder || "루트"))));
     if (els.libraryCurrentPathLabel) {
       els.libraryCurrentPathLabel.textContent = label;
-      els.libraryCurrentPathLabel.title = state.libraryFavoritesOnly ? label : (state.libraryCurrentPath || state.activeLibraryFolder || "");
+      els.libraryCurrentPathLabel.title = state.libraryComputerView ? "내 PC" : (state.libraryFavoritesOnly ? label : (state.libraryCurrentPath || state.activeLibraryFolder || ""));
     }
     if (els.libraryUpFolderButton) {
-      els.libraryUpFolderButton.disabled = state.libraryFavoritesOnly || state.libraryBrowseMode === "all" || atRoot || !state.activeLibraryFolder;
+      els.libraryUpFolderButton.disabled = state.libraryFavoritesOnly || state.libraryBrowseMode === "all" || state.libraryComputerView || !state.activeLibraryFolder;
       els.libraryUpFolderButton.style.display = state.libraryFavoritesOnly || state.libraryBrowseMode === "all" ? "none" : "";
     }
     if (els.toggleLibraryFavoritesButton) {
@@ -13804,7 +14133,7 @@
       return "파일 없음";
     }
     if (asset.kind === "parent") {
-      return asset.parentAtRoot ? "연결 폴더 루트" : "상위로 이동";
+      return asset.parentComputer ? "내 PC로 이동" : "상위로 이동";
     }
     if (asset.kind === "folder") {
       return "폴더";
@@ -13949,7 +14278,7 @@
     button.setAttribute("aria-label", (asset.name || "자산") + (asset.relativePath ? ", " + asset.relativePath : ""));
     button.classList.toggle("active", sameLibraryAsset(asset, state.selectedLibraryAsset));
     button.classList.toggle("missing", !!asset.favoriteMissing);
-    if (isFolder) {
+    if (isFolder && !asset.computerDrive) {
       button.draggable = true;
       button.setAttribute("aria-grabbed", "false");
       button.addEventListener("dragstart", function (event) {
@@ -13960,7 +14289,6 @@
       });
     }
     thumb.className = "asset-thumb";
-    button.classList.toggle("disabled", !!asset.parentAtRoot);
     if (isFolder || isParent) {
       folderIcon = document.createElement("img");
       folderIcon.className = "asset-folder-icon";
@@ -14153,8 +14481,8 @@
       info.appendChild(actionRow);
     }
     button.addEventListener("click", function () {
-      if (isParent && asset.parentAtRoot) {
-        setLibraryStatus("연결된 폴더 위치보다 위로는 이동할 수 없습니다.");
+      if (isParent && asset.parentComputer) {
+        openLibraryComputerView();
       } else if (isFolder || isParent) {
         openLibraryFolderPath(asset.path);
       } else {
@@ -14164,8 +14492,8 @@
     button.addEventListener("keydown", function (event) {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        if (isParent && asset.parentAtRoot) {
-          setLibraryStatus("연결된 폴더 위치보다 위로는 이동할 수 없습니다.");
+        if (isParent && asset.parentComputer) {
+          openLibraryComputerView();
         } else if (isFolder || isParent) {
           openLibraryFolderPath(asset.path);
         } else {

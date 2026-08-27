@@ -2,6 +2,9 @@
 param(
   [string] $OutputRoot = "dist\release",
   [string] $Version = "",
+  [string] $BundledRuntimeRoot = "",
+  [switch] $DiskSpanning,
+  [int64] $DiskSliceSizeBytes = 2100000000,
   [switch] $SkipPackageVerify,
   [switch] $NoPackageZip
 )
@@ -19,6 +22,13 @@ $stagingRoot = Join-Path $sourceRoot "dist\windows-installer-staging"
 $distRoot = Join-Path $sourceRoot "dist"
 $nativeEffectPath = Join-Path $sourceRoot "dist\internal\native\TFZoomEffect.prm"
 $innoScript = Join-Path $sourceRoot "installer\TF-agent.iss"
+$bundledRuntimePath = if ($BundledRuntimeRoot) {
+  if ([System.IO.Path]::IsPathRooted($BundledRuntimeRoot)) {
+    [System.IO.Path]::GetFullPath($BundledRuntimeRoot)
+  } else {
+    [System.IO.Path]::GetFullPath((Join-Path $sourceRoot $BundledRuntimeRoot))
+  }
+} else { "" }
 
 function Write-Step {
   param([string] $Message)
@@ -124,6 +134,17 @@ if (!(Test-IsPathInside -Path $outputRootPath -Root $distRoot)) {
 if (!(Test-Path -LiteralPath $nativeEffectPath -PathType Leaf)) {
   throw "Compiled native zoom effect is missing: $nativeEffectPath. Run build-native-zoom-effect.ps1 first."
 }
+if ($DiskSpanning) {
+  if (!$bundledRuntimePath -or !(Test-Path -LiteralPath (Join-Path $bundledRuntimePath "manifest.json") -PathType Leaf)) {
+    throw "DiskSpanning requires a bundled runtime pack with manifest.json."
+  }
+  if (!(Test-IsPathInside -Path $bundledRuntimePath -Root $distRoot)) {
+    throw "BundledRuntimeRoot must stay inside the TF agent dist root: $bundledRuntimePath"
+  }
+  if ($DiskSliceSizeBytes -lt 262144) {
+    throw "DiskSliceSizeBytes must be at least 262144."
+  }
+}
 
 $manifestVersion = Read-ManifestVersion
 if ($Version -and $Version -ne $manifestVersion) {
@@ -183,6 +204,7 @@ if (!$SkipPackageVerify) {
 $iscc = Get-InnoCompiler
 Write-Step "Using Inno Setup compiler: $iscc"
 $outputBaseFilename = "TF-agent-$packageVersion-setup"
+if ($DiskSpanning) { $outputBaseFilename = "TF-agent-$packageVersion-offline-setup" }
 $isccArgs = @(
   "/Qp",
   "/DSourceDir=$packageRoot",
@@ -191,6 +213,13 @@ $isccArgs = @(
   "/DOutputBaseFilename=$outputBaseFilename",
   $innoScript
 )
+if ($bundledRuntimePath) {
+  $isccArgs = @(
+    "/DBundledRuntimeDir=$bundledRuntimePath",
+    "/DEnableDiskSpanning=1",
+    "/DDiskSliceSize=$DiskSliceSizeBytes"
+  ) + $isccArgs
+}
 & $iscc @isccArgs
 if ($LASTEXITCODE -ne 0) {
   throw "Inno Setup compiler failed with exit code $LASTEXITCODE"

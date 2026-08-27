@@ -1,0 +1,97 @@
+{
+  "format": "tf-mask-to-motion-probe",
+  "formatVersion": 1,
+  "generatedAt": "2026-08-27T03:35:51.331Z",
+  "inputs": [
+    {
+      "fileName": "baseline.prproj",
+      "sha256": "1ba442e20c57833832c35cb27f9a8013377e8f0e40c02482e678bfe9a0141ef9",
+      "compressedBytes": 12736,
+      "uncompressedBytes": 91510,
+      "rootName": "PremiereData",
+      "recordCount": 1439
+    },
+    {
+      "fileName": "single-mask.prproj",
+      "sha256": "a2368970a90cdca775eb86a97d009b6ab97b5757ab93db9f3347021e5d3db9ab",
+      "compressedBytes": 12741,
+      "uncompressedBytes": 91779,
+      "rootName": "PremiereData",
+      "recordCount": 1443
+    }
+  ],
+  "diffs": [
+    {
+      "from": "baseline.prproj",
+      "to": "single-mask.prproj",
+      "added": [
+        {
+          "path": "/PremiereData[1]/VideoComponentChain[ObjectID=73]/ComponentChain[1]/Node[1]",
+          "name": "Node",
+          "attributes": {
+            "Version": "1"
+          },
+          "occurrence": 1,
+          "textFingerprint": "811c9dc5",
+          "numericTokenShapes": [
+            "integer"
+          ]
+        },
+        {
+          "path": "/PremiereData[1]/VideoComponentChain[ObjectID=73]/ComponentChain[1]/Node[1]/Properties[1]",
+          "name": "Properties",
+          "attributes": {
+            "Version": "1"
+          },
+          "occurrence": 1,
+          "textFingerprint": "811c9dc5",
+          "numericTokenShapes": [
+            "integer"
+          ]
+        },
+        {
+          "path": "/PremiereData[1]/VideoComponentChain[ObjectID=73]/ComponentChain[1]/Node[1]/Properties[1]/MZ.ComponentChain.ActiveComponentID[1]",
+          "name": "MZ.ComponentChain.ActiveComponentID",
+          "attributes": {},
+          "occurrence": 1,
+          "textFingerprint": "370cabd5",
+          "numericTokenShapes": [
+            "integer"
+          ]
+        },
+        {
+          "path": "/PremiereData[1]/VideoComponentChain[ObjectID=73]/ComponentChain[1]/Node[1]/Properties[1]/MZ.ComponentChain.ActiveComponentParamIndex[1]",
+          "name": "MZ.ComponentChain.ActiveComponentParamIndex",
+          "attributes": {},
+          "occurrence": 1,
+          "textFingerprint": "a6d2f922",
+          "numericTokenShapes": [
+            "integer"
+          ]
+        }
+      ],
+      "removed": [],
+      "changed": [
+        {
+          "path": "/PremiereData[1]/Project[ObjectID=1]/Node[1]/Properties[1]/MZ.BuildVersion.Modified[1]",
+          "before": {
+            "path": "/PremiereData[1]/Project[ObjectID=1]/Node[1]/Properties[1]/MZ.BuildVersion.Modified[1]",
+            "name": "MZ.BuildVersion.Modified",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "21756692",
+            "numericTokenShapes": []
+          },
+          "after": {
+            "path": "/PremiereData[1]/Project[ObjectID=1]/Node[1]/Properties[1]/MZ.BuildVersion.Modified[1]",
+            "name": "MZ.BuildVersion.Modified",
+            "attributes": {},
+            "occurrence": 1,
+            "textFingerprint": "8ca70a24",
+            "numericTokenShapes": []
+          }
+        }
+      ]
+    }
+  ]
+}

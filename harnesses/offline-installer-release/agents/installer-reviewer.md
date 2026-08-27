@@ -7,7 +7,7 @@ Challenge package completeness, artifact boundaries, size accounting and lifecyc
 ## Inputs
 
 - runtime manifest
-- final setup EXE
+- final offline setup ZIP and its installer-set manifest
 - build and QA evidence
 
 ## Outputs
@@ -23,5 +23,5 @@ Challenge package completeness, artifact boundaries, size accounting and lifecyc
 ## Failure Modes
 
 - double-subtracting already-pruned files
-- overlooking raw public ZIP/BIN/runtime artifacts
+- overlooking raw payload ZIPs or standalone public EXE/BIN/runtime artifacts
 - trusting a feature import instead of observable output

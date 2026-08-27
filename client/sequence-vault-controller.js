@@ -10,7 +10,7 @@
   var VIEW_STORAGE_KEY = "premiereAgent.sequenceVaultView";
   var DEFAULT_COLLECTION = "기본 보관함";
   var MANIFEST_NAME = "manifest.json";
-  var HOST_TIMEOUT_MS = 30 * 60 * 1000;
+  var SAVE_PROGRESS_STEPS = 7;
 
   function create(options) {
     var deps = options || {};
@@ -30,7 +30,8 @@
       saveMode: "project",
       view: "card",
       query: "",
-      currentPosterPath: ""
+      currentPosterPath: "",
+      saveProgressStep: 0
     };
     var ids = [
       "sequenceVaultDetail", "sequenceVaultRootInput", "chooseSequenceVaultRootButton",
@@ -38,7 +39,9 @@
       "sequenceVaultCurrentPoster", "sequenceVaultPosterPlaceholder", "sequenceVaultPosterCurrentButton",
       "sequenceVaultPosterCustomButton", "sequenceVaultPosterTimecodeInput", "sequenceVaultProjectModeButton",
       "sequenceVaultMediaModeButton", "sequenceVaultModeNote", "refreshSequenceVaultContextButton",
-      "saveSequenceVaultButton", "addSequenceVaultFolderButton", "sequenceVaultFolderList",
+      "saveSequenceVaultButton", "sequenceVaultSaveProgress", "sequenceVaultSaveProgressLabel",
+      "sequenceVaultSaveProgressDetail", "sequenceVaultSaveProgressStep", "sequenceVaultSaveProgressMeter",
+      "addSequenceVaultFolderButton", "sequenceVaultFolderList",
       "sequenceVaultSearchInput", "sequenceVaultCardViewButton", "sequenceVaultListViewButton",
       "refreshSequenceVaultButton", "sequenceVaultGrid", "sequenceVaultInspector",
       "sequenceVaultInspectorPoster", "sequenceVaultInspectorPlaceholder", "sequenceVaultInspectorTitle",
@@ -88,6 +91,31 @@
       els.sequenceVaultStatus.classList.toggle("error", !!isError);
     }
 
+    function setSaveProgress(step, label, detail, isError) {
+      var current = Math.max(0, Math.min(SAVE_PROGRESS_STEPS, Number(step) || 0));
+      state.saveProgressStep = current;
+      if (!els.sequenceVaultSaveProgress) return;
+      els.sequenceVaultSaveProgress.hidden = current === 0;
+      els.sequenceVaultSaveProgress.classList.toggle("error", !!isError);
+      if (els.sequenceVaultSaveProgressLabel) els.sequenceVaultSaveProgressLabel.textContent = String(label || "");
+      if (els.sequenceVaultSaveProgressDetail) els.sequenceVaultSaveProgressDetail.textContent = String(detail || "");
+      if (els.sequenceVaultSaveProgressStep) els.sequenceVaultSaveProgressStep.textContent = current + " / " + SAVE_PROGRESS_STEPS;
+      if (els.sequenceVaultSaveProgressMeter) {
+        els.sequenceVaultSaveProgressMeter.value = current;
+        els.sequenceVaultSaveProgressMeter.setAttribute("aria-valuetext", current + " / " + SAVE_PROGRESS_STEPS + " · " + String(label || "") + (detail ? " · " + String(detail) : ""));
+      }
+    }
+
+    function waitForProgressPaint() {
+      return new Promise(function (resolve) {
+        if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+          window.requestAnimationFrame(function () { resolve(); });
+          return;
+        }
+        resolve();
+      });
+    }
+
     function setBusy(value) {
       state.busy = !!value;
       if (els.sequenceVaultDetail) els.sequenceVaultDetail.setAttribute("aria-busy", state.busy ? "true" : "false");
@@ -115,9 +143,9 @@
       return result.data || {};
     }
 
-    async function hostData(name, payload, timeoutMs) {
+    async function hostData(name, payload) {
       if (typeof deps.hostCall !== "function") throw new Error("Premiere 호스트 연결이 준비되지 않았습니다.");
-      return parseHost(await deps.hostCall(name, payload || {}, timeoutMs || HOST_TIMEOUT_MS));
+      return parseHost(await deps.hostCall(name, payload || {}));
     }
 
     function ensureRoot(value) {
@@ -320,8 +348,8 @@
       if (els.sequenceVaultPosterTimecodeInput) els.sequenceVaultPosterTimecodeInput.disabled = state.busy || state.posterMode !== "custom";
       if (els.sequenceVaultModeNote) {
         els.sequenceVaultModeNote.textContent = state.saveMode === "media"
-          ? "이동용 저장 · 사용한 영상·음성을 보관 폴더에 복사합니다. 용량과 저장 시간이 늘어나며 폰트·플러그인은 제외됩니다."
-          : "빠른 저장 · 시퀀스 구조는 보존하고 영상·음성은 현재 원본 위치를 참조합니다.";
+          ? "다른 PC로 옮기기 쉽게 저장합니다. 사용한 영상·음성을 함께 복사하므로 시간과 용량이 늘어납니다. 폰트·플러그인은 포함되지 않습니다."
+          : "빠르게 저장합니다. 영상·음성은 복사하지 않으므로 다른 PC에서는 같은 원본 파일 경로가 필요합니다.";
       }
     }
 
@@ -486,7 +514,7 @@
     async function refreshContext(silent) {
       try {
         if (!silent) setStatus("현재 Premiere 시퀀스를 확인하는 중입니다.");
-        state.context = await hostData("getSequenceVaultContext", {}, 20000);
+        state.context = await hostData("getSequenceVaultContext", {});
         renderContext();
         if (!silent) setStatus("현재 시퀀스를 저장할 준비가 되었습니다.");
         return state.context;
@@ -536,9 +564,21 @@
       var manifestTemp;
       try {
         setBusy(true);
-        setStatus(state.saveMode === "media" ? "시퀀스와 사용 미디어를 수집하는 중입니다. Premiere가 잠시 응답하지 않을 수 있습니다." : "시퀀스 프로젝트와 포스터 프레임을 저장하는 중입니다.");
-        context = await hostData("getSequenceVaultContext", {}, 20000);
+        setSaveProgress(1, "시퀀스 정보 확인", "활성 시퀀스와 원본 파일 목록을 Premiere에서 읽고 있습니다.");
+        setStatus("시퀀스 저장을 시작했습니다. 아래 진행 단계에서 현재 작업을 확인할 수 있습니다.");
+        await waitForProgressPaint();
+        if (els.sequenceVaultSaveProgress && typeof els.sequenceVaultSaveProgress.scrollIntoView === "function") {
+          var progressRect = els.sequenceVaultSaveProgress.getBoundingClientRect();
+          var progressOwner = els.sequenceVaultSaveProgress.closest ? els.sequenceVaultSaveProgress.closest(".detail-panel") : null;
+          var ownerRect = progressOwner ? progressOwner.getBoundingClientRect() : null;
+          if (!ownerRect || progressRect.top < ownerRect.top || progressRect.bottom > ownerRect.bottom) {
+            els.sequenceVaultSaveProgress.scrollIntoView({ block: "center", inline: "nearest" });
+          }
+        }
+        context = await hostData("getSequenceVaultContext", {});
         state.context = context;
+        setSaveProgress(2, "보관 폴더 준비", "‘" + context.sequence.name + "’ 저장용 임시 폴더를 만들고 있습니다.");
+        await waitForProgressPaint();
         collection = state.collection === "all" ? DEFAULT_COLLECTION : state.collection;
         collectionPath = path.join(ensureRoot(state.root), model.safeSegment(collection, DEFAULT_COLLECTION));
         fs.mkdirSync(collectionPath, { recursive: true });
@@ -549,22 +589,27 @@
         if (fs.existsSync(finalPath) || fs.existsSync(stagingPath)) throw new Error("같은 이름의 패키지가 이미 있습니다. 1초 뒤 다시 시도해 주세요.");
         fs.mkdirSync(stagingPath, { recursive: false });
         posterSeconds = selectedPosterSeconds(context);
+        setSaveProgress(3, "포스터 프레임 저장", "선택한 타임코드의 포스터 이미지를 생성하고 있습니다.");
         posterResult = await hostData("captureSequenceVaultPoster", {
           outputPath: path.join(stagingPath, "poster.png"),
           timeSeconds: posterSeconds
-        }, 60000);
+        });
+        setSaveProgress(4, state.saveMode === "media" ? "원본 미디어 복사" : "시퀀스 프로젝트 저장", state.saveMode === "media"
+          ? String(Number(context.dependencies && context.dependencies.mediaCount || 0)) + "개 원본 영상·음성을 보관 폴더로 복사하고 있습니다. 파일 크기와 PC 속도에 따라 오래 걸릴 수 있습니다."
+          : "시퀀스 구조를 별도 Premiere 프로젝트로 저장하고 있습니다. 원본 영상·음성은 복사하지 않습니다.");
         if (state.saveMode === "media") {
           exportResult = await hostData("exportSequenceVaultProject", {
             mode: "media",
             destinationPath: path.join(stagingPath, "collected")
-          }, HOST_TIMEOUT_MS);
+          });
         } else {
           projectOutput = path.join(stagingPath, "sequence.prproj");
           exportResult = await hostData("exportSequenceVaultProject", {
             mode: "project",
             outputPath: projectOutput
-          }, HOST_TIMEOUT_MS);
+          });
         }
+        setSaveProgress(5, "저장 결과 확인", "내보낸 프로젝트를 다시 열어 시퀀스 이름과 길이를 확인하고 있습니다.");
         inspectResult = await hostData("inspectSequenceVaultProject", {
           projectPath: exportResult.projectPath,
           originalProjectPath: context.projectPath,
@@ -576,7 +621,9 @@
             width: context.sequence.width,
             height: context.sequence.height
           }
-        }, HOST_TIMEOUT_MS);
+        });
+        setSaveProgress(6, "패키지 마무리", "검증 정보와 포스터 경로를 기록한 뒤 임시 폴더를 정식 보관함 항목으로 바꾸고 있습니다.");
+        await waitForProgressPaint();
         manifest = {
           format: model.FORMAT,
           formatVersion: model.VERSION,
@@ -617,9 +664,11 @@
         state.currentPosterPath = path.join(finalPath, manifest.poster.path);
         state.selectedId = packageId;
         scanPackages();
+        setSaveProgress(7, "저장 완료", "‘" + context.sequence.name + "’ 시퀀스 패키지를 안전하게 마무리했습니다.");
         setStatus("‘" + context.sequence.name + "’ 시퀀스를 " + collection + "에 저장했습니다.");
       } catch (error) {
-        setStatus("시퀀스 저장 실패: " + (error.message || String(error)) + " 중단된 .partial 폴더는 보관함 목록에서 숨겨집니다.", true);
+        setSaveProgress(state.saveProgressStep || 1, "저장 중단", error.message || String(error), true);
+        setStatus("시퀀스 저장 실패: " + (error.message || String(error)) + " 완료되지 않은 임시 폴더는 보관함 목록에 표시되지 않습니다.", true);
       } finally {
         setBusy(false);
         render();
@@ -647,7 +696,7 @@
           expectedName: item.sequence.name,
           destinationBinName: item.sequence.name,
           isolatedProjectPath: isolatedProjectPath
-        }, HOST_TIMEOUT_MS);
+        });
         dependencyCount = Math.max(0, Number(result.dependencyImportedCount) || 0);
         setStatus("가져오기 완료: 선택 시퀀스 1개" + (dependencyCount ? "와 필수 중첩 시퀀스 " + dependencyCount + "개" : "") + "를 ‘" + (result.destinationBinPath || "TF 시퀀스 보관함") + "’ 빈에 정리했습니다.");
       } catch (error) {
@@ -703,7 +752,9 @@
     async function chooseRoot() {
       var selected;
       try {
+        setBusy(true);
         if (typeof deps.chooseFolder !== "function") throw new Error("폴더 선택기를 사용할 수 없습니다.");
+        setStatus("보관 위치 선택 창을 열었습니다. 폴더를 선택하면 자동으로 연결됩니다.");
         selected = await deps.chooseFolder();
         if (!selected) {
           setStatus("보관 위치 선택을 취소했습니다.");
@@ -716,6 +767,9 @@
         setStatus("보관 위치를 변경했습니다.");
       } catch (error) {
         setStatus(error.message || String(error), true);
+      } finally {
+        setBusy(false);
+        render();
       }
     }
 

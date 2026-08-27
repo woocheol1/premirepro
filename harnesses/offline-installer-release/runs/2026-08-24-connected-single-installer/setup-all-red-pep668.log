@@ -1,0 +1,100 @@
+[TF agent setup] Full automatic setup: checking and installing missing required and optional items.
+[TF agent setup] CHECK [1/7] TF agent panel
+[TF agent setup] SKIP TF agent panel: already ready. <USERPROFILE>\AppData\Roaming\Adobe\CEP\extensions\com.dnal.premiereagent
+[TF agent setup] CHECK [2/7] Codex CLI
+[TF agent setup] SKIP Codex CLI: already ready. <USERPROFILE>\AppData\Roaming\npm\codex.ps1 (codex-cli 0.149.1; login ready)
+[TF agent setup] CHECK [3/7] Shared FFmpeg
+[TF agent setup] SKIP Shared FFmpeg: already ready. <USERPROFILE>\AppData\Local\TFAgent\tools\ffmpeg\8.0.1\ffmpeg-8.0.1-essentials_build\bin\ffmpeg.exe
+[TF agent setup] CHECK [4/7] Background removal
+[TF agent setup] SKIP Background removal: already ready. Precision and fast cutout models are ready.
+[TF agent setup] CHECK [5/7] WhisperX subtitles
+[TF agent setup] INSTALL WhisperX subtitles: Not installed or unhealthy. Full automatic setup installs or repairs it after Python and NVIDIA GPU are ready. Status: [WhisperX Status] MISSING: WhisperX package import is unavailable in shared Python.
+[TF agent setup] Auto-approved: Install or repair the WhisperX subtitle engine now? This can take several minutes.
+[WhisperX Install] Managed tools: TFAgent\envs\whisperx
+[WhisperX Install] Target shared Python: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python
+[WhisperX Install] Log file: <USERPROFILE>\AppData\Local\TFAgent\tools\subtitle\install.log
+[WhisperX Install] Python checking
+[WhisperX Install] Managed Python detected: <USERPROFILE>\AppData\Local\TFAgent\runtime\python\cpython-3.11-windows-x86_64-none\python.exe
+[WhisperX Install] Using shared TF agent Python: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python
+[WhisperX Install] Upgrading pip
+[WhisperX Install] > <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python\python.exe -m pip install --upgrade pip wheel setuptools<82
+[WhisperX Install] error: externally-managed-environment
+[WhisperX Install] System.Management.Automation.RemoteException
+[WhisperX Install] 횞 This environment is externally managed
+[WhisperX Install] ?겸?> This Python installation is managed by uv and should not be modified.
+[WhisperX Install] System.Management.Automation.RemoteException
+[WhisperX Install] note: If you believe this is a mistake, please contact your Python installation or OS distribution provider. You can override this, at the risk of breaking your Python installation or OS, by passing --break-system-packages.
+[WhisperX Install] hint: See PEP 668 for the detailed specification.
+[WhisperX Install] FAILED: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python\python.exe failed with exit code 1
+[TF agent setup] WhisperX subtitles FAILED: install-whisperx.ps1 failed with exit code 1
+[TF agent setup] CHECK [6/7] TTS voice engine
+[TF agent setup] INSTALL TTS voice engine: Not installed or unhealthy. Full automatic setup installs or repairs it after Python and NVIDIA GPU are ready. Status: [TF agent TTS] MISSING: Supertonic engine probe failed
+[TF agent setup] Auto-approved: Install or repair the TTS engine now? This can download large GPU packages.
+[TF agent TTS] Checking NVIDIA GPU with nvidia-smi.
+[TF agent TTS] GPU: NVIDIA GeForce RTX 3070 Ti, 610.62
+[TF agent TTS] Using shared TF agent Python: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python
+[TF agent TTS] Upgrading pip tooling.
+[TF agent TTS] Running: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python\python.exe -m pip install --upgrade pip wheel setuptools<82
+error: externally-managed-environment
+
+횞 This environment is externally managed
+?겸?> This Python installation is managed by uv and should not be modified.
+
+note: If you believe this is a mistake, please contact your Python installation or OS distribution provider. You can override this, at the risk of breaking your Python installation or OS, by passing --break-system-packages.
+hint: See PEP 668 for the detailed specification.
+
+[TF agent TTS] TTS setup could not finish: Command failed with exit code 1: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python\python.exe
+[TF agent TTS] The base Premiere panel is still installed and usable.
+[TF agent TTS] Guide: docs\INSTALL-MANUAL-KO.md
+[TF agent setup] TTS voice engine FAILED: install-supertone3-tts.ps1 failed with exit code 1
+[TF agent setup] CHECK [7/7] Typecast/ElevenLabs runtime
+[TF agent setup] INSTALL Typecast/ElevenLabs runtime: Not installed. Run install-cloud-tts.ps1 -Mode Install.
+[TF agent cloud TTS] Installing pinned cloud TTS worker requirements with uv.
+Using Python 3.11.15 environment at: <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python
+error: The interpreter at <USERPROFILE>\AppData\Local\TFAgent\runtime\shared-python is externally managed, and indicates the following:
+
+  This Python installation is managed by uv and should not be modified.
+
+hint: Consider creating a virtual environment, e.g., with `uv venv`
+
+[TF agent cloud TTS] Cloud TTS setup could not finish: Cloud TTS dependency install failed while installing requirements.
+[TF agent cloud TTS] The base Premiere panel is still installed and usable.
+[TF agent cloud TTS] Guide: docs\INSTALL-MANUAL-KO.md
+[TF agent setup] Typecast/ElevenLabs runtime FAILED: install-cloud-tts.ps1 failed with exit code 1
+
+[TF agent setup] Required setup finished with errors:
+ - WhisperX subtitles FAILED: install-whisperx.ps1 failed with exit code 1
+ - TTS voice engine FAILED: install-supertone3-tts.ps1 failed with exit code 1
+ - Typecast/ElevenLabs runtime FAILED: install-cloud-tts.ps1 failed with exit code 1
+[TF agent setup] FINAL CHECK: validating every installed component. Deep GPU checks can take several minutes.
+[TF agent setup] FINAL CHECK: Premiere Pro
+[TF agent setup] FINAL CHECK: TF agent panel
+[TF agent setup] FINAL CHECK: Codex CLI
+[TF agent setup] FINAL CHECK: FFmpeg
+[TF agent setup] FINAL CHECK: Background removal
+[TF agent setup] FINAL CHECK: Managed Python
+[TF agent setup] FINAL CHECK: NVIDIA GPU
+[TF agent setup] FINAL CHECK: WhisperX (deep engine check; this can take several minutes)
+[TF agent setup] FINAL CHECK: TTS engine (deep engine check; this can take several minutes)
+[TF agent setup] FINAL CHECK: Cloud TTS providers
+
+TF agent setup center
+=====================
+Premiere Pro     OK           C:\Program Files\Adobe\Adobe Premiere Pro 2025
+TF agent panel   OK           <USERPROFILE>\AppData\Roaming\Adobe\CEP\extensions\com.dnal.premiereagent
+Codex CLI        OK           <USERPROFILE>\AppData\Roaming\npm\codex.ps1 (codex-cli 0.149.1; login ready)
+FFmpeg           OK           <USERPROFILE>\AppData\Local\TFAgent\tools\ffmpeg\8.0.1\ffmpeg-8.0.1-essentials_build\bin\ffmpeg.exe
+Background removal OK           Precision and fast cutout models are ready.
+Managed Python   OK           <USERPROFILE>\AppData\Local\TFAgent\runtime\python\cpython-3.11.15-windows-x86_64-none\python.exe
+NVIDIA GPU       OK           Mon Aug 24 11:03:33 2026
+WhisperX         NEEDS SETUP  Not installed or unhealthy. Full automatic setup installs or repairs it after Python and NVIDIA GPU are ready. Status: [WhisperX Status] MISSING: WhisperX package import is unavailable in shared Python.
+TTS engine       NEEDS SETUP  Not installed or unhealthy. Full automatic setup installs or repairs it after Python and NVIDIA GPU are ready. Status: [TF agent TTS] MISSING: Supertonic engine probe failed
+Cloud TTS providers NEEDS SETUP  Not installed. Run install-cloud-tts.ps1 -Mode Install.
+
+Automatic setup failed for 3 item(s). See the error list above.
+At F:\CursorDevelopment\app\premirepro\setup-tf-agent.ps1:828 char:5
++     throw "Automatic setup failed for $($failures.Count) item(s). See ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Automatic setup...ror list above.:String) [], RuntimeException
+    + FullyQualifiedErrorId : Automatic setup failed for 3 item(s). See the error list above.
+ 

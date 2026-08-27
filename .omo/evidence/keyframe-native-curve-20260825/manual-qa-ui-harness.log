@@ -1,0 +1,14 @@
+Manual QA execution: Zoom/In browser harness
+Surface: local development preview in headless Chrome via Playwright
+Invocation: uv run tests/zoom_in_ui_harness.py --url http://127.0.0.1:41737/index.html --evidence-dir .omo\evidence\keyframe-native-curve-20260825\ui --headless
+Preview server invocation: powershell -NoProfile -ExecutionPolicy Bypass -File .\start-dev-preview.ps1 -Serve -Port 41737 -RepositoryRoot (Get-Location).Path
+Harness artifact: .omo/evidence/keyframe-native-curve-20260825/ui/zoom-in-browser-events.json
+Observed artifact:
+{
+  "passed": false,
+  "failure": "Page.wait_for_function: Timeout 30000ms exceeded.",
+  "state": {},
+  "consoleErrors": [],
+  "pageErrors": []
+}
+Verdict: FAIL; the harness did not reach its ready/apply assertions before timeout. No browser PASS is claimed.

@@ -46,6 +46,9 @@
     <script defer src="./auto-edit-planner.js"></script>
     <script defer src="./auto-edit-transaction.js"></script>
     <script defer src="./subtitle-reference-model.js"></script>
+    <script defer src="./mask-to-motion-project.js"></script>
+    <script defer src="./mask-to-motion-parser.js"></script>
+    <script defer src="./mask-to-motion-model.js"></script>
     <script defer src="./zoom-in-model.js"></script>
     <script defer src="./zoom-template-model.js"></script>
     <script defer src="./zoom-template-view.js"></script>
@@ -72,6 +75,34 @@
               <small>imagegen2</small>
             </span>
           </button>
+          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>
+            <span class="tool-nav-icon" aria-hidden="true">AE</span>
+            <span class="tool-nav-copy">
+              <strong>자동 편집</strong>
+              <small>Codex</small>
+            </span>
+          </button>
+          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
+            <span class="tool-nav-icon" aria-hidden="true">AI</span>
+            <span class="tool-nav-copy">
+              <strong data-i18n="nav.videoAnalysis.title">분석</strong>
+              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>
+            </span>
+          </button>
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">Ut</span>
+            <span class="tool-nav-copy">
+              <strong>유틸리티</strong>
+              <small>정리 도구</small>
+            </span>
+          </button>
+          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">
+            <span class="tool-nav-icon" aria-hidden="true">CC</span>
+            <span class="tool-nav-copy">
+              <strong>자막</strong>
+              <small>WhisperX</small>
+            </span>
+          </button>
           <button id="zoomInToolButton" class="tool-nav-button zoom-in-nav-button" type="button" aria-pressed="false" data-tool-description="화면에서 영역을 지정해 선택 클립에 줌과 패닝 키프레임을 적용합니다." data-i18n-description="nav.zoomIn.description" data-i18n-nav-title="nav.zoomIn.title" data-i18n-nav-subtitle="nav.zoomIn.subtitle">
             <span class="tool-nav-icon zoom-in-nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
@@ -85,11 +116,11 @@
               <small>화면 타깃</small>
             </span>
           </button>
-          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>
-            <span class="tool-nav-icon" aria-hidden="true">AE</span>
+          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적 키를 선택 클립의 Motion Position 키로 변환합니다.">
+            <span class="tool-nav-icon" aria-hidden="true">Mt</span>
             <span class="tool-nav-copy">
-              <strong>자동 편집</strong>
-              <small>Codex</small>
+              <strong>마스크 모션</strong>
+              <small>추적 변환</small>
             </span>
           </button>
           <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">
@@ -97,13 +128,6 @@
             <span class="tool-nav-copy">
               <strong>무음 제거</strong>
               <small>첫 기능</small>
-            </span>
-          </button>
-          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">
-            <span class="tool-nav-icon" aria-hidden="true">CC</span>
-            <span class="tool-nav-copy">
-              <strong>자막</strong>
-              <small>WhisperX</small>
             </span>
           </button>
           <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">
@@ -120,25 +144,11 @@
               <small>GPU 음성</small>
             </span>
           </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
-            <span class="tool-nav-icon" aria-hidden="true">Ut</span>
-            <span class="tool-nav-copy">
-              <strong>유틸리티</strong>
-              <small>정리 도구</small>
-            </span>
-          </button>
           <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">Lib</span>
             <span class="tool-nav-copy">
               <strong>라이브러리</strong>
               <small>자산</small>
-            </span>
-          </button>
-          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
-            <span class="tool-nav-icon" aria-hidden="true">AI</span>
-            <span class="tool-nav-copy">
-              <strong data-i18n="nav.videoAnalysis.title">분석</strong>
-              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>
             </span>
           </button>
           <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">
@@ -895,14 +905,28 @@
                 <div class="sequence-vault-capture-options sequence-vault-mode-options">
                   <span>저장 방식</span>
                   <div class="sequence-vault-segmented" role="group" aria-label="시퀀스 저장 범위">
-                    <button id="sequenceVaultProjectModeButton" class="active" type="button" aria-pressed="true" title="영상과 음성은 현재 원본 위치를 참조합니다">원본 링크 유지</button>
-                    <button id="sequenceVaultMediaModeButton" type="button" aria-pressed="false" title="사용한 원본 영상과 음성을 보관 폴더에 복사합니다">원본 미디어 복사</button>
+                    <button id="sequenceVaultProjectModeButton" class="active" type="button" aria-pressed="true" title="빠르게 저장하고 현재 PC의 원본 파일을 그대로 참조합니다">
+                      <strong>원본 링크 유지</strong>
+                      <span>빠른 저장 · 같은 PC용</span>
+                    </button>
+                    <button id="sequenceVaultMediaModeButton" type="button" aria-pressed="false" title="사용한 원본 영상과 음성을 함께 복사해 다른 PC로 옮기기 쉽게 만듭니다">
+                      <strong>원본 미디어 복사</strong>
+                      <span>다른 PC로 이동 · 용량 증가</span>
+                    </button>
                   </div>
-                  <small id="sequenceVaultModeNote">빠른 저장 · 시퀀스 구조는 보존하고 영상·음성은 현재 원본 위치를 참조합니다.</small>
+                  <small id="sequenceVaultModeNote">빠르게 저장합니다. 영상·음성은 복사하지 않으므로 다른 PC에서는 같은 원본 파일 경로가 필요합니다.</small>
                 </div>
                 <div class="sequence-vault-capture-actions">
                   <button id="refreshSequenceVaultContextButton" type="button">Premiere 정보 새로고침</button>
                   <button id="saveSequenceVaultButton" class="primary-action" type="button" disabled>현재 시퀀스 저장</button>
+                </div>
+                <div id="sequenceVaultSaveProgress" class="sequence-vault-save-progress" aria-live="polite" hidden>
+                  <div class="sequence-vault-save-progress-copy">
+                    <strong id="sequenceVaultSaveProgressLabel">저장 준비</strong>
+                    <span id="sequenceVaultSaveProgressDetail">저장을 시작하면 현재 단계를 표시합니다.</span>
+                  </div>
+                  <b id="sequenceVaultSaveProgressStep">0 / 7</b>
+                  <progress id="sequenceVaultSaveProgressMeter" class="sequence-vault-save-progress-track" max="7" value="0" aria-label="시퀀스 저장 진행" aria-valuetext="저장 대기"></progress>
                 </div>
               </section>
 
@@ -956,15 +980,22 @@
 
           <div id="libraryDetail" class="tool-detail asset-library-detail library-catalog-view">
             <div class="asset-library-layout">
-              <aside class="library-folder-panel" aria-label="소스 폴더 및 드라이브">
-                <div class="library-source-tab-strip" role="tablist" aria-label="라이브러리 소스 선택">
-                  <button id="libraryFoldersTabButton" class="library-source-tab-button active" type="button" role="tab" aria-selected="true" aria-controls="libraryFoldersTabPanel">
-                    <span>소스 폴더</span>
-                    <small id="libraryFolderSummary">0개</small>
-                  </button>
-                  <button id="libraryDrivesTabButton" class="library-source-tab-button" type="button" role="tab" aria-selected="false" aria-controls="libraryDrivesTabPanel" tabindex="-1">
-                    <span>드라이브</span>
-                    <small id="libraryDriveSummary">확인 중</small>
+              <aside id="libraryFolderPanel" class="library-folder-panel" aria-label="소스 폴더 및 드라이브">
+                <div class="library-sidebar-header">
+                  <div class="library-source-tab-strip" role="tablist" aria-label="라이브러리 소스 선택">
+                    <button id="libraryFoldersTabButton" class="library-source-tab-button active" type="button" role="tab" aria-selected="true" aria-controls="libraryFoldersTabPanel">
+                      <span>소스 폴더</span>
+                      <small id="libraryFolderSummary">0개</small>
+                    </button>
+                    <button id="libraryDrivesTabButton" class="library-source-tab-button" type="button" role="tab" aria-selected="false" aria-controls="libraryDrivesTabPanel" tabindex="-1">
+                      <span>드라이브</span>
+                      <small id="libraryDriveSummary">확인 중</small>
+                    </button>
+                  </div>
+                  <button id="toggleLibrarySidebarButton" class="library-sidebar-toggle" type="button" aria-controls="libraryFolderPanel" aria-expanded="true" aria-label="소스 목록 접기" title="소스 목록 접기">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M9.75 4.25 6 8l3.75 3.75" />
+                    </svg>
                   </button>
                 </div>
                 <section id="libraryFoldersTabPanel" class="library-source-tab-panel library-folders-tab-panel" role="tabpanel" aria-labelledby="libraryFoldersTabButton">
@@ -2422,6 +2453,69 @@
               <div id="zoomInStatus" class="zoom-in-status" role="status" aria-live="polite">
                 <span aria-hidden="true"></span>
                 <strong>클립을 선택하고 현재 화면 적용을 누르세요.</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="maskToMotionDetail" class="tool-detail mask-to-motion-detail" data-mask-motion-state="idle">
+            <div class="mask-to-motion-workspace">
+              <header class="mask-to-motion-heading">
+                <div>
+                  <h2>마스크 모션</h2>
+                  <p>Premiere 26 일반 마스크의 추적 위치를 내장 Motion 위치 키프레임으로 변환합니다.</p>
+                </div>
+                <span id="maskToMotionReadyBadge" data-state="idle">대기</span>
+              </header>
+
+              <section class="mask-to-motion-block" aria-labelledby="maskToMotionSourceTitle">
+                <div class="mask-to-motion-section-head">
+                  <div>
+                    <strong id="maskToMotionSourceTitle">저장된 마스크 읽기</strong>
+                    <span>타임라인 클립을 선택하고 추적 완료 후 프로젝트를 저장하세요.</span>
+                  </div>
+                  <button id="loadMaskToMotionButton" class="tf-button tf-button-input" type="button">마스크 불러오기</button>
+                </div>
+                <div class="mask-to-motion-target" aria-live="polite">
+                  <strong id="maskToMotionClipName">선택된 클립 없음</strong>
+                  <span id="maskToMotionClipMeta">Premiere 26 프로젝트와 일반 마스크가 필요합니다.</span>
+                </div>
+              </section>
+
+              <section class="mask-to-motion-block mask-to-motion-controls" aria-label="마스크 변환 설정">
+                <label>
+                  <span>추적 마스크</span>
+                  <select id="maskToMotionMaskSelect" disabled>
+                    <option value="">마스크를 먼저 불러오세요</option>
+                  </select>
+                </label>
+                <label>
+                  <span>출력 속성</span>
+                  <select id="maskToMotionOutputSelect" disabled>
+                    <option value="position">Motion &gt; Position</option>
+                  </select>
+                </label>
+                <label>
+                  <span>기준 위치</span>
+                  <select id="maskToMotionReferenceSelect" disabled>
+                    <option value="first" selected>첫 추적 프레임</option>
+                    <option value="playhead">현재 재생 헤드</option>
+                  </select>
+                </label>
+              </section>
+
+              <section class="mask-to-motion-summary" aria-label="추적 데이터 요약">
+                <div><span>키프레임</span><strong id="maskToMotionSampleCount">0</strong></div>
+                <div><span>추적 구간</span><strong id="maskToMotionRange">-</strong></div>
+                <div><span>출력</span><strong>Position</strong></div>
+              </section>
+
+              <p class="mask-to-motion-note">AI Object Mask는 지원하지 않습니다. 타원, 사각형, 펜 도구로 만든 일반 마스크를 사용하세요.</p>
+
+              <div class="mask-to-motion-actions">
+                <button id="applyMaskToMotionButton" class="primary-action" type="button" disabled>Motion으로 변환</button>
+              </div>
+              <div id="maskToMotionStatus" class="mask-to-motion-status" role="status" aria-live="polite">
+                선택 클립에서 추적된 일반 마스크를 불러오세요.
               </div>
             </div>
           </div>

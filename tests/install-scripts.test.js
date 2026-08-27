@@ -5,6 +5,12 @@ const path = require("node:path");
 
 const repoRoot = path.resolve(__dirname, "..");
 
+test("runtime lock pins SHA-256 for every cutout model", () => {
+  const runtimeLock = JSON.parse(fs.readFileSync(path.join(repoRoot, "runtime-lock.json"), "utf8"));
+  assert.deepEqual(Object.keys(runtimeLock.cutout_models).sort(), ["birefnetGeneralLite", "samDecoder", "samEncoder", "u2net"]);
+  Object.values(runtimeLock.cutout_models).forEach((digest) => assert.match(digest, /^[a-f0-9]{64}$/));
+});
+
 test("installer scripts are saved without a UTF-8 BOM", () => {
   for (const script of [
     "build-windows-installer.ps1",
@@ -106,7 +112,7 @@ test("distribution guide documents package contents, install, verification, and 
   assert.match(text, /Do not delete CEP browser storage/);
 });
 
-test("README documents one installer for automatic setup and state-driven upgrades", () => {
+test("README documents one offline ZIP for automatic setup and state-driven upgrades", () => {
   const text = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
 
   assert.match(text, /## Install/);
@@ -125,9 +131,12 @@ test("README documents one installer for automatic setup and state-driven upgrad
   assert.match(text, /codex login status/);
   assert.match(text, /Codex CLI/);
   assert.match(text, /skips installation and updates when a working authenticated CLI already exists/);
-  assert.match(text, /build-windows-installer\.ps1/);
+  assert.match(text, /build-offline-split-installer\.ps1/);
+  assert.match(text, /TF-agent-<version>-offline-setup\.zip/);
+  assert.match(text, /extracts the entire ZIP and runs only the setup EXE/);
+  assert.match(text, /all adjacent BIN slices/);
   assert.match(text, /dist\\release/);
-  assert.match(text, /Do not ship extracted payload folders or raw zip packages/);
+  assert.match(text, /Do not ship standalone BIN files, extracted payload folders, or raw payload zip packages/);
   assert.doesNotMatch(text, /Press `Enter` or choose `1`/);
   assert.doesNotMatch(text, /automatically checks and installs missing required items/);
 });
@@ -562,13 +571,14 @@ test("distribution guide documents automatic base installation and state-driven 
   const text = fs.readFileSync(path.join(repoRoot, "docs", "DISTRIBUTION_GUIDE.md"), "utf8");
 
   assert.match(text, /Windows executable installer/);
-  assert.match(text, /build-windows-installer\.ps1/);
-  assert.match(text, /Inno Setup/);
+  assert.match(text, /build-offline-split-installer\.ps1/);
+  assert.match(text, /Inno DiskSpanning/);
   assert.match(text, /INNO_SETUP_ISCC/);
-  assert.match(text, /TF-agent-.+-setup\.exe/);
+  assert.match(text, /TF-agent-<version>-offline-setup\.zip/);
+  assert.match(text, /Keep the setup EXE and every numbered BIN slice together/);
   assert.doesNotMatch(text, /TF-agent-.+-update\.exe/);
   assert.match(text, /public Windows distribution/);
-  assert.match(text, /Do not distribute raw zip packages or extracted payload folders/);
+  assert.match(text, /Do not distribute standalone BIN files, raw payload zip packages, or extracted payload folders/);
   assert.match(text, /installs the base CEP panel automatically/);
   assert.match(text, /TF agent Automatic Setup and Repair/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);

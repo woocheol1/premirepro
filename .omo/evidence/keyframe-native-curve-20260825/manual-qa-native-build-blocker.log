@@ -1,0 +1,12 @@
+Manual QA execution: full native plugin build prerequisite probe
+Surface: PowerShell build script
+Invocation: powershell -NoProfile -ExecutionPolicy Bypass -File .\build-native-zoom-effect.ps1 -PremiereSdkPath 'C:\Program Files\Adobe\Adobe Premiere Pro 2026'
+Exit: 1
+Stderr/stdout:
+Premiere SDK headers were not found: C:\Program Files\Adobe\Adobe Premiere Pro 2026\Examples\Headers
+At F:\CursorDevelopment\app\premirepro\build-native-zoom-effect.ps1:16 char:3
++   throw "Premiere SDK headers were not found: $headersRoot"
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], RuntimeException
+    + FullyQualifiedErrorId : Premiere SDK headers were not found: C:\Program Files\Adobe\Adobe Premiere Pro 2026\Examples\Headers
+Blocker: no Premiere SDK Examples\Headers or PiPL converter was found under the installed Premiere application; full plugin rebuild cannot be executed here.

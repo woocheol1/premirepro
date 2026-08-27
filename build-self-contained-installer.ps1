@@ -149,6 +149,16 @@ $installerPath = Join-Path $outputPath "TF-agent-$version-setup.exe"
 Write-Step "Creating single-file setup: $installerPath"
 Join-BootstrapAndPayload -Destination $installerPath
 
+$windowsExecutableLimit = ([int64] 4GB) - 1
+$installerBytes = (Get-Item -LiteralPath $installerPath).Length
+if ($installerBytes -gt $windowsExecutableLimit) {
+  [System.IO.File]::Delete($installerPath)
+  Remove-Item -LiteralPath $payloadZip -Force
+  Remove-Item -LiteralPath $bootstrapExe -Force
+  Remove-Item -LiteralPath $coreRoot -Recurse -Force
+  throw "Self-contained setup is $installerBytes bytes and exceeds the Windows executable limit of $windowsExecutableLimit bytes. Publish the complete runtime as a separate offline runtime pack or reduce the approved runtime contents."
+}
+
 Remove-Item -LiteralPath $payloadZip -Force
 Remove-Item -LiteralPath $bootstrapExe -Force
 Remove-Item -LiteralPath $coreRoot -Recurse -Force

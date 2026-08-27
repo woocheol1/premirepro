@@ -1,0 +1,30 @@
+Manual QA execution: Zoom/In targeted Node suite
+Surface: repository Node test runner
+Invocation: node --test tests/zoom-in.test.js tests/zoom-templates.test.js
+Environment: node v24.18.0; npm 11.16.0; Windows PowerShell
+Exit: 0
+Stdout:
+✔ Zoom/In geometry keeps the target inside the frame (0.7106ms)
+✔ Zoom/In target transform centers the selected region and honors maximum scale (0.1593ms)
+✔ Zoom/In clamps capped pan positions so the scaled frame never exposes empty margins (0.5928ms)
+✔ Zoom/In tab exposes frame targeting controls and localized navigation (7.9517ms)
+✔ Zoom/In host adds Transform and writes Position and Scale keyframes (4.0121ms)
+✔ Zoom/In prefers the native TF Agent Zoom curve engine (2.585ms)
+✔ Zoom/In host inspects the real sequence identity without an undefined helper (8.2924ms)
+✔ Zoom/In never calls unavailable QE preset import APIs (2.9871ms)
+✔ Zoom/In retries the localized Transform after an English QE no-op (5.2324ms)
+✔ Zoom/In targets the topmost video clip under the playhead without requiring selection (1.8288ms)
+✔ Zoom/In reuses one playhead preview cache image instead of accumulating captures (6.0506ms)
+✔ Zoom/In has an observable development-preview fixture (0.2377ms)
+✔ Zoom template library starts empty in a fresh environment (1.5973ms)
+✔ Zoom template library manages categories and editable transform templates (0.483ms)
+✔ Zoom template drawer keeps categories left and exposes the template catalog over the right frame area (8.76ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 98.4607
+Stdout/stderr verdict: PASS; no stderr observed.

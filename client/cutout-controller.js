@@ -72,7 +72,8 @@
       els.cutoutProgressBar.setAttribute("aria-valuenow", String(percent));
       els.cutoutProgressFill.style.width = percent + "%";
       els.cutoutProgressPercent.textContent = percent + "%";
-      els.cutoutProgressMessage.textContent = prefix + region + " · " + String(progress.message || "처리 중");
+      var errorDetail = progress.stage === "error" ? String(progress.errorDetail || "").trim() : "";
+      els.cutoutProgressMessage.textContent = prefix + region + " · " + String(errorDetail || progress.message || "처리 중");
       els.cutoutProgressBar.classList.toggle("complete", progress.stage === "complete");
       els.cutoutProgressBar.classList.toggle("error", progress.stage === "error");
       if (progress.stage === "verification") setStage("alpha", "active", progress.message);
@@ -80,7 +81,7 @@
         setStage("process", "complete", "정밀 누끼 처리 완료");
         setStage("alpha", "complete", "RGBA 알파 채널 검증 완료");
       } else if (progress.stage === "error") {
-        setStage("process", "error", String(progress.errorStep || "처리 실패"));
+        setStage("process", "error", String(errorDetail || progress.errorStep || "처리 실패"));
       } else if (progress.stage !== "cancelled") {
         setStage("process", "active", String(progress.message || "누끼 처리 중"));
       }
@@ -93,10 +94,12 @@
     }
 
     function pollProgress() {
-      if (!activeProgressPath || !fsRef.existsSync(activeProgressPath)) return;
+      if (!activeProgressPath || !fsRef.existsSync(activeProgressPath)) return null;
       try {
-        setProgress(JSON.parse(fsRef.readFileSync(activeProgressPath, "utf8")));
-      } catch (_) {}
+        var progress = JSON.parse(fsRef.readFileSync(activeProgressPath, "utf8"));
+        setProgress(progress);
+        return progress;
+      } catch (_) { return null; }
     }
 
     function startProgressPolling(progressPath) {
@@ -105,10 +108,10 @@
       progressTimer = setInterval(pollProgress, 250);
     }
 
-    function stopProgressPolling() {
+    function stopProgressPolling(readFinal) {
       if (progressTimer) clearInterval(progressTimer);
       progressTimer = null;
-      pollProgress();
+      if (readFinal) pollProgress();
       activeProgressPath = "";
     }
 
@@ -208,7 +211,7 @@
       setBusy(true);
       setStatus("현재 재생 헤드 프레임을 PNG로 가져오는 중입니다.");
       try {
-        var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+        var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 17);
         options.localRoot = runtime.resolveLocalRoot();
         var requestedPath = options.model.buildCapturePath(options.localRoot, stamp);
         fsRef.mkdirSync(pathRef.dirname(requestedPath), { recursive: true });
@@ -250,9 +253,13 @@
 
     async function run() {
       if (busy) {
+        if (cancelToken && !adapter.cancelRun(cancelToken)) {
+          setStatus("누끼 프로세스를 중지하지 못했습니다. 잠시 후 다시 시도하세요.", true);
+          return;
+        }
         cancelRequested = true;
-        if (cancelToken) adapter.cancelRun(cancelToken);
         setProgress({ version: 1, stage: "cancelled", percent: lastProgressPercent, selectionMode: selectionMode, message: "누끼 작업을 취소하는 중입니다." });
+        setStage("process", "pending", "작업 취소 요청됨");
         setStatus("누끼 작업을 취소하는 중입니다.");
         return;
       }
@@ -271,24 +278,25 @@
           throw new Error("설정 > 설치 상태에서 누끼 엔진을 확인하세요." + detail);
         }
         if (!readiness.codexReady) throw new Error("Codex CLI 설치와 로그인을 확인하세요.");
-        var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+        var stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 17);
         var paths = readiness.paths || runtime.paths();
         options.localRoot = paths.localRoot || runtime.resolveLocalRoot();
         var outputs = options.model.buildOutputPaths(sourcePath, options.localRoot, stamp);
         fsRef.mkdirSync(outputs.directory, { recursive: true });
+        fsRef.copyFileSync(sourcePath, outputs.sourceCopyPath);
         if (selectionMode === "brush") maskEditor.saveMask(fsRef, outputs.keepMaskPath, BufferRef, outputs.keepRegionsPath);
-        var prompt = options.model.buildCodexPrompt({ pythonPath: paths.python, workerPath: paths.worker, inputPath: sourcePath, outputPath: outputs.outputPath, keepMaskPath: outputs.keepMaskPath, keepRegionsPath: outputs.keepRegionsPath, progressPath: outputs.progressPath, modelHome: paths.modelHome, qualityMode: qualityMode, selectionMode: selectionMode });
+        var prompt = options.model.buildCodexPrompt({ pythonPath: paths.python, workerPath: paths.worker, inputPath: outputs.sourceCopyPath, outputPath: outputs.outputPath, keepMaskPath: outputs.keepMaskPath, keepRegionsPath: outputs.keepRegionsPath, progressPath: outputs.progressPath, modelHome: paths.modelHome, qualityMode: qualityMode, selectionMode: selectionMode });
         cancelToken = {};
         startProgressPolling(outputs.progressPath);
         var codexRun = await adapter.runCodexCli(runner, prompt, {
           cwd: options.localRoot,
-          additionalDirectories: [pathRef.dirname(paths.worker), pathRef.dirname(sourcePath)],
+          additionalDirectories: [],
           outputFile: outputs.codexOutputPath,
           sandbox: "workspace-write",
           timeoutMs: 20 * 60 * 1000,
           cancelToken: cancelToken
         }, options.codexDeps);
-        stopProgressPolling();
+        stopProgressPolling(!cancelRequested);
         if (cancelRequested) return;
         if (!fsRef.existsSync(outputs.outputPath) || !fsRef.existsSync(outputs.reportPath)) {
           var codexDetail = String(codexRun && codexRun.stdout ? codexRun.stdout : "").replace(/\s+/g, " ").trim().slice(0, 400);
@@ -311,13 +319,18 @@
           setStage("process", "pending", "작업 취소됨");
           setStatus("누끼 작업을 취소했습니다.");
         } else {
-          pollProgress();
+          var failureProgress = pollProgress();
           els.cutoutProgressBar.classList.add("error");
           setStage("process", "error", "처리 실패");
-          setStatus("누끼 처리 실패: " + error.message, true);
+          if (failureProgress && failureProgress.stage === "error" && failureProgress.errorDetail) {
+            setStage("process", "error", String(failureProgress.errorDetail));
+            setStatus("누끼 처리 실패 [" + String(failureProgress.errorStep || "처리") + "]: " + String(failureProgress.errorDetail), true);
+          } else {
+            setStatus("누끼 처리 실패: " + error.message, true);
+          }
         }
       } finally {
-        stopProgressPolling();
+        stopProgressPolling(false);
         cancelToken = null;
         cancelRequested = false;
         setBusy(false);

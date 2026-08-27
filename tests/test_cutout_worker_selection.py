@@ -80,7 +80,7 @@ class CutoutWorkerSelectionTests(unittest.TestCase):
             alpha_boxes: list[tuple[int, int, int, int] | None] = []
 
             with (
-                patch.object(WORKER, "new_session", return_value=None),
+                patch.object(WORKER, "create_session", return_value=None),
                 patch.object(
                     WORKER,
                     "remove",
@@ -150,7 +150,7 @@ class CutoutWorkerSelectionTests(unittest.TestCase):
             )
 
             with (
-                patch.object(WORKER, "new_session", return_value=None),
+                patch.object(WORKER, "create_session", return_value=None),
                 patch.object(
                     WORKER,
                     "remove",

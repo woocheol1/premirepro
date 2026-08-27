@@ -57,14 +57,14 @@ function Find-Uv {
 }
 
 function Find-CodexExecutable {
-  $command = Get-Command "codex.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($command) { return $command.Source }
   $npmRoot = Join-Path ([Environment]::GetFolderPath("ApplicationData")) "npm\node_modules\@openai\codex"
   $candidate = Get-ChildItem -LiteralPath $npmRoot -Recurse -File -Filter "codex.exe" -ErrorAction SilentlyContinue |
     Sort-Object Length -Descending |
     Select-Object -First 1
-  if (!$candidate) { throw "The standalone Codex executable was not found." }
-  return $candidate.FullName
+  if ($candidate) { return $candidate.FullName }
+  $command = Get-Command "codex.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($command) { return $command.Source }
+  throw "The standalone Codex executable was not found."
 }
 
 function Remove-DevelopmentRuntimeFiles {
@@ -182,7 +182,10 @@ foreach ($required in @("ffmpeg.exe", "ffprobe.exe")) {
 Write-Step "Copying standalone Codex CLI without login state."
 $codexTarget = Join-Path $outputPath "runtime-root\Programs\OpenAI\Codex\bin"
 New-Item -ItemType Directory -Force -Path $codexTarget | Out-Null
-Copy-Item -LiteralPath (Find-CodexExecutable) -Destination (Join-Path $codexTarget "codex.exe") -Force
+$codexSource = Find-CodexExecutable
+$codexVersion = @(& $codexSource --version 2>$null | Select-Object -First 1) -join ""
+if ($codexVersion -notmatch [regex]::Escape([string]$lock.codex.version)) { throw "Codex version mismatch. Expected $($lock.codex.version), received $codexVersion" }
+Copy-Item -LiteralPath $codexSource -Destination (Join-Path $codexTarget "codex.exe") -Force
 Copy-Item -LiteralPath (Join-Path $sourceRoot "installer\THIRD-PARTY-NOTICES.md") -Destination (Join-Path $outputPath "THIRD-PARTY-NOTICES.md") -Force
 
 Write-Manifest -PackRoot $outputPath -PackageVersion $packageVersion

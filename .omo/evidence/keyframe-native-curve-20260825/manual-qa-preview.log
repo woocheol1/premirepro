@@ -1,0 +1,10 @@
+Manual QA execution: development preview validation
+Surface: PowerShell preview validator
+Invocation: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-dev-preview.ps1 -ValidateOnly -NoBrowser
+Exit: 0
+Stdout:
+[TF agent dev preview] Validation: PASS
+[TF agent dev preview] Client: F:\CursorDevelopment\app\premirepro\client
+[TF agent dev preview] Browser: skipped by -NoBrowser
+[TF agent dev preview] Premiere status: NOT VERIFIED (this is a browser-only development preview).
+Stdout/stderr verdict: PASS for static preview validation only; this explicitly does not verify Premiere.

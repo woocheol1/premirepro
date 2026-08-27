@@ -356,7 +356,7 @@ function Ensure-CudaPyTorchForWhisperX {
   }
   Write-Step "NVIDIA GPU detected. Installing WhisperX-compatible PyTorch CUDA 12.6 wheels."
   Write-Step "Installing torch torchvision torchaudio"
-  Invoke-Logged -FilePath $venvPython -Arguments (@("-m", "pip", "install", "--upgrade") + $cudaTorchPackages + @("--index-url", "https://download.pytorch.org/whl/cu126"))
+  Invoke-Logged -FilePath $venvPython -Arguments (@("-m", "pip", "install", "--break-system-packages", "--upgrade") + $cudaTorchPackages + @("--index-url", "https://download.pytorch.org/whl/cu126"))
   if (!(Test-CudaPyTorch)) {
     throw "GPU is required for TF agent WhisperX. CUDA PyTorch installed, but torch.cuda.is_available() is false. Update the NVIDIA driver or install a compatible CUDA PyTorch build."
   }
@@ -551,7 +551,7 @@ if ($whisperxInstalled) {
   $whisperxPackageRepairNeeded = $Force -or !(Test-WhisperXPackageCompatible)
   if ($whisperxPackageRepairNeeded) {
     Write-Step "WhisperX package is present but its managed imports or CUDA runtime are incompatible. Repairing with a force reinstall."
-    Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "--force-reinstall", $whisperxPackage)
+    Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--break-system-packages", "--upgrade", "--force-reinstall", $whisperxPackage)
     Ensure-CudaPyTorchForWhisperX
     if (!(Test-WhisperXPackageCompatible)) {
       throw "WhisperX package repair completed, but the managed imports or CUDA runtime are still unhealthy."
@@ -565,11 +565,11 @@ if (!$whisperxInstalled) {
   Write-Step "Using shared TF agent Python: $venvDir"
 
   Write-Step "Upgrading pip"
-  Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", "pip", "wheel", "setuptools<82")
+  Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--break-system-packages", "--upgrade", "pip", "wheel", "setuptools<82")
   Install-PyTorch
 
   Write-Step "Installing WhisperX"
-  Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--upgrade", $whisperxPackage)
+  Invoke-Logged -FilePath $venvPython -Arguments @("-m", "pip", "install", "--break-system-packages", "--upgrade", $whisperxPackage)
 
   if (!(Test-WhisperXInstalled)) {
     throw "WhisperX import verification failed after installation."

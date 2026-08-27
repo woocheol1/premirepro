@@ -20,35 +20,32 @@ Update the harness run status and save artifact-backed evidence for every public
 Public end-user distribution must be installer-first.
 
 - Public release output belongs under `dist\release`.
-- The public release artifact should be only `TF-agent-<version>-setup.exe` unless the user explicitly asks for an additional runtime pack.
+- The default public release artifact is only `TF-agent-<version>-offline-setup.zip`.
+- Build the default public artifact with `build-offline-split-installer.ps1`. It must contain one Inno setup EXE and every numbered BIN slice required by that EXE.
+- The recipient extracts the whole ZIP, keeps the EXE and BIN files together, and runs only the setup EXE. BIN files are installer data and are never run or distributed separately.
+- The ZIP must include the complete verified runtime pack and install without downloading packages, models, FFmpeg, Codex, or other required runtime assets.
 - Do not distribute extracted CEP payload folders or raw payload zip files to end users. They expose the HTML/JS/ExtendScript payload directly and are only for internal QA, smoke tests, or installer payload verification.
 - `package-premiere-agent.ps1` output folders and zip files are internal QA payloads. They must not be treated as final public release artifacts.
 - After release cleanup, remove old smoke folders, old package folders, old package zips, and old installer outputs unless the user explicitly asks to preserve them.
 - Before deleting generated artifacts, verify every computed delete target is inside the intended `dist` root and use `Remove-Item -LiteralPath`; never use broad `git clean`, `git reset --hard`, or wildcard deletion for this cleanup.
 
-Optional runtime dependencies must be separated from the public installer.
+The complete offline runtime remains an internal build input and is embedded into the spanned installer set.
 
-When the user explicitly requests a self-contained, no-download installer, the runtime pack remains an internal build/QA artifact but may be embedded in the single public setup EXE through the Zip64 bootstrap workflow defined by `harnesses/offline-installer-release`. In that mode, do not publish the runtime pack as a second artifact.
+Use Inno DiskSpanning and ZIP64 packaging through the workflow defined by `harnesses/offline-installer-release`. Keep each setup EXE below the Windows executable boundary and each BIN slice at or below the configured slice limit. Never silently drop functionality or publish an oversized EXE.
 
-- If offline or low-network distribution is needed, create a separate optional runtime pack instead of stuffing everything into a raw zip payload.
-- Recommended layout:
+- Required layout:
 
   ```text
   dist
   |-- release
-  |   `-- TF-agent-<version>-setup.exe
-  `-- optional-runtime-pack
-      |-- README.md
-      |-- manifest.json
-      |-- python\
-      |-- node\
-      |-- ffmpeg\
-      |-- wheels\
-      `-- models\
+  |   `-- TF-agent-<version>-offline-setup.zip
+  `-- internal
+      |-- self-contained-runtime-pack\
+      `-- offline-size-audit\wheelhouse\
   ```
 
-- The installer/setup center should prefer a detected local runtime pack when present, then fall back to official internet installers or package sources.
-- Never include Codex login state, OpenAI API keys, user tokens, paid TTS license files, machine-specific absolute paths, or developer-only secrets in either the installer or runtime pack.
+- A connected or direct single-EXE release is an explicit exception, not the default. Do not switch to it without a new user request.
+- Never include Codex login state, OpenAI API keys, user tokens, paid TTS license files, machine-specific absolute paths, or developer-only secrets in the installer or runtime pack.
 - Only include redistributable runtimes, wheels, models, or tools when their license and size are acceptable for the intended audience.
 
 Installer behavior should remain state-driven.
