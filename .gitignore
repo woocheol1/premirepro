@@ -57,6 +57,7 @@ native/zoom-effect/build/
 .omo/tmp-*/
 .codex/lsp-client.json
 tmp/
+.worktrees/
 
 # Generic temporary files
 *.tmp
