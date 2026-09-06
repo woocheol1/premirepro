@@ -1,0 +1,1 @@
+var TFAgentPremierePresetPaletteHost = { ready: true };

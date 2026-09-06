@@ -286,3 +286,49 @@ test("multicam seek payload targets the clicked segment start time", () => {
     segmentId: "seg-7"
   });
 });
+
+
+test("multicam mappings allow speakers to share a camera with unique microphones", () => {
+  // Given
+  const context = {
+    sequenceKey: "id:shared-camera",
+    videoTracks: { count: 1, tracks: [{ index: 0 }] },
+    audioTracks: { count: 3, tracks: [{ index: 0 }, { index: 1 }, { index: 2 }] }
+  };
+  const mappings = [
+    { speakerId: "host", speakerLabel: "Host", videoTrackIndex: 0, audioTrackIndex: 0 },
+    { speakerId: "guest", speakerLabel: "Guest", videoTrackIndex: 0, audioTrackIndex: 1 }
+  ];
+
+  // When
+  const normalized = multicamModel.normalizeSpeakerMappings(mappings, context);
+
+  // Then
+  assert.equal(multicamModel.speakerMappingCapacity(context), 3);
+  assert.deepEqual(normalized.map((mapping) => [mapping.videoTrackIndex, mapping.audioTrackIndex]), [[0, 0], [0, 1]]);
+});
+
+test("multicam mappings report duplicate microphone conflicts without dropping rows", () => {
+  // Given
+  const context = {
+    sequenceKey: "id:duplicate-microphone",
+    videoTracks: { count: 2, tracks: [{ index: 0 }, { index: 1 }] },
+    audioTracks: { count: 2, tracks: [{ index: 0 }, { index: 1 }] }
+  };
+  const mappings = [
+    { speakerId: "host", speakerLabel: "Host", videoTrackIndex: 0, audioTrackIndex: 0 },
+    { speakerId: "guest", speakerLabel: "Guest", videoTrackIndex: 1, audioTrackIndex: 0 }
+  ];
+
+  // When
+  const normalized = multicamModel.normalizeSpeakerMappings(mappings, context);
+  const conflicts = multicamModel.speakerMappingConflicts(normalized);
+
+  // Then
+  assert.equal(normalized.length, 2);
+  assert.deepEqual(conflicts, [{
+    type: "duplicateAudioTrack",
+    audioTrackIndex: 0,
+    speakerIds: ["host", "guest"]
+  }]);
+});

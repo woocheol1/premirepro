@@ -1,0 +1,24 @@
+diff --git a/docs/superpowers/plans/2026-08-29-cep-license-connection.md b/docs/superpowers/plans/2026-08-29-cep-license-connection.md
+--- a/docs/superpowers/plans/2026-08-29-cep-license-connection.md
++++ b/docs/superpowers/plans/2026-08-29-cep-license-connection.md
+@@ -9,6 +9,20 @@
+ 
+ ---
+ 
++## Execution result
++
++Implemented on 2026-08-29 for the current CEP architecture.
++
++- [x] Bridge state, errors, configuration, HTTPS adapter, DPAPI store, manager, and routes implemented.
++- [x] Authenticated browser bridge bootstrap implemented in `client/license-bridge-client.js`.
++- [x] Account settings tab, state renderer, responsive layout, i18n, and connected-state actions implemented.
++- [x] `bridge/server.js` integration completed after existing localhost/origin/token authentication.
++- [x] Eight license test files added; 40 license tests pass including real DPAPI and bridge E2E.
++- [x] Actual Chrome QA passes at 375x760 and 760x900 for prepared, online, offline, and disconnect flows.
++- [x] Detailed implementation and Cloudflare follow-up guide written to `docs/CEP_LICENSE_IMPLEMENTATION.md`.
++
++The executed design differs from the initial file map in one intentional way: the isolated settings controller does not receive the large `client/index.js` API helper. It uses the smaller `client/license-bridge-client.js`, which owns bridge token lookup, health check, startup, and bounded localhost requests. `client/index.js` only dispatches the existing settings-open lifecycle event.
++
++---
++
+ ## File map

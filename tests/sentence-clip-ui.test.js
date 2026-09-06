@@ -96,3 +96,33 @@ test("Given hundreds of results, When the sentence finder renders, Then it virtu
   assert.match(css, /\.media-card-actions button[\s\S]*?white-space:\s*nowrap/);
   assert.match(css, /@media\s+(?:screen and\s+)?\(max-width:\s*620px\)[\s\S]*?\.sentence-clip-result-list\.view-list/);
 });
+
+test("Given sentence results, When the shared size slider changes, Then cards and virtual batches resize", () => {
+  const vm = require("node:vm");
+  const functions = ["normalizeMediaCardSize", "mediaCardSizeStageLabel", "updateMediaCardSize", "resetMediaCardSize", "applySentenceClipDisplaySettings", "sentenceClipBatchHeight"];
+  const properties = {};
+  const slider = { value: "320", setAttribute() {} };
+  const context = {
+    state: { mediaCardSize: 184, sentenceClipLayoutMode: "card", sentenceClipOrientation: "all", sentenceClipResults: Array.from({ length: 24 }, () => ({ width: 640, height: 360 })) },
+    els: { sentenceClipCardSizeRange: slider, sentenceClipResultList: { classList: { toggle() {} }, style: { setProperty(key, value) { properties[key] = value; } } } },
+    window: { innerWidth: 1280 },
+    clampNumberValue: (value, fallback, min, max) => Math.max(min, Math.min(max, Number(value) || fallback)),
+    mediaOrientationCardWidth: size => size,
+    applyMediaOrientationLayout: (list, orientation, size) => list.style.setProperty("--media-card-min", size + "px"),
+    saveMediaDisplaySettings() {},
+    applyMediaDisplaySettings() { context.applySentenceClipDisplaySettings(); },
+    sentenceClipVirtualController: { refreshEstimates() {} },
+  };
+  vm.createContext(context);
+  for (const name of functions) {
+    const start = js.indexOf("  function " + name + "(");
+    const end = js.indexOf("\n  }", start) + 4;
+    vm.runInContext(js.slice(start, end), context);
+  }
+  context.updateMediaCardSize({ currentTarget: slider });
+  assert.equal(context.state.mediaCardSize, 320);
+  assert.equal(properties["--media-card-min"], "320px");
+  assert.equal(context.sentenceClipBatchHeight(0, 24, { clientWidth: 700 }), 3952);
+  context.resetMediaCardSize();
+  assert.equal(context.state.mediaCardSize, 184);
+});

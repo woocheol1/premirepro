@@ -7,6 +7,40 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 const project = require("../client/mask-to-motion-project.js");
 const parser = require("../client/mask-to-motion-parser.js");
+const model = require("../client/mask-to-motion-model.js");
+
+const RECTANGLE_PATH = "AgAAAAEAAABWeQAAAAIAAAAEAAAAAAAAANytXT4AAMM+3K1dPgAAwz7crV0+AADDPgAAAAAiHMI+AADDPiIcwj4AAMM+IhzCPgAAwz4AAAAAIhzCPgAALz8iHMI+AAAvPyIcwj4AAC8/AAAAANytXT4AAC8/3K1dPgAALz/crV0+AAAvPwE=";
+
+function encodeMaskPath(points) {
+  const buffer = Buffer.alloc(25 + (points.length * 24) + ((points.length - 1) * 4) + 1);
+  buffer.writeUInt32LE(2, 0);
+  buffer.writeUInt32LE(1, 4);
+  buffer.writeUInt32LE(31062, 8);
+  buffer.writeUInt32LE(2, 13);
+  buffer.writeUInt32LE(points.length, 17);
+  let offset = 25;
+  points.forEach(function (point, index) {
+    for (let copy = 0; copy < 3; copy += 1) {
+      buffer.writeFloatLE(point[0], offset);
+      buffer.writeFloatLE(point[1], offset + 4);
+      offset += 8;
+    }
+    if (index < points.length - 1) offset += 4;
+  });
+  buffer[offset] = 1;
+  return buffer.toString("base64");
+}
+
+function encodeTrackerTransform(matrix) {
+  const buffer = Buffer.alloc(104);
+  buffer.writeUInt32LE(1, 0);
+  matrix.forEach(function (value, index) {
+    buffer.writeFloatLE(value, 4 + (index * 4));
+  });
+  buffer.writeFloatLE(1, 4 + (22 * 4));
+  buffer.writeFloatLE(1, 4 + (23 * 4));
+  return buffer.toString("base64");
+}
 
 function gzip(value) {
   return zlib.gzipSync(Buffer.from(value, "utf8"));
@@ -104,7 +138,7 @@ test("Given two saved projects, When the probe CLI runs, Then it writes a hashed
   ]);
 });
 
-test("Given a Premiere 26 rectangle mask, When extracted, Then ordered regular-mask position samples are returned", function () {
+test("Given a Premiere 26 rectangle mask, When extracted, Then ordered similarity samples and output capabilities are returned", function () {
   const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
   const xml = fixture.replace("<Sequence ObjectUID=", '<Sequence ObjectRef="900"/><Sequence ObjectUID=');
 
@@ -124,26 +158,197 @@ test("Given a Premiere 26 rectangle mask, When extracted, Then ordered regular-m
     endTicks: 1270080000000
   });
   assert.deepEqual(result.effect, { componentId: "88", displayName: "Mask2" });
-  assert.deepEqual(result.masks, [{
-    id: "125",
-    name: "Rectangle Mask 02",
-    kind: "rectangle",
-    trackingMode: "position",
-    samples: [
-      { ticks: 0, points: [[0.2, 0.5]] },
-      { ticks: 8467200000, points: [[0.225, 0.51]] },
-      { ticks: 16934400000, points: [[0.25, 0.52]] }
-    ]
-  }]);
+  assert.deepEqual(result.excludedMasks, [
+    { id: "124", name: "Object Mask 01", reason: "objectMask" }
+  ]);
+  const mask = result.masks[0];
+  assert.equal(mask.id, "125");
+  assert.equal(mask.name, "Rectangle Mask 02");
+  assert.equal(mask.kind, "rectangle");
+  assert.equal(mask.trackingMode, "similarity");
+  assert.equal(mask.tracked, true);
+  assert.equal(mask.keyframeCount, 3);
+  assert.deepEqual(mask.availableOutputs, { position: true, scale: true, rotation: true, cornerPin: false });
+  assert.deepEqual(mask.samples.map(function (sample) {
+    return {
+      ticks: sample.ticks,
+      center: sample.center,
+      scale: sample.scale,
+      rotation: sample.rotation,
+      cornerCount: sample.corners.length
+    };
+  }), [
+    { ticks: 0, center: [0.2, 0.5], scale: [1, 1], rotation: 0, cornerCount: 4 },
+    { ticks: 8467200000, center: [0.225, 0.51], scale: [1.1, 1.2], rotation: 15, cornerCount: 4 },
+    { ticks: 16934400000, center: [0.25, 0.52], scale: [1.2, 1.4], rotation: 30, cornerCount: 4 }
+  ]);
 });
 
-test("Given only a Premiere Object Mask, When extracted, Then MASK_NOT_FOUND is returned", function () {
+test("Given Premiere 26 tracker matrices at source-media times, When extracted, Then transformed geometry is clip-relative", function () {
+  const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
+  const frameTicks = 8467200000;
+  const sourceInTicks = 1000000000000;
+  const identity = encodeTrackerTransform([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  const translated = encodeTrackerTransform([1, 0, 0, 0, 1, 0, 0.1, 0.2, 1]);
+  const angle = Math.PI / 12;
+  const aspect = 640 / 360;
+  const rotatedMatrix = [
+    0.8 * Math.cos(angle), 0.8 * Math.sin(angle) * aspect, 0,
+    -0.8 * Math.sin(angle) / aspect, 0.8 * Math.cos(angle), 0,
+    0.1, 0.2, 1
+  ];
+  const rotated = encodeTrackerTransform(rotatedMatrix);
+  const xml = fixture
+    .replace(
+      '<SubClip ObjectID="74" Version="6">',
+      '<SubClip ObjectID="74" Version="6"><Clip ObjectRef="180"/>'
+    )
+    .replace(
+      "<Keyframes>16934400000,AQ==;0,AQ==;8467200000,AQ==;</Keyframes>",
+      "<Keyframes>" + (sourceInTicks + (frameTicks * 2)) + "," + rotated + ";" +
+        sourceInTicks + "," + identity + ";" +
+        (sourceInTicks + frameTicks) + "," + translated + ";</Keyframes>"
+    )
+    .replace(
+      "</PremiereData>",
+      '<VideoClip ObjectID="180" Version="11"><Clip Version="18"><InPoint>' + sourceInTicks + "</InPoint></Clip></VideoClip></PremiereData>"
+    );
+
+  const mask = parser.extractRegularMaskTracks(xml, {
+    sequenceId: "sequence-fixture",
+    trackIndex: 0,
+    clipIndex: 0
+  }).masks[0];
+
+  assert.deepEqual(mask.samples.map(function (sample) { return sample.ticks; }), [0, frameTicks, frameTicks * 2]);
+  assert.deepEqual(mask.samples[0].center.map(function (value) { return Math.round(value * 1000000) / 1000000; }), [0.297802, 0.532227]);
+  assert.equal(mask.trackingMode, "similarity");
+  assert.deepEqual(mask.samples[2].center.map(function (value) { return Math.round(value * 1000000) / 1000000; }), [0.268136, 0.720894]);
+});
+
+test("Given a real Premiere rectangle path payload, When decoded, Then ordered normalized vertices are returned", function () {
+  const result = parser.decodeMaskPath(RECTANGLE_PATH);
+
+  assert.equal(result.closed, true);
+  assert.deepEqual(result.vertices.map(function (vertex) {
+    return vertex.anchor.map(function (value) { return Math.round(value * 1000000) / 1000000; });
+  }), [
+    [0.216484, 0.380859],
+    [0.379121, 0.380859],
+    [0.379121, 0.683594],
+    [0.216484, 0.683594]
+  ]);
+});
+
+test("Given a static skewed Pen path, When extracted, Then it remains a similarity mask", function () {
+  const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
+  const skewed = encodeMaskPath([[0.2, 0.3], [0.8, 0.25], [0.7, 0.8], [0.1, 0.7]]);
+  const xml = fixture
+    .replace("-91445760000000000,2,0,0,0,0,0,0", "-91445760000000000,3,0,0,0,0,0,0")
+    .split(RECTANGLE_PATH).join(skewed);
+
+  const mask = parser.extractRegularMaskTracks(xml, {
+    sequenceId: "sequence-fixture",
+    trackIndex: 0,
+    clipIndex: 0
+  }).masks[0];
+
+  assert.equal(mask.trackingMode, "similarity");
+  assert.deepEqual(mask.availableOutputs, { position: true, scale: true, rotation: true, cornerPin: false });
+});
+
+test("Given projectively changing four-corner paths, When extracted, Then Corner Pin capability is returned", function () {
+  const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
+  const middle = encodeMaskPath([[0.2, 0.3], [0.8, 0.25], [0.7, 0.8], [0.1, 0.7]]);
+  const end = encodeMaskPath([[0.18, 0.35], [0.82, 0.2], [0.68, 0.85], [0.12, 0.72]]);
+  const xml = fixture
+    .replace("8467200000," + RECTANGLE_PATH, "8467200000," + middle)
+    .replace("16934400000," + RECTANGLE_PATH, "16934400000," + end);
+
+  const mask = parser.extractRegularMaskTracks(xml, {
+    sequenceId: "sequence-fixture",
+    trackIndex: 0,
+    clipIndex: 0
+  }).masks[0];
+
+  assert.equal(mask.trackingMode, "perspective");
+  assert.deepEqual(mask.availableOutputs, { position: false, scale: false, rotation: false, cornerPin: true });
+});
+
+test("Given an untracked regular mask, When extracted, Then MASK_NOT_FOUND is returned", function () {
+  const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
+  const xml = fixture.replace(
+    "<Keyframes>16934400000,AQ==;0,AQ==;8467200000,AQ==;</Keyframes>",
+    "<Keyframes>0,AQ==;</Keyframes>"
+  );
+
+  assert.throws(
+    function () { parser.extractRegularMaskTracks(xml, { sequenceId: "sequence-fixture", trackIndex: 0, clipIndex: 0 }); },
+    function (error) { return error && error.code === "MASK_NOT_FOUND"; }
+  );
+});
+
+test("Given regular non-rectangle mask types, When extracted, Then ellipse and pen masks remain selectable", function () {
+  const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
+  const ellipse = parser.extractRegularMaskTracks(
+    fixture.replace("-91445760000000000,2,0,0,0,0,0,0", "-91445760000000000,1,0,0,0,0,0,0"),
+    { sequenceId: "sequence-fixture", trackIndex: 0, clipIndex: 0 }
+  ).masks[0];
+  const pen = parser.extractRegularMaskTracks(
+    fixture.replace("-91445760000000000,2,0,0,0,0,0,0", "-91445760000000000,3,0,0,0,0,0,0"),
+    { sequenceId: "sequence-fixture", trackIndex: 0, clipIndex: 0 }
+  ).masks[0];
+
+  assert.equal(ellipse.kind, "ellipse");
+  assert.equal(ellipse.name, "Ellipse Mask 02");
+  assert.equal(pen.kind, "pen");
+  assert.equal(pen.name, "Pen Mask 02");
+});
+
+test("Given a tracked five-point Pen mask, When converted, Then similarity Motion tracks are produced", function () {
+  const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
+  const start = encodeMaskPath([[0.2, 0.2], [0.7, 0.2], [0.8, 0.5], [0.5, 0.8], [0.2, 0.6]]);
+  const middle = encodeMaskPath([[0.22, 0.21], [0.72, 0.21], [0.82, 0.51], [0.52, 0.81], [0.22, 0.61]]);
+  const end = encodeMaskPath([[0.25, 0.22], [0.75, 0.22], [0.85, 0.52], [0.55, 0.82], [0.25, 0.62]]);
+  const xml = fixture
+    .replace("-91445760000000000,2,0,0,0,0,0,0", "-91445760000000000,3,0,0,0,0,0,0")
+    .replace(RECTANGLE_PATH, start)
+    .replace(RECTANGLE_PATH, middle)
+    .replace(RECTANGLE_PATH, end);
+  const mask = parser.extractRegularMaskTracks(xml, {
+    sequenceId: "sequence-fixture",
+    trackIndex: 0,
+    clipIndex: 0
+  }).masks[0];
+
+  assert.equal(mask.kind, "pen");
+  assert.equal(mask.trackingMode, "similarity");
+  const result = model.buildMotionTracks({
+    samples: mask.samples,
+    clipStartTicks: 0,
+    frameSize: [640, 360],
+    coordinateSpace: "pixels",
+    baseValues: { position: [320, 180], scale: 100, rotation: 0 },
+    appliedItems: { position: true, scale: true, rotation: true }
+  });
+
+  assert.equal(result.tracks.position.length, 3);
+  assert.equal(result.tracks.scale.length, 3);
+  assert.equal(result.tracks.rotation.length, 3);
+});
+
+test("Given only a Premiere Object Mask, When extracted, Then OBJECT_MASK_UNSUPPORTED is returned", function () {
   const fixture = fs.readFileSync(path.join(__dirname, "fixtures", "mask-to-motion", "premiere-26-rectangle.xml"), "utf8");
   const xml = fixture.replace("-91445760000000000,2,0,0,0,0,0,0", "-91445760000000000,4,0,0,0,0,0,0");
 
   assert.throws(
     function () { parser.extractRegularMaskTracks(xml, { sequenceId: "sequence-fixture", trackIndex: 0, clipIndex: 0 }); },
-    function (error) { return error && error.code === "MASK_NOT_FOUND"; }
+    function (error) {
+      return error
+        && error.code === "OBJECT_MASK_UNSUPPORTED"
+        && /Object Mask는 지원하지 않습니다/.test(error.message)
+        && /타원 \/ 사각형 \/ 펜/.test(error.message);
+    }
   );
 });
 

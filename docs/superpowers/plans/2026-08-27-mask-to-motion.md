@@ -2,9 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Prove Premiere Pro 26 regular-mask track extraction from a saved project, then ship a first-class TF Agent workflow that converts the selected mask center into `Motion > Position` keyframes.
+**Status:** Implemented and manually verified in Premiere Pro 26.3.2x2 on 2026-08-27. The checklist below preserves the original execution history; the shipped scope expanded through the parity features described here.
 
-**Architecture:** Reuse the Node-enabled CEP panel to read the saved `.prproj` with built-in `fs` and `zlib`, keep decompression/schema discovery/coordinate math in a dependency-free UMD model, and reuse the existing ExtendScript keyframe boundary to write Position values. Gate all product UI on a real Premiere 26 baseline/single-mask/tracked-mask fixture comparison; do not add UXP, a helper process, runtime assets, or installer changes.
+**Goal:** Convert Premiere Pro 26 regular-mask tracking into selectable `Motion` or `Transform` Position·Scale·Rotation tracks, reverse stabilization, current-time anchoring, and perspective `Corner Pin` output.
+
+**Architecture:** Reuse the Node-enabled CEP panel to read the saved `.prproj` with built-in `fs` and `zlib`, split XML/path parsing and conversion math into dependency-free UMD modules, and use one ExtendScript boundary for Motion, Transform, and Corner Pin writes. Gate the UI on real Premiere 26 fixtures; do not add UXP, helper processes, runtime assets, or installer changes.
 
 **Tech Stack:** Vanilla CEP HTML/CSS/JavaScript, Node built-ins (`fs`, `zlib`, `crypto`, `node:test`), ExtendScript, Premiere Pro 26.3.2, installed Chrome UI harness.
 
@@ -149,3 +151,24 @@ extractRegularMaskTracks(xml, selector) -> {
 - [ ] Run JavaScript syntax checks for every changed JS file and the repository diagnostics covering `host/index.jsx`.
 - [ ] Inspect `git diff --check`, the changed-file diff, and `git status --short`; preserve all pre-existing user changes and identify them separately from this feature.
 - [ ] Do not build or modify public installer artifacts. Packaging and offline-installer QA are a separate release task governed by `harnesses/offline-installer-release`.
+
+## Task 9: Collapse the panel into the Utility-native two-step layout
+
+**Files:**
+- Modify: `DESIGN.md`
+- Modify: `docs/superpowers/specs/2026-08-27-mask-to-motion-design.md`
+- Modify: `client/index.html`
+- Modify: `client/styles.css`
+- Modify: `tests/mask-to-motion-ui.test.js`
+- Modify: `tests/mask_to_motion_ui_harness.py`
+
+- [x] Replace the heading badge, guide card, nested source card, two option cards, four-cell summary card, permanent Object Mask note, and separate footer with one heading, two numbered workflow rows, one inline data summary, and one status strip.
+- [x] Preserve the IDs used by `renderMaskToMotionPanel`, including `maskToMotionReadyBadge` as a visually hidden live-state compatibility node, so no parser, conversion, or host behavior changes.
+- [x] Keep an always-visible `Premiere Pro 26 이상` requirement chip in the heading, independent from busy, ready, success, and error states.
+- [x] Keep `loadMaskToMotionButton` in the source row and `applyMaskToMotionButton` in the conversion row; place `maskToMotionManualButton` as a quiet heading action.
+- [x] Render Position, Scale, and Rotation in one three-segment grid and render current-time fixation, reverse stabilization, Transform, and conditional Corner Pin as flat compact option rows.
+- [x] Combine `maskToMotionSampleCount`, `maskToMotionRange`, `maskToMotionTrackingMode`, and `maskToMotionOutputSummary` into one responsive metadata strip without removing their accessible labels or IDs.
+- [x] Update the UI contract test to assert the two numbered stage labels, inline summary, single visible status surface, and the absence of the retired guide and visible readiness badge.
+- [x] Run `node --test tests/mask-to-motion-ui.test.js tests/mask-to-motion-project.test.js tests/mask-to-motion-model.test.js tests/mask-to-motion-host.test.js` and expect all tests to pass.
+- [x] Run `python tests/mask_to_motion_ui_harness.py --evidence-dir .omo/evidence/mask-to-motion-20260827/ui-production` with real Chrome and inspect idle, busy, ready, reverse, Transform, Perspective, error, and success screenshots at 360px, 420px, the real dock-equivalent 700px, and 900px widths.
+- [x] Copy only changed CEP client assets into the installed development extension, reload the TF Agent panel, and use the diagnostic Premiere project to confirm both steps remain reachable and the converted target still receives motion keyframes.

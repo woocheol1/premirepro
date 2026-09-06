@@ -20,7 +20,7 @@ function createStageMarkup() {
   return html.slice(start, end);
 }
 
-test("subtitle create stage preserves existing generate controls and order", () => {
+test("subtitle create stage preserves generation controls while timeline captions live in review", () => {
   const markup = createStageMarkup();
   const ids = [
     "subtitleSetupGrid",
@@ -32,18 +32,18 @@ test("subtitle create stage preserves existing generate controls and order", () 
     "subtitleGenerateActions",
     "generateSubtitleButton",
     "cancelSubtitleGenerationButton",
-    "recognizeSequenceCaptionsButton",
     "subtitleProgress"
   ];
   ids.forEach((id) => requireMarkupId(markup, id));
 
   const generateIndex = markup.indexOf('id="generateSubtitleButton"');
   const cancelIndex = markup.indexOf('id="cancelSubtitleGenerationButton"');
-  const recognizeIndex = markup.indexOf('id="recognizeSequenceCaptionsButton"');
-  assert.ok(generateIndex < cancelIndex && cancelIndex < recognizeIndex, "existing generate/cancel/recognize order changed");
+  const progressIndex = markup.indexOf('id="subtitleProgress"');
+  assert.ok(generateIndex < cancelIndex && cancelIndex < progressIndex, "existing generate/cancel/progress order changed");
   assert.match(markup, /id="generateSubtitleButton"[^>]*class="primary-action"[^>]*type="button"/);
   assert.match(markup, /id="cancelSubtitleGenerationButton"[^>]*class="danger-outline-action"[^>]*type="button"/);
-  assert.match(markup, /id="recognizeSequenceCaptionsButton"[^>]*type="button"/);
+  assert.doesNotMatch(markup, /id="recognizeSequenceCaptionsButton"/);
+  assert.match(html, /id="subtitleReviewSourceSwitch"[\s\S]*data-subtitle-review-source="timeline"/);
 });
 
 test("subtitle reference script is an unchecked opt-in immediately before generation", () => {

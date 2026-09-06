@@ -50,13 +50,26 @@
   </VideoComponentChain>
   <VideoFilterComponent ObjectID="88" Version="9">
     <Component Version="7"><DisplayName>Mask2</DisplayName></Component>
-    <SubComponents Version="1"><SubComponent Index="0" ObjectRef="125"/></SubComponents>
+    <SubComponents Version="1"><SubComponent Index="0" ObjectRef="124"/><SubComponent Index="1" ObjectRef="125"/></SubComponents>
+    <MatchName>AE.ADBE AEMask2</MatchName>
+  </VideoFilterComponent>
+  <VideoFilterComponent ObjectID="124" Version="9">
+    <Component Version="7">
+      <Params Version="1"><Param Index="25" ObjectRef="159"/></Params>
+      <DisplayName>Mask2</DisplayName>
+      <InstanceName>01</InstanceName>
+    </Component>
     <MatchName>AE.ADBE AEMask2</MatchName>
   </VideoFilterComponent>
   <VideoFilterComponent ObjectID="125" Version="9">
     <Component Version="7">
       <Params Version="1">
+        <Param Index="6" ObjectRef="160"/>
+        <Param Index="7" ObjectRef="162"/>
         <Param Index="11" ObjectRef="164"/>
+        <Param Index="13" ObjectRef="166"/>
+        <Param Index="14" ObjectRef="167"/>
+        <Param Index="16" ObjectRef="169"/>
         <Param Index="25" ObjectRef="178"/>
       </Params>
       <DisplayName>Mask2</DisplayName>
@@ -64,6 +77,23 @@
     </Component>
     <MatchName>AE.ADBE AEMask2</MatchName>
   </VideoFilterComponent>
+  <VideoComponentParam ObjectID="159" Version="10">
+    <Name>Type</Name>
+    <ParameterID>22</ParameterID>
+    <StartKeyframe>-91445760000000000,4,0,0,0,0,0,0</StartKeyframe>
+  </VideoComponentParam>
+  <ArbVideoComponentParam ObjectID="160" Version="3">
+    <Name>Tracker</Name>
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterID>6</ParameterID>
+    <Keyframes>16934400000,AQ==;0,AQ==;8467200000,AQ==;</Keyframes>
+  </ArbVideoComponentParam>
+  <ArbVideoComponentParam ObjectID="162" Version="3">
+    <Name>Path</Name>
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterID>7</ParameterID>
+    <Keyframes>0,AgAAAAEAAABWeQAAAAIAAAAEAAAAAAAAANytXT4AAMM+3K1dPgAAwz7crV0+AADDPgAAAAAiHMI+AADDPiIcwj4AAMM+IhzCPgAAwz4AAAAAIhzCPgAALz8iHMI+AAAvPyIcwj4AAC8/AAAAANytXT4AAC8/3K1dPgAALz/crV0+AAAvPwE=;8467200000,AgAAAAEAAABWeQAAAAIAAAAEAAAAAAAAANytXT4AAMM+3K1dPgAAwz7crV0+AADDPgAAAAAiHMI+AADDPiIcwj4AAMM+IhzCPgAAwz4AAAAAIhzCPgAALz8iHMI+AAAvPyIcwj4AAC8/AAAAANytXT4AAC8/3K1dPgAALz/crV0+AAAvPwE=;16934400000,AgAAAAEAAABWeQAAAAIAAAAEAAAAAAAAANytXT4AAMM+3K1dPgAAwz7crV0+AADDPgAAAAAiHMI+AADDPiIcwj4AAMM+IhzCPgAAwz4AAAAAIhzCPgAALz8iHMI+AAAvPyIcwj4AAC8/AAAAANytXT4AAC8/3K1dPgAALz/crV0+AAAvPwE=;</Keyframes>
+  </ArbVideoComponentParam>
   <PointComponentParam ObjectID="164" Version="4">
     <Name>Position</Name>
     <IsTimeVarying>true</IsTimeVarying>
@@ -71,6 +101,27 @@
     <StartKeyframe>-91445760000000000,0.2:0.5,0,0,0,0,0,0,5,4,0,0,0,0</StartKeyframe>
     <Keyframes>16934400000,0.25:0.52,0,0,0,0,0,0,0,0,4,0,0,0,0;0,0.2:0.5,0,0,0,0,0,0,0,0,4,0,0,0,0;8467200000,0.225:0.51,0,0,0,0,0,0,0,0,4,0,0,0,0;</Keyframes>
   </PointComponentParam>
+  <VideoComponentParam ObjectID="166" Version="10">
+    <Name>Height Scale</Name>
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterID>26</ParameterID>
+    <StartKeyframe>-91445760000000000,100.,0,0,0,0,0,0</StartKeyframe>
+    <Keyframes>0,100.,0,0,0,0,0,0;8467200000,120.,0,0,0,0,0,0;16934400000,140.,0,0,0,0,0,0;</Keyframes>
+  </VideoComponentParam>
+  <VideoComponentParam ObjectID="167" Version="10">
+    <Name>Width Scale</Name>
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterID>27</ParameterID>
+    <StartKeyframe>-91445760000000000,100.,0,0,0,0,0,0</StartKeyframe>
+    <Keyframes>0,100.,0,0,0,0,0,0;8467200000,110.,0,0,0,0,0,0;16934400000,120.,0,0,0,0,0,0;</Keyframes>
+  </VideoComponentParam>
+  <VideoComponentParam ObjectID="169" Version="10">
+    <Name>Rotation</Name>
+    <IsTimeVarying>true</IsTimeVarying>
+    <ParameterID>12</ParameterID>
+    <StartKeyframe>-91445760000000000,0.,0,0,0,0,0,0</StartKeyframe>
+    <Keyframes>0,0.,0,0,0,0,0,0;8467200000,15.,0,0,0,0,0,0;16934400000,30.,0,0,0,0,0,0;</Keyframes>
+  </VideoComponentParam>
   <VideoComponentParam ObjectID="178" Version="10">
     <Name>Type</Name>
     <ParameterID>22</ParameterID>

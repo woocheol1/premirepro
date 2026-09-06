@@ -14,7 +14,6 @@ test("runtime lock pins SHA-256 for every cutout model", () => {
 test("installer scripts are saved without a UTF-8 BOM", () => {
   for (const script of [
     "build-windows-installer.ps1",
-    "install-premiere-agent.cmd",
     "install-premiere-agent.ps1",
     "install-ffmpeg.ps1",
     "install-whisperx.ps1",
@@ -23,7 +22,6 @@ test("installer scripts are saved without a UTF-8 BOM", () => {
     "install-background-removal.ps1",
     "remove-tf-agent-runtime.ps1",
     "runtime-common.ps1",
-    "setup-tf-agent.cmd",
     "package-premiere-agent.ps1",
     "setup-tf-agent.ps1",
     "verify-premiere-agent-package.ps1"
@@ -37,7 +35,8 @@ test("installer scripts are saved without a UTF-8 BOM", () => {
 
 test("standalone uninstall scripts are consolidated into the installer", () => {
   const psText = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
-  const cmdText = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.cmd"), "utf8");
+
+  assert.equal(fs.existsSync(path.join(repoRoot, "install-premiere-agent.cmd")), false);
 
   assert.equal(fs.existsSync(path.join(repoRoot, "uninstall-premiere-agent.cmd")), false);
   assert.equal(fs.existsSync(path.join(repoRoot, "uninstall-premiere-agent.ps1")), false);
@@ -46,8 +45,6 @@ test("standalone uninstall scripts are consolidated into the installer", () => {
   assert.match(psText, /function Test-AnyExistingInstall/);
   assert.match(psText, /Remove-StaleExtensionInstalls/);
   assert.match(psText, /Install-WithCopy/);
-  assert.doesNotMatch(cmdText, /uninstall-premiere-agent/);
-  assert.doesNotMatch(cmdText, /-Reinstall/);
 });
 
 test("copy installer skips inaccessible development cache directories", () => {
@@ -122,7 +119,7 @@ test("README documents one offline ZIP for automatic setup and state-driven upgr
   assert.match(text, /TF agent Setup Center/);
   assert.match(text, /never installs a global Python or Node\.js runtime/);
   assert.match(text, /automatically checks every applicable component/);
-  assert.doesNotMatch(text, /TF-agent-0\.1\.10-update\.exe/);
+  assert.doesNotMatch(text, /TF-agent-[0-9.]+-update\.exe/);
   assert.match(text, /skips every healthy compatible runtime/);
   assert.match(text, /End-user PCs do not need the Premiere SDK or Visual Studio/);
   assert.match(text, /\/Library\/Application Support\/Adobe\/CEP\/extensions\/com\.dnal\.premiereagent/);
@@ -152,9 +149,7 @@ test("distribution package script includes required files and excludes developme
     "client\\timeline-inventory-model.js",
     "host\\index.jsx",
     "native\\TFZoomEffect.prm",
-    "install-premiere-agent.cmd",
     "install-premiere-agent.ps1",
-    "setup-tf-agent.cmd",
     "setup-tf-agent.ps1",
     "install-whisperx.ps1",
     "install-supertone3-tts.ps1",
@@ -183,7 +178,8 @@ test("distribution package script includes required files and excludes developme
   assert.match(text, /runtime-lock\.json/);
   assert.match(text, /install-ffmpeg\.ps1/);
   assert.match(text, /remove-tf-agent-runtime\.ps1/);
-  assert.match(text, /setup-tf-agent\.cmd/);
+  assert.doesNotMatch(text, /setup-tf-agent.cmd/);
+  assert.doesNotMatch(text, /install-premiere-agent.cmd/);
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(text, /dist\\internal\\native\\TFZoomEffect\.prm/);
   assert.doesNotMatch(text, /C:\\Users\\/i);
@@ -199,6 +195,7 @@ test("distribution package does not nest a required directory already copied by 
 
 test("distribution package verifier checks required files, manifest, storage safety, syntax, and uninstall absence", () => {
   const text = fs.readFileSync(path.join(repoRoot, "verify-premiere-agent-package.ps1"), "utf8");
+  const requiredFilesBlock = text.slice(0, text.indexOf("$forbiddenPackageEntries"));
 
   assert.match(text, /CSXS\\manifest\.xml/);
   assert.match(text, /client\\codex-adapter\.js/);
@@ -209,7 +206,8 @@ test("distribution package verifier checks required files, manifest, storage saf
   assert.match(text, /docs\\INSTALL-MANUAL-KO\.md/);
   assert.match(text, /docs\\INSTALL-MANUAL-MAC-KO\.md/);
   assert.match(text, /native\\TFZoomEffect\.prm/);
-  assert.match(text, /setup-tf-agent\.cmd/);
+  assert.doesNotMatch(requiredFilesBlock, /setup-tf-agent.cmd/);
+  assert.doesNotMatch(requiredFilesBlock, /install-premiere-agent.cmd/);
   assert.match(text, /setup-tf-agent\.ps1/);
   assert.match(text, /runtime-common\.ps1/);
   assert.match(text, /runtime-lock\.json/);
@@ -248,16 +246,22 @@ test("distribution package strips development caches and rejects credentials or 
   assert.doesNotMatch(verifier, /relativePath -eq "verify-premiere-agent-package\.ps1"/);
 });
 
-test("setup center cmd launcher bypasses execution policy and preserves arguments", () => {
-  const text = fs.readFileSync(path.join(repoRoot, "setup-tf-agent.cmd"), "utf8");
+test("Given safe mask identifiers, When package secret scanning runs, Then only standalone OpenAI key shapes match", () => {
+  const verifier = fs.readFileSync(path.join(repoRoot, "verify-premiere-agent-package.ps1"), "utf8");
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  const boundaryPattern = /(?<![A-Za-z0-9_])sk-[A-Za-z0-9_-]{20,}/g;
 
-  assert.match(text, /powershell\.exe/);
-  assert.match(text, /-ExecutionPolicy Bypass/);
-  assert.match(text, /setup-tf-agent\.ps1/);
-  assert.match(text, /%~dp0/);
-  assert.match(text, /%ERRORLEVEL%/);
-  assert.match(text, /%/);
-  assert.doesNotMatch(text, /C:\\Users\\/i);
+  assert.ok(verifier.includes("$openAiKeyPattern = '(?<![A-Za-z0-9_])' + 'sk-'"));
+  assert.ok(verifier.includes("$openAiProjectKeyPattern = '(?<![A-Za-z0-9_])' + 'sk-' + 'proj-'"));
+  assert.equal([...html.matchAll(boundaryPattern)].length, 0);
+  assert.equal(boundaryPattern.test("sk-" + "A".repeat(20)), true);
+});
+
+test("setup center exposes only the state-driven PowerShell entrypoint", () => {
+  const text = fs.readFileSync(path.join(repoRoot, "setup-tf-agent.ps1"), "utf8");
+
+  assert.equal(fs.existsSync(path.join(repoRoot, "setup-tf-agent.cmd")), false);
+  assert.match(text, /\[string\] \$Mode = "SetupAll"/);
 });
 
 test("setup center defaults to one automatic full dependency flow", () => {
@@ -613,10 +617,12 @@ test("Given a clean Windows PC, When reading engine setup requirements, Then doc
 
 test("Korean manual install guide lists files links order and checks", () => {
   const text = fs.readFileSync(path.join(repoRoot, "docs", "INSTALL-MANUAL-KO.md"), "utf8");
+  const manifest = fs.readFileSync(path.join(repoRoot, "CSXS", "manifest.xml"), "utf8");
+  const version = manifest.match(/ExtensionBundleVersion="([^"]+)"/)[1];
 
   assert.match(text, /# TF agent 수동 설치 방법/);
-  assert.match(text, /TF-agent-0\.1\.10-setup\.exe/);
-  assert.doesNotMatch(text, /TF-agent-0\.1\.10-update\.exe/);
+  assert.ok(text.includes("TF-agent-" + version + "-setup.exe"));
+  assert.ok(!text.includes("TF-agent-" + version + "-update.exe"));
   assert.match(text, /install-premiere-agent\.ps1 -Mode Copy -SkipTtsSetup/);
   assert.match(text, /https:\/\/developers\.openai\.com\/codex\/cli/);
   assert.match(text, /https:\/\/chatgpt\.com\/codex\/install\.ps1/);

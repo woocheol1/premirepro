@@ -1,0 +1,994 @@
+[
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "idle",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "idle",
+    "badgeText": "대기",
+    "statusState": null,
+    "statusText": "선택 클립에서 추적된 일반 마스크를 불러오세요.",
+    "workflowStep": "import",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\idle-360x760.png",
+    "bytes": 43522
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "idle",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "idle",
+    "badgeText": "대기",
+    "statusState": "idle",
+    "statusText": "마스크 불러오기를 취소했습니다.",
+    "workflowStep": "import",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\cancelled-save-420x760.png",
+    "bytes": 43594
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 52,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "busy",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "busy",
+    "badgeText": "확인 중",
+    "statusState": "busy",
+    "statusText": "Premiere 프로젝트를 저장하고 마스크 추적 데이터를 확인하고 있습니다.",
+    "workflowStep": "import",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\busy-420x760.png",
+    "bytes": 44102
+  },
+  {
+    "viewportWidth": 900,
+    "documentWidth": 900,
+    "rootClientWidth": 772,
+    "rootScrollWidth": 772,
+    "rootScrollHeight": 838,
+    "rootClientHeight": 838,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원하지 않아 제외했습니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\ready-900x760.png",
+    "bytes": 93103
+  },
+  {
+    "viewportWidth": 700,
+    "documentWidth": 700,
+    "rootClientWidth": 572,
+    "rootScrollWidth": 572,
+    "rootScrollHeight": 970,
+    "rootClientHeight": 970,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원하지 않아 제외했습니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\ready-700x760.png",
+    "bytes": 75050
+  },
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 1347,
+    "rootClientHeight": 1347,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원하지 않아 제외했습니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\ready-top-360x760.png",
+    "bytes": 52577
+  },
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 1347,
+    "rootClientHeight": 1347,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원하지 않아 제외했습니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\ready-bottom-360x760.png",
+    "bytes": 51693
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 1258,
+    "rootClientHeight": 1258,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원하지 않아 제외했습니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": true,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\reverse-420x760.png",
+    "bytes": 54113
+  },
+  {
+    "viewportWidth": 900,
+    "documentWidth": 900,
+    "rootClientWidth": 772,
+    "rootScrollWidth": 772,
+    "rootScrollHeight": 838,
+    "rootClientHeight": 838,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "success",
+    "badgeText": "완료",
+    "statusState": "success",
+    "statusText": "마스크 모션 키프레임을 적용했습니다.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": true,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\transform-900x760.png",
+    "bytes": 76363
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 1230,
+    "rootClientHeight": 1230,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "success",
+    "badgeText": "완료",
+    "statusState": "success",
+    "statusText": "마스크 모션 키프레임을 적용했습니다.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": true,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\success-transform-420x760.png",
+    "bytes": 51636
+  },
+  {
+    "viewportWidth": 700,
+    "documentWidth": 700,
+    "rootClientWidth": 572,
+    "rootScrollWidth": 572,
+    "rootScrollHeight": 1101,
+    "rootClientHeight": 1101,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "겹치는 비디오 레이어 2개를 불러왔습니다. 적용할 레이어를 체크하세요.",
+    "workflowStep": "convert",
+    "targetMode": "layers",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": true,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\layers-700x760.png",
+    "bytes": 65451
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 1258,
+    "rootClientHeight": 1258,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "선택한 일반 마스크의 추적값이 변하지 않습니다. 움직임이 있는 타원·사각형·펜 마스크를 다시 추적하세요. Object Mask는 지원되지 않습니다.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\error-static-track-420x760.png",
+    "bytes": 54578
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "idle",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "선택한 클립에서 지원되는 일반 마스크를 찾지 못했습니다.",
+    "workflowStep": "import",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\error-untracked-420x760.png",
+    "bytes": 44416
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 1356,
+    "rootClientHeight": 1356,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "true",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원하지 않아 제외했습니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": true,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\perspective-420x760.png",
+    "bytes": 65738
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 1342,
+    "rootClientHeight": 1342,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "true",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "타깃 클립에 비디오 효과 > 왜곡 > Corner Pin을 먼저 추가하세요.",
+    "workflowStep": "convert",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": true,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\error-corner-pin-420x760.png",
+    "bytes": 54632
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "idle",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "Object Mask는 지원하지 않습니다. 타원 / 사각형 / 펜 일반 마스크를 만들고 추적한 뒤 다시 불러오세요.",
+    "workflowStep": "import",
+    "targetMode": "single",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\mask-to-motion-ui-copy-20260827\\object-mask-rejected-420x760.png",
+    "bytes": 46275
+  }
+]

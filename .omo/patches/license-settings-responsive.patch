@@ -1,0 +1,32 @@
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -15389,7 +15389,24 @@
+ .settings-section-intro {
+   margin-bottom: 12px !important;
+ }
+ 
++@media (max-width: 620px) {
++  .license-settings-heading {
++    align-items: stretch;
++    flex-direction: column;
++  }
++
++  .license-state-badge {
++    align-self: flex-start;
++  }
++
++  .license-pairing-form,
++  .license-settings-actions,
++  .license-web-actions {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
++  .license-settings-actions .primary-action {
++    grid-column: auto;
++  }
++}
++
+ .api-key-provider-row {
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) auto;

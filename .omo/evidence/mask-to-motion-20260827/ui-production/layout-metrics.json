@@ -1,0 +1,865 @@
+[
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 836,
+    "rootClientHeight": 836,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": ".mask-to-motion-target",
+        "clientWidth": 200,
+        "scrollWidth": 247,
+        "minWidth": "0px",
+        "whiteSpace": "normal"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "idle",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "idle",
+    "badgeText": "대기",
+    "statusState": null,
+    "statusText": "선택 클립에서 추적된 일반 마스크를 불러오세요.",
+    "outputText": "-",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\idle-360x760.png",
+    "bytes": 43721
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 810,
+    "rootClientHeight": 810,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 52,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "busy",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "busy",
+    "badgeText": "확인 중",
+    "statusState": "busy",
+    "statusText": "선택 클립과 저장된 Premiere 프로젝트를 확인하고 있습니다.",
+    "outputText": "-",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\busy-420x760.png",
+    "bytes": 46057
+  },
+  {
+    "viewportWidth": 900,
+    "documentWidth": 900,
+    "rootClientWidth": 772,
+    "rootScrollWidth": 772,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Motion: Position",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\ready-900x760.png",
+    "bytes": 58979
+  },
+  {
+    "viewportWidth": 700,
+    "documentWidth": 700,
+    "rootClientWidth": 572,
+    "rootScrollWidth": 572,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Motion: Position",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\ready-700x760.png",
+    "bytes": 58212
+  },
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 864,
+    "rootClientHeight": 864,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionTrackingMode",
+        "clientWidth": 64,
+        "scrollWidth": 86,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 65,
+        "scrollWidth": 74,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Motion: Position",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\ready-top-360x760.png",
+    "bytes": 48570
+  },
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 864,
+    "rootClientHeight": 864,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionTrackingMode",
+        "clientWidth": 64,
+        "scrollWidth": 86,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 65,
+        "scrollWidth": 74,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Motion: Position",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\ready-bottom-360x760.png",
+    "bytes": 50131
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 824,
+    "rootClientHeight": 824,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 93,
+        "scrollWidth": 149,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Motion: Position, Scale, Rotation",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": true,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": true,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\reverse-420x760.png",
+    "bytes": 53288
+  },
+  {
+    "viewportWidth": 900,
+    "documentWidth": 900,
+    "rootClientWidth": 772,
+    "rootScrollWidth": 772,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 88,
+        "scrollWidth": 166,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Transform: Position, Scale, Rotation",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": true,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": true,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\transform-900x760.png",
+    "bytes": 59210
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 796,
+    "rootClientHeight": 796,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 93,
+        "scrollWidth": 166,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "success",
+    "badgeText": "완료",
+    "statusState": "success",
+    "statusText": "마스크 모션 키프레임을 적용했습니다.",
+    "outputText": "Transform: Position, Scale, Rotation",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": true,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": true,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": true,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": true,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\success-transform-420x760.png",
+    "bytes": 51208
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 824,
+    "rootClientHeight": 824,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "선택한 일반 마스크의 추적값이 변하지 않습니다. 움직임이 있는 타원·사각형·펜 마스크를 다시 추적하세요. Object Mask는 지원되지 않습니다.",
+    "outputText": "Motion: Position",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": false
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": false
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": false
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": false
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": false
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": false
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\error-static-track-420x760.png",
+    "bytes": 54161
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 810,
+    "rootClientHeight": 810,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "panelState": "idle",
+    "perspective": "false",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "선택한 클립에서 지원되는 일반 마스크를 찾지 못했습니다.",
+    "outputText": "-",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": false,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\error-untracked-420x760.png",
+    "bytes": 45638
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 922,
+    "rootClientHeight": 922,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 48,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionTrackingMode",
+        "clientWidth": 92,
+        "scrollWidth": 96,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "true",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "ready",
+    "badgeText": "준비됨",
+    "statusState": "ready",
+    "statusText": "일반 마스크 1개를 불러왔습니다. Object Mask 1개는 지원되지 않아 목록에만 표시합니다. 이제 모션을 받을 타깃 클립을 선택하세요.",
+    "outputText": "Corner Pin",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": true,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\perspective-420x760.png",
+    "bytes": 53240
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 907,
+    "rootClientHeight": 907,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionReadyBadge",
+        "clientWidth": 1,
+        "scrollWidth": 32,
+        "minWidth": "0px",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionTrackingMode",
+        "clientWidth": 92,
+        "scrollWidth": 96,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "panelState": "ready",
+    "perspective": "true",
+    "versionVisible": true,
+    "versionText": "Premiere Pro 26 이상",
+    "badgeState": "error",
+    "badgeText": "오류",
+    "statusState": "error",
+    "statusText": "타깃 클립에 비디오 효과 > 왜곡 > Corner Pin을 먼저 추가하세요.",
+    "outputText": "Corner Pin",
+    "checked": {
+      "Position": {
+        "checked": true,
+        "disabled": true
+      },
+      "Scale": {
+        "checked": false,
+        "disabled": true
+      },
+      "Rotation": {
+        "checked": false,
+        "disabled": true
+      },
+      "CurrentTime": {
+        "checked": false,
+        "disabled": true
+      },
+      "Reverse": {
+        "checked": false,
+        "disabled": true
+      },
+      "Transform": {
+        "checked": false,
+        "disabled": true
+      },
+      "CornerPin": {
+        "checked": true,
+        "disabled": true
+      }
+    },
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-production\\error-corner-pin-420x760.png",
+    "bytes": 52326
+  }
+]

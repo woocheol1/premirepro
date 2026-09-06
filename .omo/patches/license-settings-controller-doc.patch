@@ -1,0 +1,50 @@
+diff --git a/client/license-settings.js b/client/license-settings.js
+--- a/client/license-settings.js
++++ b/client/license-settings.js
+@@ -53,9 +53,11 @@
+       if (root && root.addEventListener) { root.addEventListener(name, handler); }
+     };
+     var translate = deps.translate || function (key, fallback) {
+       if (root && root.TFAgentI18n && typeof root.TFAgentI18n.translate === "function") {
+-        return root.TFAgentI18n.translate(key);
++        var translated = root.TFAgentI18n.translate(key);
++        return translated === key ? fallback : translated;
+       }
+       return fallback;
+     };
+@@ -116,11 +118,11 @@
+         elements.licenseStateBadge.textContent = stateLabel(state);
+       }
+       if (elements.licenseStateTitle) { elements.licenseStateTitle.textContent = stateLabel(state); }
+       if (elements.licenseStateMessage) {
+-        elements.licenseStateMessage.textContent = value.message || translate(
++        elements.licenseStateMessage.textContent = translate(
+           "settings.license.message." + state,
+-          state === "BACKEND_UNCONFIGURED" ? "라이선스 서버 연결을 준비 중입니다." : "라이선스 상태를 확인하세요."
++          value.message || (state === "BACKEND_UNCONFIGURED" ? "라이선스 서버 연결을 준비 중입니다." : "라이선스 상태를 확인하세요.")
+         );
+       }
+diff --git a/client/index.js b/client/index.js
+--- a/client/index.js
++++ b/client/index.js
+@@ -7118,8 +7118,11 @@
+   function openSettingsPanel() {
+     updatePasteScreenshotLimitControls();
+     if (els.settingsPanel) {
+       els.settingsPanel.classList.add("open");
+     }
++    if (window.dispatchEvent && window.CustomEvent) {
++      window.dispatchEvent(new window.CustomEvent("tf-agent:settings-opened"));
++    }
+     setSettingsTab("setup", false);
+     refreshRuntimeSetupStatus();
+   }
+diff --git a/DESIGN.md b/DESIGN.md
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -31,7 +31,8 @@
+ - Primary commands use `.primary-action`: a dark surface with light text and an orange border/tint, never a solid orange fill with dark text. Secondary commands stay neutral unless state requires accent or danger.
+ - Shared dense command buttons use `.tf-button` with opt-in semantic roles. They reuse the Analysis 4/6/8/10px rhythm, 28/30px heights, 4/6/8px radii, 10.5px control type, and 140ms ease-out motion. Segment, input, primary, cyan follow-up, quiet secondary, and danger roles preserve workflow meaning; card-shaped buttons and list rows never inherit the compact command geometry.
+ - `.api-key-provider-row` aligns each Settings API credential field with its neutral `키 발급/관리` action and, where applicable, the existing connection check. The DOM carries only a provider identifier while the controller owns the fixed official-URL allowlist; below 620px the field and wrapping action group stack without horizontal overflow.
++- `.license-settings-*` forms the Settings `계정` surface. The CEP panel receives only a public status projection from the authenticated localhost bridge, while installation identity and device-session material stay behind Windows DPAPI CurrentUser storage. The compact card distinguishes server preparation, unlinked, online, offline, and locked states with text plus semantic token color; pairing code and editable PC name labels stay above their inputs, busy state disables conflicting actions, metadata uses scan-first definition rows, and every control stacks below 620px without exposing email, password, session token, Cloudflare token, or a URL-bearing data attribute. Backend-unconfigured status is explicitly non-enforcing so existing tools remain available until a reviewed release enables enforcement.
+ - Sequence Vault presents `원본 링크 유지` as the fast same-PC choice and `원본 미디어 복사` as the portable, larger choice, with the tradeoff visible both inside each selector and in a plain-language note. Saving stays open-ended until Adobe returns and exposes one persistent 7단계 progress strip for context, package preparation, poster capture, project/media export, verification, finalization, and completion. The top storage Browse action immediately announces that its native folder dialog is open. At the 640px compact breakpoint the workspace uses content-sized rows and one scroll owner so the capture, catalog, inspector, and final status never overlap or become unreachable. In the 641-900px intermediate layout, the inspector poster must shrink inside its fixed grid track so its 16:9 ratio never overlaps the adjacent package details.

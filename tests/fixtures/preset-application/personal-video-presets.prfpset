@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PremiereData Version="3">
+  <BinTreeItem ObjectID="bin-root">
+    <Items><Item Index="0" ObjectRef="bin-presets"/></Items>
+    <TreeItemBase><Name>Root</Name></TreeItemBase>
+  </BinTreeItem>
+  <BinTreeItem ObjectID="bin-presets">
+    <Items>
+      <Item Index="0" ObjectRef="bin-a"/>
+      <Item Index="1" ObjectRef="bin-b"/>
+      <Item Index="2" ObjectRef="bin-imported"/>
+    </Items>
+    <TreeItemBase><Name>Presets</Name></TreeItemBase>
+  </BinTreeItem>
+  <BinTreeItem ObjectID="bin-a">
+    <Items><Item Index="0" ObjectRef="tree-transform"/></Items>
+    <TreeItemBase><Name>Folder A</Name></TreeItemBase>
+  </BinTreeItem>
+  <BinTreeItem ObjectID="bin-b">
+    <Items><Item Index="0" ObjectRef="tree-out"/></Items>
+    <TreeItemBase><Name>Folder B</Name></TreeItemBase>
+  </BinTreeItem>
+  <BinTreeItem ObjectID="bin-imported">
+    <Items><Item Index="0" ObjectRef="tree-third-party"/></Items>
+    <TreeItemBase><Name>Imported Pack</Name></TreeItemBase>
+  </BinTreeItem>
+
+  <TreeItem ObjectID="tree-transform"><TreeItemBase><Name>Move Smooth</Name><Data ObjectRef="item-transform"/></TreeItemBase></TreeItem>
+  <TreeItem ObjectID="tree-out"><TreeItemBase><Name>Move Smooth</Name><Data ObjectRef="item-out"/></TreeItemBase></TreeItem>
+  <TreeItem ObjectID="tree-third-party"><TreeItemBase><Name>Camera Shake</Name><Data ObjectRef="item-third-party"/></TreeItemBase></TreeItem>
+
+  <FilterPresetItem ObjectID="item-transform"><FilterPresets><FilterPreset Index="0" ObjectRef="filter-transform"/></FilterPresets></FilterPresetItem>
+  <FilterPreset ObjectID="filter-transform">
+    <Component ObjectRef="component-transform"/><Type>1</Type><FilterMatchName>AE.ADBE Geometry2</FilterMatchName>
+    <AnchorInPoint>1000000000000</AnchorInPoint><AnchorOutPoint>1254016000000</AnchorOutPoint><Speed>1.</Speed>
+  </FilterPreset>
+  <VideoFilterComponent ObjectID="component-transform">
+    <MatchName>AE.ADBE Geometry2</MatchName>
+    <Component><DisplayName>Transform</DisplayName><Params>
+      <Param Index="0" ObjectRef="param-anchor"/>
+      <Param Index="1" ObjectRef="param-position"/>
+      <Param Index="8" ObjectRef="param-opacity"/>
+    </Params></Component>
+  </VideoFilterComponent>
+  <PointComponentParam ObjectID="param-anchor">
+    <Name>Anchor Point</Name><ParameterControlType>6</ParameterControlType><Keyframes/><IsTimeVarying>false</IsTimeVarying>
+    <StartKeyframe>-1,0.5:0.5,0,0,0,0,0,0,5,4,0,0,0,0</StartKeyframe><CurrentValue>0,0</CurrentValue><ParameterID>1</ParameterID>
+  </PointComponentParam>
+  <PointComponentParam ObjectID="param-position">
+    <Name>Position</Name><ParameterControlType>6</ParameterControlType>
+    <Keyframes>1000000000000,0.45:0.5,5,0,0,0.1,0.2,0.3,5,4,0,0,0,0;1127008000000,0.5:0.5,5,0,0,0.4,0.5,0.6,5,4,0,0,0,0;</Keyframes>
+    <IsTimeVarying>true</IsTimeVarying><StartKeyframe>-1,0.5:0.5,0,0,0,0,0,0,5,4,0,0,0,0</StartKeyframe><CurrentValue>0,0</CurrentValue><ParameterID>2</ParameterID>
+  </PointComponentParam>
+  <VideoComponentParam ObjectID="param-opacity">
+    <Name>Opacity</Name><ParameterControlType>2</ParameterControlType>
+    <Keyframes>1000000000000,0.,5,0,0,0.1,0.2,0.3;1254016000000,100.,5,0,0,0.4,0.5,0.6;</Keyframes>
+    <IsTimeVarying>true</IsTimeVarying><StartKeyframe>-1,100.,0,0,0,0,0,0</StartKeyframe><CurrentValue>100.</CurrentValue><ParameterID>8</ParameterID>
+  </VideoComponentParam>
+
+  <FilterPresetItem ObjectID="item-out"><FilterPresets><FilterPreset Index="0" ObjectRef="filter-out"/></FilterPresets></FilterPresetItem>
+  <FilterPreset ObjectID="filter-out">
+    <Component ObjectRef="component-out"/><Type>2</Type><FilterMatchName>AE.ADBE Geometry2</FilterMatchName>
+    <AnchorInPoint>2000000000000</AnchorInPoint><AnchorOutPoint>2254016000000</AnchorOutPoint><Speed>1.</Speed>
+  </FilterPreset>
+  <VideoFilterComponent ObjectID="component-out">
+    <MatchName>AE.ADBE Geometry2</MatchName>
+    <Component><DisplayName>Transform</DisplayName><Params><Param Index="7" ObjectRef="param-rotation"/></Params></Component>
+  </VideoFilterComponent>
+  <VideoComponentParam ObjectID="param-rotation">
+    <Name>Rotation</Name><ParameterControlType>3</ParameterControlType>
+    <Keyframes>2127008000000,0.,5,0,0,0,0,0;2254016000000,5.,5,0,0,0,0,0;</Keyframes>
+    <IsTimeVarying>true</IsTimeVarying><StartKeyframe>-1,0.,0,0,0,0,0,0</StartKeyframe><CurrentValue>0.</CurrentValue><ParameterID>7</ParameterID>
+  </VideoComponentParam>
+
+  <FilterPresetItem ObjectID="item-third-party"><FilterPresets><FilterPreset Index="0" ObjectRef="filter-third-party"/></FilterPresets></FilterPresetItem>
+  <FilterPreset ObjectID="filter-third-party">
+    <Component ObjectRef="component-third-party"/><Type>0</Type><FilterMatchName>AE.ThirdParty.CameraShake</FilterMatchName>
+    <AnchorInPoint>0</AnchorInPoint><AnchorOutPoint>254016000000</AnchorOutPoint><Speed>1.</Speed>
+  </FilterPreset>
+  <VideoFilterComponent ObjectID="component-third-party">
+    <MatchName>AE.ThirdParty.CameraShake</MatchName>
+    <Component><DisplayName>Camera Shake</DisplayName><Params>
+      <Param Index="0" ObjectRef="param-group"/><Param Index="1" ObjectRef="param-strength"/><Param Index="2" ObjectRef="param-enabled"/>
+    </Params></Component>
+  </VideoFilterComponent>
+  <VideoComponentParam ObjectID="param-group">
+    <Name>Camera</Name><ParameterControlType>12</ParameterControlType><Keyframes/><IsTimeVarying>false</IsTimeVarying>
+    <StartKeyframe>-1,0,0,0,0,0,0,0</StartKeyframe><CurrentValue>0</CurrentValue><ParameterID>1</ParameterID>
+  </VideoComponentParam>
+  <VideoComponentParam ObjectID="param-strength">
+    <Name>Strength</Name><ParameterControlType>2</ParameterControlType><Keyframes/><IsTimeVarying>false</IsTimeVarying>
+    <StartKeyframe>-1,18.,0,0,0,0,0,0</StartKeyframe><CurrentValue>0.</CurrentValue><ParameterID>2</ParameterID>
+  </VideoComponentParam>
+  <VideoComponentParam ObjectID="param-enabled">
+    <Name>Enabled</Name><ParameterControlType>4</ParameterControlType><Keyframes/><IsTimeVarying>false</IsTimeVarying>
+    <StartKeyframe>-1,true,0,0,0,0,0,0</StartKeyframe><CurrentValue>false</CurrentValue><ParameterID>3</ParameterID>
+  </VideoComponentParam>
+</PremiereData>

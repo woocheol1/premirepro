@@ -1,0 +1,15 @@
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -14128,6 +14128,10 @@
+ .license-pairing-form {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 10px;
+ }
+ 
++.license-pairing-form[hidden] {
++  display: none;
++}
++
+ .license-pairing-form .field {

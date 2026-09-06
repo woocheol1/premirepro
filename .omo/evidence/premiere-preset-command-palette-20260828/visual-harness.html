@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Unified effect palette visual QA</title>
+  <link rel="stylesheet" href="../../../client/premiere-preset-palette.css" />
+  <script defer src="../../../client/premiere-preset-palette-model.js"></script>
+  <script defer src="../../../client/premiere-preset-palette-view.js"></script>
+</head>
+<body>
+  <main class="preset-palette" aria-labelledby="presetPaletteTitle">
+    <header class="preset-palette__header">
+      <div class="preset-palette__eyebrow">
+        <h1 id="presetPaletteTitle">효과 및 프리셋</h1>
+        <span>Ctrl+Space</span>
+      </div>
+      <label class="preset-search" for="presetPaletteSearch">
+        <span aria-hidden="true">⌕</span>
+        <input id="presetPaletteSearch" type="text" inputmode="search" role="combobox" aria-label="효과 이름 또는 폴더 검색" aria-expanded="true" aria-haspopup="listbox" autocomplete="off" spellcheck="false" aria-controls="presetPaletteList" aria-autocomplete="list" />
+      </label>
+      <div class="preset-palette__tabs" role="tablist" aria-label="효과 팔레트 보기">
+        <button id="presetPaletteTab-search" type="button" role="tab" aria-selected="true" data-palette-tab="search">검색</button>
+        <button id="presetPaletteTab-favorites" type="button" role="tab" aria-selected="false" data-palette-tab="favorites">즐겨찾기</button>
+        <button id="presetPaletteTab-excluded" type="button" role="tab" aria-selected="false" data-palette-tab="excluded">제외</button>
+      </div>
+      <p id="presetPaletteStatus" class="preset-palette__status" role="status" aria-live="polite"></p>
+    </header>
+    <section class="preset-palette__results" aria-label="효과 및 프리셋 검색 결과">
+      <div id="presetPaletteList" class="preset-list" role="listbox" aria-label="효과 및 프리셋 검색 결과"></div>
+      <div id="presetPaletteEmpty" class="preset-empty" hidden></div>
+    </section>
+    <footer class="preset-palette__hint" aria-label="키보드 도움말">
+      <span><kbd>↑↓</kbd> 이동</span>
+      <span><kbd>Enter</kbd> 적용</span>
+      <span><kbd>Esc</kbd> 닫기</span>
+    </footer>
+  </main>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      var model = window.TFAgentPremierePresetPaletteModel;
+      var state = {
+        items: [
+          model.normalizeItem({ id: "video.blur", hostRef: "video.blur", name: "Gaussian Blur", categoryPath: ["Video Effects", "Blur"], mediaType: "video", itemType: "effect" }),
+          model.normalizeItem({ id: "video.crop", hostRef: "video.crop", name: "Crop", categoryPath: ["Video Effects", "Transform"], mediaType: "video", itemType: "effect" }),
+          model.normalizeItem({ id: "video.lumetri", hostRef: "video.lumetri", name: "Lumetri Color", categoryPath: ["Video Effects", "Color Correction"], mediaType: "video", itemType: "effect" }),
+          model.normalizeItem({ id: "audio.reverb", hostRef: "audio.reverb", name: "Studio Reverb", categoryPath: ["Audio Effects", "Reverb"], mediaType: "audio", itemType: "effect" }),
+          model.normalizeItem({ id: "audio.eq", hostRef: "audio.eq", name: "Parametric Equalizer", categoryPath: ["Audio Effects", "Filter and EQ"], mediaType: "audio", itemType: "effect" }),
+          model.normalizeItem({ presetPath: "C:/Presets/Profile-PC.prfpset", treeId: "smooth", name: "스무스_오른쪽", categoryPath: ["개인 프리셋", "이동변환"], mediaType: "video", itemType: "preset" })
+        ],
+        filtered: [],
+        selectedIndex: 0,
+        busy: false,
+        activeTab: "search",
+        sourceErrors: []
+      };
+      var favorites = {};
+      favorites[state.items[0].identityKey] = true;
+      var store = {
+        favorites: function () { return favorites; },
+        exclusions: function () { return {}; }
+      };
+      var els = {
+        search: document.getElementById("presetPaletteSearch"),
+        list: document.getElementById("presetPaletteList"),
+        status: document.getElementById("presetPaletteStatus"),
+        empty: document.getElementById("presetPaletteEmpty"),
+        tabs: document.querySelectorAll("[data-palette-tab]")
+      };
+      els.search.value = "효과";
+      window.TFAgentPremierePresetPaletteView.create({
+        document: document,
+        model: model,
+        store: store,
+        state: state,
+        els: els,
+        displayLimit: 160,
+        setStatus: function (message, kind) {
+          els.status.textContent = message;
+          els.status.className = "preset-palette__status" + (kind ? " is-" + kind : "");
+        },
+        profile: function () { return "Profile-PC"; }
+      }).render();
+      document.documentElement.setAttribute("data-qa-ready", "true");
+    });
+  </script>
+</body>
+</html>

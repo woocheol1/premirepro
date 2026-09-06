@@ -1,0 +1,43 @@
+{
+  "date": "2026-08-28",
+  "host": "Adobe Premiere (Beta) 27.0",
+  "project": "C:\\w\\pf\\.omo\\evidence\\preset-feasibility-20260828\\preset-feasibility_1.prproj",
+  "display": {
+    "width": 2526,
+    "height": 1365
+  },
+  "invocation": {
+    "shortcut": "Ctrl+Space",
+    "presses": 1,
+    "paletteVisible": true,
+    "paletteFocused": true,
+    "paletteBounds": {
+      "x": 1027,
+      "y": 400,
+      "width": 522,
+      "height": 672
+    }
+  },
+  "catalog": {
+    "profile": "Profile-PC",
+    "actualPresetCount": 4409
+  },
+  "search": {
+    "query": "0001_스무스_오른쪽",
+    "matchCount": 1,
+    "type": "VIDEO",
+    "path": "01.메인 / 내가 만든 효과 / 이동변환",
+    "windowsTwoSetImeSequence": "tmantm_dhfms+whr",
+    "realImeCompositionVerified": true,
+    "comboboxAccessibilityVerified": true
+  },
+  "apply": {
+    "key": "Enter",
+    "projectModified": true,
+    "effectControlsComponent": "변형",
+    "animationControlsVisible": true,
+    "paletteClosed": true,
+    "blankNativeFrameRemaining": false
+  },
+  "verdict": "pass"
+}

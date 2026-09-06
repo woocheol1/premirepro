@@ -1,0 +1,21 @@
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -137,8 +137,8 @@
+ test('pair, verify, external management, and disconnect render every state', async ({ page }) => {
+   await openAccountSettings(page, 760, 900);
+   await page.fill('#licensePairingCodeInput', 'PAIR-1234-SECURE');
+   await page.fill('#licenseDeviceNameInput', '회사 편집실');
+   await page.click('#licensePairButton');
+-  await expect(page.locator('#licenseStateBadge')).toHaveText('온라인 연결');
++  await expect(page.locator('#licenseStateBadge')).toHaveText('온라인 연결됨');
+   await expect(page.locator('#licensePairingCodeInput')).toHaveValue('');
+   await expect(page.locator('#licenseMetadata')).toBeVisible();
+@@ -149,6 +149,6 @@
+   await page.screenshot({ path: path.join(evidenceDir, 'account-online-760.png'), fullPage: true });
+ 
+   await page.click('#licenseRefreshButton');
+-  await expect(page.locator('#licenseStateBadge')).toHaveText('오프라인 허용');
++  await expect(page.locator('#licenseStateBadge')).toHaveText('오프라인 임시 사용');
+   await page.screenshot({ path: path.join(evidenceDir, 'account-offline-760.png'), fullPage: true });
+ 

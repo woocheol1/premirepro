@@ -351,6 +351,7 @@
   function projectContext() {
     var project = activeProject();
     var sequence = activeSequence(project);
+    var sequenceSettings = safeValue(function () { return sequence && sequence.getSettings ? sequence.getSettings() : null; }, null);
     var context = {
       hostName: hostAppName(),
       host: "Premiere Pro",
@@ -367,6 +368,8 @@
         timebase: safeValue(function () { return String(sequence.timebase || ""); }, ""),
         zeroPoint: timeDisplay(safeValue(function () { return sequence.zeroPoint; }, null)),
         end: timeDisplay(safeValue(function () { return sequence.end; }, null)),
+        width: integerNumber(safeValue(function () { return sequenceSettings.videoFrameWidth; }, 1920), 1920, 16, 8192),
+        height: integerNumber(safeValue(function () { return sequenceSettings.videoFrameHeight; }, 1080), 1080, 16, 8192),
         videoTracks: trackListContext(safeValue(function () { return sequence.videoTracks; }, null)),
         audioTracks: trackListContext(safeValue(function () { return sequence.audioTracks; }, null))
       };
@@ -7474,6 +7477,12 @@
         target = targets[clipIndex];
       }
     }
+    if (!target && targets.length) {
+      target = targets[0];
+      for (clipIndex = 1; clipIndex < targets.length; clipIndex += 1) {
+        if (targets[clipIndex].trackIndex > target.trackIndex) target = targets[clipIndex];
+      }
+    }
     if (!target) {
       for (trackIndex = trackCount - 1; trackIndex >= 0; trackIndex -= 1) {
         track = itemAt(tracks, trackIndex);
@@ -7531,15 +7540,81 @@
     return [Number(value[0]), Number(value[1])];
   }
 
-  function inspectMaskToMotionTarget() {
-    var sequence = requireActiveSequence();
-    var target = zoomInPlayheadTarget(sequence);
+  function maskToMotionScalar(value, fallback) {
+    var number = Number(value);
+    return isFinite(number) ? number : fallback;
+  }
+
+  function maskToMotionCornerPinComponent(clip) {
+    var components = safeValue(function () { return clip && clip.components; }, null);
+    var count = collectionCount(components);
+    var component;
+    var text;
+    var i;
+    for (i = count - 1; i >= 0; i -= 1) {
+      component = itemAt(components, i);
+      text = zoomInComponentText(component);
+      if (text.indexOf("corner pin") >= 0 || text.indexOf("cornerpin") >= 0 || text.indexOf("모퉁이 고정") >= 0 || text.indexOf("コーナーピン") >= 0) {
+        return component;
+      }
+    }
+    return null;
+  }
+
+  function maskToMotionCornerProperty(component, corner) {
+    var patterns = {
+      upperLeft: ["upper left", "왼쪽 위", "좌측 상단", "左上"],
+      upperRight: ["upper right", "오른쪽 위", "우측 상단", "右上"],
+      lowerRight: ["lower right", "오른쪽 아래", "우측 하단", "右下"],
+      lowerLeft: ["lower left", "왼쪽 아래", "좌측 하단", "左下"]
+    };
+    var properties = safeValue(function () { return component && component.properties; }, null);
+    var count = collectionCount(properties);
+    var names = patterns[corner] || [];
+    var property;
+    var text;
+    var i;
+    var j;
+    for (i = 0; i < count; i += 1) {
+      property = itemAt(properties, i);
+      text = zoomInPropertyText(property);
+      for (j = 0; j < names.length; j += 1) {
+        if (text.indexOf(names[j]) >= 0) return property;
+      }
+    }
+    return null;
+  }
+
+  function inspectMaskToMotionTarget(payload) {
+    var options = payload || {};
+    var sequence = requireAudioTimelineSequence();
+    var hasExplicitTarget = options.trackIndex !== undefined && options.clipIndex !== undefined;
+    var target = hasExplicitTarget ? maskToMotionTargetFromPayload(sequence, options) : zoomInPlayheadTarget(sequence);
     var format = zoomInSequenceFormat(sequence);
     var component = maskToMotionComponent(target.clip);
     var positionProperty;
     var playheadSeconds;
     var positionAtStart;
     var positionAtPlayhead;
+    var scaleProperty;
+    var rotationProperty;
+    var scaleAtStart;
+    var scaleAtPlayhead;
+    var rotationAtStart;
+    var rotationAtPlayhead;
+    var transformComponent;
+    var ensuredTransform;
+    var transformAdded = false;
+    var transformPosition;
+    var transformScale;
+    var transformRotation;
+    var transformSnapshot;
+    var cornerComponent;
+    var cornerProperties;
+    var cornerValues;
+    var positionSpace;
+    var hasCornerValues;
+    var i;
     var fallback = [format.frameWidth / 2, format.frameHeight / 2];
     var nodeId;
     if (!component) {
@@ -7552,6 +7627,51 @@
     playheadSeconds = Math.max(target.timelineStart, Math.min(target.timelineEnd, activePlayerSeconds(sequence)));
     positionAtStart = maskToMotionPositionPair(zoomInPropertyValue(positionProperty, makeTime(target.timelineStart), fallback), fallback);
     positionAtPlayhead = maskToMotionPositionPair(zoomInPropertyValue(positionProperty, makeTime(playheadSeconds), positionAtStart), positionAtStart);
+    scaleProperty = findZoomInProperty(component, "scale");
+    rotationProperty = findZoomInProperty(component, "rotation");
+    scaleAtStart = maskToMotionScalar(zoomInPropertyValue(scaleProperty, makeTime(target.timelineStart), 100), 100);
+    scaleAtPlayhead = maskToMotionScalar(zoomInPropertyValue(scaleProperty, makeTime(playheadSeconds), scaleAtStart), scaleAtStart);
+    rotationAtStart = maskToMotionScalar(zoomInPropertyValue(rotationProperty, makeTime(target.timelineStart), 0), 0);
+    rotationAtPlayhead = maskToMotionScalar(zoomInPropertyValue(rotationProperty, makeTime(playheadSeconds), rotationAtStart), rotationAtStart);
+    positionSpace = Math.abs(positionAtStart[0]) <= 2 && Math.abs(positionAtStart[1]) <= 2 ? "normalized" : "pixels";
+    if (options.ensureTransform) {
+      ensuredTransform = ensureZoomInTransformComponent(sequence, target);
+      transformComponent = ensuredTransform.component;
+      transformAdded = Boolean(ensuredTransform.added);
+    } else {
+      transformComponent = zoomInTransformComponent(target.clip);
+    }
+    transformPosition = transformComponent ? findZoomInProperty(transformComponent, "position") : null;
+    transformScale = transformComponent ? findZoomInProperty(transformComponent, "scale") : null;
+    transformRotation = transformComponent ? findZoomInProperty(transformComponent, "rotation") : null;
+    transformSnapshot = {
+      available: Boolean(transformComponent && transformPosition && transformScale && transformRotation),
+      positionSpace: transformPosition ? (Math.abs(maskToMotionPositionPair(zoomInPropertyValue(transformPosition, makeTime(target.timelineStart), fallback), fallback)[0]) <= 2 ? "normalized" : "pixels") : "pixels",
+      positionAtStart: transformPosition ? maskToMotionPositionPair(zoomInPropertyValue(transformPosition, makeTime(target.timelineStart), fallback), fallback) : fallback,
+      positionAtPlayhead: transformPosition ? maskToMotionPositionPair(zoomInPropertyValue(transformPosition, makeTime(playheadSeconds), fallback), fallback) : fallback,
+      scaleAtStart: transformScale ? maskToMotionScalar(zoomInPropertyValue(transformScale, makeTime(target.timelineStart), 100), 100) : 100,
+      scaleAtPlayhead: transformScale ? maskToMotionScalar(zoomInPropertyValue(transformScale, makeTime(playheadSeconds), 100), 100) : 100,
+      rotationAtStart: transformRotation ? maskToMotionScalar(zoomInPropertyValue(transformRotation, makeTime(target.timelineStart), 0), 0) : 0,
+      rotationAtPlayhead: transformRotation ? maskToMotionScalar(zoomInPropertyValue(transformRotation, makeTime(playheadSeconds), 0), 0) : 0
+    };
+    if (options.ensureTransform) transformSnapshot.added = transformAdded;
+    cornerComponent = maskToMotionCornerPinComponent(target.clip);
+    cornerProperties = cornerComponent ? [
+      maskToMotionCornerProperty(cornerComponent, "upperLeft"),
+      maskToMotionCornerProperty(cornerComponent, "upperRight"),
+      maskToMotionCornerProperty(cornerComponent, "lowerRight"),
+      maskToMotionCornerProperty(cornerComponent, "lowerLeft")
+    ] : [];
+    hasCornerValues = cornerProperties.length === 4;
+    for (i = 0; i < cornerProperties.length; i += 1) {
+      if (!cornerProperties[i]) hasCornerValues = false;
+    }
+    cornerValues = [];
+    if (hasCornerValues) {
+      for (i = 0; i < cornerProperties.length; i += 1) {
+        cornerValues.push(maskToMotionPositionPair(zoomInPropertyValue(cornerProperties[i], makeTime(target.timelineStart), [0, 0]), [0, 0]));
+      }
+    }
     nodeId = safeValue(function () {
       return target.clip && target.clip.projectItem ? String(target.clip.projectItem.nodeId || "") : "";
     }, "");
@@ -7569,9 +7689,48 @@
       sequenceID: sequenceIdentity(sequence).sequenceID,
       frameWidth: format.frameWidth,
       frameHeight: format.frameHeight,
-      positionSpace: Math.abs(positionAtStart[0]) <= 2 && Math.abs(positionAtStart[1]) <= 2 ? "normalized" : "pixels",
+      positionSpace: positionSpace,
       positionAtStart: positionAtStart,
-      positionAtPlayhead: positionAtPlayhead
+      positionAtPlayhead: positionAtPlayhead,
+      motion: {
+        positionSpace: positionSpace,
+        positionAtStart: positionAtStart,
+        positionAtPlayhead: positionAtPlayhead,
+        scaleAtStart: scaleAtStart,
+        scaleAtPlayhead: scaleAtPlayhead,
+        rotationAtStart: rotationAtStart,
+        rotationAtPlayhead: rotationAtPlayhead
+      },
+      transform: transformSnapshot,
+      cornerPin: {
+        available: cornerValues.length === 4,
+        positionSpace: cornerValues.length && Math.abs(cornerValues[0][0]) <= 2 && Math.abs(cornerValues[0][1]) <= 2 ? "normalized" : "pixels",
+        cornersAtStart: cornerValues
+      }
+    };
+  }
+
+  function saveMaskToMotionProject() {
+    var project = activeProject();
+    var projectPath;
+    var saved;
+    if (!project) {
+      throw new Error("열린 Premiere 프로젝트가 없습니다.");
+    }
+    projectPath = trimText(safeValue(function () { return String(project.path || ""); }, ""));
+    if (!projectPath) {
+      throw new Error("Premiere 프로젝트를 먼저 이름을 지정해 저장하세요.");
+    }
+    if (typeof project.save !== "function") {
+      throw new Error("현재 Premiere 호스트에서 프로젝트 저장 기능을 사용할 수 없습니다.");
+    }
+    saved = project.save();
+    if (saved === false) {
+      throw new Error("Premiere 프로젝트 저장이 취소되었거나 실패했습니다.");
+    }
+    return {
+      type: "saveMaskToMotionProject",
+      projectPath: projectPath
     };
   }
 
@@ -7607,7 +7766,69 @@
       nodeId: nodeId,
       timelineStart: timeSeconds(safeValue(function () { return clip.start; }, null), NaN),
       timelineEnd: timeSeconds(safeValue(function () { return clip.end; }, null), NaN),
+      sourceIn: timeSeconds(safeValue(function () { return clip.inPoint; }, null), 0),
       clipName: safeValue(function () { return String(clip.name || ""); }, "Selected clip")
+    };
+  }
+
+  function listMaskToMotionLayerTargets(payload) {
+    var options = payload || {};
+    var sequence = requireAudioTimelineSequence();
+    var identity = sequenceIdentity(sequence);
+    var tracks;
+    var track;
+    var clips;
+    var clip;
+    var rangeStart = Number(options.rangeStartTicks) / TICKS_PER_SECOND;
+    var rangeEnd = Number(options.rangeEndTicks) / TICKS_PER_SECOND;
+    var clipStart;
+    var clipEnd;
+    var nodeId;
+    var targets = [];
+    var trackIndex;
+    var clipIndex;
+    if (options.sequenceID && String(options.sequenceID) !== identity.sequenceID) {
+      throw new Error("활성 시퀀스가 마스크를 불러온 시퀀스와 다릅니다.");
+    }
+    if (!isFinite(rangeStart) || !isFinite(rangeEnd) || rangeEnd <= rangeStart) {
+      throw new Error("레이어 부착 범위가 올바르지 않습니다.");
+    }
+    tracks = safeValue(function () { return sequence.videoTracks; }, null);
+    for (trackIndex = 0; trackIndex < collectionCount(tracks); trackIndex += 1) {
+      track = itemAt(tracks, trackIndex);
+      clips = safeValue(function () { return track && track.clips; }, null);
+      for (clipIndex = 0; clipIndex < collectionCount(clips); clipIndex += 1) {
+        if (trackIndex === Math.floor(numeric(options.sourceTrackIndex, -1)) &&
+            clipIndex === Math.floor(numeric(options.sourceClipIndex, -1))) {
+          continue;
+        }
+        clip = itemAt(clips, clipIndex);
+        clipStart = timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN);
+        clipEnd = timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN);
+        if (!clip || !isFinite(clipStart) || !isFinite(clipEnd) || clipStart >= rangeEnd || clipEnd <= rangeStart) {
+          continue;
+        }
+        nodeId = safeValue(function () {
+          return clip.projectItem ? String(clip.projectItem.nodeId || "") : "";
+        }, "");
+        targets.push({
+          clipName: safeValue(function () { return String(clip.name || ""); }, "Video clip"),
+          trackName: "V" + String(trackIndex + 1),
+          trackIndex: trackIndex,
+          clipIndex: clipIndex,
+          nodeId: nodeId,
+          sequenceID: identity.sequenceID,
+          clipStartTicks: Math.round(clipStart * TICKS_PER_SECOND),
+          clipEndTicks: Math.round(clipEnd * TICKS_PER_SECOND),
+          selected: Boolean(safeValue(function () { return clip.isSelected(); }, false))
+        });
+      }
+    }
+    return {
+      type: "listMaskToMotionLayerTargets",
+      sequenceID: identity.sequenceID,
+      sequenceName: safeValue(function () { return String(sequence.name || ""); }, ""),
+      targets: targets
     };
   }
 
@@ -7619,7 +7840,7 @@
 
   function applyMaskToMotionPosition(payload) {
     var options = payload || {};
-    var sequence = requireActiveSequence();
+    var sequence = requireAudioTimelineSequence();
     var target = maskToMotionTargetFromPayload(sequence, options);
     var component = maskToMotionComponent(target.clip);
     var positionProperty;
@@ -7676,6 +7897,192 @@
       startTicks: keyframes[0].ticks,
       endTicks: keyframes[keyframes.length - 1].ticks,
       message: target.clipName + "의 Motion > Position에 마스크 추적 키 " + keyframes.length + "개를 적용했습니다."
+    };
+  }
+
+  function maskToMotionTrackKeyframes(input, kind, target) {
+    var source = isArray(input) ? input : [];
+    var result = [];
+    var startTicks = Math.round(target.timelineStart * TICKS_PER_SECOND);
+    var endTicks = Math.round(target.timelineEnd * TICKS_PER_SECOND);
+    var sourceInTicks = Math.round(target.sourceIn * TICKS_PER_SECOND);
+    var ticks;
+    var value;
+    var i;
+    for (i = 0; i < source.length; i += 1) {
+      ticks = Number(source[i] && source[i].ticks);
+      value = source[i] && source[i].value;
+      if (kind === "point") value = maskToMotionPositionPair(value, null);
+      if (kind === "number") value = maskToMotionScalar(value, NaN);
+      if (!isFinite(ticks) || value === null || typeof value === "undefined" || (kind === "number" && isNaN(value)) || ticks < startTicks || ticks > endTicks) {
+        throw new Error("변환할 모션 키프레임 데이터가 올바르지 않습니다.");
+      }
+      result.push({ ticks: ticks, time: maskToMotionTime(sourceInTicks + ticks - startTicks), value: value, interpolation: 0 });
+    }
+    result.sort(function (left, right) { return left.ticks - right.ticks; });
+    if (!result.length) throw new Error("변환할 모션 키프레임이 없습니다.");
+    return result;
+  }
+
+  function maskToMotionApplyProperty(property, input, kind, target, label) {
+    var keyframes;
+    if (!property) throw new Error(label + " 속성을 찾지 못했습니다.");
+    keyframes = maskToMotionTrackKeyframes(input, kind, target);
+    return setMaskToMotionKeyframes(property, keyframes, label);
+  }
+
+  function setMaskToMotionKeyframes(property, keyframes, label) {
+    var removal;
+    var keyframe;
+    var keySeconds;
+    var expectedCount;
+    var i;
+    if (!property || typeof property.setTimeVarying !== "function" || typeof property.addKey !== "function" || typeof property.setValueAtKey !== "function" || typeof property.getKeys !== "function") {
+      throw new Error(label + " 속성이 키프레임 API를 제공하지 않습니다.");
+    }
+    if (typeof property.areKeyframesSupported === "function" && !property.areKeyframesSupported()) {
+      throw new Error(label + " 속성은 키프레임을 지원하지 않습니다.");
+    }
+    removal = removeZoomInKeyframes(property, keyframes[0].time, keyframes[keyframes.length - 1].time, "replace-range");
+    property.setTimeVarying(true);
+    if (typeof property.isTimeVarying === "function" && !property.isTimeVarying()) {
+      throw new Error(label + " 속성의 키프레임 모드를 켜지 못했습니다.");
+    }
+    for (i = 0; i < keyframes.length; i += 1) {
+      keyframe = keyframes[i];
+      keySeconds = timeSeconds(keyframe.time, NaN);
+      property.addKey(keySeconds);
+      property.setValueAtKey(keySeconds, keyframe.value, i === keyframes.length - 1 ? 1 : 0);
+    }
+    if (typeof property.setInterpolationTypeAtKey !== "function") {
+      throw new Error(label + " 속성이 시간 보간 API를 제공하지 않습니다.");
+    }
+    for (i = 0; i < keyframes.length; i += 1) {
+      property.setInterpolationTypeAtKey(timeSeconds(keyframes[i].time, NaN), keyframes[i].interpolation, i === keyframes.length - 1 ? 1 : 0);
+    }
+    expectedCount = removal.preservedCount + keyframes.length;
+    if (zoomInKeyframeCount(property) !== expectedCount) {
+      throw new Error(label + " 키프레임이 Premiere에 저장되지 않았습니다. 대상 클립을 다시 선택한 뒤 변환하세요.");
+    }
+    return {
+      writtenCount: keyframes.length,
+      removedCount: removal.removedCount,
+      preservedCount: removal.preservedCount
+    };
+  }
+
+  function maskToMotionMergeStats(summary, result) {
+    summary.propertyCount += 1;
+    summary.keyframeCount = Math.max(summary.keyframeCount, result.writtenCount);
+    summary.writtenKeyframeCount += result.writtenCount;
+    summary.removedKeyframeCount += result.removedCount;
+    summary.preservedKeyframeCount += result.preservedCount;
+  }
+
+  function applyMaskToMotion(payload) {
+    var options = payload || {};
+    var sequence = requireAudioTimelineSequence();
+    var target = maskToMotionTargetFromPayload(sequence, options);
+    var outputMode = String(options.outputMode || "motion");
+    var tracks = options.tracks || {};
+    var component;
+    var ensured;
+    var cornerKeys;
+    var cornerTracks;
+    var cornerNames;
+    var cornerProperty;
+    var singleTrack;
+    var scaleProperties;
+    var summary = {
+      propertyCount: 0,
+      keyframeCount: 0,
+      writtenKeyframeCount: 0,
+      removedKeyframeCount: 0,
+      preservedKeyframeCount: 0
+    };
+    var i;
+    var j;
+    if (outputMode === "motion") {
+      component = maskToMotionComponent(target.clip);
+      if (!component) throw new Error("선택 클립의 내장 Motion 효과를 찾지 못했습니다.");
+    } else if (outputMode === "transform") {
+      ensured = ensureZoomInTransformComponent(sequence, target);
+      component = ensured.component;
+    } else if (outputMode === "cornerPin") {
+      component = maskToMotionCornerPinComponent(target.clip);
+      if (!component) throw new Error("선택 클립에 Corner Pin 효과를 먼저 추가하세요.");
+    } else {
+      throw new Error("지원하지 않는 마스크 모션 출력 방식입니다.");
+    }
+    if (outputMode === "cornerPin") {
+      cornerKeys = maskToMotionTrackKeyframes(tracks.cornerPin, "corners", target);
+      cornerTracks = [[], [], [], []];
+      cornerNames = ["upperLeft", "upperRight", "lowerRight", "lowerLeft"];
+      for (i = 0; i < cornerKeys.length; i += 1) {
+        if (!isArray(cornerKeys[i].value) || cornerKeys[i].value.length !== 4) {
+          throw new Error("Corner Pin 꼭짓점 키프레임 데이터가 올바르지 않습니다.");
+        }
+        for (j = 0; j < 4; j += 1) {
+          singleTrack = maskToMotionPositionPair(cornerKeys[i].value[j], null);
+          if (!singleTrack) throw new Error("Corner Pin 꼭짓점 키프레임 데이터가 올바르지 않습니다.");
+          cornerTracks[j].push({ ticks: cornerKeys[i].ticks, value: singleTrack });
+        }
+      }
+      for (i = 0; i < 4; i += 1) {
+        cornerProperty = maskToMotionCornerProperty(component, cornerNames[i]);
+        maskToMotionMergeStats(summary, maskToMotionApplyProperty(cornerProperty, cornerTracks[i], "point", target, "Corner Pin"));
+      }
+    } else {
+      if (isArray(tracks.position) && tracks.position.length) {
+        maskToMotionMergeStats(summary, maskToMotionApplyProperty(findZoomInProperty(component, "position"), tracks.position, "point", target, "Position"));
+      }
+      if (isArray(tracks.scale) && tracks.scale.length) {
+        if (outputMode === "transform") {
+          scaleProperties = zoomInTransformScaleProperties(component);
+          if (!scaleProperties.length) {
+            maskToMotionApplyProperty(null, tracks.scale, "number", target, "Scale");
+          }
+          for (i = 0; i < scaleProperties.length; i += 1) {
+            maskToMotionMergeStats(summary, maskToMotionApplyProperty(scaleProperties[i], tracks.scale, "number", target, "Scale"));
+          }
+        } else {
+          maskToMotionMergeStats(summary, maskToMotionApplyProperty(findZoomInProperty(component, "scale"), tracks.scale, "number", target, "Scale"));
+        }
+      }
+      if (isArray(tracks.rotation) && tracks.rotation.length) {
+        maskToMotionMergeStats(summary, maskToMotionApplyProperty(findZoomInProperty(component, "rotation"), tracks.rotation, "number", target, "Rotation"));
+      }
+      if (!summary.propertyCount) throw new Error("적용할 Position, Scale 또는 Rotation 키프레임이 없습니다.");
+    }
+    return {
+      type: "applyMaskToMotion",
+      outputMode: outputMode,
+      clipName: target.clipName,
+      trackIndex: target.trackIndex,
+      clipIndex: target.clipIndex,
+      propertyCount: summary.propertyCount,
+      keyframeCount: summary.keyframeCount,
+      writtenKeyframeCount: summary.writtenKeyframeCount,
+      removedKeyframeCount: summary.removedKeyframeCount,
+      preservedKeyframeCount: summary.preservedKeyframeCount,
+      transformAdded: outputMode === "transform" && ensured ? ensured.added : false,
+      message: target.clipName + "에 마스크 모션 " + summary.keyframeCount + "개를 적용했습니다."
+    };
+  }
+
+  function setMaskToMotionTargetSelection(payload) {
+    var options = payload || {};
+    var sequence = requireAudioTimelineSequence();
+    var target = maskToMotionTargetFromPayload(sequence, options);
+    var selected = options.selected === false ? 0 : 1;
+    if (!target.clip || typeof target.clip.setSelected !== "function") {
+      throw new Error("마스크 모션 타깃 선택을 갱신할 수 없습니다.");
+    }
+    target.clip.setSelected(selected, 1);
+    return {
+      type: "setMaskToMotionTargetSelection",
+      clipName: target.clipName,
+      selected: selected === 1
     };
   }
 
@@ -7755,6 +8162,9 @@
       if (kind === "position" && (text.indexOf("position") >= 0 || text.indexOf("위치") >= 0 || text.indexOf("位置") >= 0)) {
         return property;
       }
+      if (kind === "rotation" && (text.indexOf("rotation") >= 0 || text.indexOf("회전") >= 0 || text.indexOf("回転") >= 0)) {
+        return property;
+      }
       if (kind === "scale" && (text.indexOf("scale") >= 0 || text.indexOf("비율") >= 0 || text.indexOf("スケール") >= 0)) {
         if (text.indexOf("uniform") >= 0 || text.indexOf("균일") >= 0 || text.indexOf("縦横比") >= 0) {
           continue;
@@ -7776,6 +8186,35 @@
     return kind === "scale" ? scaleFallback : null;
   }
 
+  function zoomInTransformScaleProperties(component) {
+    var properties = safeValue(function () { return component.properties; }, null);
+    var count = collectionCount(properties);
+    var property;
+    var text;
+    var genericProperty = null;
+    var heightProperty = null;
+    var widthProperty = null;
+    var i;
+    for (i = 0; i < count; i += 1) {
+      property = itemAt(properties, i);
+      text = zoomInPropertyText(property);
+      if (text.indexOf("scale") < 0 && text.indexOf("비율") < 0 && text.indexOf("スケール") < 0) continue;
+      if (text.indexOf("uniform") >= 0 || text.indexOf("균일") >= 0 || text.indexOf("縦横比") >= 0) continue;
+      if (text.indexOf("width") >= 0 || text.indexOf("폭") >= 0 || text.indexOf("너비") >= 0 || text.indexOf("幅") >= 0) {
+        widthProperty = widthProperty || property;
+      } else if (text.indexOf("height") >= 0 || text.indexOf("높이") >= 0 || text.indexOf("高さ") >= 0) {
+        heightProperty = heightProperty || property;
+      } else {
+        genericProperty = genericProperty || property;
+      }
+    }
+    if (heightProperty && widthProperty) return [heightProperty, widthProperty];
+    if (genericProperty) return [genericProperty];
+    if (heightProperty) return [heightProperty];
+    if (widthProperty) return [widthProperty];
+    return [];
+  }
+
   function zoomInTransformComponent(clip) {
     var components = safeValue(function () { return clip.components; }, null);
     var count = collectionCount(components);
@@ -7785,7 +8224,7 @@
     for (i = count - 1; i >= 0; i -= 1) {
       component = itemAt(components, i);
       text = zoomInComponentText(component);
-      if (text.indexOf("geometry2") >= 0 || text.indexOf("adbe transform") >= 0 || text.indexOf("transform") >= 0 || text.indexOf("변형") >= 0 || text.indexOf("トランスフォーム") >= 0) {
+      if (text.indexOf("geometry2") >= 0 || text.indexOf("adbe geometry") >= 0 || text.indexOf("adbe transform") >= 0 || text.indexOf("transform") >= 0 || text.indexOf("변형") >= 0 || text.indexOf("トランスフォーム") >= 0) {
         if (findZoomInProperty(component, "position") && findZoomInProperty(component, "scale")) {
           return component;
         }
@@ -9027,6 +9466,75 @@
       videoTrackIndex: videoTrackIndex,
       audioTrackIndex: audioTrackIndex,
       clip: clip ? clipSummary(clip, "video") : null
+    };
+  }
+
+  function createSubtitleGraphicTrack(action) {
+    var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence);
+    var requestedKey = String(firstValue(action || {}, ["sequenceKey"], "") || "");
+    var requestedID = String(firstValue(action || {}, ["sequenceID"], "") || "");
+    var items = action && isArray(action.items) ? action.items : [];
+    var videoTracks = safeValue(function () { return sequence.videoTracks; }, null);
+    var createdIndex;
+    var track;
+    var item;
+    var file;
+    var imported;
+    var projectItem;
+    var start;
+    var duration;
+    var clip;
+    var results = [];
+    var i;
+    if ((requestedKey && requestedKey !== identity.sequenceKey) || (requestedID && requestedID !== identity.sequenceID)) {
+      throw new Error("선택한 자막 시퀀스와 현재 활성 시퀀스가 다릅니다. 자막 탭에서 시퀀스를 다시 연결하세요.");
+    }
+    if (!items.length) {
+      throw new Error("그래픽으로 적용할 자막이 없습니다.");
+    }
+    if (items.length > 5000) {
+      throw new Error("한 번에 적용할 수 있는 그래픽 자막은 5,000개 이하입니다.");
+    }
+    createdIndex = createVideoTrackIfSupported(sequence, videoTracks);
+    videoTracks = safeValue(function () { return sequence.videoTracks; }, videoTracks);
+    track = itemAt(videoTracks, createdIndex);
+    if (!track || !track.overwriteClip) {
+      throw new Error("그래픽 자막을 넣을 새 비디오 트랙을 만들지 못했습니다.");
+    }
+    safeValue(function () {
+      track.name = trimText(action.trackName || "TF agent 서식 자막") || "TF agent 서식 자막";
+      return true;
+    }, false);
+    for (i = 0; i < items.length; i += 1) {
+      item = items[i] || {};
+      file = new File(String(item.path || ""));
+      if (!item.path || !file.exists) {
+        throw new Error("그래픽 자막 이미지 파일을 찾지 못했습니다: " + String(item.path || ""));
+      }
+      start = Math.max(0, numeric(item.start, 0));
+      duration = clampNumber(numeric(item.duration, 0), 0.1, 0.04, 24 * 60 * 60);
+      imported = importOrFindPath(item.path, true);
+      projectItem = imported.item;
+      setProjectItemDuration(projectItem, duration);
+      clip = track.overwriteClip(projectItem, ticksFromSeconds(start));
+      setClipDuration(clip, start, duration);
+      results.push({
+        path: String(item.path),
+        start: start,
+        duration: duration,
+        clip: clip ? clipSummary(clip, "video") : null
+      });
+    }
+    return {
+      type: "createSubtitleGraphicTrack",
+      sequenceKey: identity.sequenceKey,
+      sequenceID: identity.sequenceID,
+      sequenceName: identity.sequenceName,
+      videoTrackIndex: createdIndex,
+      trackName: safeValue(function () { return String(track.name || ""); }, "TF agent 서식 자막"),
+      count: results.length,
+      items: results
     };
   }
 
@@ -10436,6 +10944,32 @@
     };
   }
 
+  function captionTrackLabel(track, index) {
+    var name = safeValue(function () {
+      if (track && track.getName) {
+        return String(track.getName() || "");
+      }
+      return track && track.name !== undefined ? String(track.name || "") : "";
+    }, "");
+    return trimText(name) || ("Caption " + String(index + 1));
+  }
+
+  function captionEntriesFingerprint(entries) {
+    var source = isArray(entries) ? entries : [];
+    var hash = 2166136261;
+    var text = "";
+    var i;
+    var j;
+    for (i = 0; i < source.length; i += 1) {
+      text += String(source[i].start) + "|" + String(source[i].end) + "|" + String(source[i].text || "") + "\u001e";
+    }
+    for (j = 0; j < text.length; j += 1) {
+      hash ^= text.charCodeAt(j);
+      hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+    }
+    return String(source.length) + ":" + String(hash >>> 0);
+  }
+
   function readSequenceCaptions(payload) {
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
@@ -10446,9 +10980,12 @@
     var captions = [];
     var filteredCaptions = [];
     var errors = [];
+    var tracks = [];
     var track;
     var items;
     var entry;
+    var trackCaptions;
+    var filteredTrackCaptions;
     var i;
     var j;
     if (target) {
@@ -10469,6 +11006,8 @@
         sequenceTimebase: identity.sequenceTimebase,
         sequenceZeroPoint: identity.sequenceZeroPoint,
         sequenceEnd: identity.sequenceEnd,
+        captionTrackCount: 0,
+        tracks: [],
         target: target || null,
         filteredByTarget: !!target
       };
@@ -10484,12 +11023,36 @@
         errors.push("caption track " + i + " had no readable items");
         continue;
       }
+      trackCaptions = [];
       for (j = 0; j < items.length; j += 1) {
         entry = captionEntryFromTrackItem(items[j], i, j);
         if (entry) {
           captions.push(entry);
+          trackCaptions.push(entry);
         }
       }
+      trackCaptions.sort(function (a, b) {
+        return a.start === b.start ? a.end - b.end : a.start - b.start;
+      });
+      if (target) {
+        filteredTrackCaptions = [];
+        for (j = 0; j < trackCaptions.length; j += 1) {
+          if (trackCaptions[j].end > target.timelineStart && trackCaptions[j].start < target.timelineEnd) {
+            filteredTrackCaptions.push(trackCaptions[j]);
+          }
+        }
+        trackCaptions = filteredTrackCaptions;
+      }
+      for (j = 0; j < trackCaptions.length; j += 1) {
+        trackCaptions[j].index = j + 1;
+      }
+      tracks.push({
+        index: i,
+        name: captionTrackLabel(track, i),
+        captionCount: trackCaptions.length,
+        fingerprint: captionEntriesFingerprint(trackCaptions),
+        captions: trackCaptions
+      });
     }
     captions.sort(function (a, b) {
       return a.start === b.start ? a.end - b.end : a.start - b.start;
@@ -10515,6 +11078,7 @@
       captionTrackCount: count,
       captionCount: captions.length,
       captions: captions,
+      tracks: tracks,
       errors: errors,
       target: target || null,
       filteredByTarget: !!target,
@@ -11451,6 +12015,66 @@
     };
   }
 
+  function multicamNativeSequenceContext(sequence) {
+    var result = { detected: false, count: 0, names: [] };
+    var seen = {};
+    var trackGroups = [
+      safeValue(function () { return sequence && sequence.videoTracks ? sequence.videoTracks : null; }, null),
+      safeValue(function () { return sequence && sequence.audioTracks ? sequence.audioTracks : null; }, null)
+    ];
+    var projectItem;
+    var tracks;
+    var track;
+    var clips;
+    var clip;
+    var key;
+    var name;
+    var trackCount;
+    var clipCount;
+    var groupIndex;
+    var trackIndex;
+    var clipIndex;
+
+    function addNativeItem(item, fallbackName) {
+      if (!item || !projectItemBooleanFlag(item, "isMulticamClip")) {
+        return;
+      }
+      name = trimText(safeValue(function () { return String(item.name || fallbackName || "Native multicam clip"); }, fallbackName || "Native multicam clip"));
+      key = trimText(safeValue(function () { return String(item.nodeId || ""); }, "")) || name;
+      if (seen[key]) {
+        return;
+      }
+      seen[key] = true;
+      result.detected = true;
+      result.count += 1;
+      result.names.push(name || "Native multicam clip");
+    }
+
+    addNativeItem(safeValue(function () { return sequence && sequence.projectItem ? sequence.projectItem : null; }, null), safeValue(function () { return String(sequence.name || ""); }, ""));
+    for (groupIndex = 0; groupIndex < trackGroups.length; groupIndex += 1) {
+      tracks = trackGroups[groupIndex];
+      trackCount = collectionCount(tracks);
+      for (trackIndex = 0; trackIndex < trackCount; trackIndex += 1) {
+        track = itemAt(tracks, trackIndex);
+        clips = safeValue(function () { return track && track.clips ? track.clips : null; }, null);
+        clipCount = collectionCount(clips);
+        for (clipIndex = 0; clipIndex < clipCount; clipIndex += 1) {
+          clip = itemAt(clips, clipIndex);
+          projectItem = safeValue(function () { return clip && clip.projectItem ? clip.projectItem : null; }, null);
+          addNativeItem(projectItem, safeValue(function () { return String(clip.name || ""); }, ""));
+        }
+      }
+    }
+    return result;
+  }
+
+  function speakerCameraCutNativeWarning(context) {
+    if (!context || !context.detected) {
+      return "";
+    }
+    return "Adobe native multicam clips will be cut at their current angle. Internal native angle switching is not changed.";
+  }
+
   function listMulticamSequence(payload) {
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
@@ -11469,6 +12093,7 @@
       sequenceEnd: identity.sequenceEnd,
       sequenceFrameDuration: sequenceFrameDurationSeconds(sequence),
       name: identity.sequenceName,
+      nativeMulticam: multicamNativeSequenceContext(sequence),
       videoTracks: trackListContext(safeValue(function () { return sequence.videoTracks; }, null)),
       audioTracks: multicamAudioTrackListContext(sequence),
       ranges: {
@@ -11535,13 +12160,14 @@
     var audioTracks = multicamAudioTrackListContext(sequence).tracks;
     var audioIndexes = [];
     var result = [];
-    var seen = {};
+    var seenSpeakers = {};
+    var seenAudioTracks = {};
     var mapping;
     var speakerId;
     var speakerLabel;
     var videoTrackIndex;
     var audioTrackIndex;
-    var key;
+    var audioKey;
     var i;
     for (i = 0; i < audioTracks.length; i += 1) {
       audioIndexes.push(Number(audioTracks[i].index));
@@ -11564,11 +12190,15 @@
       if (videoTrackIndex >= videoCount || !multicamAudioTrackIndexExists(audioIndexes, audioTrackIndex)) {
         throw new Error("Multicam speaker mapping must use an existing video track and an audio track with a placed file audio clip.");
       }
-      key = multicamMappingKey({ videoTrackIndex: videoTrackIndex, audioTrackIndex: audioTrackIndex });
-      if (seen[key]) {
-        continue;
+      if (seenSpeakers[speakerId]) {
+        throw new Error("Each enabled Speaker Camera Cut mapping must use a unique speaker.");
       }
-      seen[key] = true;
+      audioKey = String(audioTrackIndex);
+      if (seenAudioTracks[audioKey]) {
+        throw new Error("Each enabled speaker must use a unique file-backed audio track. Choose a different microphone track before analysis or application.");
+      }
+      seenSpeakers[speakerId] = true;
+      seenAudioTracks[audioKey] = true;
       result.push({
         speakerId: speakerId,
         speakerLabel: speakerLabel,
@@ -11749,15 +12379,22 @@
   function analyzeMulticamSpeakers(payload) {
     var sequence = requireActiveSequence();
     var identity = ensureMulticamPayloadMatchesSequence(sequence, payload || {});
+    var nativeContext = multicamNativeSequenceContext(sequence);
+    var nativeWarning = speakerCameraCutNativeWarning(nativeContext);
     var sourceMode = String(firstValue(payload || {}, ["sourceMode"], "separateAudio") || "separateAudio");
     var requireDiarization = booleanValue(firstValue(payload || {}, ["requireDiarization"], false), false);
     var mappings = normalizeMulticamMappings(payload || {}, sequence);
     var range = multicamRangeFromPayload(sequence, payload || {});
     var segments;
+    var warnings;
     if (sourceMode === "diarization" || requireDiarization) {
       throw new Error("Speaker diarization setup is required before mixed-audio multicam analysis. Configure WhisperX diarization with the required GPU and Hugging Face token, then retry.");
     }
     segments = collectMulticamAudioSegments(sequence, mappings, range);
+    warnings = segments.length ? ["Client must run ffmpeg silence detection on these mapped audio track clips before cuts are applied."] : ["No audio clips matched the enabled speaker mappings."];
+    if (nativeWarning) {
+      warnings.push(nativeWarning);
+    }
     return {
       type: "analyzeMulticamSpeakers",
       sequenceKey: identity.sequenceKey,
@@ -11769,10 +12406,12 @@
       reviewRequired: true,
       gpuOnly: true,
       analysisMethod: "trackAudioCandidate",
+      nativeMulticam: nativeContext,
+      nativeMulticamPassthrough: nativeContext.detected,
       speakerMappings: mappings,
       segments: segments,
       engineStatus: segments.length ? "Mapped audio track clip candidates collected for ffmpeg audio activity analysis." : "No mapped audio track clip candidates were found in the selected range.",
-      warnings: segments.length ? ["Client must run ffmpeg silence detection on these mapped audio track clips before cuts are applied."] : ["No audio clips matched the enabled speaker mappings."]
+      warnings: warnings
     };
   }
 
@@ -11820,13 +12459,125 @@
         videoTrackIndex: mapping.videoTrackIndex,
         audioTrackIndex: mapping.audioTrackIndex,
         confidence: numeric(firstValue(segment, ["confidence"], 0), 0),
-        conflict: !!segment.conflict
+        conflict: !!segment.conflict,
+        reviewIndex: i
       });
     }
     if (!result.length) {
       throw new Error("No reviewed multicam segments were selected for application.");
     }
     return sortMulticamSegments(result);
+  }
+
+  function multicamExecutionWinner(candidates, previousWinner) {
+    var winner = candidates[0];
+    var candidate;
+    var score;
+    var winnerScore;
+    var i;
+    for (i = 1; i < candidates.length; i += 1) {
+      candidate = candidates[i];
+      score = Number(candidate.confidence || 0);
+      winnerScore = Number(winner.confidence || 0);
+      if (score > winnerScore + 0.000001) {
+        winner = candidate;
+      } else if (Math.abs(score - winnerScore) <= 0.000001) {
+        if (previousWinner && candidate.speakerId === previousWinner.speakerId && winner.speakerId !== previousWinner.speakerId) {
+          winner = candidate;
+        } else if ((!previousWinner || winner.speakerId !== previousWinner.speakerId) && candidate.reviewIndex < winner.reviewIndex) {
+          winner = candidate;
+        }
+      }
+    }
+    return winner;
+  }
+
+  function resolveMulticamExecutionSegments(reviewedSegments, frameDuration) {
+    var tolerance = Math.max(0.02, Number(frameDuration || 0.04));
+    var minimumSpan = Math.max(0.001, tolerance * 0.25);
+    var boundaries = [];
+    var unique = [];
+    var execution = [];
+    var candidates;
+    var distinctSpeakers;
+    var winner;
+    var previousWinner = null;
+    var intervalStart;
+    var intervalEnd;
+    var midpoint;
+    var last;
+    var value;
+    var resolvedConflictIntervals = 0;
+    var i;
+    var j;
+    for (i = 0; i < reviewedSegments.length; i += 1) {
+      boundaries.push(reviewedSegments[i].start);
+      boundaries.push(reviewedSegments[i].end);
+    }
+    boundaries.sort(function (a, b) { return a - b; });
+    for (i = 0; i < boundaries.length; i += 1) {
+      value = boundaries[i];
+      if (!unique.length || Math.abs(value - unique[unique.length - 1]) > tolerance) {
+        unique.push(value);
+      }
+    }
+    for (i = 0; i < unique.length - 1; i += 1) {
+      intervalStart = unique[i];
+      intervalEnd = unique[i + 1];
+      if (intervalEnd - intervalStart < minimumSpan) {
+        continue;
+      }
+      midpoint = intervalStart + ((intervalEnd - intervalStart) / 2);
+      candidates = [];
+      distinctSpeakers = {};
+      for (j = 0; j < reviewedSegments.length; j += 1) {
+        if (reviewedSegments[j].start <= midpoint + tolerance && reviewedSegments[j].end >= midpoint - tolerance) {
+          candidates.push(reviewedSegments[j]);
+          distinctSpeakers[reviewedSegments[j].speakerId] = true;
+        }
+      }
+      if (!candidates.length) {
+        previousWinner = null;
+        continue;
+      }
+      winner = multicamExecutionWinner(candidates, previousWinner);
+      if (candidates.length > 1) {
+        for (value in distinctSpeakers) {
+          if (distinctSpeakers.hasOwnProperty(value) && value !== winner.speakerId) {
+            resolvedConflictIntervals += 1;
+            break;
+          }
+        }
+      }
+      last = execution.length ? execution[execution.length - 1] : null;
+      if (last && last.speakerId === winner.speakerId && last.videoTrackIndex === winner.videoTrackIndex && last.audioTrackIndex === winner.audioTrackIndex && Math.abs(last.end - intervalStart) <= tolerance) {
+        last.end = intervalEnd;
+        last.timelineEnd = intervalEnd;
+      } else {
+        execution.push({
+          id: winner.id + "-resolved-" + i,
+          start: intervalStart,
+          end: intervalEnd,
+          timelineStart: intervalStart,
+          timelineEnd: intervalEnd,
+          speakerId: winner.speakerId,
+          speakerLabel: winner.speakerLabel,
+          videoTrackIndex: winner.videoTrackIndex,
+          audioTrackIndex: winner.audioTrackIndex,
+          confidence: winner.confidence,
+          conflict: candidates.length > 1
+        });
+      }
+      previousWinner = winner;
+    }
+    if (!execution.length) {
+      throw new Error("No executable multicam segments remained after overlap resolution.");
+    }
+    return {
+      segments: execution,
+      resolvedConflictIntervals: resolvedConflictIntervals,
+      resolutionPolicy: "confidenceThenContinuity"
+    };
   }
 
   function multicamTrackSet(mappings, editPolicy) {
@@ -11841,12 +12592,76 @@
     return set;
   }
 
-  function razorMulticamTracksAt(sequence, seconds, set) {
-    var timecode = timecodeForSequence(sequence, seconds);
-    var qeSequence;
+  function multicamBoundaryTolerance(sequence) {
+    return Math.max(0.02, Number(sequenceFrameDurationSeconds(sequence) || 0.04));
+  }
+
+  function preflightMulticamTrackLocks(sequence, set) {
+    var mediaTypes = ["video", "audio"];
+    var mediaType;
+    var tracks;
+    var track;
+    var state;
     var key;
-    var index;
-    var hits = 0;
+    var trackIndex;
+    var mediaIndex;
+    for (mediaIndex = 0; mediaIndex < mediaTypes.length; mediaIndex += 1) {
+      mediaType = mediaTypes[mediaIndex];
+      tracks = safeValue(function () {
+        return mediaType === "video" ? sequence.videoTracks : sequence.audioTracks;
+      }, null);
+      for (key in set[mediaType]) {
+        if (!set[mediaType].hasOwnProperty(key)) {
+          continue;
+        }
+        trackIndex = integerNumber(key, 0, 0, 9999);
+        track = itemAt(tracks, trackIndex);
+        if (!track) {
+          throw new Error("A mapped Speaker Camera Cut track is unavailable.");
+        }
+        state = autoEditSnapshotBooleanState(track, ["isLocked"], ["locked"]);
+        if (state.known && state.value) {
+          throw new Error("Mapped Speaker Camera Cut track " + (mediaType === "video" ? "V" : "A") + (trackIndex + 1) + " is locked. Unlock it before applying cuts.");
+        }
+      }
+    }
+  }
+
+  function multicamTrackBoundaryState(sequence, mediaType, trackIndex, seconds) {
+    var tracks = safeValue(function () {
+      return mediaType === "video" ? sequence.videoTracks : sequence.audioTracks;
+    }, null);
+    var track = itemAt(tracks, trackIndex);
+    var clips = safeValue(function () { return track && track.clips ? track.clips : null; }, null);
+    var count = collectionCount(clips);
+    var tolerance = multicamBoundaryTolerance(sequence);
+    var clip;
+    var start;
+    var end;
+    var i;
+    var state = { exists: false, needsCut: false };
+    for (i = 0; i < count; i += 1) {
+      clip = itemAt(clips, i);
+      start = timeSeconds(safeValue(function () { return clip && clip.start; }, null), NaN);
+      end = timeSeconds(safeValue(function () { return clip && clip.end; }, null), NaN);
+      if (isNaN(start) || isNaN(end)) {
+        continue;
+      }
+      if (Math.abs(start - seconds) <= tolerance || Math.abs(end - seconds) <= tolerance) {
+        state.exists = true;
+      }
+      if (start < seconds - tolerance && end > seconds + tolerance) {
+        state.needsCut = true;
+      }
+    }
+    if (state.exists) {
+      state.needsCut = false;
+    }
+    return state;
+  }
+
+  function multicamQeSequence() {
+    var qeSequence;
     safeValue(function () {
       if (app.enableQE) {
         app.enableQE();
@@ -11854,45 +12669,118 @@
       return true;
     }, false);
     qeSequence = safeValue(function () {
-      return qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
+      return typeof qe !== "undefined" && qe && qe.project && qe.project.getActiveSequence ? qe.project.getActiveSequence() : null;
     }, null);
     if (!qeSequence) {
-      throw new Error("Premiere QE timeline API is not available for multicam razor cuts.");
+      throw new Error("Premiere QE timeline API is not available for Speaker Camera Cut boundaries.");
     }
-    for (key in set.video) {
-      if (!set.video.hasOwnProperty(key)) {
-        continue;
-      }
-      index = integerNumber(key, 0, 0, 9999);
-      if (razorTrack(safeValue(function () { return qeSequence.getVideoTrackAt(index); }, null), timecode)) {
-        hits += 1;
+    return qeSequence;
+  }
+
+  function multicamQeTrack(qeSequence, mediaType, trackIndex) {
+    return safeValue(function () {
+      return mediaType === "video"
+        ? qeSequence.getVideoTrackAt(trackIndex)
+        : qeSequence.getAudioTrackAt(trackIndex);
+    }, null);
+  }
+
+  function prepareMulticamBoundaryList(sequence, boundaries, set) {
+    var result = {
+      uniqueBoundaries: boundaries.length,
+      existingBoundaries: 0,
+      skippedBoundaries: 0,
+      razorCuts: 0
+    };
+    var jobs = [];
+    var mediaTypes = ["video", "audio"];
+    var mediaType;
+    var state;
+    var key;
+    var trackIndex;
+    var qeSequence;
+    var qeTrack;
+    var refreshed;
+    var cut;
+    var boundaryIndex;
+    var mediaIndex;
+    var jobIndex;
+    for (boundaryIndex = 0; boundaryIndex < boundaries.length; boundaryIndex += 1) {
+      for (mediaIndex = 0; mediaIndex < mediaTypes.length; mediaIndex += 1) {
+        mediaType = mediaTypes[mediaIndex];
+        for (key in set[mediaType]) {
+          if (!set[mediaType].hasOwnProperty(key)) {
+            continue;
+          }
+          trackIndex = integerNumber(key, 0, 0, 9999);
+          state = multicamTrackBoundaryState(sequence, mediaType, trackIndex, boundaries[boundaryIndex]);
+          if (state.exists) {
+            result.existingBoundaries += 1;
+          } else if (state.needsCut) {
+            jobs.push({ mediaType: mediaType, trackIndex: trackIndex, seconds: boundaries[boundaryIndex], qeTrack: null });
+          } else {
+            result.skippedBoundaries += 1;
+          }
+        }
       }
     }
-    for (key in set.audio) {
-      if (!set.audio.hasOwnProperty(key)) {
-        continue;
+    if (!jobs.length) {
+      return result;
+    }
+    qeSequence = multicamQeSequence();
+    for (jobIndex = 0; jobIndex < jobs.length; jobIndex += 1) {
+      qeTrack = multicamQeTrack(qeSequence, jobs[jobIndex].mediaType, jobs[jobIndex].trackIndex);
+      if (!qeTrack || !qeTrack.razor) {
+        throw new Error("A mapped Speaker Camera Cut track is unavailable in the Premiere QE timeline.");
       }
-      index = integerNumber(key, 0, 0, 9999);
-      if (razorTrack(safeValue(function () { return qeSequence.getAudioTrackAt(index); }, null), timecode)) {
-        hits += 1;
+      jobs[jobIndex].qeTrack = qeTrack;
+    }
+    for (jobIndex = 0; jobIndex < jobs.length; jobIndex += 1) {
+      cut = razorTrack(jobs[jobIndex].qeTrack, timecodeForSequence(sequence, jobs[jobIndex].seconds));
+      refreshed = multicamTrackBoundaryState(sequence, jobs[jobIndex].mediaType, jobs[jobIndex].trackIndex, jobs[jobIndex].seconds);
+      if (!cut && !refreshed.exists) {
+        throw new Error("Premiere did not create the requested Speaker Camera Cut boundary.");
+      }
+      if (cut) {
+        result.razorCuts += 1;
+      } else {
+        result.existingBoundaries += 1;
       }
     }
-    if (!hits) {
-      throw new Error("No mapped multicam tracks were available for razor cuts.");
+    return result;
+  }
+
+  function multicamUniqueBoundaries(segments, range, frameDuration) {
+    var tolerance = Math.max(0.02, Number(frameDuration || 0.04));
+    var values = [];
+    var result = [];
+    var value;
+    var i;
+    for (i = 0; i < segments.length; i += 1) {
+      if (segments[i].start > range.start + tolerance && segments[i].start < range.end - tolerance) {
+        values.push(segments[i].start);
+      }
+      if (segments[i].end > range.start + tolerance && segments[i].end < range.end - tolerance) {
+        values.push(segments[i].end);
+      }
     }
-    return hits;
+    values.sort(function (a, b) { return a - b; });
+    for (i = 0; i < values.length; i += 1) {
+      value = values[i];
+      if (!result.length || Math.abs(value - result[result.length - 1]) > tolerance) {
+        result.push(value);
+      }
+    }
+    return result;
+  }
+
+  function razorMulticamTracksAt(sequence, seconds, set) {
+    return prepareMulticamBoundaryList(sequence, [seconds], set).razorCuts;
   }
 
   function razorMulticamMappedTracks(sequence, segment, set) {
-    var frameDuration = sequenceFrameDurationSeconds(sequence);
-    var hits = 0;
-    if (segment.start > frameDuration) {
-      hits += razorMulticamTracksAt(sequence, segment.start, set);
-    }
-    if (segment.end > segment.start + frameDuration) {
-      hits += razorMulticamTracksAt(sequence, segment.end, set);
-    }
-    return hits;
+    var boundaries = multicamUniqueBoundaries([segment], { start: 0, end: sequenceDurationEnd(sequence) }, sequenceFrameDurationSeconds(sequence));
+    return prepareMulticamBoundaryList(sequence, boundaries, set).razorCuts;
   }
 
   function collectMulticamTrackItems(sequence, mediaType, trackIndex, start, end) {
@@ -11955,23 +12843,44 @@
     return changed;
   }
 
-  function disableMulticamNonSpeakerClips(sequence, segment, mappings, stats) {
-    var seen = {};
+  function multicamDesiredTrackStates(segment, mappings, mediaType) {
+    var states = {};
     var mapping;
-    var disabled;
-    var changed;
+    var trackIndex;
+    var key;
     var i;
     for (i = 0; i < mappings.length; i += 1) {
       mapping = mappings[i];
-      disabled = mapping.speakerId !== segment.speakerId;
-      changed = disableMulticamTrackItems(sequence, "video", mapping.videoTrackIndex, segment.start, segment.end, disabled, seen);
-      if (disabled) {
-        stats.disabledClips += changed;
-      } else {
-        stats.enabledClips += changed;
+      trackIndex = mediaType === "video" ? mapping.videoTrackIndex : mapping.audioTrackIndex;
+      key = String(trackIndex);
+      if (!states.hasOwnProperty(key)) {
+        states[key] = false;
       }
-      if (stats.editPolicy === "switchVideoAndAudio") {
-        changed = disableMulticamTrackItems(sequence, "audio", mapping.audioTrackIndex, segment.start, segment.end, disabled, seen);
+      if (mapping.speakerId === segment.speakerId) {
+        states[key] = true;
+      }
+    }
+    return states;
+  }
+
+  function disableMulticamNonSpeakerClips(sequence, segment, mappings, stats) {
+    var seen = {};
+    var mediaTypes = stats.editPolicy === "switchVideoAndAudio" ? ["video", "audio"] : ["video"];
+    var states;
+    var mediaType;
+    var disabled;
+    var changed;
+    var key;
+    var mediaIndex;
+    for (mediaIndex = 0; mediaIndex < mediaTypes.length; mediaIndex += 1) {
+      mediaType = mediaTypes[mediaIndex];
+      states = multicamDesiredTrackStates(segment, mappings, mediaType);
+      for (key in states) {
+        if (!states.hasOwnProperty(key)) {
+          continue;
+        }
+        disabled = !states[key];
+        changed = disableMulticamTrackItems(sequence, mediaType, integerNumber(key, 0, 0, 9999), segment.start, segment.end, disabled, seen);
         if (disabled) {
           stats.disabledClips += changed;
         } else {
@@ -11981,38 +12890,111 @@
     }
   }
 
+  function multicamVisibilitySnapshot(sequence, set, range) {
+    var mediaTypes = ["video", "audio"];
+    var snapshot = [];
+    var seen = {};
+    var mediaType;
+    var items;
+    var item;
+    var key;
+    var trackKey;
+    var trackIndex;
+    var mediaIndex;
+    var itemIndex;
+    for (mediaIndex = 0; mediaIndex < mediaTypes.length; mediaIndex += 1) {
+      mediaType = mediaTypes[mediaIndex];
+      for (trackKey in set[mediaType]) {
+        if (!set[mediaType].hasOwnProperty(trackKey)) {
+          continue;
+        }
+        trackIndex = integerNumber(trackKey, 0, 0, 9999);
+        items = collectMulticamTrackItems(sequence, mediaType, trackIndex, range.start, range.end);
+        for (itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
+          item = items[itemIndex];
+          key = item.mediaType + ":" + item.trackIndex + ":" + item.clipIndex + ":" + Math.round(item.start * 1000) + ":" + Math.round(item.end * 1000);
+          if (seen[key]) {
+            continue;
+          }
+          seen[key] = true;
+          snapshot.push({ clip: item.clip, disabled: !!safeValue(function () { return item.clip.disabled; }, false) });
+        }
+      }
+    }
+    return snapshot;
+  }
+
+  function restoreMulticamVisibility(snapshot) {
+    var errors = [];
+    var i;
+    for (i = 0; i < snapshot.length; i += 1) {
+      try {
+        snapshot[i].clip.disabled = snapshot[i].disabled;
+      } catch (error) {
+        errors.push(String(error));
+      }
+    }
+    return errors;
+  }
+
   function applyMulticamCutPlan(payload) {
     var sequence = requireActiveSequence();
     var identity = ensureMulticamPayloadMatchesSequence(sequence, payload || {});
-    var mappings = normalizeMulticamMappings(payload || {}, sequence);
-    var range = multicamRangeFromPayload(sequence, payload || {});
-    var segments = normalizeMulticamReviewedSegments(payload || {}, mappings, range);
+    var nativeContext = multicamNativeSequenceContext(sequence);
+    var mappings;
+    var range;
+    var reviewedSegments;
+    var resolution;
+    var segments;
     var editPolicy = String(firstValue(payload || {}, ["editPolicy"], "videoOnly") || "videoOnly");
-    var trackSet = multicamTrackSet(mappings, editPolicy);
-    var stats = {
+    var trackSet;
+    var boundaries;
+    var prepared;
+    var snapshot;
+    var rollbackErrors;
+    var stats;
+    var i;
+    if (editPolicy !== "videoOnly" && editPolicy !== "switchVideoAndAudio") {
+      throw new Error("Unsupported Speaker Camera Cut edit policy. Use videoOnly or switchVideoAndAudio.");
+    }
+    mappings = normalizeMulticamMappings(payload || {}, sequence);
+    range = multicamRangeFromPayload(sequence, payload || {});
+    reviewedSegments = normalizeMulticamReviewedSegments(payload || {}, mappings, range);
+    resolution = resolveMulticamExecutionSegments(reviewedSegments, sequenceFrameDurationSeconds(sequence));
+    segments = resolution.segments;
+    trackSet = multicamTrackSet(mappings, editPolicy);
+    preflightMulticamTrackLocks(sequence, trackSet);
+    boundaries = multicamUniqueBoundaries(segments, range, sequenceFrameDurationSeconds(sequence));
+    prepared = prepareMulticamBoundaryList(sequence, boundaries, trackSet);
+    stats = {
       type: "applyMulticamCutPlan",
       sequenceKey: identity.sequenceKey,
       sequenceID: identity.sequenceID,
       sequenceName: identity.sequenceName,
       editPolicy: editPolicy,
       audioPreserved: editPolicy === "videoOnly",
-      requestedSegments: segments.length,
+      nativeMulticam: nativeContext,
+      nativeMulticamPassthrough: nativeContext.detected,
+      requestedSegments: reviewedSegments.length,
+      reviewedSegments: reviewedSegments.length,
+      executionSegments: segments.length,
+      resolvedConflictIntervals: resolution.resolvedConflictIntervals,
+      resolutionPolicy: resolution.resolutionPolicy,
       appliedSegments: 0,
       failedSegments: 0,
       disabledClips: 0,
       enabledClips: 0,
-      razorCuts: 0,
+      uniqueBoundaries: prepared.uniqueBoundaries,
+      existingBoundaries: prepared.existingBoundaries,
+      skippedBoundaries: prepared.skippedBoundaries,
+      razorCuts: prepared.razorCuts,
       errors: [],
       results: [],
       analysisMeta: payload && payload.analysisMeta ? payload.analysisMeta : {}
     };
-    var i;
-    if (editPolicy !== "videoOnly" && editPolicy !== "switchVideoAndAudio") {
-      throw new Error("Unsupported multicam edit policy. Use videoOnly or switchVideoAndAudio.");
-    }
-    for (i = 0; i < segments.length; i += 1) {
-      try {
-        stats.razorCuts += razorMulticamMappedTracks(sequence, segments[i], trackSet);
+    snapshot = multicamVisibilitySnapshot(sequence, trackSet, range);
+    try {
+      for (i = 0; i < segments.length; i += 1) {
         disableMulticamNonSpeakerClips(sequence, segments[i], mappings, stats);
         stats.appliedSegments += 1;
         stats.results.push({
@@ -12024,17 +13006,10 @@
           videoTrackIndex: segments[i].videoTrackIndex,
           audioTrackIndex: segments[i].audioTrackIndex
         });
-      } catch (segmentError) {
-        stats.failedSegments += 1;
-        stats.errors.push({
-          segmentId: segments[i].id,
-          index: i,
-          error: String(segmentError)
-        });
       }
-    }
-    if (!stats.appliedSegments && stats.errors.length) {
-      throw new Error(stats.errors[0].error);
+    } catch (applyError) {
+      rollbackErrors = restoreMulticamVisibility(snapshot);
+      throw new Error("Speaker Camera Cut visibility application failed: " + String(applyError) + (rollbackErrors.length ? " Visibility rollback also failed: " + rollbackErrors[0] : " Clip visibility was restored."));
     }
     return stats;
   }
@@ -15878,6 +16853,9 @@
     if (type === "createCaptionTrack") {
       return createCaptionTrack(action);
     }
+    if (type === "createSubtitleGraphicTrack") {
+      return createSubtitleGraphicTrack(action);
+    }
     if (type === "setSequenceInOut") {
       return setSequenceInOut(action);
     }
@@ -16397,9 +17375,25 @@
       }
     },
 
-    inspectMaskToMotionTarget: function () {
+    inspectMaskToMotionTarget: function (jsonString) {
       try {
-        return ok(inspectMaskToMotionTarget());
+        return ok(inspectMaskToMotionTarget(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    listMaskToMotionLayerTargets: function (jsonString) {
+      try {
+        return ok(listMaskToMotionLayerTargets(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    saveMaskToMotionProject: function () {
+      try {
+        return ok(saveMaskToMotionProject());
       } catch (error) {
         return fail(error);
       }
@@ -16408,6 +17402,22 @@
     applyMaskToMotionPosition: function (jsonString) {
       try {
         return ok(applyMaskToMotionPosition(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    applyMaskToMotion: function (jsonString) {
+      try {
+        return ok(applyMaskToMotion(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    setMaskToMotionTargetSelection: function (jsonString) {
+      try {
+        return ok(setMaskToMotionTargetSelection(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

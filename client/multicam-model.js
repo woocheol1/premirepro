@@ -113,7 +113,7 @@
     if (!audioIndexes.length || !videoIndexes.length) {
       return 0;
     }
-    return Math.min(audioIndexes.length, videoIndexes.length);
+    return audioIndexes.length;
   }
 
   function defaultSpeakerMappingsForContext(context) {
@@ -129,7 +129,7 @@
       mappings.push({
         speakerId: "speaker-" + (i + 1),
         speakerLabel: speakerLabelForIndex(i),
-        videoTrackIndex: videoIndexes[i],
+        videoTrackIndex: videoIndexes[i % videoIndexes.length],
         audioTrackIndex: audioIndexes[i],
         enabled: true
       });
@@ -142,7 +142,6 @@
     var source = mappings && mappings.length ? mappings : [];
     var result = [];
     var usedAudio = {};
-    var usedVideo = {};
     var defaults;
     var item;
     var i;
@@ -152,15 +151,13 @@
         item = source[i] || {};
         result.push(item);
         usedAudio[String(item.audioTrackIndex)] = true;
-        usedVideo[String(item.videoTrackIndex)] = true;
       }
     }
     defaults = defaultSpeakerMappingsForContext(nextContext);
     for (i = 0; i < defaults.length; i += 1) {
-      if (!usedAudio[String(defaults[i].audioTrackIndex)] && !usedVideo[String(defaults[i].videoTrackIndex)]) {
+      if (!usedAudio[String(defaults[i].audioTrackIndex)]) {
         result.push(defaults[i]);
         usedAudio[String(defaults[i].audioTrackIndex)] = true;
-        usedVideo[String(defaults[i].videoTrackIndex)] = true;
       }
     }
     return normalizeSpeakerMappings(result, nextContext);
@@ -171,8 +168,6 @@
     var hasTrackContext = hasTrackGroup(context, "video") || hasTrackGroup(context, "audio");
     var capacity = hasTrackContext ? speakerMappingCapacity(context) : source.length;
     var result = [];
-    var usedAudio = {};
-    var usedVideo = {};
     var item;
     var speakerId;
     var label;
@@ -186,16 +181,8 @@
       item = source[i] || {};
       videoTrackIndex = parsedTrackIndex(item.videoTrackIndex, i);
       audioTrackIndex = parsedTrackIndex(item.audioTrackIndex, i);
-      if (hasTrackContext) {
-        if (!trackIndexExists(context, "video", videoTrackIndex) || !trackIndexExists(context, "audio", audioTrackIndex)) {
-          continue;
-        }
-        if (usedVideo[String(videoTrackIndex)] || usedAudio[String(audioTrackIndex)]) {
-          continue;
-        }
-        if (result.length >= capacity) {
-          break;
-        }
+      if (hasTrackContext && (!trackIndexExists(context, "video", videoTrackIndex) || !trackIndexExists(context, "audio", audioTrackIndex))) {
+        continue;
       }
       label = trimText(item.speakerLabel || item.label || item.name) || speakerLabelForIndex(i);
       speakerId = trimText(item.speakerId || item.id) || "speaker-" + (i + 1);
@@ -206,8 +193,38 @@
         audioTrackIndex: hasTrackContext ? audioTrackIndex : integerValue(item.audioTrackIndex, i, 0, 999),
         enabled: item.enabled === false ? false : true
       });
-      usedVideo[String(videoTrackIndex)] = true;
-      usedAudio[String(audioTrackIndex)] = true;
+    }
+    return result;
+  }
+
+  function speakerMappingConflicts(mappings) {
+    var source = mappings && mappings.length ? mappings : [];
+    var groups = {};
+    var order = [];
+    var result = [];
+    var item;
+    var key;
+    var i;
+    for (i = 0; i < source.length; i += 1) {
+      item = source[i] || {};
+      if (item.enabled === false) {
+        continue;
+      }
+      key = String(parsedTrackIndex(item.audioTrackIndex, i));
+      if (!groups[key]) {
+        groups[key] = {
+          type: "duplicateAudioTrack",
+          audioTrackIndex: parsedTrackIndex(item.audioTrackIndex, i),
+          speakerIds: []
+        };
+        order.push(key);
+      }
+      groups[key].speakerIds.push(trimText(item.speakerId || item.id) || "speaker-" + (i + 1));
+    }
+    for (i = 0; i < order.length; i += 1) {
+      if (groups[order[i]].speakerIds.length > 1) {
+        result.push(groups[order[i]]);
+      }
     }
     return result;
   }
@@ -216,20 +233,25 @@
     var current = normalizeSpeakerMappings(mappings, context);
     var audioIndexes = trackIndexes(context, "audio");
     var videoIndexes = trackIndexes(context, "video");
-    var limit = Math.min(audioIndexes.length, videoIndexes.length);
     var usedAudio = {};
-    var usedVideo = {};
+    var speakerNumber = current.length + 1;
+    var videoTrackIndex;
     var i;
+    if (!videoIndexes.length) {
+      return null;
+    }
     for (i = 0; i < current.length; i += 1) {
       usedAudio[String(current[i].audioTrackIndex)] = true;
-      usedVideo[String(current[i].videoTrackIndex)] = true;
     }
-    for (i = 0; i < limit; i += 1) {
-      if (!usedAudio[String(audioIndexes[i])] && !usedVideo[String(videoIndexes[i])]) {
+    for (i = 0; i < audioIndexes.length; i += 1) {
+      if (!usedAudio[String(audioIndexes[i])]) {
+        videoTrackIndex = videoIndexes.indexOf(audioIndexes[i]) !== -1
+          ? audioIndexes[i]
+          : videoIndexes[i % videoIndexes.length];
         return {
-          speakerId: "speaker-" + (i + 1),
-          speakerLabel: speakerLabelForIndex(i),
-          videoTrackIndex: videoIndexes[i],
+          speakerId: "speaker-" + speakerNumber,
+          speakerLabel: speakerLabelForIndex(speakerNumber - 1),
+          videoTrackIndex: videoTrackIndex,
           audioTrackIndex: audioIndexes[i],
           enabled: true
         };
@@ -352,6 +374,7 @@
     GPU_ONLY: GPU_ONLY,
     speakerMappingCapacity: speakerMappingCapacity,
     normalizeSpeakerMappings: normalizeSpeakerMappings,
+    speakerMappingConflicts: speakerMappingConflicts,
     reconcileSpeakerMappingsForContext: reconcileSpeakerMappingsForContext,
     nextSpeakerMappingForContext: nextSpeakerMappingForContext,
     buildAnalyzePayload: buildAnalyzePayload,

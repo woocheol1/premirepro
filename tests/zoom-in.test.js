@@ -43,12 +43,13 @@ test("Zoom/In clamps capped pan positions so the scaled frame never exposes empt
   assert.equal(bottomRight.positionY, 0.25);
 });
 
-test("Zoom/In tab exposes frame targeting controls and localized navigation", () => {
+test("Zoom/In keeps frame targeting controls while its navigation tab is hidden", () => {
   const html = read("client/index.html");
   const client = read("client/index.js");
   const i18n = read("client/i18n.js");
 
-  assert.match(html, /id="zoomInToolButton"/);
+  assert.doesNotMatch(html, /id="zoomInToolButton"/);
+  assert.match(html, /<!-- Zoom\/In 탭은 현재 숨김 처리되었습니다\. 기능 코드는 유지합니다\. -->/);
   assert.match(html, /id="zoomInPreviewStage"/);
   assert.match(html, /data-zoom-mode="in"/);
   assert.match(html, /data-zoom-mode="out"/);

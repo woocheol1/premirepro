@@ -1,0 +1,10 @@
+diff --git a/tests/license-settings-ui.test.js b/tests/license-settings-ui.test.js
+--- a/tests/license-settings-ui.test.js
++++ b/tests/license-settings-ui.test.js
+@@ -151,5 +151,5 @@
+   assert.match(styles, /\.license-settings-card\s*\{[\s\S]*max-width:\s*620px/);
+   assert.match(styles, /\.license-pairing-form\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(160px,\s*0\.72fr\)/);
+   assert.match(styles, /\.license-settings-card\s+(?:button|input|select):focus-visible/);
+-  assert.match(styles, /@media \(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
++  assert.match(styles, /@media (?:screen and )?\(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+ });

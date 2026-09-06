@@ -1,0 +1,10 @@
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -41,7 +41,7 @@
+ const unpaired = {
+   ok: true,
+   result: {
+-    state: 'UNPAIRED',
++    state: 'UNLINKED',
+     backendConfigured: true,

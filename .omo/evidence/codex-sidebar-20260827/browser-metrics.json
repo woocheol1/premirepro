@@ -1,0 +1,44 @@
+{
+  "requiredIds": [
+    "frameAiToolButton",
+    "autoEditToolButton",
+    "videoAnalysisToolButton"
+  ],
+  "referenceTooltipLines": [
+    "Frame AI",
+    "\ud604\uc7ac \ud504\ub808\uc784\uc744 AI \uc774\ubbf8\uc9c0\ub85c \uc0dd\uc131\ud574 \ud504\ub85c\uc81d\ud2b8\uc640 \ud0c0\uc784\ub77c\uc778\uc5d0 \ucd94\uac00\ud569\ub2c8\ub2e4."
+  ],
+  "frameTooltipLines": [
+    "GPT \uc5f0\uacb0 \ud544\uc694",
+    "Frame AI",
+    "\ud604\uc7ac \ud504\ub808\uc784\uc744 AI \uc774\ubbf8\uc9c0\ub85c \uc0dd\uc131\ud574 \ud504\ub85c\uc81d\ud2b8\uc640 \ud0c0\uc784\ub77c\uc778\uc5d0 \ucd94\uac00\ud569\ub2c8\ub2e4."
+  ],
+  "requirementMatchesLocale": true,
+  "frameStyles": {
+    "borderColor": "rgba(86, 199, 216, 0.46)",
+    "backgroundColor": "rgba(86, 199, 216, 0.08)",
+    "boxShadow": "rgb(86, 199, 216) 3px 0px 0px 0px inset"
+  },
+  "localTooltipLines": [
+    "\ubb34\uc74c \uc81c\uac70",
+    "\uc624\ub514\uc624\uc758 \ubb34\uc74c \uad6c\uac04\uc744 \ucc3e\uc544 \ud0c0\uc784\ub77c\uc778\uc5d0\uc11c \uc790\ub3d9\uc73c\ub85c \uc81c\uac70\ud569\ub2c8\ub2e4."
+  ],
+  "localTooltipHasRequirement": false,
+  "focusTooltipLines": [
+    "GPT \uc5f0\uacb0 \ud544\uc694",
+    "\ubd84\uc11d",
+    "\uc601\uc0c1 \ud30c\uc77c\uacfc \ud3f4\ub354\ub97c \ud504\ub808\uc784 \ub2e8\uc704\ub85c \ubd84\uc11d\ud558\uace0 \uc758\ubbf8 \uc7a5\uba74\uc744 \ubc14\ub85c \uc7ac\uc0dd\ud569\ub2c8\ub2e4."
+  ],
+  "focusRequirementFirst": true,
+  "collapsedFrameStyles": {
+    "width": 42,
+    "boxShadow": "rgb(86, 199, 216) 3px 0px 0px 0px inset"
+  },
+  "activeStyles": {
+    "active": true,
+    "borderColor": "rgba(255, 176, 58, 0.42)",
+    "backgroundColor": "rgb(36, 40, 41)",
+    "boxShadow": "rgb(86, 199, 216) 3px 0px 0px 0px inset",
+    "iconColor": "rgb(255, 176, 58)"
+  }
+}

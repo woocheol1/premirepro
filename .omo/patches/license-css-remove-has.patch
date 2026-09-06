@@ -1,0 +1,16 @@
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -14204,12 +14204,7 @@
+ .license-web-actions {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 8px;
+ }
+ 
+-.license-web-actions:empty,
+-.license-web-actions:has(> button[hidden]:only-child) {
+-  display: none;
+-}
+-
+ .license-settings-status {

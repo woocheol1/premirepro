@@ -1,0 +1,12 @@
+diff --git a/tests/license-settings-ui.test.js b/tests/license-settings-ui.test.js
+--- a/tests/license-settings-ui.test.js
++++ b/tests/license-settings-ui.test.js
+@@ -149,7 +149,7 @@
+ test("Given account settings styles, When the panel narrows, Then controls stack without overflow and retain focus states", () => {
+   assert.match(styles, /\.license-settings-card\s*\{[\s\S]*border:\s*1px solid var\(--line\)/);
+   assert.match(styles, /\.license-state-badge\[data-state="ACTIVE_ONLINE"\][\s\S]*var\(--green\)/);
+   assert.match(styles, /\.license-settings-actions[^}]*display:\s*grid/);
+   assert.match(styles, /\.license-settings-card[^}]*:focus-visible|\.license-settings-card[\s\S]*focus-visible/);
+-  assert.match(styles, /@media \(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
++  assert.match(styles, /@media (?:screen and )?\(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+ });

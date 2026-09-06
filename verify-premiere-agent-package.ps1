@@ -40,9 +40,7 @@ $requiredFiles = @(
   "client\tts-text-model.js",
   "host\index.jsx",
   "native\TFZoomEffect.prm",
-  "install-premiere-agent.cmd",
   "install-premiere-agent.ps1",
-  "setup-tf-agent.cmd",
   "setup-tf-agent.ps1",
   "install-bundled-runtime.ps1",
   "runtime-common.ps1",
@@ -72,6 +70,8 @@ $forbiddenPackageEntries = @(
   "tests",
   "harnesses",
   "dist",
+  "install-premiere-agent.cmd",
+  "setup-tf-agent.cmd",
   "uninstall-premiere-agent.cmd",
   "uninstall-premiere-agent.ps1"
 )
@@ -219,8 +219,8 @@ function Assert-NoSensitivePayload {
   $blockedExtensions = @(".key", ".pem", ".pfx", ".p12", ".lic")
   $textExtensions = @(".ps1", ".cmd", ".js", ".jsx", ".html", ".css", ".xml", ".md", ".json", ".py", ".txt")
   $rootPrefix = $Root.TrimEnd("\", "/") + "\"
-  $openAiProjectKeyPattern = 'sk-' + 'proj-' + '[A-Za-z0-9_-]{20,}'
-  $openAiKeyPattern = 'sk-' + '[A-Za-z0-9_-]{20,}'
+  $openAiProjectKeyPattern = '(?<![A-Za-z0-9_])' + 'sk-' + 'proj-' + '[A-Za-z0-9_-]{20,}'
+  $openAiKeyPattern = '(?<![A-Za-z0-9_])' + 'sk-' + '[A-Za-z0-9_-]{20,}'
   $windowsUserPathPattern = '(?<![A-Za-z0-9])C:' + '\\Users\\(?!<)'
   $macUserPathPattern = '(?<![A-Za-z0-9.])/' + 'Users/(?!<)'
   $linuxUserPathPattern = '(?<![A-Za-z0-9.])/' + 'home/(?!<)'

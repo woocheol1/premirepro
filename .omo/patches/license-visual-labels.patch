@@ -1,0 +1,14 @@
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -139,7 +139,7 @@
+   await page.fill('#licensePairingCodeInput', 'PAIR-1234-SECURE');
+   await page.fill('#licenseDeviceNameInput', '회사 편집실');
+   await page.click('#licensePairButton');
+-  await expect(page.locator('#licenseStateBadge')).toHaveText('온라인 연결');
++  await expect(page.locator('#licenseStateBadge')).toHaveText('온라인 연결됨');
+@@ -151,7 +151,7 @@
+ 
+   await page.click('#licenseRefreshButton');
+-  await expect(page.locator('#licenseStateBadge')).toHaveText('오프라인 허용');
++  await expect(page.locator('#licenseStateBadge')).toHaveText('오프라인 임시 사용');

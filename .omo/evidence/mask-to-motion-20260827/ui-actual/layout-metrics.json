@@ -1,0 +1,132 @@
+[
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 1050,
+    "rootClientHeight": 1050,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": ".mask-to-motion-target",
+        "clientWidth": 184,
+        "scrollWidth": 247,
+        "minWidth": "0px",
+        "whiteSpace": "normal"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": false,
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-actual\\idle-360x760.png",
+    "bytes": 40932
+  },
+  {
+    "viewportWidth": 900,
+    "documentWidth": 900,
+    "rootClientWidth": 772,
+    "rootScrollWidth": 772,
+    "rootScrollHeight": 760,
+    "rootClientHeight": 760,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 158,
+        "scrollWidth": 171,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-actual\\ready-900x760.png",
+    "bytes": 64404
+  },
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 1051,
+    "rootClientHeight": 1051,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": ".mask-to-motion-target",
+        "clientWidth": 184,
+        "scrollWidth": 210,
+        "minWidth": "0px",
+        "whiteSpace": "normal"
+      },
+      {
+        "node": "#maskToMotionTrackingMode",
+        "clientWidth": 86,
+        "scrollWidth": 98,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 87,
+        "scrollWidth": 171,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-actual\\ready-top-360x760.png",
+    "bytes": 43754
+  },
+  {
+    "viewportWidth": 360,
+    "documentWidth": 360,
+    "rootClientWidth": 260,
+    "rootScrollWidth": 260,
+    "rootScrollHeight": 1051,
+    "rootClientHeight": 1051,
+    "clippedControls": [],
+    "overflowNodes": [
+      {
+        "node": ".mask-to-motion-target",
+        "clientWidth": 184,
+        "scrollWidth": 210,
+        "minWidth": "0px",
+        "whiteSpace": "normal"
+      },
+      {
+        "node": "#maskToMotionTrackingMode",
+        "clientWidth": 86,
+        "scrollWidth": 98,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "node": "#maskToMotionOutputSummary",
+        "clientWidth": 87,
+        "scrollWidth": 171,
+        "minWidth": "auto",
+        "whiteSpace": "nowrap"
+      }
+    ],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-actual\\ready-bottom-360x760.png",
+    "bytes": 48357
+  },
+  {
+    "viewportWidth": 420,
+    "documentWidth": 420,
+    "rootClientWidth": 320,
+    "rootScrollWidth": 320,
+    "rootScrollHeight": 1116,
+    "rootClientHeight": 1116,
+    "clippedControls": [],
+    "overflowNodes": [],
+    "koreanWordSplits": [],
+    "enabledPrimary": true,
+    "path": "F:\\CursorDevelopment\\app\\premirepro\\.omo\\evidence\\mask-to-motion-20260827\\ui-actual\\perspective-420x760.png",
+    "bytes": 50303
+  }
+]

@@ -1,0 +1,46 @@
+diff --git a/client/license-settings.js b/client/license-settings.js
+--- a/client/license-settings.js
++++ b/client/license-settings.js
+@@ -126,7 +126,7 @@
+       if (elements.licenseDeviceNameInput && value.deviceName && !connected) {
+         elements.licenseDeviceNameInput.value = value.deviceName;
+       }
+-      if (elements.licensePairingForm) { elements.licensePairingForm.hidden = connected; }
++      if (elements.licensePairingForm) { elements.licensePairingForm.hidden = false; }
+       if (elements.licenseMetadata) { elements.licenseMetadata.hidden = !connected; }
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -14133,6 +14133,16 @@
+ .license-pairing-form[hidden] {
+   display: none;
+ }
+ 
++.license-settings-section[data-state="ACTIVE_ONLINE"] .license-pairing-code-field,
++.license-settings-section[data-state="ACTIVE_ONLINE"] .license-device-name-field,
++.license-settings-section[data-state="ACTIVE_ONLINE"] #licensePairButton,
++.license-settings-section[data-state="ACTIVE_OFFLINE"] .license-pairing-code-field,
++.license-settings-section[data-state="ACTIVE_OFFLINE"] .license-device-name-field,
++.license-settings-section[data-state="ACTIVE_OFFLINE"] #licensePairButton {
++  display: none;
++}
++
+ .license-pairing-form .field {
+   min-width: 0;
+ }
+diff --git a/tests/license-settings-ui.test.js b/tests/license-settings-ui.test.js
+--- a/tests/license-settings-ui.test.js
++++ b/tests/license-settings-ui.test.js
+@@ -144,7 +144,8 @@
+   });
+   assert.equal(harness.elements.licenseSettingsRoot.dataset.state, "ACTIVE_ONLINE");
+-  assert.equal(harness.elements.licensePairingForm.hidden, true);
++  assert.equal(harness.elements.licensePairingForm.hidden, false);
++  assert.equal(harness.elements.licenseRefreshButton.hidden, false);
+   assert.equal(JSON.stringify(harness.elements).includes("opaque-device-session"), false);
+@@ -152,6 +153,7 @@
+   assert.match(styles, /\.license-settings-actions[^}]*display:\s*grid/);
+   assert.match(styles, /\.license-settings-card[^}]*:focus-visible|\.license-settings-card[\s\S]*focus-visible/);
+   assert.match(styles, /\.license-pairing-form\[hidden\]\s*\{[^}]*display:\s*none/);
++  assert.match(styles, /data-state="ACTIVE_ONLINE"[\s\S]*#licensePairButton[\s\S]*display:\s*none/);
+   assert.match(styles, /@media (?:screen and )?\(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);

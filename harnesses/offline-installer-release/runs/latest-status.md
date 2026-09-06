@@ -4,43 +4,45 @@ Use this file only for long-running, multi-session, or Goal-driven runs. Short r
 
 ## Current Goal
 
-Use one distributable offline ZIP containing a complete no-download Inno setup set as the default for TF-agent 0.1.10 and all future public installer runs.
+Validate and publish the TF-agent 0.1.11 installer candidate as one complete no-download ZIP containing an Inno setup EXE and all adjacent numbered BIN slices.
 
 ## Completed
 
 - Retained the complete runtime pack: 26,544 files and 9,607,729,534 installed bytes.
-- Added Inno DiskSpanning support with a 2,100,000,000-byte slice ceiling.
-- Added a split offline installer builder that verifies every runtime file, builds the installer set, creates a ZIP64 archive, and checks all entry names, sizes, and hashes.
-- Passed the 45-test installer/runtime contract suite and parsed all four changed PowerShell entry points.
-- Built `dist/release/TF-agent-0.1.10-offline-setup.zip` as the only public artifact.
-- Verified the ZIP contains exactly one setup EXE and three BIN slices.
+- Verified every runtime file against pack ID `ed698c49ec33104f19c730f4699ef4a327801d044df607fb00dbcf13b3470d0e`.
+- Passed the 47-test installer/runtime contract suite, the 50-test Premiere effects/preset suite, and PowerShell parsing for all 18 root scripts.
+- Corrected the package secret scanner so safe `mask-*` and `task-*` identifiers are not mistaken for standalone OpenAI keys; added a regression test and reverified the staging package.
+- Built `dist/release/TF-agent-0.1.11-offline-setup.zip` as the only public artifact with a 2,100,000,000-byte Inno slice ceiling.
+- Verified the ZIP contains exactly one setup EXE and three required BIN slices.
 - Extracted the public ZIP and reverified all four files against `installer-set-manifest.json`.
-- Removed duplicate internal installer/QA outputs and obsolete size-audit slices, reclaiming 17,643,554,371 bytes; retained the runtime pack, wheelhouse, native output, and public ZIP.
-- Updated `AGENTS.md` and the complete offline-installer harness so future standard builds run `build-offline-split-installer.ps1` and publish only `TF-agent-<version>-offline-setup.zip`.
-- Updated README/distribution guidance and regression tests to require whole-ZIP extraction, adjacent BIN slices, and setup-EXE-only execution.
+- Probed the retained bundled Codex, FFmpeg, ffprobe, Python, WhisperX, Supertonic, cloud compression dependencies, and actual U2Net Cutout processing.
+- Recorded the full run in `runs/2026-08-29-0.1.11-offline-spanned-build/run-artifact.md`.
 
 ## Remaining
 
-- Approve UAC and complete the elevated install.
-- Observe final component state after setup, then perform reinstall-preservation and uninstall lifecycle QA.
-- Prove no-download behavior with an actually disconnected-machine run before declaring a full offline release pass.
+- Run the setup on a clean Windows profile with networking disabled.
+- Observe final installed component state and run the installed panel/native, WhisperX transcribe/align, and Supertonic synthesis surfaces.
+- Perform reinstall settings-preservation and uninstall data-preservation QA.
 
 ## Blocked
 
-- The elevated setup attempt was canceled at UAC before Inno created its install log.
+- The build workstation has an active Premiere project with unsaved changes and an existing development installation, so running the installer, reinstall, or uninstall here would mutate the user's live environment.
 - The setup EXE is not Authenticode-signed, so Windows may show an unknown-publisher warning.
+- The bundled ONNX runtime advertised CUDA but could not load `cublasLt64_12.dll` during Cutout smoke; it automatically fell back and produced a valid RGBA result. GPU-specific deployment remains a clean-install QA item.
 
 ## Validation Status
 
-- Public ZIP: 5,598,409,756 bytes; SHA-256 `9b39eb27d7ce2e7b187f092a8b10fb7545cc60e8514b0463e23a3320fbbdd921`.
-- ZIP contents: setup EXE 4,748,523 bytes; BIN slices 2,095,251,200, 2,100,000,000, and 1,397,555,100 bytes.
+- Public ZIP: 5,597,737,417 bytes; SHA-256 `23de0fd8e2d6c0451673eb143273f7a56fae35924691533e0fb387d51175024a`.
+- ZIP contents: setup EXE 4,750,903 bytes; BIN slices 2,095,248,640, 2,100,000,000, and 1,396,883,041 bytes.
 - Runtime pack ID: `ed698c49ec33104f19c730f4699ef4a327801d044df607fb00dbcf13b3470d0e`.
 - Runtime manifest verification: 26,544/26,544 files matched size and SHA-256.
 - Post-extraction installer part verification: 4/4 files matched size and SHA-256.
 - Public release directory contains exactly one ZIP and no raw payload folders or standalone BIN files.
+- Installer/runtime contracts: 47/47 passed.
+- Premiere effects/preset regressions: 50/50 passed.
+- Cutout artifact smoke: exit 0, RGBA 1586x992, alpha range 0-255.
 - Verdict: `BUILD PASS / INTEGRITY PASS / INSTALL QA BLOCKED`.
-- Harness default-contract validation: 46/46 installer/runtime tests passed; portable harness structure passed.
 
 ## Next Action
 
-Extract the ZIP, keep all four files together, run `TF-agent-0.1.10-offline-setup.exe`, approve UAC, and record install/reinstall/uninstall results in `runs/2026-08-24-offline-spanned-build/run-artifact.md` before calling it a public release pass.
+On a clean disconnected Windows profile, extract the whole ZIP, keep the setup EXE and all three BIN files together, run only `TF-agent-0.1.11-offline-setup.exe`, approve UAC, and record install/reinstall/uninstall results before calling the candidate a full public release pass.

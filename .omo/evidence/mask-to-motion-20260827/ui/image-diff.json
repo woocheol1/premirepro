@@ -1,0 +1,19 @@
+{
+  "command": "image-diff",
+  "dimensionsMatch": true,
+  "reference": {
+    "width": 900,
+    "height": 760
+  },
+  "actual": {
+    "width": 900,
+    "height": 760
+  },
+  "totalPixels": 684000,
+  "diffPixels": 0,
+  "diffRatio": 0,
+  "similarityScore": 100,
+  "alphaChannelIntact": true,
+  "hotspots": [],
+  "summary": "100/100 similarity; 0/684000 pixels differ."
+}

@@ -30,7 +30,7 @@ Buildless Adobe Premiere Pro CEP panel for talking to local agent CLIs and build
 For normal Windows distribution, give every user the single setup executable:
 
 ```text
-dist\release\TF-agent-0.1.10-setup.exe
+dist\release\TF-agent-0.1.11-setup.exe
 ```
 
 The setup executable installs the base Premiere CEP panel and the compiled `TFZoomEffect.prm` native zoom effect, then starts `TF agent Setup Center` in automatic full mode. It automatically checks every applicable component, skips ready items, and installs only missing items. It skips every healthy compatible runtime during installation and upgrades. It never installs a global Python or Node.js runtime. GPU-only WhisperX and Supertonic are marked not applicable when NVIDIA hardware or its driver is unavailable. The same setup executable upgrades an existing installation while preserving healthy compatible runtimes. End-user PCs do not need the Premiere SDK or Visual Studio; administrator approval is used only to install the native effect into Adobe's shared MediaCore plug-in folder.
@@ -38,10 +38,10 @@ The setup executable installs the base Premiere CEP panel and the compiled `TFZo
 For the approved full offline distribution, give the user one ZIP:
 
 ```text
-dist\release\TF-agent-0.1.10-offline-setup.zip
+dist\release\TF-agent-0.1.11-offline-setup.zip
 ```
 
-The ZIP contains one `TF-agent-0.1.10-offline-setup.exe` and its adjacent numbered BIN slices. Extract every file into one folder, then run only the EXE. Do not rename, omit, or move an individual BIN slice. The spanned installer installs the bundled shared Python runtime, GPU packages, models, FFmpeg, Codex CLI, panel, and native plug-in without downloading them during setup.
+The ZIP contains one `TF-agent-0.1.11-offline-setup.exe` and its adjacent numbered BIN slices. Extract every file into one folder, then run only the EXE. Do not rename, omit, or move an individual BIN slice. The spanned installer installs the bundled shared Python runtime, GPU packages, models, FFmpeg, Codex CLI, panel, and native plug-in without downloading them during setup.
 
 ```text
 docs\INSTALL-MANUAL-KO.md

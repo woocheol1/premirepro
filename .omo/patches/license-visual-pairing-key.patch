@@ -1,0 +1,9 @@
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -155,7 +155,7 @@
+   await expect(page.locator('#licenseStateBadge')).toHaveText('연결 안 됨');
+   await expect(page.locator('#licensePairingForm')).toBeVisible();
+   const calls = await page.evaluate(() => window.__licenseQaCalls);
+-  expect(calls.some(call => call.route === '/api/license/pair' && call.body.code === 'PAIR-1234-SECURE')).toBeTruthy();
++  expect(calls.some(call => call.route === '/api/license/pair' && call.body.pairingCode === 'PAIR-1234-SECURE')).toBeTruthy();

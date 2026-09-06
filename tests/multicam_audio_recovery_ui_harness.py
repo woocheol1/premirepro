@@ -33,11 +33,12 @@ def cep_script() -> str:
         sequenceEnd: 24,
         videoTracks: { count: 2, tracks: [{ index: 0, name: 'Camera A' }, { index: 1, name: 'Camera B' }] },
         audioTracks: {
-          count: 2,
-          ignoredTrackCount: 2,
+          count: 3,
+          ignoredTrackCount: 1,
           tracks: [
             { index: 1, name: 'Host voice', clipCount: 1, placedFileAudioClipCount: 1 },
-            { index: 3, name: 'Guest voice', clipCount: 1, placedFileAudioClipCount: 1 }
+            { index: 3, name: 'Guest voice', clipCount: 1, placedFileAudioClipCount: 1 },
+            { index: 4, name: 'Backup voice', clipCount: 1, placedFileAudioClipCount: 1 }
           ]
         }
       };
@@ -55,8 +56,10 @@ def cep_script() -> str:
         sequenceEnd: context.sequenceEnd,
         active: false
       };
+      window.__setMulticamNative = value => { context.nativeMulticam = { detected: !!value, count: value ? 1 : 0, names: value ? ['Native interview'] : [] }; };
       let activeSequence = inactiveSequence;
       const ok = data => JSON.stringify({ ok: true, data });
+      window.process = { platform: 'win32', env: {}, cwd: () => '' };
       window.module = { exports: {} };
       const nodeModules = {
         fs: { existsSync: () => false, mkdirSync: () => {}, readFileSync: () => '', writeFileSync: () => {}, readdirSync: () => [] },
@@ -127,6 +130,7 @@ def assert_no_overflow(page: Page, width: int) -> None:
 
 
 def run(page: Page) -> None:
+    expect(page.locator("#multicamToolButton .tool-nav-copy strong")).to_have_text("멀티캠")
     page.locator("#multicamToolButton").click()
     expect(page.locator("#multicamSequenceController")).to_be_visible()
     expect(page.locator("#multicamWorkflowContent")).to_be_hidden()
@@ -152,8 +156,8 @@ def run(page: Page) -> None:
     expect(page.locator("#multicamWorkflowContent")).to_be_hidden()
     page.locator("#applyMulticamSequenceButton").click()
     expect(page.locator("#multicamWorkflowContent")).to_be_visible()
-    expect(page.locator("#multicamSequenceStatus")).to_contain_text("V2 / 파일 오디오 A2")
-    expect(page.locator("#multicamTrackSummary")).to_contain_text("파일 오디오 2개")
+    expect(page.locator("#multicamSequenceStatus")).to_contain_text("V2 / 파일 오디오 A3")
+    expect(page.locator("#multicamTrackSummary")).to_contain_text("파일 오디오 3개")
     expect(page.locator("[data-multicam-speaker-field='audioTrackIndex']").first).to_have_value("1")
     expect(page.locator("[data-multicam-speaker-field='audioTrackIndex']").nth(1)).to_have_value("3")
     expect(page.locator("#multicamSourceModeInput")).to_have_value("separateAudio")
@@ -172,6 +176,29 @@ def run(page: Page) -> None:
         assert_no_overflow(page, width)
         page.locator("#multicamWorkflowSteps").scroll_into_view_if_needed()
         page.screenshot(path=EVIDENCE / f"multicam-audio-recovery-{width}.png", full_page=True)
+
+    page.set_viewport_size({"width": 768, "height": 820})
+    page.evaluate("window.__setMulticamNative(true)")
+    page.locator("#applyMulticamSequenceButton").click()
+    expect(page.locator("#multicamStatus")).to_contain_text("Adobe 네이티브 멀티캠")
+    expect(page.locator("#multicamEngineStatus")).to_have_text("네이티브 멀티캠 · 현재 각도로 처리")
+    expect(page.locator("#analyzeMulticamButton")).to_be_enabled()
+    expect(page.locator("#addMulticamSpeakerButton")).to_be_enabled()
+    expect(page.locator("[data-multicam-speaker-field='audioTrackIndex']")).to_have_count(2)
+    expect(page.locator("[data-i18n='multicam.native.notice']")).to_contain_text("현재 표시 각도")
+
+    audio_selects = page.locator("[data-multicam-speaker-field='audioTrackIndex']")
+    audio_selects.nth(1).select_option("1")
+    expect(page.locator("#multicamStatus")).to_contain_text("서로 다른 파일 오디오 트랙")
+    expect(page.locator("#analyzeMulticamButton")).to_be_disabled()
+    expect(audio_selects.nth(0)).to_be_enabled()
+    expect(audio_selects.nth(1)).to_be_enabled()
+    expect(page.locator("#addMulticamSpeakerButton")).to_be_enabled()
+    audio_selects.nth(1).select_option("3")
+    expect(page.locator("#analyzeMulticamButton")).to_be_enabled()
+
+    assert_no_overflow(page, 768)
+    page.screenshot(path=EVIDENCE / "multicam-native-current-angle-768.png", full_page=True)
 
 
 def main() -> None:

@@ -1,0 +1,33 @@
+{
+  "state": {
+    "runs": [
+      {
+        "start": 3,
+        "end": 9,
+        "bold": true,
+        "italic": true,
+        "fontFamily": "Arial",
+        "fontScale": 1.5
+      }
+    ],
+    "status": "선택한 6글자에 서식을 바로 적용합니다.",
+    "bold": "true",
+    "italic": "true",
+    "font": "Arial",
+    "size": "1.5",
+    "segments": 1,
+    "graphicEnabled": true,
+    "renderer": true
+  },
+  "delivery": {
+    "caption": "자막 캡션 적용",
+    "graphic": "서식 그래픽 적용",
+    "enabled": true
+  },
+  "errors": [],
+  "viewports": [
+    1280,
+    768,
+    375
+  ]
+}

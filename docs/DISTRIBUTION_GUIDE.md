@@ -9,9 +9,7 @@ The payload package is generated under `dist/TF-agent-<version>-<timestamp>/` an
 - `CSXS/manifest.xml`
 - `client/**`
 - `host/index.jsx`
-- `install-premiere-agent.cmd`
 - `install-premiere-agent.ps1`
-- `setup-tf-agent.cmd`
 - `setup-tf-agent.ps1`
 - `install-whisperx.ps1`
 - `install-supertone3-tts.ps1`
@@ -111,10 +109,10 @@ The public installer creates a Start menu shortcut named `TF agent Automatic Set
 For an internal QA payload folder, or for recovery from the installed payload, start the setup center manually:
 
 ```powershell
-.\setup-tf-agent.cmd
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-tf-agent.ps1
 ```
 
-The `.cmd` launcher calls `setup-tf-agent.ps1` with `ExecutionPolicy Bypass`, which avoids the default Windows script-execution-policy block on first run. With no arguments it runs full automatic setup: it checks current status, skips ready items, installs missing applicable items, and prints a failure summary with the underlying error if a step fails:
+The command explicitly uses `ExecutionPolicy Bypass`, which avoids the default Windows script-execution-policy block on first run. With no arguments the PowerShell entrypoint runs full automatic setup: it checks current status, skips ready items, installs missing applicable items, and prints a failure summary with the underlying error if a step fails:
 
 1. installing the Premiere CEP panel
 2. installing or locating Codex CLI
@@ -170,7 +168,7 @@ Base panel install:
 - Adobe Premiere Pro installed and able to load CEP/Extensions or Extensions (Legacy)
 - PowerShell 5.1 or PowerShell 7
 - User-level write access to `%APPDATA%\Adobe\CEP\extensions`
-- Internal QA payload folder containing `setup-tf-agent.cmd`, `setup-tf-agent.ps1`, `install-premiere-agent.cmd`, `install-premiere-agent.ps1`, `CSXS/manifest.xml`, `client/**`, and `host/index.jsx`
+- Internal QA payload folder containing `setup-tf-agent.ps1`, `install-premiere-agent.ps1`, `CSXS/manifest.xml`, `client/**`, and `host/index.jsx`
 
 AI editing, subtitle correction, and translation:
 
@@ -264,7 +262,7 @@ For internal QA payload folders only:
 3. Run the setup center manually if you need the status/menu helper:
 
    ```powershell
-   .\setup-tf-agent.cmd
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-tf-agent.ps1
    ```
 
 4. If you only need to install the base panel without dependency checks, run:

@@ -15,7 +15,9 @@
 
   CSInterface.prototype.getSystemPath = function (pathType) {
     if (window.__adobe_cep__ && typeof window.__adobe_cep__.getSystemPath === "function") {
-      return window.__adobe_cep__.getSystemPath(pathType);
+      return decodeURI(String(window.__adobe_cep__.getSystemPath(pathType) || ""))
+        .replace(/^file:\/\/\/(?=[A-Za-z]:\/)/i, "")
+        .replace(/^file:\/\//i, "");
     }
     if (pathType === "extension") {
       var pathname = decodeURIComponent(window.location.pathname || "");
@@ -33,6 +35,13 @@
       return true;
     }
     return false;
+  };
+
+  CSInterface.prototype.closeExtension = function () {
+    if (window.__adobe_cep__ && typeof window.__adobe_cep__.closeExtension === "function") {
+      return window.__adobe_cep__.closeExtension();
+    }
+    if (typeof window.close === "function") { window.close(); }
   };
 
   window.SystemPath = window.SystemPath || { EXTENSION: "extension" };

@@ -6,7 +6,7 @@ Windows 설치본은 검증된 payload를 푼 뒤 기본 Premiere CEP 패널을 
 
 | 구분 | 파일명 또는 항목 | 링크 |
 | --- | --- | --- |
-| TF agent 설치/업데이트/전체 복구 | `TF-agent-0.1.10-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.10-setup.exe` |
+| TF agent 설치/업데이트/전체 복구 | `TF-agent-0.1.11-setup.exe` | 배포 파일: `dist\release\TF-agent-0.1.11-setup.exe` |
 | Premiere Pro | Adobe Premiere Pro | https://www.adobe.com/creativecloud/desktop-app.html |
 | Codex CLI | OpenAI 공식 Windows 설치 스크립트 | https://developers.openai.com/codex/cli |
 | NVIDIA driver | GPU에 맞는 공식 드라이버 | https://www.nvidia.com/Download/index.aspx |
@@ -31,7 +31,7 @@ NVIDIA GPU가 없는 PC에서는 GPU 전용 항목을 `NOT_APPLICABLE`로 표시
 ## 설치 순서
 
 1. Premiere Pro를 완전히 종료합니다.
-2. 처음 설치, 업데이트, 전체 복구 모두 `TF-agent-0.1.10-setup.exe`를 실행합니다.
+2. 처음 설치, 업데이트, 전체 복구 모두 `TF-agent-0.1.11-setup.exe`를 실행합니다.
 3. 설치 완료 화면에서 자동 설치/복구 실행을 유지합니다.
 4. 상태 점검과 필요한 설치가 자동 진행됩니다. 이미 준비된 항목은 건너뛰고, 실패하면 정확한 단계와 오류를 표시합니다.
 5. Premiere Pro를 다시 실행하고 `Window > Extensions (Legacy) > TF agent`를 엽니다.

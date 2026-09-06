@@ -1,0 +1,94 @@
+diff --git a/client/index.html b/client/index.html
+--- a/client/index.html
++++ b/client/index.html
+@@ -58,4 +58,6 @@
+     <script defer src="./zoom-template-view.js"></script>
+     <script defer src="./zoom-template-ui.js"></script>
++    <script defer src="./license-bridge-client.js"></script>
++    <script defer src="./license-settings.js"></script>
+     <script defer src="./index.js"></script>
+   </head>
+@@ -2960,15 +2962,16 @@
+       <div class="settings-header">
+         <div>
+           <h2 id="settingsPanelTitle" data-i18n="settings.title">설정</h2>
+-            <p data-i18n="settings.intro">Codex CLI, Paste, 미디어와 클라우드 TTS API를 관리합니다.</p>
++            <p data-i18n="settings.intro">계정, Codex CLI, Paste, 미디어와 클라우드 TTS API를 관리합니다.</p>
+         </div>
+         <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기" data-i18n="settings.close" data-i18n-title="settings.close" data-i18n-aria-label="settings.close">닫기</button>
+       </div>
+ 
+       <div id="settingsTabList" class="settings-tabs" role="tablist" aria-label="설정 범주" data-i18n-aria-label="settings.tabs.aria">
+         <button id="settingsSetupTab" class="settings-tab-button" type="button" role="tab" aria-selected="true" aria-controls="settingsSetupPanel" tabindex="0" data-settings-tab="setup" data-i18n="settings.tabs.setup">설치 상태</button>
+         <button id="settingsGeneralTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsGeneralPanel" tabindex="-1" data-settings-tab="general" data-i18n="settings.tabs.general">기본 설정</button>
++        <button id="settingsAccountTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsAccountPanel" tabindex="-1" data-settings-tab="account" data-i18n="settings.tabs.account">계정</button>
+         <button id="settingsApiTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsApiPanel" tabindex="-1" data-settings-tab="api" data-i18n="settings.tabs.api">API 연결</button>
+       </div>
+ 
+@@ -2998,6 +3001,79 @@
+         <p id="runtimeSetupDetail" class="panel-status" role="status" aria-live="polite">설정을 열면 자동으로 점검합니다. 복구는 한 번에 하나씩 순서대로 실행됩니다.</p>
+       </div>
+         </section>
+ 
++        <section id="settingsAccountPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsAccountTab" data-settings-panel="account" hidden>
++          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="off" aria-busy="true">
++            <div class="license-settings-heading">
++              <div>
++                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>
++                <p class="settings-section-intro" data-i18n="settings.license.intro">사이트에서 만든 10분용 연결 코드로 현재 PC를 연결합니다. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>
++              </div>
++              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>
++            </div>
++
++            <div class="license-settings-card" tabindex="-1">
++              <div class="license-state-copy">
++                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>
++                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>
++              </div>
++
++              <form id="licensePairingForm" class="license-pairing-form" novalidate>
++                <label for="licensePairingCodeInput" class="field license-pairing-code-field">
++                  <span data-i18n="settings.license.pairingCode">연결 코드</span>
++                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />
++                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>
++                </label>
++                <label for="licenseDeviceNameInput" class="field license-device-name-field">
++                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>
++                  <input id="licenseDeviceNameInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />
++                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>
++                </label>
++                <div class="license-settings-actions">
++                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>
++                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>
++                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>
++                </div>
++              </form>
++
++              <dl id="licenseMetadata" class="license-metadata" hidden>
++                <div>
++                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>
++                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>
++                </div>
++                <div>
++                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>
++                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>
++                </div>
++                <div>
++                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>
++                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>
++                </div>
++              </dl>
++
++              <div class="license-web-actions">
++                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount" hidden>계정 페이지 열기</button>
++                <button id="licenseManageDevicesButton" type="button" data-i18n="settings.license.manageDevices" hidden>웹에서 기기 관리</button>
++              </div>
++            </div>
++
++            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>현재 준비 단계에서는 기존 기능을 잠그지 않습니다.</p>
++          </div>
++        </section>
++
+         <section id="settingsGeneralPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsGeneralTab" data-settings-panel="general" hidden>
+       <div class="settings-section settings-language-settings">
+         <h3 data-i18n="settings.language.heading">인터페이스 언어</h3>

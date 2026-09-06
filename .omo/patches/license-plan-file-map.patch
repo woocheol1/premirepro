@@ -1,0 +1,21 @@
+diff --git a/docs/superpowers/plans/2026-08-29-cep-license-connection.md b/docs/superpowers/plans/2026-08-29-cep-license-connection.md
+--- a/docs/superpowers/plans/2026-08-29-cep-license-connection.md
++++ b/docs/superpowers/plans/2026-08-29-cep-license-connection.md
+@@ -37,14 +37,18 @@
+ - Create `bridge/license/license-manager.js`: pair, verify, offline decision, disconnect, coalescing, and public status.
+ - Create `bridge/license/license-routes.js`: four localhost route handlers and safe response mapping.
+ - Modify `bridge/server.js`: create the license subsystem and delegate matching routes after existing bridge authentication.
++- Create `client/license-bridge-client.js`: authenticated localhost client and CEP Node bridge bootstrap.
+ - Create `client/license-settings.js`: isolated ES5-compatible settings controller.
+ - Modify `client/index.html`: load the controller and add the account tab/panel.
+- Modify `client/index.js`: expose the existing authenticated `apiFetch` to the isolated controller and refresh on settings open.
++- Modify `client/index.js`: dispatch the settings-open lifecycle event consumed by the isolated controller.
+ - Modify `client/styles.css`: account-card, state, metadata, and narrow-panel styles.
+ - Modify `client/i18n.js`: Korean, English, and Japanese strings for tab, controls, states, and actions.
+ - Create `tests/license-state.test.js`: mapping and offline-policy tests.
+ - Create `tests/license-store.test.js`: validation, DPAPI round trip, and plaintext exclusion.
+ - Create `tests/license-manager.test.js`: fake-backend workflow and secret-projection tests.
+ - Create `tests/license-routes.test.js`: route contract and error-shape tests.
++- Create `tests/license-bridge-client.test.js`: token-header, bridge-start, and POST-body tests.
++- Create `tests/license-bridge-e2e.test.js`: real authenticated bridge prepared-state test.
+ - Create `tests/license-settings-ui.test.js`: DOM/controller/accessibility and enforcement regression tests.

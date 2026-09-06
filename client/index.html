@@ -15,6 +15,10 @@
     <script defer src="./subtitle-ng-model.js"></script>
     <script defer src="./subtitle-codex-model.js"></script>
     <script defer src="./subtitle-history-model.js"></script>
+    <script defer src="./subtitle-managed-srt.js"></script>
+    <script defer src="./subtitle-source-model.js"></script>
+    <script defer src="./subtitle-rich-text-model.js"></script>
+    <script defer src="./subtitle-rich-text-renderer.js"></script>
     <script defer src="./tts-text-model.js"></script>
     <script defer src="./tts-project-model.js"></script>
     <script defer src="./tts-voice-catalog-model.js"></script>
@@ -47,12 +51,18 @@
     <script defer src="./auto-edit-transaction.js"></script>
     <script defer src="./subtitle-reference-model.js"></script>
     <script defer src="./mask-to-motion-project.js"></script>
+    <script defer src="./mask-to-motion-xml.js"></script>
+    <script defer src="./mask-to-motion-path.js"></script>
     <script defer src="./mask-to-motion-parser.js"></script>
+    <script defer src="./mask-to-motion-homography.js"></script>
     <script defer src="./mask-to-motion-model.js"></script>
+    <script defer src="./mask-to-motion-workflow.js"></script>
     <script defer src="./zoom-in-model.js"></script>
     <script defer src="./zoom-template-model.js"></script>
     <script defer src="./zoom-template-view.js"></script>
     <script defer src="./zoom-template-ui.js"></script>
+    <script defer src="./license-bridge-client.js"></script>
+    <script defer src="./license-settings.js"></script>
     <script defer src="./index.js"></script>
   </head>
   <body>
@@ -68,28 +78,28 @@
         <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">
           <div class="tool-sidebar-scroll">
             <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>
-          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">
+          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">
             <span class="tool-nav-icon" aria-hidden="true">IMG</span>
             <span class="tool-nav-copy">
               <strong>Frame AI</strong>
               <small>imagegen2</small>
             </span>
           </button>
-          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>
+          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>
             <span class="tool-nav-icon" aria-hidden="true">AE</span>
             <span class="tool-nav-copy">
               <strong>자동 편집</strong>
               <small>Codex</small>
             </span>
           </button>
-          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
+          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
             <span class="tool-nav-icon" aria-hidden="true">AI</span>
             <span class="tool-nav-copy">
               <strong data-i18n="nav.videoAnalysis.title">분석</strong>
               <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>
             </span>
           </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-codex-required-label="누끼 탭만 GPT 연결 필요" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">Ut</span>
             <span class="tool-nav-copy">
               <strong>유틸리티</strong>
@@ -103,20 +113,8 @@
               <small>WhisperX</small>
             </span>
           </button>
-          <button id="zoomInToolButton" class="tool-nav-button zoom-in-nav-button" type="button" aria-pressed="false" data-tool-description="화면에서 영역을 지정해 선택 클립에 줌과 패닝 키프레임을 적용합니다." data-i18n-description="nav.zoomIn.description" data-i18n-nav-title="nav.zoomIn.title" data-i18n-nav-subtitle="nav.zoomIn.subtitle">
-            <span class="tool-nav-icon zoom-in-nav-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <title>줌 영역</title>
-                <circle cx="10.5" cy="10.5" r="5.5"></circle>
-                <path d="m14.6 14.6 4.2 4.2M10.5 7.5v6M7.5 10.5h6"></path>
-              </svg>
-            </span>
-            <span class="tool-nav-copy">
-              <strong>줌/인</strong>
-              <small>화면 타깃</small>
-            </span>
-          </button>
-          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적 키를 선택 클립의 Motion Position 키로 변환합니다.">
+          <!-- Zoom/In 탭은 현재 숨김 처리되었습니다. 기능 코드는 유지합니다. -->
+          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적을 별도 타깃의 Motion, Transform 또는 Corner Pin 키로 변환합니다.">
             <span class="tool-nav-icon" aria-hidden="true">Mt</span>
             <span class="tool-nav-copy">
               <strong>마스크 모션</strong>
@@ -130,11 +128,11 @@
               <small>첫 기능</small>
             </span>
           </button>
-          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="화자와 오디오를 분석해 멀티캠 컷 편집을 자동화합니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">
-            <span class="tool-nav-icon" aria-hidden="true">MC</span>
+          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="미리 동기화된 카메라와 마이크 트랙을 분석해 화자별 영상 컷을 만듭니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">SC</span>
             <span class="tool-nav-copy">
               <strong>멀티캠</strong>
-              <small>트랙 컷</small>
+              <small>트랙 자동 전환</small>
             </span>
           </button>
           <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">
@@ -496,9 +494,9 @@
                     <span class="utility-subtab-copy"><strong>오디오</strong><small>속도와 피치 일괄 적용</small></span>
                     <span class="utility-subtab-arrow" aria-hidden="true"></span>
                   </button>
-                  <button id="utilityCutoutTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityCutoutPanel" aria-selected="false" tabindex="-1">
+                  <button id="utilityCutoutTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityCutoutPanel" aria-selected="false" data-codex-required="true" aria-label="누끼, GPT 연결 필요" tabindex="-1">
                     <span class="utility-subtab-index" aria-hidden="true">03</span>
-                    <span class="utility-subtab-copy"><strong>누끼</strong><small>배경 제거와 알파 PNG</small></span>
+                    <span class="utility-subtab-copy"><strong>누끼</strong><small>GPT 연결 필요 · <span class="utility-subtab-nowrap">배경 제거</span></small></span>
                     <span class="utility-subtab-arrow" aria-hidden="true"></span>
                   </button>
                 </div>
@@ -1473,7 +1471,6 @@
                 <div id="subtitleGenerateActions" class="action-row subtitle-actions subtitle-generate-actions">
                   <button id="generateSubtitleButton" class="primary-action" type="button">자막 생성</button>
                   <button id="cancelSubtitleGenerationButton" class="danger-outline-action" type="button" aria-controls="subtitleProgress" hidden>자막 생성 중지</button>
-                  <button id="recognizeSequenceCaptionsButton" type="button">시퀀스 캡션 인식</button>
                 </div>
                 <div id="subtitleProgress" class="subtitle-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
                   <div class="subtitle-progress-head">
@@ -1508,18 +1505,46 @@
                       <span>미리보기와 결과 작업을 함께 보며 검수하고, 필요한 정보는 탭으로 전환합니다.</span>
                     </div>
                     <div class="subtitle-result-heading-actions subtitle-stage-navigation">
-                      <button id="openSubtitleDeliveryButton" class="subtitle-delivery-cta" type="button" aria-label="3단계 캡션·내보내기로 이동">
+                      <button id="openSubtitleDeliveryButton" class="subtitle-delivery-cta" type="button" aria-label="3단계 캡션·내보내기로 이동" hidden>
                         <span class="subtitle-delivery-cta-kicker">다음 단계</span>
                         <span>캡션·내보내기</span>
                         <span class="subtitle-delivery-cta-arrow" aria-hidden="true">→</span>
                       </button>
                     </div>
                   </div>
+                  <section id="subtitleReviewSourcePanel" class="subtitle-review-source-panel" aria-label="검수할 자막 소스">
+                    <div id="subtitleReviewSourceSwitch" class="subtitle-review-source-switch" role="group" aria-label="자막 소스 선택">
+                      <button class="active" type="button" aria-pressed="true" data-subtitle-review-source="generated">
+                        <span class="subtitle-review-source-badge">분석</span>
+                        <span class="subtitle-review-source-copy">
+                          <strong>분석 생성 자막</strong>
+                          <small>WhisperX 분석으로 만든 결과</small>
+                        </span>
+                        <span class="subtitle-review-source-choice-state">선택됨</span>
+                      </button>
+                      <button type="button" aria-pressed="false" data-subtitle-review-source="timeline">
+                        <span class="subtitle-review-source-badge is-premiere">Premiere</span>
+                        <span class="subtitle-review-source-copy">
+                          <strong>타임라인 캡션</strong>
+                          <small>Premiere에 이미 있는 캡션</small>
+                        </span>
+                        <span class="subtitle-review-source-choice-state">선택</span>
+                      </button>
+                    </div>
+                    <div id="subtitleTimelineSourceTools" class="subtitle-timeline-source-tools" hidden>
+                      <label class="field compact-field" for="subtitleTimelineTrackSelect">
+                        <span>캡션 트랙</span>
+                        <select id="subtitleTimelineTrackSelect"></select>
+                      </label>
+                      <button id="refreshTimelineCaptionsButton" type="button">타임라인 캡션 새로고침</button>
+                    </div>
+                    <p id="subtitleReviewSourceStatus" class="subtitle-review-source-status" role="status" aria-live="polite">분석으로 만든 자막을 검수합니다.</p>
+                  </section>
+                  <div id="subtitleReviewResultWorkspace" class="subtitle-review-result-workspace" hidden>
                   <nav class="subtitle-subtabs" role="tablist" aria-label="자막 검수">
-                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">생성 자막</button>
+                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">자막 미리보기</button>
                     <button id="subtitleWordsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleWordsPanel" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
                     <button id="subtitleInsightsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleInsightsPanel" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
-                    <button id="subtitleHistoryTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleHistoryPanel" aria-selected="false" data-subtitle-subtab="history">시퀀스별 자막</button>
                   </nav>
 
                   <section id="subtitlePreviewPanel" class="subtitle-subpanel active" role="tabpanel" aria-labelledby="subtitlePreviewTab" data-subtitle-panel="preview">
@@ -1533,17 +1558,55 @@
                         <button id="showSubtitleCorrectionDiffButton" type="button">보정 내용 보기</button>
                       </div>
                     </div>
-                    <div id="subtitlePreviewVariantTabs" class="subtitle-preview-tabs" role="tablist" aria-label="자막 미리보기 버전">
-                      <button class="active" type="button" role="tab" aria-selected="true" data-subtitle-preview-variant="processed">원본</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="corrected" disabled>보정본</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="translated" disabled>번역본</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="bilingual" disabled>이중 언어</button>
+                    <div class="subtitle-preview-toolbar" aria-label="미리보기 표시 및 편집 도구">
+                      <div class="subtitle-preview-control-group">
+                        <span class="subtitle-preview-mode-label" aria-hidden="true">표시본</span>
+                        <div id="subtitlePreviewVariantTabs" class="subtitle-preview-tabs" role="tablist" aria-label="자막 미리보기 버전">
+                          <button class="active" type="button" role="tab" aria-selected="true" data-subtitle-preview-variant="processed">원본</button>
+                          <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="corrected" disabled>보정본</button>
+                          <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="translated" disabled>번역본</button>
+                          <button type="button" role="tab" aria-selected="false" data-subtitle-preview-variant="bilingual" disabled>이중 언어</button>
+                        </div>
+                      </div>
+                      <div class="subtitle-preview-control-group">
+                        <span class="subtitle-preview-mode-label" aria-hidden="true">편집</span>
+                        <div id="subtitlePreviewModeSwitch" class="subtitle-preview-mode-switch" role="group" aria-label="자막 편집 모드">
+                          <button type="button" aria-pressed="true" data-subtitle-preview-mode="normal">일반</button>
+                          <button type="button" aria-pressed="false" data-subtitle-preview-mode="text">수정</button>
+                          <button type="button" aria-pressed="false" data-subtitle-preview-mode="split-merge">분할·결합</button>
+                        </div>
+                      </div>
                     </div>
-                    <div id="subtitlePreviewModeSwitch" class="subtitle-preview-mode-switch" role="group" aria-label="생성 자막 편집 모드">
-                      <span class="subtitle-preview-mode-label" aria-hidden="true">편집 모드</span>
-                      <button type="button" aria-pressed="true" data-subtitle-preview-mode="normal">일반</button>
-                      <button type="button" aria-pressed="false" data-subtitle-preview-mode="text">수정</button>
-                      <button type="button" aria-pressed="false" data-subtitle-preview-mode="split-merge">분할·결합</button>
+                    <div id="subtitleTextFormatToolbar" class="subtitle-text-format-toolbar" role="toolbar" aria-label="선택한 자막 글자 서식" hidden>
+                      <div class="subtitle-text-format-toggles" role="group" aria-label="글자 모양">
+                        <button id="subtitleFormatBoldButton" type="button" aria-label="선택한 글자 굵게" aria-pressed="false" disabled>굵게</button>
+                        <button id="subtitleFormatItalicButton" type="button" aria-label="선택한 글자 기울임" aria-pressed="false" disabled>기울임</button>
+                      </div>
+                      <label class="field subtitle-text-format-field" for="subtitleFormatFontInput">
+                        <span>글꼴</span>
+                        <select id="subtitleFormatFontInput" disabled>
+                          <option value="">기본 글꼴</option>
+                          <option value="Bahnschrift">Bahnschrift</option>
+                          <option value="Segoe UI">Segoe UI</option>
+                          <option value="맑은 고딕">맑은 고딕</option>
+                          <option value="Noto Sans KR">Noto Sans KR</option>
+                          <option value="Arial">Arial</option>
+                          <option value="Times New Roman">Times New Roman</option>
+                          <option value="Consolas">Consolas</option>
+                        </select>
+                      </label>
+                      <label class="field subtitle-text-format-field" for="subtitleFormatSizeInput">
+                        <span>크기</span>
+                        <select id="subtitleFormatSizeInput" disabled>
+                          <option value="0.8">80%</option>
+                          <option value="1" selected>100%</option>
+                          <option value="1.2">120%</option>
+                          <option value="1.5">150%</option>
+                          <option value="2">200%</option>
+                        </select>
+                      </label>
+                      <button id="clearSubtitleFormatButton" class="subtitle-text-format-clear" type="button" disabled>서식 지우기</button>
+                      <span id="subtitleTextFormatStatus" class="subtitle-text-format-status" aria-live="polite">한 자막 안에서 글자를 드래그해 선택하세요.</span>
                     </div>
                     <section id="subtitleReferenceSuggestionsPanel" class="subtitle-reference-suggestions" aria-labelledby="subtitleReferenceSuggestionsTitle" hidden>
                       <div class="subtitle-reference-suggestions-heading">
@@ -1668,16 +1731,7 @@
                     </div>
                   </section>
                   </aside>
-
-                  <section id="subtitleHistoryPanel" class="silence-block subtitle-subpanel subtitle-history-block subtitle-records-block" role="tabpanel" aria-labelledby="subtitleHistoryTab" data-subtitle-panel="history" hidden>
-                    <div class="section-heading subtitle-history-heading">
-                      <div>
-                        <strong>시퀀스별 자막</strong>
-                        <span id="subtitleHistorySummary">시퀀스마다 자막 하나를 저장하고 직접 불러와 사용합니다.</span>
-                      </div>
-                    </div>
-                    <div id="subtitleHistoryList" class="subtitle-history-list empty">시퀀스 목록을 불러오면 자막 상태가 표시됩니다.</div>
-                  </section>
+                  </div><!-- subtitleReviewResultWorkspace -->
                 </section>
               </div>
               </section>
@@ -1699,7 +1753,7 @@
                     <section class="subtitle-next-action-group subtitle-delivery-caption-action subtitle-delivery-card" data-subtitle-next-action-group="caption" aria-label="Premiere 자막 캡션 적용">
                       <div class="subtitle-next-action-title">
                         <strong>Premiere 캡션</strong>
-                        <span>현재 검수 결과 적용</span>
+                        <span id="subtitleDeliveryCaptionDescription">현재 검수 결과 적용</span>
                       </div>
                       <label class="field compact-field subtitle-caption-mode-field">
                         <span>캡션 방식</span>
@@ -1715,6 +1769,7 @@
                       </label>
                       <div class="subtitle-caption-run">
                         <button id="applySubtitleCaptionButton" type="button">자막 캡션 적용</button>
+                        <button id="applySubtitleGraphicButton" class="subtitle-graphic-apply-button" type="button" title="선택한 글자 서식을 유지하는 투명 그래픽 자막 트랙을 새로 만듭니다">서식 그래픽 적용</button>
                       </div>
                     </section>
                     <section class="subtitle-next-action-group subtitle-file-actions subtitle-delivery-card" data-subtitle-next-action-group="file" aria-label="자막 파일">
@@ -1732,21 +1787,20 @@
                 </section>
               </section>
 
-              <div id="subtitleCommandDock" class="subtitle-command-dock">
+              <div id="subtitleCommandDock" class="subtitle-command-dock is-status-only">
                 <div class="subtitle-command-status">
                   <span id="subtitleDockSequenceStatus">활성 타임라인 연결 확인 중</span>
                   <p id="subtitleStatus" class="panel-status">WhisperX 설치 후 활성 시퀀스의 오디오를 선택해 실행하세요.</p>
                 </div>
-                <button id="subtitleDockActionButton" class="primary-action" type="button">현재 타임라인 연결</button>
               </div>
             </div>
           </div>
 
           <div id="multicamDetail" class="tool-detail multicam-detail sequence-workflow-pending">
             <div class="multicam-workspace">
-              <section id="multicamSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="멀티캠 작업 시퀀스">
+              <section id="multicamSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="화자 카메라 컷 작업 시퀀스">
                 <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
-                  <span>멀티캠 작업 시퀀스</span>
+                  <span>화자 카메라 컷 작업 시퀀스</span>
                   <select id="multicamSequenceSelect"></select>
                 </label>
                 <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
@@ -1756,41 +1810,42 @@
               </section>
 
               <div id="multicamWorkflowContent" class="multicam-workflow-content">
-              <section class="silence-block multicam-status-block" aria-label="멀티캠 상태">
+              <section class="silence-block multicam-status-block" aria-label="화자 카메라 컷 상태">
                 <div class="section-heading multicam-status-heading">
                   <div>
-                    <strong>멀티캠 트랙 컷</strong>
+                    <strong>화자 카메라 컷</strong>
                     <span id="multicamSequenceStatus">작업 시퀀스를 적용해 트랙을 불러오세요.</span>
                   </div>
                 </div>
-                <ol id="multicamWorkflowSteps" class="subtitle-workflow-stepper multicam-workflow-steps" aria-label="멀티캠 작업 단계">
+                <p class="panel-status multicam-workflow-notice" data-i18n="multicam.native.notice">미리 동기화된 일반 V/A 트랙을 분석하며, 네이티브 멀티캠은 현재 표시 각도로 처리합니다. 내부 네이티브 각도 전환은 변경하지 않습니다.</p>
+                <ol id="multicamWorkflowSteps" class="subtitle-workflow-stepper multicam-workflow-steps" aria-label="화자 카메라 컷 작업 단계">
                   <li data-multicam-stage="recognize" class="subtitle-workflow-step multicam-workflow-step active" aria-current="step"><span class="subtitle-workflow-step-index">1</span><span class="subtitle-workflow-step-copy"><strong>시퀀스 인식</strong><small>활성 시퀀스·파일 오디오</small></span></li>
                   <li data-multicam-stage="map" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">2</span><span class="subtitle-workflow-step-copy"><strong>화자 매핑</strong><small>카메라·오디오 연결</small></span></li>
                   <li data-multicam-stage="review" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">3</span><span class="subtitle-workflow-step-copy"><strong>컷 후보 검토</strong><small>상대 음량·음성 활동</small></span></li>
-                  <li data-multicam-stage="apply" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">4</span><span class="subtitle-workflow-step-copy"><strong>멀티캠 적용</strong><small>검수한 컷만 반영</small></span></li>
+                  <li data-multicam-stage="apply" class="subtitle-workflow-step multicam-workflow-step"><span class="subtitle-workflow-step-index">4</span><span class="subtitle-workflow-step-copy"><strong>카메라 컷 적용</strong><small>검수한 컷만 반영</small></span></li>
                 </ol>
                 <div class="multicam-status-grid">
                   <div class="multicam-status-item">
                     <span>후보 생성</span>
-                    <select id="multicamSourceModeInput" aria-label="멀티캠 컷 후보 생성 방식">
+                    <select id="multicamSourceModeInput" aria-label="화자 카메라 컷 후보 생성 방식">
                       <option value="separateAudio" selected>트랙 간 상대 음량·음성 활동</option>
                       <option value="diarization" disabled>단일 믹스 화자 분리(준비 중)</option>
                     </select>
                   </div>
                   <div class="multicam-status-item">
                     <span>적용 방식</span>
-                    <select id="multicamEditPolicyInput" aria-label="멀티캠 적용 방식">
+                    <select id="multicamEditPolicyInput" aria-label="카메라 컷 적용 방식">
                       <option value="videoOnly" selected>화자 영상 전환 · 오디오 유지</option>
                       <option value="switchVideoAndAudio">화자 영상·오디오 함께 전환</option>
                     </select>
                   </div>
                   <div class="multicam-status-item">
                     <span>화자 우위</span>
-                    <input id="multicamDominanceDbInput" type="number" min="1" max="12" step="0.5" value="4" aria-label="멀티캠 화자 우위 데시벨" />
+                    <input id="multicamDominanceDbInput" type="number" min="1" max="12" step="0.5" value="4" aria-label="화자 우위 데시벨" />
                   </div>
                   <div class="multicam-status-item">
                     <span>최소 샷</span>
-                    <input id="multicamMinShotInput" type="number" min="0.3" max="10" step="0.1" value="1.2" aria-label="멀티캠 최소 샷 초" />
+                    <input id="multicamMinShotInput" type="number" min="0.3" max="10" step="0.1" value="1.2" aria-label="화자 카메라 컷 최소 샷 초" />
                   </div>
                   <div class="multicam-status-item">
                     <span>엔진</span>
@@ -1800,7 +1855,7 @@
               </section>
 
               <div class="multicam-layout">
-                <section class="silence-block multicam-track-panel" aria-label="멀티캠 트랙 매핑">
+                <section class="silence-block multicam-track-panel" aria-label="화자 카메라 컷 트랙 매핑">
                   <div class="section-heading">
                     <div>
                       <strong>트랙 / 화자 매핑</strong>
@@ -1813,7 +1868,7 @@
                   </section>
                 </section>
 
-                <section class="silence-block multicam-review-panel" aria-label="멀티캠 컷 후보">
+                <section class="silence-block multicam-review-panel" aria-label="화자 카메라 컷 후보">
                   <div class="section-heading">
                     <div>
                       <strong>컷 후보 / 리뷰</strong>
@@ -1827,7 +1882,7 @@
 
               <div class="action-row multicam-actions">
                 <button id="analyzeMulticamButton" class="primary-action" type="button">컷 후보 생성</button>
-                <button id="applyMulticamButton" type="button">멀티캠 컷 적용</button>
+                <button id="applyMulticamButton" type="button">화자 카메라 컷 적용</button>
               </div>
               <p id="multicamStatus" class="panel-status">각 마이크의 무음 구간과 노이즈 바닥을 계산한 뒤, 같은 시점의 SNR과 상대 음량이 우세한 화자 영상을 선택합니다. 전사는 컷 판단에 사용하지 않습니다.</p>
               </div>
@@ -2460,60 +2515,202 @@
           <div id="maskToMotionDetail" class="tool-detail mask-to-motion-detail" data-mask-motion-state="idle">
             <div class="mask-to-motion-workspace">
               <header class="mask-to-motion-heading">
-                <div>
+                <div class="mask-to-motion-heading-copy">
+                  <span class="mask-to-motion-kicker">MASK TO MOTION</span>
                   <h2>마스크 모션</h2>
-                  <p>Premiere 26 일반 마스크의 추적 위치를 내장 Motion 위치 키프레임으로 변환합니다.</p>
+                  <p>추적된 마스크 움직임을 선택한 클립에 적용합니다.</p>
                 </div>
-                <span id="maskToMotionReadyBadge" data-state="idle">대기</span>
+                <div class="mask-to-motion-heading-actions">
+                  <span class="mask-to-motion-version">Premiere Pro 26 이상</span>
+                  <span id="maskToMotionReadyBadge" class="sr-only" data-state="idle">대기</span>
+                </div>
               </header>
 
-              <section class="mask-to-motion-block" aria-labelledby="maskToMotionSourceTitle">
-                <div class="mask-to-motion-section-head">
-                  <div>
-                    <strong id="maskToMotionSourceTitle">저장된 마스크 읽기</strong>
-                    <span>타임라인 클립을 선택하고 추적 완료 후 프로젝트를 저장하세요.</span>
-                  </div>
-                  <button id="loadMaskToMotionButton" class="tf-button tf-button-input" type="button">마스크 불러오기</button>
-                </div>
-                <div class="mask-to-motion-target" aria-live="polite">
-                  <strong id="maskToMotionClipName">선택된 클립 없음</strong>
-                  <span id="maskToMotionClipMeta">Premiere 26 프로젝트와 일반 마스크가 필요합니다.</span>
+              <section id="maskToMotionSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller mask-to-motion-sequence-controller" aria-label="마스크 모션 작업 시퀀스">
+                <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
+                  <span>마스크 모션 작업 시퀀스</span>
+                  <select id="maskToMotionSequenceSelect" aria-label="마스크 모션 작업 시퀀스"></select>
+                </label>
+                <div class="subtitle-refresh-gate-actions auto-edit-sequence-gate-actions">
+                  <button id="refreshMaskToMotionSequencesButton" class="subtitle-sequence-secondary-action tf-button tf-button-secondary" type="button">시퀀스 목록 갱신</button>
+                  <button id="connectMaskToMotionSequenceButton" class="primary-action subtitle-sequence-apply-action tf-button tf-button-input tf-button-input-primary" type="button">이 시퀀스로 작업</button>
                 </div>
               </section>
 
-              <section class="mask-to-motion-block mask-to-motion-controls" aria-label="마스크 변환 설정">
-                <label>
-                  <span>추적 마스크</span>
-                  <select id="maskToMotionMaskSelect" disabled>
-                    <option value="">마스크를 먼저 불러오세요</option>
-                  </select>
-                </label>
-                <label>
-                  <span>출력 속성</span>
-                  <select id="maskToMotionOutputSelect" disabled>
-                    <option value="position">Motion &gt; Position</option>
-                  </select>
-                </label>
-                <label>
-                  <span>기준 위치</span>
-                  <select id="maskToMotionReferenceSelect" disabled>
-                    <option value="first" selected>첫 추적 프레임</option>
-                    <option value="playhead">현재 재생 헤드</option>
-                  </select>
-                </label>
-              </section>
-
-              <section class="mask-to-motion-summary" aria-label="추적 데이터 요약">
-                <div><span>키프레임</span><strong id="maskToMotionSampleCount">0</strong></div>
-                <div><span>추적 구간</span><strong id="maskToMotionRange">-</strong></div>
-                <div><span>출력</span><strong>Position</strong></div>
-              </section>
-
-              <p class="mask-to-motion-note">AI Object Mask는 지원하지 않습니다. 타원, 사각형, 펜 도구로 만든 일반 마스크를 사용하세요.</p>
-
-              <div class="mask-to-motion-actions">
-                <button id="applyMaskToMotionButton" class="primary-action" type="button" disabled>Motion으로 변환</button>
+              <div id="maskToMotionStepRail" class="mask-to-motion-step-rail" role="tablist" aria-label="마스크 모션 진행 단계">
+                <button id="loadMaskToMotionButton" class="mask-to-motion-step utility-subtab is-active active" type="button" role="tab" aria-selected="true">
+                  <span class="mask-to-motion-stage-index" aria-hidden="true">01</span>
+                  <span class="mask-to-motion-step-copy utility-subtab-copy"><strong>마스크 가져오기</strong><small>마스크 적용 클립 선택 후 읽기</small></span>
+                  <span class="utility-subtab-arrow" aria-hidden="true"></span>
+                </button>
+                <button id="maskToMotionConvertStepButton" class="mask-to-motion-step utility-subtab" type="button" role="tab" aria-selected="false" disabled>
+                  <span class="mask-to-motion-stage-index" aria-hidden="true">02</span>
+                  <span class="mask-to-motion-step-copy utility-subtab-copy"><strong>모션으로 변환</strong><small>대상과 출력 방식 선택</small></span>
+                  <span class="utility-subtab-arrow" aria-hidden="true"></span>
+                </button>
               </div>
+
+              <div id="maskToMotionObjectMaskNotice" class="mask-to-motion-capability-note">
+                <span class="mask-to-motion-object-mask-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <rect class="mask-to-motion-object-mask-frame" x="3.75" y="4.25" width="11.5" height="11.5" rx="1.5"></rect>
+                    <polygon class="mask-to-motion-object-mask-pointer" points="11,11 20.5,14.75 16.8,16.1 15.2,20.5"></polygon>
+                    <circle class="mask-to-motion-object-mask-blocked" cx="18.25" cy="5.25" r="3.75"></circle>
+                    <line class="mask-to-motion-object-mask-blocked-mark" x1="16.8" y1="3.8" x2="19.7" y2="6.7"></line>
+                    <line class="mask-to-motion-object-mask-blocked-mark" x1="19.7" y1="3.8" x2="16.8" y2="6.7"></line>
+                  </svg>
+                </span>
+                <span class="mask-to-motion-capability-copy">
+                  <span class="mask-to-motion-capability-heading">
+                    <strong id="maskToMotionObjectMaskCount">Object Mask</strong>
+                    <span class="mask-to-motion-object-mask-status">미지원</span>
+                  </span>
+                  <span>Object Mask는 지원하지 않습니다. 타원, 사각형, 펜으로 만든 일반 마스크는 경로를 읽어 모션으로 변환할 수 있습니다.</span>
+                  <span class="mask-to-motion-supported-masks" aria-label="지원하는 일반 마스크">
+                    <span class="mask-to-motion-supported-mask" data-mask-kind="ellipse">
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><ellipse cx="8" cy="8" rx="5.25" ry="3.75"></ellipse></svg>
+                      <span>타원</span>
+                    </span>
+                    <span class="mask-to-motion-supported-mask" data-mask-kind="rectangle">
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3" y="4" width="10" height="8" rx="1"></rect></svg>
+                      <span>사각형</span>
+                    </span>
+                    <span class="mask-to-motion-supported-mask" data-mask-kind="pen">
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><polygon points="3.25,12.75 4.6,8.9 11.3,2.2 13.8,4.7 7.1,11.4"></polygon><line x1="4.6" y1="8.9" x2="7.1" y2="11.4"></line></svg>
+                      <span>펜</span>
+                    </span>
+                  </span>
+                </span>
+                <span class="mask-to-motion-help-wrap">
+                  <button id="maskToMotionObjectMaskHelpButton" class="mask-to-motion-help-button" type="button" data-mask-motion-help="objectMask" aria-controls="maskToMotionOptionHelpPanel" aria-expanded="false" aria-describedby="maskToMotionObjectMaskTooltip" aria-label="Object Mask 미지원 이유 설명">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 7.1v4"></path><circle cx="8" cy="4.6" r=".65" class="mask-to-motion-help-dot"></circle></svg>
+                  </button>
+                  <span id="maskToMotionObjectMaskTooltip" class="mask-to-motion-option-tooltip" role="tooltip">Object Mask는 프로젝트에서 추적 경로를 읽을 수 없어 지원하지 않습니다.</span>
+                </span>
+              </div>
+
+              <section id="maskToMotionConvertStage" class="mask-to-motion-stage mask-to-motion-convert-stage" aria-labelledby="maskToMotionConvertTitle" data-perspective="false" hidden>
+                <div class="mask-to-motion-stage-heading">
+                  <div>
+                    <strong id="maskToMotionConvertTitle">모션 적용</strong>
+                    <span>가져온 마스크를 확인하고 적용 대상을 고릅니다.</span>
+                  </div>
+                </div>
+                <div class="mask-to-motion-stage-content">
+                  <div id="maskToMotionSourceSummary" class="mask-to-motion-source-summary" aria-live="polite">
+                    <span class="mask-to-motion-source-state">가져온 소스</span>
+                    <div class="mask-to-motion-target">
+                      <strong id="maskToMotionClipName">불러온 소스 없음</strong>
+                      <span id="maskToMotionClipMeta">Premiere 26 프로젝트와 일반 마스크가 필요합니다.</span>
+                    </div>
+                    <span class="mask-to-motion-freshness">변환할 때 자동으로 최신값을 다시 읽습니다.</span>
+                  </div>
+
+                  <div id="maskToMotionTargetTabs" class="mask-to-motion-target-tabs" role="tablist" aria-label="모션 적용 대상 방식">
+                    <button id="maskToMotionSingleTabButton" class="is-active tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-selected="true">단일 클립</button>
+                    <button id="maskToMotionLayersTabButton" class="tf-button tf-button-segment tf-button-compact" type="button" role="tab" aria-selected="false">레이어 부착</button>
+                  </div>
+
+                  <section id="maskToMotionLayersTargetPanel" class="mask-to-motion-target-panel mask-to-motion-layers-panel" role="tabpanel" hidden>
+                    <div class="mask-to-motion-layers-heading">
+                      <div><strong>겹치는 비디오 레이어</strong><span>소스 구간과 겹치는 클립 중 적용할 레이어를 선택하세요.</span></div>
+                      <button id="refreshMaskToMotionLayersButton" class="tf-button tf-button-secondary tf-button-compact" type="button">목록 새로고침</button>
+                    </div>
+                    <div id="maskToMotionLayerList" class="mask-to-motion-layer-list" aria-live="polite">목록을 새로고침하세요.</div>
+                  </section>
+
+                  <div class="mask-to-motion-selector-row">
+                    <label class="mask-to-motion-select-field">
+                      <span>추적 마스크</span>
+                      <select id="maskToMotionMaskSelect" disabled>
+                        <option value="">마스크를 먼저 불러오세요</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <fieldset class="mask-to-motion-option-group mask-to-motion-motion-mode-group">
+                    <legend>동작 방식</legend>
+                    <div class="mask-to-motion-motion-mode" role="group" aria-label="마스크 움직임 적용 방향">
+                      <button id="maskToMotionFollowModeButton" class="is-active" type="button" aria-pressed="true">
+                        <strong>따라가기</strong><span>선택 대상이 마스크 움직임을 따라갑니다.</span>
+                      </button>
+                      <div class="mask-to-motion-stabilize-choice">
+                        <button id="maskToMotionStabilizeModeButton" type="button" aria-pressed="false">
+                          <strong>원본 안정화</strong><span>가져온 원본을 역방향 안정화합니다.</span>
+                        </button>
+                        <span class="mask-to-motion-help-wrap">
+                          <button id="maskToMotionReverseHelpButton" class="mask-to-motion-help-button" type="button" data-mask-motion-help="reverse" aria-controls="maskToMotionOptionHelpPanel" aria-expanded="false" aria-describedby="maskToMotionReverseTooltip" aria-label="역방향 안정화 설명">
+                            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 7.1v4"></path><circle cx="8" cy="4.6" r=".65" class="mask-to-motion-help-dot"></circle></svg>
+                          </button>
+                          <span id="maskToMotionReverseTooltip" class="mask-to-motion-option-tooltip" role="tooltip">역방향 안정화 방식으로 가져온 원본 클립 자체를 화면에 고정합니다.</span>
+                        </span>
+                      </div>
+                      <input id="maskToMotionReverseCheck" type="checkbox" hidden disabled />
+                    </div>
+                    <section id="maskToMotionModeExplanation" class="mask-to-motion-mode-explanation" data-mode="follow" aria-live="polite">
+                      <strong id="maskToMotionModeExplanationTitle">따라가기</strong>
+                      <p id="maskToMotionModeHint">마스크의 위치·크기·회전 움직임을 Premiere에서 선택한 대상 클립에 같은 방향으로 전달합니다. 그래픽이나 다른 영상이 피사체를 따라가게 만들 때 사용하세요.</p>
+                    </section>
+                  </fieldset>
+
+                  <div class="mask-to-motion-setting-grid">
+                    <fieldset class="mask-to-motion-option-group">
+                      <legend>적용 항목</legend>
+                      <div class="mask-to-motion-check-grid">
+                        <label><input id="maskToMotionPositionCheck" type="checkbox" checked disabled /><span>위치</span></label>
+                        <label><input id="maskToMotionScaleCheck" type="checkbox" disabled /><span>크기</span></label>
+                        <label><input id="maskToMotionRotationCheck" type="checkbox" disabled /><span>회전</span></label>
+                      </div>
+                    </fieldset>
+
+                    <fieldset class="mask-to-motion-option-group">
+                      <legend>옵션</legend>
+                      <div class="mask-to-motion-option-list">
+                        <div class="mask-to-motion-option-card">
+                          <label><input id="maskToMotionCurrentTimeCheck" type="checkbox" disabled /><span>현재 시간 기준</span></label>
+                          <span class="mask-to-motion-help-wrap">
+                            <button id="maskToMotionCurrentTimeHelpButton" class="mask-to-motion-help-button" type="button" data-mask-motion-help="currentTime" aria-controls="maskToMotionOptionHelpPanel" aria-expanded="false" aria-describedby="maskToMotionCurrentTimeTooltip" aria-label="현재 시간 기준 설명">
+                              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 7.1v4"></path><circle cx="8" cy="4.6" r=".65" class="mask-to-motion-help-dot"></circle></svg>
+                            </button>
+                            <span id="maskToMotionCurrentTimeTooltip" class="mask-to-motion-option-tooltip" role="tooltip">재생헤드 프레임을 기준 자세로 고정합니다.</span>
+                          </span>
+                        </div>
+                        <div class="mask-to-motion-option-card">
+                          <label><input id="maskToMotionTransformCheck" type="checkbox" disabled /><span>Transform 효과</span></label>
+                          <span class="mask-to-motion-help-wrap">
+                            <button id="maskToMotionTransformHelpButton" class="mask-to-motion-help-button" type="button" data-mask-motion-help="transform" aria-controls="maskToMotionOptionHelpPanel" aria-expanded="false" aria-describedby="maskToMotionTransformTooltip" aria-label="Transform 효과 설명">
+                              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 7.1v4"></path><circle cx="8" cy="4.6" r=".65" class="mask-to-motion-help-dot"></circle></svg>
+                            </button>
+                            <span id="maskToMotionTransformTooltip" class="mask-to-motion-option-tooltip" role="tooltip">Transform 출력과 Shutter Angle 모션 블러를 사용합니다.</span>
+                          </span>
+                        </div>
+                        <label class="mask-to-motion-corner-option"><input id="maskToMotionCornerPinCheck" type="checkbox" checked disabled /><span>Corner Pin에 적용</span></label>
+                      </div>
+                    </fieldset>
+                  </div>
+
+                  <section id="maskToMotionOptionHelpPanel" class="mask-to-motion-option-help-panel" aria-labelledby="maskToMotionOptionHelpTitle" hidden>
+                    <header><span>옵션 설명</span><strong id="maskToMotionOptionHelpTitle"></strong></header>
+                    <p id="maskToMotionOptionHelpSummary"></p>
+                    <dl>
+                      <div><dt>사용할 때</dt><dd id="maskToMotionOptionHelpWhen"></dd></div>
+                      <div><dt>적용 결과</dt><dd id="maskToMotionOptionHelpResult"></dd></div>
+                    </dl>
+                  </section>
+
+                  <p id="maskToMotionPerspectiveNote" class="mask-to-motion-perspective-note" hidden>Perspective 마스크는 Corner Pin 전용입니다. 타깃 클립에 비디오 효과 &gt; 왜곡 &gt; Corner Pin을 먼저 추가하세요.</p>
+
+                  <div id="maskToMotionSingleActionRow" class="mask-to-motion-action-row">
+                    <span>타깃 클립을 선택한 뒤 적용하세요.</span>
+                    <button id="applyMaskToMotionButton" class="primary-action tf-button tf-button-primary" type="button" disabled>모션으로 변환</button>
+                  </div>
+                  <div id="maskToMotionLayersActionRow" class="mask-to-motion-action-row" hidden>
+                    <span>체크한 레이어에 같은 추적 모션을 적용합니다.</span>
+                    <button id="applyMaskToMotionLayersButton" class="primary-action tf-button tf-button-primary" type="button" disabled>선택 레이어에 적용</button>
+                  </div>
+                </div>
+              </section>
+
               <div id="maskToMotionStatus" class="mask-to-motion-status" role="status" aria-live="polite">
                 선택 클립에서 추적된 일반 마스크를 불러오세요.
               </div>
@@ -2767,6 +2964,34 @@
       </section>
     </div>
 
+    <div id="subtitleTimelineSrtModal" class="subtitle-timeline-srt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subtitleTimelineSrtModalTitle" aria-describedby="subtitleTimelineSrtModalDescription" hidden>
+      <section class="subtitle-timeline-srt-modal" tabindex="-1">
+        <header class="subtitle-timeline-srt-modal-header">
+          <div>
+            <h2 id="subtitleTimelineSrtModalTitle">타임라인 캡션 SRT 관리</h2>
+            <p id="subtitleTimelineSrtModalDescription">TF agent가 내보내는 중은 아닙니다. Premiere에서 아래 경로로 SRT 저장을 마치면 자동으로 불러옵니다.</p>
+          </div>
+          <button id="closeSubtitleTimelineSrtModalButton" type="button" aria-label="타임라인 캡션 SRT 관리 닫기">닫기</button>
+        </header>
+        <dl class="subtitle-timeline-srt-meta">
+          <div><dt>프로젝트</dt><dd id="subtitleTimelineSrtProjectName">-</dd></div>
+          <div><dt>시퀀스</dt><dd id="subtitleTimelineSrtSequenceName">-</dd></div>
+          <div><dt>파일 상태</dt><dd id="subtitleTimelineSrtFileState">-</dd></div>
+        </dl>
+        <div class="subtitle-timeline-srt-path-block">
+          <span>내보낼 경로</span>
+          <output id="subtitleTimelineSrtPath"></output>
+        </div>
+        <p id="subtitleTimelineSrtGuidance" class="subtitle-timeline-srt-guidance" role="status" aria-live="polite"></p>
+        <footer class="subtitle-timeline-srt-actions">
+          <button id="cancelSubtitleTimelineSrtWaitButton" type="button" hidden>대기 취소</button>
+          <button id="openSubtitleTimelineSrtFolderButton" type="button">프로젝트 폴더 열기</button>
+          <button id="loadExistingSubtitleTimelineSrtButton" type="button" hidden>기존 파일 불러오기</button>
+          <button id="waitSubtitleTimelineSrtButton" class="primary-action" type="button">내보내기 대기 시작</button>
+        </footer>
+      </section>
+    </div>
+
     <div id="subtitleStatusModal" class="subtitle-status-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subtitleStatusModalTitle" hidden>
       <section class="subtitle-status-modal" aria-describedby="subtitleStatusModalDescription" tabindex="-1">
         <header class="subtitle-status-modal-header">
@@ -2855,7 +3080,7 @@
       <div class="settings-header">
         <div>
           <h2 id="settingsPanelTitle" data-i18n="settings.title">설정</h2>
-            <p data-i18n="settings.intro">Codex CLI, Paste, 미디어와 클라우드 TTS API를 관리합니다.</p>
+            <p data-i18n="settings.intro">계정, Codex CLI, Paste, 미디어와 클라우드 TTS API를 관리합니다.</p>
         </div>
         <button id="closeSettingsButton" class="icon-button" type="button" title="닫기" aria-label="닫기" data-i18n="settings.close" data-i18n-title="settings.close" data-i18n-aria-label="settings.close">닫기</button>
       </div>
@@ -2863,6 +3088,7 @@
       <div id="settingsTabList" class="settings-tabs" role="tablist" aria-label="설정 범주" data-i18n-aria-label="settings.tabs.aria">
         <button id="settingsSetupTab" class="settings-tab-button" type="button" role="tab" aria-selected="true" aria-controls="settingsSetupPanel" tabindex="0" data-settings-tab="setup" data-i18n="settings.tabs.setup">설치 상태</button>
         <button id="settingsGeneralTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsGeneralPanel" tabindex="-1" data-settings-tab="general" data-i18n="settings.tabs.general">기본 설정</button>
+        <button id="settingsAccountTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsAccountPanel" tabindex="-1" data-settings-tab="account" data-i18n="settings.tabs.account">계정</button>
         <button id="settingsApiTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsApiPanel" tabindex="-1" data-settings-tab="api" data-i18n="settings.tabs.api">API 연결</button>
       </div>
 
@@ -2892,6 +3118,65 @@
         </div>
         <p id="runtimeSetupDetail" class="panel-status" role="status" aria-live="polite">설정을 열면 자동으로 점검합니다. 복구는 한 번에 하나씩 순서대로 실행됩니다.</p>
       </div>
+        </section>
+
+        <section id="settingsAccountPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsAccountTab" data-settings-panel="account" hidden>
+          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="off" aria-busy="true">
+            <div class="license-settings-heading">
+              <div>
+                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>
+                <p class="settings-section-intro" data-i18n="settings.license.intro">사이트에서 만든 10분용 연결 코드로 현재 PC를 연결합니다. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>
+              </div>
+              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>
+            </div>
+
+            <div class="license-settings-card" tabindex="-1">
+              <div class="license-state-copy">
+                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>
+                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>
+              </div>
+
+              <form id="licensePairingForm" class="license-pairing-form" novalidate>
+                <label for="licensePairingCodeInput" class="field license-pairing-code-field">
+                  <span data-i18n="settings.license.pairingCode">연결 코드</span>
+                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />
+                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>
+                </label>
+                <label for="licenseDeviceNameInput" class="field license-device-name-field">
+                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>
+                  <input id="licenseDeviceNameInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />
+                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>
+                </label>
+                <div class="license-settings-actions">
+                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>
+                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>
+                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>
+                </div>
+              </form>
+
+              <dl id="licenseMetadata" class="license-metadata" hidden>
+                <div>
+                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>
+                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>
+                </div>
+                <div>
+                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>
+                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>
+                </div>
+                <div>
+                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>
+                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>
+                </div>
+              </dl>
+
+              <div class="license-web-actions">
+                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount" hidden>계정 페이지 열기</button>
+                <button id="licenseManageDevicesButton" type="button" data-i18n="settings.license.manageDevices" hidden>웹에서 기기 관리</button>
+              </div>
+            </div>
+
+            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>현재 준비 단계에서는 기존 기능을 잠그지 않습니다.</p>
+          </div>
         </section>
 
         <section id="settingsGeneralPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsGeneralTab" data-settings-panel="general" hidden>
@@ -2932,18 +3217,33 @@
         <section id="settingsApiPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsApiTab" data-settings-panel="api" hidden>
       <div class="settings-section media-api-settings">
         <h3 data-i18n="settings.media.heading">사진/미디어 API</h3>
-        <label class="field media-key-field">
-          <span>Pexels API Key <small id="pexelsApiKeyMask" data-i18n-dynamic>미설정</small></span>
-          <input id="pexelsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
-        </label>
-        <label class="field media-key-field">
-          <span>Unsplash Access Key <small id="unsplashApiKeyMask" data-i18n-dynamic>미설정</small></span>
-          <input id="unsplashApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
-        </label>
-        <label class="field media-key-field">
-          <span>Pixabay API Key <small id="pixabayApiKeyMask" data-i18n-dynamic>미설정</small></span>
-          <input id="pixabayApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
-        </label>
+        <div class="api-key-provider-row media-api-provider-row">
+          <label class="field media-key-field">
+            <span>Pexels API Key <small id="pexelsApiKeyMask" data-i18n-dynamic>미설정</small></span>
+            <input id="pexelsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
+          </label>
+          <div class="api-key-provider-actions">
+            <button type="button" data-api-key-management="pexels" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.pexels" aria-label="Pexels API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
+          </div>
+        </div>
+        <div class="api-key-provider-row media-api-provider-row">
+          <label class="field media-key-field">
+            <span>Unsplash Access Key <small id="unsplashApiKeyMask" data-i18n-dynamic>미설정</small></span>
+            <input id="unsplashApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
+          </label>
+          <div class="api-key-provider-actions">
+            <button type="button" data-api-key-management="unsplash" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.unsplash" aria-label="Unsplash API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
+          </div>
+        </div>
+        <div class="api-key-provider-row media-api-provider-row">
+          <label class="field media-key-field">
+            <span>Pixabay API Key <small id="pixabayApiKeyMask" data-i18n-dynamic>미설정</small></span>
+            <input id="pixabayApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
+          </label>
+          <div class="api-key-provider-actions">
+            <button type="button" data-api-key-management="pixabay" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.pixabay" aria-label="Pixabay API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
+          </div>
+        </div>
         <div class="button-row media-settings-actions">
           <button id="saveMediaApiKeysButton" class="primary-action" type="button" data-i18n="settings.save">저장</button>
           <button id="clearMediaApiKeysButton" type="button" data-i18n="settings.delete">삭제</button>
@@ -2955,7 +3255,7 @@
       <div class="settings-section tts-api-settings">
         <h3 data-i18n="settings.tts.heading">클라우드 TTS API</h3>
         <p class="settings-section-intro" data-i18n="settings.tts.intro">Typecast와 ElevenLabs 키를 이 PC의 CEP 로컬 설정에 저장하고, 공식 음성 목록 API로 실제 연결을 확인합니다.</p>
-        <div class="tts-api-provider-row">
+        <div class="api-key-provider-row tts-api-provider-row">
           <label class="field media-key-field">
             <span>
               Typecast API Key
@@ -2966,9 +3266,12 @@
             </span>
             <input id="typecastApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" spellcheck="false" />
           </label>
-          <button type="button" data-tts-api-test="typecast" data-i18n="settings.testTypecast">Typecast 연결 확인</button>
+          <div class="api-key-provider-actions">
+            <button type="button" data-api-key-management="typecast" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.typecast" aria-label="Typecast API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
+            <button type="button" data-tts-api-test="typecast" data-i18n="settings.testTypecast">Typecast 연결 확인</button>
+          </div>
         </div>
-        <div class="tts-api-provider-row">
+        <div class="api-key-provider-row tts-api-provider-row">
           <label class="field media-key-field">
             <span>
               ElevenLabs API Key
@@ -2979,7 +3282,10 @@
             </span>
             <input id="elevenlabsApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" spellcheck="false" />
           </label>
-          <button type="button" data-tts-api-test="elevenlabs" data-i18n="settings.testElevenLabs">ElevenLabs 연결 확인</button>
+          <div class="api-key-provider-actions">
+            <button type="button" data-api-key-management="elevenlabs" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.elevenlabs" aria-label="ElevenLabs API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
+            <button type="button" data-tts-api-test="elevenlabs" data-i18n="settings.testElevenLabs">ElevenLabs 연결 확인</button>
+          </div>
         </div>
         <div class="button-row media-settings-actions tts-api-settings-actions">
           <button id="saveTtsApiKeysButton" class="primary-action" type="button" data-i18n="settings.save">저장</button>

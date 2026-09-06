@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
   ExtensionBundleId="com.dnal.premiereagent"
-  ExtensionBundleVersion="0.1.10"
+  ExtensionBundleVersion="0.1.11"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.dnal.premiereagent.panel" Version="0.1.10" />
-    <Extension Id="com.dnal.premiereagent.effectPalette" Version="0.1.10" />
+    <Extension Id="com.dnal.premiereagent.panel" Version="0.1.11" />
+    <Extension Id="com.dnal.premiereagent.presetHotkey" Version="0.1.11" />
+    <Extension Id="com.dnal.premiereagent.effectPalette" Version="0.1.11" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -50,14 +51,42 @@
         </UI>
       </DispatchInfo>
     </Extension>
-    <Extension Id="com.dnal.premiereagent.effectPalette">
+    <Extension Id="com.dnal.premiereagent.presetHotkey">
       <DispatchInfo>
         <Resources>
-          <MainPath>./client/effect-palette.html</MainPath>
-          <ScriptPath>./host/index.jsx</ScriptPath>
+          <MainPath>./client/premiere-preset-hotkey.html</MainPath>
           <CEFCommandLine>
             <Parameter>--enable-nodejs</Parameter>
             <Parameter>--mixed-context</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>false</AutoVisible>
+          <StartOn>
+            <Event>com.adobe.csxs.events.ApplicationActivate</Event>
+          </StartOn>
+        </Lifecycle>
+        <UI>
+          <Type>Custom</Type>
+          <Geometry>
+            <Size>
+              <Width>1</Width>
+              <Height>1</Height>
+            </Size>
+          </Geometry>
+          <Icons />
+        </UI>
+      </DispatchInfo>
+    </Extension>
+    <Extension Id="com.dnal.premiereagent.effectPalette">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./client/premiere-preset-palette.html</MainPath>
+          <ScriptPath>./host/preset-bootstrap.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+            <Parameter>--disable-features=TSFImeSupport</Parameter>
           </CEFCommandLine>
         </Resources>
         <Lifecycle>

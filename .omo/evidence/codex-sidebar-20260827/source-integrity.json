@@ -1,0 +1,69 @@
+{
+  "captureStartedNs": 1787839012006997000,
+  "captureFinishedNs": 1787839016483990300,
+  "sourcesBefore": {
+    "DESIGN.md": {
+      "sha256": "ec102562f2c28d5680a61ba750261d9b571e7b049ad4b232654e54d6c02e20bb",
+      "mtimeNs": 1787838759537578700,
+      "size": 47202
+    },
+    "client\\index.html": {
+      "sha256": "0f9ec56e51fbaeee355431783e952874784b986f2736423573dbf950b8977a7e",
+      "mtimeNs": 1787838967206490900,
+      "size": 238283
+    },
+    "client\\i18n.js": {
+      "sha256": "26ad9214521b1a50c1aa0a4766879104983cec4717aded453356e3cd3a2f8072",
+      "mtimeNs": 1787838193701106100,
+      "size": 181074
+    },
+    "client\\index.js": {
+      "sha256": "51e77750a63190bd8ec9b09957dac95a77d39786b9da478bee76b08985842a1d",
+      "mtimeNs": 1787838871209544200,
+      "size": 1539768
+    },
+    "client\\styles.css": {
+      "sha256": "7e29d1d481c0897cbe4c3f137e17d2bebbd6f3fdb9f3ee43b7e303554ae351cf",
+      "mtimeNs": 1787838967209491200,
+      "size": 518011
+    },
+    "tests\\tool-sidebar-order.test.js": {
+      "sha256": "40d9d14b4ec8ba6569056ffdd1a68f64711df4c7efaa2ab99281019dd64c6ebd",
+      "mtimeNs": 1787838742864141700,
+      "size": 3246
+    }
+  },
+  "sourcesAfter": {
+    "DESIGN.md": {
+      "sha256": "ec102562f2c28d5680a61ba750261d9b571e7b049ad4b232654e54d6c02e20bb",
+      "mtimeNs": 1787838759537578700,
+      "size": 47202
+    },
+    "client\\index.html": {
+      "sha256": "0f9ec56e51fbaeee355431783e952874784b986f2736423573dbf950b8977a7e",
+      "mtimeNs": 1787838967206490900,
+      "size": 238283
+    },
+    "client\\i18n.js": {
+      "sha256": "26ad9214521b1a50c1aa0a4766879104983cec4717aded453356e3cd3a2f8072",
+      "mtimeNs": 1787838193701106100,
+      "size": 181074
+    },
+    "client\\index.js": {
+      "sha256": "51e77750a63190bd8ec9b09957dac95a77d39786b9da478bee76b08985842a1d",
+      "mtimeNs": 1787838871209544200,
+      "size": 1539768
+    },
+    "client\\styles.css": {
+      "sha256": "7e29d1d481c0897cbe4c3f137e17d2bebbd6f3fdb9f3ee43b7e303554ae351cf",
+      "mtimeNs": 1787838967209491200,
+      "size": 518011
+    },
+    "tests\\tool-sidebar-order.test.js": {
+      "sha256": "40d9d14b4ec8ba6569056ffdd1a68f64711df4c7efaa2ab99281019dd64c6ebd",
+      "mtimeNs": 1787838742864141700,
+      "size": 3246
+    }
+  },
+  "unchangedDuringCapture": true
+}

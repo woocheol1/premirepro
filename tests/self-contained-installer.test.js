@@ -9,13 +9,12 @@ function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
 }
 
-test("Given the offline release workflow, When build entrypoints are inspected, Then one self-contained setup contract exists", () => {
+test("Given the offline release workflow, When build entrypoints are inspected, Then only the spanned ZIP contract remains", () => {
   // Given
   const expectedFiles = [
-    "build-self-contained-installer.ps1",
+    "build-offline-split-installer.ps1",
     "build-offline-runtime-pack.ps1",
     "install-bundled-runtime.ps1",
-    "installer/self-contained-bootstrap.cs",
   ];
 
   // When
@@ -23,6 +22,12 @@ test("Given the offline release workflow, When build entrypoints are inspected, 
 
   // Then
   assert.deepEqual(missing, []);
+  assert.deepEqual(
+    ["build-self-contained-installer.ps1", "installer/self-contained-bootstrap.cs"].filter((entry) =>
+      fs.existsSync(path.join(root, entry))
+    ),
+    []
+  );
 });
 
 test("Given four feature workers, When their managed Python path is resolved, Then every worker uses one shared runtime", () => {
@@ -53,34 +58,6 @@ test("Given a bundled runtime pack, When Inno runs post-install setup, Then it i
   // Then
   assert.equal(passesPack, true);
   assert.equal(offlineOnly, true);
-});
-
-test("Given a public self-contained release, When its builder is inspected, Then only the versioned setup exe is published", () => {
-  // Given
-  const builder = read("build-self-contained-installer.ps1");
-
-  // When
-  const publishesReleaseExe = /TF-agent-\$version-setup\.exe/.test(builder);
-  const usesZip64Bootstrap = /self-contained-bootstrap\.cs/.test(builder) && /ZipArchive/.test(builder);
-  const rejectsUnlaunchableExe = /windowsExecutableLimit[\s\S]*exceeds the Windows executable limit/.test(builder);
-
-  // Then
-  assert.equal(publishesReleaseExe, true);
-  assert.equal(usesZip64Bootstrap, true);
-  assert.equal(rejectsUnlaunchableExe, true);
-});
-
-test("Given the final setup exe is automated, When bootstrap arguments are supplied, Then they reach Inno and progress text stays readable", () => {
-  // Given
-  const bootstrap = read("installer/self-contained-bootstrap.cs");
-
-  // When
-  const forwardsArguments = /RunInstaller\(string\[\] forwardedArguments\)[\s\S]*foreach \(string argument in forwardedArguments\)/.test(bootstrap);
-  const hasReadableProgress = /Preparing the bundled offline runtime/.test(bootstrap) && /Extracting offline runtime/.test(bootstrap);
-
-  // Then
-  assert.equal(forwardsArguments, true);
-  assert.equal(hasReadableProgress, true);
 });
 
 test("Given future installer work, When project instructions are read, Then the offline release harness is mandatory", () => {

@@ -1,0 +1,13 @@
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -15589,9 +15589,9 @@
+ .settings-section-intro {
+   margin-bottom: 12px !important;
+ }
+ 
+-@media (max-width: 620px) {
++@media screen and (max-width: 620px) {
+   .license-settings-heading {
+     align-items: stretch;
+     flex-direction: column;

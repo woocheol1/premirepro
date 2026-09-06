@@ -233,6 +233,86 @@ test("runPool never exceeds concurrency and preserves rejected tasks", async () 
   assert.match(results[3].reason.message, /four failed/);
 });
 
+test("single-chunk semantic results finalize without a redundant Codex reducer call", async () => {
+  // Given
+  const codexCalls = [];
+  const fixture = createRuntime({ codexCalls });
+  const prepared = {
+    source: { id: "video-a", name: "short.mov", fingerprintInput: "c:/media/short.mov|10|20" },
+    metadata: { durationSeconds: 30 },
+    cacheDirectory: fixture.cacheDirectory,
+    preparationFingerprint: "prepared"
+  };
+  const chunkResults = [{
+    chunkId: "chunk-0",
+    startSeconds: 0,
+    endSeconds: 30,
+    summary: "한 장면으로 구성된 짧은 영상입니다.",
+    tags: ["짧은 영상"],
+    scenes: [{
+      startSeconds: 0,
+      endSeconds: 30,
+      title: "전체 장면",
+      description: "영상 전체를 보여줍니다.",
+      tags: ["전체"],
+      confidence: 0.9,
+      sourceChunkIds: ["chunk-0"]
+    }]
+  }];
+
+  // When
+  const result = await fixture.runtime.reduceSource(prepared, chunkResults, { cancelToken: {} });
+
+  // Then
+  assert.equal(codexCalls.length, 0, "one chunk has no cross-chunk merge work and must not launch Codex again");
+  assert.equal(result.title, "short.mov");
+  assert.equal(result.summary, chunkResults[0].summary);
+  assert.deepEqual(result.scenes[0].sourceChunkIds, ["chunk-0"]);
+});
+
+test("frame and waveform extraction start together during semantic preparation", async () => {
+  // Given
+  const spawned = [];
+  const childProcess = fakeChildProcess(({ args, child }) => {
+    spawned.push({ args, child });
+  });
+  const fixture = createRuntime({ childProcess });
+  const source = { id: "video-a", name: "parallel.mov", path: "C:/Media/parallel.mov", fingerprintInput: "c:/media/parallel.mov|10|20" };
+  const metadata = { durationSeconds: 12, hasAudio: true };
+  const framePlan = [
+    { index: 0, timeSeconds: 0, path: "" },
+    { index: 1, timeSeconds: 12, path: "" }
+  ];
+
+  // When
+  const pending = fixture.runtime.prepareSource(source, metadata, framePlan, fixture.runtime.createCancelToken());
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // Then
+  const simultaneousJobCount = spawned.length;
+  if (spawned.length === 1) {
+    const firstJob = spawned[0];
+    const firstOutputPattern = firstJob.args.at(-1);
+    fs.mkdirSync(path.dirname(firstOutputPattern), { recursive: true });
+    fs.writeFileSync(firstOutputPattern.replace("%04d", "0001"), "frame-1");
+    fs.writeFileSync(firstOutputPattern.replace("%04d", "0002"), "frame-2");
+    emitSuccess(firstJob.child);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  const frameJob = spawned.find((job) => job.args.includes("-frames:v"));
+  const waveformJob = spawned.find((job) => job.args.includes("pipe:1"));
+  const outputPattern = frameJob.args.at(-1);
+  fs.mkdirSync(path.dirname(outputPattern), { recursive: true });
+  fs.writeFileSync(outputPattern.replace("%04d", "0001"), "frame-1");
+  fs.writeFileSync(outputPattern.replace("%04d", "0002"), "frame-2");
+  if (simultaneousJobCount > 1) emitSuccess(frameJob.child);
+  emitSuccess(waveformJob.child, Buffer.from([0, 0, 1, 0, 2, 0, 3, 0]));
+  const prepared = await pending;
+  assert.equal(simultaneousJobCount, 2, "frame sampling and audio waveform extraction must not wait on each other");
+  assert.equal(prepared.frames.length, 2);
+  assert.ok(prepared.waveform.length > 0);
+});
+
 test("pcmToWaveform creates bounded normalized amplitude bins", () => {
   // Given
   const runtimeApi = loadRuntime();

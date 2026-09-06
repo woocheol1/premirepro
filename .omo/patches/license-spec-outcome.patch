@@ -1,0 +1,12 @@
+diff --git a/docs/superpowers/specs/2026-08-29-cep-license-connection-design.md b/docs/superpowers/specs/2026-08-29-cep-license-connection-design.md
+--- a/docs/superpowers/specs/2026-08-29-cep-license-connection-design.md
++++ b/docs/superpowers/specs/2026-08-29-cep-license-connection-design.md
+@@ -25,6 +25,10 @@
+ 
+ The CEP panel owns presentation only. The bridge owns all session material, license decisions, persistence, and future server communication.
+ 
++The browser-side seam is implemented in `client/license-bridge-client.js`. It reads the existing bridge token from the bridge data root, health-checks the authenticated localhost service, and starts the existing `bridge/server.js` through CEP Node `require` only when the bridge is absent. This avoids adding an external Node executable dependency or placing the bridge credential in panel storage.
++
++In connected states, the pairing-code and editable device-name fields are hidden while online refresh and local disconnect remain reachable. The pairing form itself stays mounted so its event contract does not change across states.
++
+ ## Scope

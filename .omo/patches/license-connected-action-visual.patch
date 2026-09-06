@@ -1,0 +1,16 @@
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -139,10 +139,12 @@
+   await page.fill('#licensePairingCodeInput', 'PAIR-1234-SECURE');
+   await page.fill('#licenseDeviceNameInput', '회사 편집실');
+   await page.click('#licensePairButton');
+   await expect(page.locator('#licenseStateBadge')).toHaveText('온라인 연결됨');
+   await expect(page.locator('#licensePairingCodeInput')).toHaveValue('');
+-  await expect(page.locator('#licensePairingForm')).toBeHidden();
++  await expect(page.locator('.license-pairing-code-field')).toBeHidden();
++  await expect(page.locator('.license-device-name-field')).toBeHidden();
+   await expect(page.locator('#licenseMetadata')).toBeVisible();
++  await expect(page.locator('#licenseRefreshButton')).toBeVisible();
+   await page.locator('#licenseOpenAccountButton').focus();
+   await page.click('#licenseOpenAccountButton');

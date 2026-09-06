@@ -1,0 +1,64 @@
+{
+  "feature": "Settings API connection key-management links",
+  "capturedAt": "2026-08-27T22:22:16.9239950+09:00",
+  "targetUrls": {
+    "source": "Executable production-handler test in tests/api-key-management-links.test.js",
+    "result": "4/4 passed",
+    "openedInOrder": [
+      "https://www.pexels.com/api/key/",
+      "https://unsplash.com/oauth/applications",
+      "https://pixabay.com/api/docs/",
+      "https://studio.typecast.ai/developers/api",
+      "https://elevenlabs.io/app/developers/api-keys"
+    ],
+    "rejectedProviders": [
+      "constructor",
+      "toString",
+      "out-of-panel pexels"
+    ]
+  },
+  "chromeInteraction": {
+    "page": "http://127.0.0.1:41817/index.html",
+    "clickedProviders": [
+      "pexels",
+      "unsplash",
+      "pixabay",
+      "typecast",
+      "elevenlabs"
+    ],
+    "openedTabsAfterRedirects": [
+      "https://www.pexels.com/login/?redirect_to=%2Fapi%2Fkey%2F",
+      "https://unsplash.com/ko/%EA%B0%80%EC%9E%85",
+      "https://pixabay.com/api/docs/",
+      "https://studio.typecast.ai/sign-in?redirect=%2Fdevelopers%2Fapi",
+      "https://elevenlabs.io/app/developers/api-keys"
+    ],
+    "selectedTabAfterClicks": "api",
+    "settingsPanelRemainedOpen": true,
+    "clickExceptions": [],
+    "consoleErrors": []
+  },
+  "layout": {
+    "currentChromeViewport": {
+      "width": 1707,
+      "height": 873,
+      "documentOverflowPx": 0,
+      "settingsApiPanelOverflowPx": 0,
+      "providerRowLayout": "inline"
+    },
+    "responsiveScreenshots": [
+      "settings-api-1280x900.png",
+      "settings-api-768x837.png",
+      "settings-api-375x757.png",
+      "settings-api-375x757-tts-actions.png",
+      "settings-api-375x757-focus.png",
+      "settings-api-375x757-hover.png"
+    ],
+    "visualQaResult": "PASS at 1280, 768, and 375 widths; no document or settings-panel overflow"
+  },
+  "accessibility": {
+    "buttonCount": 5,
+    "providerSpecificKoreanAriaLabelsPresent": true,
+    "keyboardFocusVisible": true
+  }
+}

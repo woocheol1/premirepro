@@ -56,12 +56,11 @@ test("TTS installer pins its isolated CUDA runtime from the shared lock", () => 
 });
 
 test("one-click panel install skips optional Python engines and links first-install guidance", () => {
-  const cmd = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.cmd"), "utf8");
+  const inno = fs.readFileSync(path.join(repoRoot, "installer", "TF-agent.iss"), "utf8");
   const guide = fs.readFileSync(path.join(repoRoot, "docs", "INSTALL-MANUAL-KO.md"), "utf8");
   const text = fs.readFileSync(scriptPath, "utf8");
 
-  assert.match(cmd, /-Mode Copy -SkipTtsSetup/);
-  assert.match(cmd, /docs\\INSTALL-MANUAL-KO\.md/);
+  assert.match(inno, /-Mode Copy -SkipTtsSetup/);
   assert.match(guide, /기본 패널 설치에는 Python이 필요하지 않습니다/);
   assert.match(text, /Resolve-TFAgentManagedPython/);
   assert.match(text, /TTS setup could not finish/);

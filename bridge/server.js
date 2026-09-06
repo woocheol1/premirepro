@@ -7,6 +7,11 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
+const { loadLicenseConfig } = require("./license/license-config");
+const { createUnconfiguredBackend, createHttpLicenseBackend } = require("./license/license-backend");
+const { createProtectedLicenseStore } = require("./license/license-store");
+const { createLicenseManager } = require("./license/license-manager");
+const { createLicenseRouteHandler } = require("./license/license-routes");
 
 const PORT = Number(process.env.PREMIERE_AGENT_PORT || argValue("--port") || 17456);
 const HOST = "127.0.0.1";
@@ -86,6 +91,20 @@ ensureDir(RUN_DIR);
 ensureDir(CONVERSATION_DIR);
 
 const token = readOrCreateToken(TOKEN_FILE);
+const licenseConfig = loadLicenseConfig(process.env);
+const licenseBackend = licenseConfig.apiBaseUrl
+  ? createHttpLicenseBackend(licenseConfig)
+  : createUnconfiguredBackend();
+const licenseStore = createProtectedLicenseStore({
+  file: path.join(DATA_DIR, "license-session.v1.json"),
+  platform: process.platform
+});
+const licenseManager = createLicenseManager({
+  config: licenseConfig,
+  backend: licenseBackend,
+  store: licenseStore
+});
+const handleLicenseRoute = createLicenseRouteHandler({ manager: licenseManager, readJsonBody, writeJson });
 
 const server = http.createServer((req, res) => {
   handleRequest(req, res).catch((error) => {
@@ -133,6 +152,10 @@ async function handleRequest(req, res) {
 
   if (!hasValidToken(req, parsed)) {
     writeJson(res, 401, { error: "INVALID_TOKEN" });
+    return;
+  }
+
+  if (await handleLicenseRoute(req, res, parsed)) {
     return;
   }
 

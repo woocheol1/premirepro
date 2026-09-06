@@ -185,7 +185,9 @@ function createSubtitleHostSandbox(options = {}) {
   const captionItems = Object.prototype.hasOwnProperty.call(options, "captionItems")
     ? options.captionItems
     : [];
-  const captionTracks = captionItems.length ? [{ items: captionItems }] : [];
+  const captionTracks = Object.prototype.hasOwnProperty.call(options, "captionTracks")
+    ? options.captionTracks.map((track) => ({ name: track.name, items: track.items || [] }))
+    : (captionItems.length ? [{ name: "Caption 1", items: captionItems }] : []);
   const sequence = {
     name: "Subtitle Harness Sequence",
     sequenceID: "seq-subtitle",
@@ -1033,24 +1035,58 @@ test("sequence caption recognition reads only captions inside the selected subti
   assert.equal(data.captionCount, 2);
 });
 
-test("Disabled Effects keeps the searchable favorites palette isolated from the main panel", () => {
+test("Given multiple caption tracks When captions are read Then tracks stay separate and flattened captions remain compatible", () => {
+  // Given
+  const { sandbox } = createSubtitleHostSandbox({
+    captionTracks: [
+      { name: "한국어", items: [{ text: "첫 자막", start: { seconds: 1 }, end: { seconds: 2 } }] },
+      { name: "English", items: [{ text: "First caption", start: { seconds: 1 }, end: { seconds: 2 } }] }
+    ]
+  });
+
+  // When
+  const data = parsePremiereAgentResult(sandbox.PremiereAgent.readSequenceCaptions("{}"));
+
+  // Then
+  assert.equal(data.tracks.length, 2);
+  assert.deepEqual(Array.from(data.tracks, (track) => track.name), ["한국어", "English"]);
+  assert.deepEqual(
+    Array.from(data.tracks, (track) => Array.from(track.captions, (caption) => caption.text)),
+    [["첫 자막"], ["First caption"]]
+  );
+  assert.deepEqual(Array.from(data.captions, (caption) => caption.text), ["첫 자막", "First caption"]);
+  assert.match(data.tracks[0].fingerprint, /^1:/);
+});
+
+test("Unified effect command palette stays isolated from the main panel UI", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
   const manifest = read("CSXS/manifest.xml");
-  const paletteHtml = read("client/effect-palette.html");
-  const paletteJs = read("client/effect-palette.js");
+  const paletteHtml = read("client/premiere-preset-palette.html");
+  const paletteJs = read("client/premiere-preset-palette.js");
+  const paletteRuntime = read("client/premiere-preset-palette-runtime.js");
+  const paletteHost = read("client/premiere-preset-palette-host.js");
 
   assert.doesNotMatch(html, /effectToolButton|effectPaletteHostOverlay|effect-palette\.html/);
   assert.doesNotMatch(js, /effectQuick|EffectQuick|EFFECT_QUICK_|TFAgentEffectPaletteBridge/);
   assert.doesNotMatch(css, /effect-palette-host|effect-detail|effect-tab-shell/);
   assert.match(manifest, /Extension Id="com\.dnal\.premiereagent\.effectPalette"/);
-  assert.match(manifest, /<MainPath>\.\/client\/effect-palette\.html<\/MainPath>/);
+  assert.match(manifest, /<MainPath>\.\/client\/premiere-preset-palette\.html<\/MainPath>/);
   assert.match(manifest, /<AutoVisible>false<\/AutoVisible>/);
-  for (const id of ["effectPaletteSearch", "effectPaletteList", "effectPaletteFavoriteFilter", "effectPaletteApplyLog"]) {
+  for (const id of [
+    "presetPaletteSearch", "presetPaletteList", "presetPaletteStatus",
+    "presetPaletteTab-search", "presetPaletteTab-favorites", "presetPaletteTab-excluded"
+  ]) {
     assert.match(paletteHtml, new RegExp(`id="${id}"`));
   }
-  assert.match(paletteJs, /hostJsonCall\("listPremiereEffects"/);
+  assert.match(paletteJs, /paletteRuntime\.apply/);
+  assert.match(paletteRuntime, /createPersonalService/);
+  assert.match(paletteHost, /preset-built-in-effects\.jsx/);
+  assert.doesNotMatch(
+    paletteJs + paletteRuntime + paletteHost,
+    /listPremiereEffects|applyPremiereEffectToSelection|PremiereAgent\./
+  );
 });
 test("Premiere effect quick palette has no FX button in the panel", () => {
   const html = read("client/index.html");

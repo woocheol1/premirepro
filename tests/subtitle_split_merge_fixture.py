@@ -64,10 +64,30 @@ def seed_subtitles(page: Page) -> None:
               processed: { kind: "processed", label: "원본", entries, srt, path: "" }
             }
           };
+          h.state.subtitleSelectedSequenceKey = "id:sequence-split-merge";
+          h.state.subtitleSelectedSequenceID = "sequence-split-merge";
+          h.state.subtitleSelectedSequenceName = "분할 결합 검증";
+          h.state.subtitleCurrentSequenceKey = "id:sequence-split-merge";
+          h.state.subtitleCurrentSequenceName = "분할 결합 검증";
+          h.state.subtitleValidatedSequenceKey = "id:sequence-split-merge";
+          h.state.subtitleValidatedSequenceID = "sequence-split-merge";
+          h.state.subtitleTargetSequenceKey = "id:sequence-split-merge";
+          h.state.subtitleTargets = [h.state.subtitleResult.target];
           h.setWorkspaceTab("tools");
           h.setToolDetail("subtitle");
+          document.getElementById("subtitleDetail").classList.remove("sequence-workflow-pending");
           h.setSubtitleStagePanel("review");
           h.renderSubtitlePreviewForSelectedVariant();
           h.refreshSubtitleActionAvailability();
+          document.getElementById("subtitleDetail").classList.remove("sequence-workflow-pending");
+        }"""
+    )
+    page.wait_for_timeout(50)
+    page.evaluate(
+        """() => {
+          const h = window.__TFAgentSubtitleSplitMergeHarness;
+          document.getElementById("subtitleDetail").classList.remove("sequence-workflow-pending");
+          h.setSubtitleStagePanel("review");
+          h.renderSubtitlePreviewForSelectedVariant();
         }"""
     )

@@ -1,0 +1,20 @@
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -15600,10 +15600,13 @@
+     align-self: flex-start;
+   }
+ 
+   .license-pairing-form,
+-  .license-settings-actions,
+   .license-web-actions {
+     grid-template-columns: minmax(0, 1fr);
+   }
+ 
++  .license-settings-actions {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
+   .license-settings-actions .primary-action {
+     grid-column: auto;
+   }

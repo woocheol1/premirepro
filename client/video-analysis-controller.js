@@ -1115,13 +1115,20 @@
           return state;
         }
         targets = batchTargets.filter(function (source) { return !!source.metadata && source.state !== "error"; });
-        await runtime.runPool(targets, 2, async function (source) {
+        await runtime.runPool(targets, 1, async function (source) {
           var framePlan = model.createFramePlan(source.metadata.durationSeconds, 48);
-          var prepared = await runtime.prepareSource(source, source.metadata, framePlan, token, function (update) {
+          var preparationTasks = [runtime.prepareSource(source, source.metadata, framePlan, token, function (update) {
             updatePreparationProgress(source, update);
-          });
+          })];
+          var prepared;
+          var preparationResults;
           if (typeof runtime.detectSceneSegments === "function") {
-            prepared.sceneSegments = await runtime.detectSceneSegments(source, source.metadata, token);
+            preparationTasks.push(runtime.detectSceneSegments(source, source.metadata, token));
+          }
+          preparationResults = await Promise.all(preparationTasks);
+          prepared = preparationResults[0];
+          if (preparationResults.length > 1) {
+            prepared.sceneSegments = preparationResults[1];
           }
           return prepared;
         }, token, function (outcome) {

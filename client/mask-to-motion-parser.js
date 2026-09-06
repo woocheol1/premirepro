@@ -1,12 +1,41 @@
 (function (root, factory) {
   "use strict";
-  var api = factory();
+  var xmlTools = root && root.TFAgentMaskToMotionXml;
+  var pathTools = root && root.TFAgentMaskToMotionPath;
+  var api;
+  if (typeof module === "object" && module && module.exports && typeof require === "function") {
+    if (!xmlTools) xmlTools = require("./mask-to-motion-xml.js");
+    if (!pathTools) pathTools = require("./mask-to-motion-path.js");
+  }
+  api = factory(xmlTools || {}, pathTools || {});
   if (root) root.TFAgentMaskToMotionParser = api;
   if (typeof module === "object" && module && module.exports) module.exports = api;
-}(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function () {
+}(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function (xmlTools, pathTools) {
   "use strict";
 
   var VIDEO_MEDIA_TYPE = "228cda18-3625-4d2d-951e-348879e4ed93";
+  var elements = xmlTools.elements;
+  var firstElement = xmlTools.firstElement;
+  var textValue = xmlTools.textValue;
+  var mapByAttribute = xmlTools.mapByAttribute;
+  var objectReferences = xmlTools.objectReferences;
+  var chooseByIndex = xmlTools.chooseByIndex;
+  var referencedElement = xmlTools.referencedElement;
+  var numericText = xmlTools.numericText;
+  var keyframeSeries = pathTools.keyframeSeries;
+  var parsePoint = pathTools.parsePoint;
+  var parsePath = pathTools.parsePath;
+  var parseNumber = pathTools.parseNumber;
+  var parseTrackerTransform = pathTools.parseTrackerTransform;
+  var transformPoint = pathTools.transformPoint;
+  var timelineTicks = pathTools.timelineTicks;
+  var valueAt = pathTools.valueAt;
+  var interpolatePoint = pathTools.interpolatePoint;
+  var interpolatePath = pathTools.interpolatePath;
+  var interpolateNumber = pathTools.interpolateNumber;
+  var interpolateTrackerTransform = pathTools.interpolateTrackerTransform;
+  var pathCorners = pathTools.pathCorners;
+  var hasProjectiveChange = pathTools.hasProjectiveChange;
 
   function parserError(code, message) {
     var error = new Error(message);
@@ -14,140 +43,21 @@
     return error;
   }
 
-  function escapePattern(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
-  function decodeXmlEntities(value) {
-    return String(value || "")
-      .replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&amp;/g, "&");
-  }
-
-  function parseAttributes(source) {
-    var attributes = {};
-    var pattern = /([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-    var match;
-    while ((match = pattern.exec(source || ""))) {
-      attributes[match[1]] = decodeXmlEntities(match[2] !== undefined ? match[2] : match[3]);
-    }
-    return attributes;
-  }
-
-  function elements(source, tagName) {
-    var escapedName = escapePattern(tagName);
-    var pattern = new RegExp("<" + escapedName + "\\b([^>]*?)(?:\\/\\s*>|>([\\s\\S]*?)<\\/" + escapedName + "\\s*>)", "g");
-    var found = [];
-    var match;
-    while ((match = pattern.exec(source || ""))) {
-      found.push({
-        attributes: parseAttributes(match[1]),
-        inner: match[2] || "",
-        raw: match[0]
-      });
-    }
-    return found;
-  }
-
-  function firstElement(source, tagName) {
-    var found = elements(source, tagName);
-    return found.length ? found[0] : null;
-  }
-
-  function textValue(source, tagName) {
-    var escapedName = escapePattern(tagName);
-    var pattern = new RegExp("<" + escapedName + "\\b[^>]*>([\\s\\S]*?)<\\/" + escapedName + "\\s*>");
-    var match = pattern.exec(source || "");
-    return match ? decodeXmlEntities(match[1]).replace(/\s+/g, " ").trim() : "";
-  }
-
-  function mapByAttribute(items, name) {
-    var mapped = {};
-    items.forEach(function (item) {
-      var key = item.attributes[name];
-      if (key !== undefined && key !== "") mapped[key] = item;
-    });
-    return mapped;
-  }
-
-  function objectReferences(source, tagName, attributeName) {
-    return elements(source, tagName).map(function (item) {
-      return {
-        index: item.attributes.Index,
-        reference: item.attributes[attributeName]
-      };
-    }).filter(function (item) { return item.reference !== undefined && item.reference !== ""; });
-  }
-
-  function chooseByIndex(items, requestedIndex, errorCode, errorMessage) {
-    var requested = requestedIndex;
-    var matches;
-    if (requested !== undefined && requested !== null) {
-      matches = items.filter(function (item) { return String(item.index) === String(requested); });
-      if (matches.length === 1) return matches[0];
-      throw parserError(errorCode, errorMessage);
-    }
-    if (items.length === 1) return items[0];
-    throw parserError(errorCode, errorMessage);
-  }
-
-  function referencedElement(reference, map, code, message) {
-    var value = reference && map[reference];
-    if (!value) throw parserError(code, message);
-    return value;
-  }
-
-  function numericText(source, tagName, defaultValue) {
-    var value = textValue(source, tagName);
-    var parsed;
-    if (value === "" && defaultValue !== undefined) return defaultValue;
-    parsed = Number(value);
-    if (!Number.isFinite(parsed)) {
-      throw parserError("MASK_SCHEMA_UNSUPPORTED", "Premiere 프로젝트의 숫자 필드 형식을 해석할 수 없습니다.");
-    }
-    return parsed;
-  }
-
   function parameterValue(parameter) {
     var fields = textValue(parameter.inner, "StartKeyframe").split(",");
     return fields.length > 1 ? Number(fields[1]) : NaN;
   }
 
-  function parsePoint(value) {
-    var fields = String(value || "").split(":");
-    var x = Number(fields[0]);
-    var y = Number(fields[1]);
-    if (fields.length !== 2 || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-    return [x, y];
+  function maskKind(maskType) {
+    if (maskType === 2) return "rectangle";
+    if (maskType === 1) return "ellipse";
+    return "pen";
   }
 
-  function parsePositionSamples(parameter) {
-    var keyframes = textValue(parameter.inner, "Keyframes");
-    var samples = [];
-    if (keyframes) {
-      keyframes.split(";").forEach(function (entry) {
-        var fields;
-        var ticks;
-        var point;
-        if (!entry.trim()) return;
-        fields = entry.split(",");
-        ticks = Number(fields[0]);
-        point = parsePoint(fields[1]);
-        if (Number.isFinite(ticks) && point) samples.push({ ticks: ticks, points: [point] });
-      });
-    } else {
-      var startFields = textValue(parameter.inner, "StartKeyframe").split(",");
-      var startPoint = parsePoint(startFields[1]);
-      if (startPoint) samples.push({ ticks: 0, points: [startPoint] });
-    }
-    samples.sort(function (left, right) { return left.ticks - right.ticks; });
-    if (!samples.length) {
-      throw parserError("MASK_SCHEMA_UNSUPPORTED", "일반 마스크의 위치 키프레임을 해석할 수 없습니다.");
-    }
-    return samples;
+  function maskKindLabel(kind) {
+    if (kind === "rectangle") return "Rectangle Mask";
+    if (kind === "ellipse") return "Ellipse Mask";
+    return "Pen Mask";
   }
 
   function findParameter(component, parameterMaps, parameterId) {
@@ -161,35 +71,147 @@
     return null;
   }
 
-  function extractMasks(rootComponent, componentsById, parameterMaps) {
+  function pointCenter(points) {
+    var total = [0, 0];
+    if (!points.length) return null;
+    points.forEach(function (point) {
+      total[0] += point[0];
+      total[1] += point[1];
+    });
+    return [total[0] / points.length, total[1] / points.length];
+  }
+
+  function trackerScale(matrix, frameAspect) {
+    var aspect = frameAspect > 0 ? frameAspect : 1;
+    var horizontal = Math.sqrt((matrix[0] * matrix[0]) + ((matrix[1] / aspect) * (matrix[1] / aspect)));
+    var vertical = Math.sqrt(((matrix[3] * aspect) * (matrix[3] * aspect)) + (matrix[4] * matrix[4]));
+    return Math.sqrt(Math.max(0, horizontal * vertical));
+  }
+
+  function trackerRotation(matrix, frameAspect) {
+    return Math.atan2(matrix[1] / (frameAspect > 0 ? frameAspect : 1), matrix[0]) * 180 / Math.PI;
+  }
+
+  function clipFrameAspect(clip) {
+    var fields = textValue(clip.inner, "FrameRect").split(",").map(Number);
+    var width = fields.length === 4 ? fields[2] - fields[0] : 0;
+    var height = fields.length === 4 ? fields[3] - fields[1] : 0;
+    return width > 0 && height > 0 ? width / height : 1;
+  }
+
+  function hasProjectiveGeometryChange(samples, frameAspect) {
+    var aspect = frameAspect > 0 ? frameAspect : 1;
+    return hasProjectiveChange(samples.map(function (sample) {
+      return {
+        corners: sample.corners.map(function (point) {
+          return [point[0] * aspect, point[1]];
+        })
+      };
+    }));
+  }
+
+  function extractMasks(rootComponent, componentsById, parameterMaps, excludedMasks, sourceInTicks, frameAspect) {
     var masks = [];
+    var regularMaskCount = 0;
     var subcomponents = objectReferences(rootComponent.inner, "SubComponent", "ObjectRef");
     subcomponents.forEach(function (reference) {
       var component = componentsById[reference.reference];
       var typeParameter;
       var positionParameter;
+      var trackerParameter;
+      var pathParameter;
+      var heightParameter;
+      var widthParameter;
+      var rotationParameter;
       var maskType;
+      var kind;
       var instanceName;
+      var positionSeries;
+      var trackerSeries;
+      var trackerTransforms;
+      var pathSeries;
+      var heightSeries;
+      var widthSeries;
+      var rotationSeries;
+      var ticks;
+      var samples;
+      var perspective;
       if (!component || textValue(component.inner, "MatchName") !== "AE.ADBE AEMask2") return;
       typeParameter = findParameter(component, parameterMaps, 22);
       if (!typeParameter) return;
       maskType = parameterValue(typeParameter);
-      if (maskType === 4) return;
-      if (maskType !== 2) return;
-      positionParameter = findParameter(component, parameterMaps, 9);
-      if (!positionParameter) {
-        throw parserError("MASK_SCHEMA_UNSUPPORTED", "일반 마스크 위치 파라미터를 찾을 수 없습니다.");
-      }
       instanceName = textValue(component.inner, "InstanceName");
+      if (maskType === 4) {
+        excludedMasks.push({
+          id: component.attributes.ObjectID,
+          name: "Object Mask" + (instanceName ? " " + instanceName : ""),
+          reason: "objectMask"
+        });
+        return;
+      }
+      regularMaskCount += 1;
+      positionParameter = findParameter(component, parameterMaps, 9);
+      if (!positionParameter) throw parserError("MASK_SCHEMA_UNSUPPORTED", "일반 마스크 위치 파라미터를 찾을 수 없습니다.");
+      trackerParameter = findParameter(component, parameterMaps, 6);
+      pathParameter = findParameter(component, parameterMaps, 7);
+      heightParameter = findParameter(component, parameterMaps, 26);
+      widthParameter = findParameter(component, parameterMaps, 27);
+      rotationParameter = findParameter(component, parameterMaps, 12);
+      positionSeries = keyframeSeries(positionParameter, parsePoint);
+      trackerSeries = keyframeSeries(trackerParameter, function () { return true; });
+      trackerTransforms = keyframeSeries(trackerParameter, parseTrackerTransform);
+      pathSeries = keyframeSeries(pathParameter, parsePath, null, "StartKeyframeValue");
+      heightSeries = keyframeSeries(heightParameter, parseNumber, 100);
+      widthSeries = keyframeSeries(widthParameter, parseNumber, 100);
+      rotationSeries = keyframeSeries(rotationParameter, parseNumber, 0);
+      if (trackerSeries.length < 2) return;
+      ticks = trackerTransforms.length >= 2
+        ? timelineTicks([trackerSeries])
+        : timelineTicks([trackerSeries, positionSeries, pathSeries, heightSeries, widthSeries, rotationSeries]);
+      samples = ticks.map(function (sampleTicks) {
+        var center = valueAt(positionSeries, sampleTicks, interpolatePoint);
+        var path = valueAt(pathSeries, sampleTicks, interpolatePath);
+        var corners = pathCorners(path);
+        var scale = [
+          valueAt(widthSeries, sampleTicks, interpolateNumber) / 100,
+          valueAt(heightSeries, sampleTicks, interpolateNumber) / 100
+        ];
+        var rotation = valueAt(rotationSeries, sampleTicks, interpolateNumber);
+        var transform;
+        var ratio;
+        if (trackerTransforms.length >= 2) {
+          transform = valueAt(trackerTransforms, sampleTicks, interpolateTrackerTransform);
+          corners = corners.map(function (point) { return transformPoint(transform, point); });
+          center = corners.length ? pointCenter(corners) : transformPoint(transform, center);
+          ratio = trackerScale(transform, frameAspect);
+          scale = [scale[0] * ratio, scale[1] * ratio];
+          rotation += trackerRotation(transform, frameAspect);
+        }
+        return {
+          ticks: sampleTicks - sourceInTicks,
+          center: center,
+          points: [center],
+          scale: scale,
+          rotation: rotation,
+          corners: corners
+        };
+      });
+      perspective = hasProjectiveGeometryChange(samples, frameAspect);
+      kind = maskKind(maskType);
       masks.push({
         id: component.attributes.ObjectID,
-        name: "Rectangle Mask" + (instanceName ? " " + instanceName : ""),
-        kind: "rectangle",
-        trackingMode: "position",
-        samples: parsePositionSamples(positionParameter)
+        name: maskKindLabel(kind) + (instanceName ? " " + instanceName : ""),
+        kind: kind,
+        trackingMode: perspective ? "perspective" : "similarity",
+        tracked: true,
+        keyframeCount: ticks.length,
+        availableOutputs: perspective
+          ? { position: false, scale: false, rotation: false, cornerPin: true }
+          : { position: true, scale: true, rotation: true, cornerPin: false },
+        samples: samples
       });
     });
-    return masks;
+    return { masks: masks, regularMaskCount: regularMaskCount };
   }
 
   function extractRegularMaskTracks(xml, selector) {
@@ -201,42 +223,33 @@
     var sequences;
     var sequence;
     var videoGroupReference;
-    var groupById;
     var group;
     var trackChoice;
-    var tracksByUid;
     var track;
     var clipChoice;
-    var clipsById;
     var clip;
     var selectionLink;
-    var chainsById;
     var chain;
     var components;
     var componentsById;
     var rootComponent;
     var parameterMaps;
+    var maskExtraction;
     var masks;
+    var excludedMasks = [];
     var subClipLink;
-    var subClipsById;
     var subClip;
+    var sourceClipLink;
+    var sourceClip;
+    var sourceInTicks = 0;
     var masterClip;
-
     if (!premiereData || premiereData.attributes.Version !== "3" || !/^26\./.test(premiereVersion)) {
       throw parserError("MASK_SCHEMA_UNSUPPORTED", "이 Premiere 프로젝트 버전의 마스크 스키마는 아직 지원하지 않습니다.");
     }
-
-    sequences = elements(source, "Sequence").filter(function (item) {
-      return Boolean(item.attributes.ObjectUID);
-    });
-    if (options.sequenceId !== undefined) {
-      sequences = sequences.filter(function (item) { return item.attributes.ObjectUID === String(options.sequenceId); });
-    }
-    if (sequences.length !== 1) {
-      throw parserError("MASK_TARGET_AMBIGUOUS", "대상 시퀀스를 하나로 특정할 수 없습니다.");
-    }
+    sequences = elements(source, "Sequence").filter(function (item) { return Boolean(item.attributes.ObjectUID); });
+    if (options.sequenceId !== undefined) sequences = sequences.filter(function (item) { return item.attributes.ObjectUID === String(options.sequenceId); });
+    if (sequences.length !== 1) throw parserError("MASK_TARGET_AMBIGUOUS", "대상 시퀀스를 하나로 특정할 수 없습니다.");
     sequence = sequences[0];
-
     elements(sequence.inner, "TrackGroup").some(function (candidate) {
       var second;
       if (textValue(candidate.inner, "First") !== VIDEO_MEDIA_TYPE) return false;
@@ -244,33 +257,13 @@
       videoGroupReference = second && second.attributes.ObjectRef;
       return Boolean(videoGroupReference);
     });
-    groupById = mapByAttribute(elements(source, "VideoTrackGroup"), "ObjectID");
-    group = referencedElement(videoGroupReference, groupById, "MASK_CLIP_LINK_MISSING", "시퀀스의 비디오 트랙 연결을 찾을 수 없습니다.");
-    trackChoice = chooseByIndex(
-      objectReferences(group.inner, "Track", "ObjectURef"),
-      options.trackIndex,
-      "MASK_TARGET_AMBIGUOUS",
-      "대상 비디오 트랙을 하나로 특정할 수 없습니다."
-    );
-    tracksByUid = mapByAttribute(elements(source, "VideoClipTrack"), "ObjectUID");
-    track = referencedElement(trackChoice.reference, tracksByUid, "MASK_CLIP_LINK_MISSING", "대상 비디오 트랙 데이터를 찾을 수 없습니다.");
-    clipChoice = chooseByIndex(
-      objectReferences(track.inner, "TrackItem", "ObjectRef"),
-      options.clipIndex,
-      "MASK_TARGET_AMBIGUOUS",
-      "대상 클립을 하나로 특정할 수 없습니다."
-    );
-    clipsById = mapByAttribute(elements(source, "VideoClipTrackItem"), "ObjectID");
-    clip = referencedElement(clipChoice.reference, clipsById, "MASK_CLIP_LINK_MISSING", "대상 클립 데이터를 찾을 수 없습니다.");
-
+    group = referencedElement(videoGroupReference, mapByAttribute(elements(source, "VideoTrackGroup"), "ObjectID"), "MASK_CLIP_LINK_MISSING", "시퀀스의 비디오 트랙 연결을 찾을 수 없습니다.");
+    trackChoice = chooseByIndex(objectReferences(group.inner, "Track", "ObjectURef"), options.trackIndex, "MASK_TARGET_AMBIGUOUS", "대상 비디오 트랙을 하나로 특정할 수 없습니다.");
+    track = referencedElement(trackChoice.reference, mapByAttribute(elements(source, "VideoClipTrack"), "ObjectUID"), "MASK_CLIP_LINK_MISSING", "대상 비디오 트랙 데이터를 찾을 수 없습니다.");
+    clipChoice = chooseByIndex(objectReferences(track.inner, "TrackItem", "ObjectRef"), options.clipIndex, "MASK_TARGET_AMBIGUOUS", "대상 클립을 하나로 특정할 수 없습니다.");
+    clip = referencedElement(clipChoice.reference, mapByAttribute(elements(source, "VideoClipTrackItem"), "ObjectID"), "MASK_CLIP_LINK_MISSING", "대상 클립 데이터를 찾을 수 없습니다.");
     selectionLink = firstElement(clip.inner, "SelectionComponents");
-    chainsById = mapByAttribute(elements(source, "VideoComponentChain"), "ObjectID");
-    chain = referencedElement(
-      selectionLink && selectionLink.attributes.ObjectRef,
-      chainsById,
-      "MASK_CLIP_LINK_MISSING",
-      "클립의 효과 구성요소 연결을 찾을 수 없습니다."
-    );
+    chain = referencedElement(selectionLink && selectionLink.attributes.ObjectRef, mapByAttribute(elements(source, "VideoComponentChain"), "ObjectID"), "MASK_CLIP_LINK_MISSING", "클립의 효과 구성요소 연결을 찾을 수 없습니다.");
     components = elements(source, "VideoFilterComponent");
     componentsById = mapByAttribute(components, "ObjectID");
     objectReferences(chain.inner, "Component", "ObjectRef").some(function (reference) {
@@ -282,27 +275,23 @@
       return false;
     });
     if (!rootComponent) throw parserError("MASK_NOT_FOUND", "선택한 클립에서 일반 마스크를 찾지 못했습니다.");
-
-    parameterMaps = mapByAttribute(
-      elements(source, "PointComponentParam").concat(elements(source, "VideoComponentParam")),
-      "ObjectID"
-    );
-    masks = extractMasks(rootComponent, componentsById, parameterMaps);
-    if (!masks.length) throw parserError("MASK_NOT_FOUND", "선택한 클립에서 지원되는 일반 마스크를 찾지 못했습니다.");
-
     subClipLink = firstElement(clip.inner, "SubClip");
-    subClipsById = mapByAttribute(elements(source, "SubClip"), "ObjectID");
-    subClip = referencedElement(
-      subClipLink && subClipLink.attributes.ObjectRef,
-      subClipsById,
-      "MASK_CLIP_LINK_MISSING",
-      "대상 클립의 원본 연결을 찾을 수 없습니다."
-    );
-    masterClip = firstElement(subClip.inner, "MasterClip");
-    if (!masterClip || !masterClip.attributes.ObjectURef) {
-      throw parserError("MASK_CLIP_LINK_MISSING", "대상 클립의 마스터 클립 식별자를 찾을 수 없습니다.");
+    subClip = referencedElement(subClipLink && subClipLink.attributes.ObjectRef, mapByAttribute(elements(source, "SubClip"), "ObjectID"), "MASK_CLIP_LINK_MISSING", "대상 클립의 원본 연결을 찾을 수 없습니다.");
+    sourceClipLink = firstElement(subClip.inner, "Clip");
+    if (sourceClipLink && sourceClipLink.attributes.ObjectRef) {
+      sourceClip = mapByAttribute(elements(source, "VideoClip"), "ObjectID")[sourceClipLink.attributes.ObjectRef];
+      if (sourceClip) sourceInTicks = numericText(sourceClip.inner, "InPoint", 0);
     }
-
+    parameterMaps = mapByAttribute(elements(source, "PointComponentParam").concat(elements(source, "VideoComponentParam")).concat(elements(source, "ArbVideoComponentParam")), "ObjectID");
+    maskExtraction = extractMasks(rootComponent, componentsById, parameterMaps, excludedMasks, sourceInTicks, clipFrameAspect(clip));
+    masks = maskExtraction.masks;
+    if (!masks.length && !maskExtraction.regularMaskCount && excludedMasks.length) {
+      throw parserError("OBJECT_MASK_UNSUPPORTED", "Object Mask는 지원하지 않습니다. 타원 / 사각형 / 펜 일반 마스크를 만들고 추적한 뒤 다시 불러오세요.");
+    }
+    if (!masks.length && maskExtraction.regularMaskCount) throw parserError("MASK_NOT_FOUND", "선택한 클립에서 지원되는 일반 마스크를 찾지 못했습니다.");
+    if (!masks.length && !excludedMasks.length) throw parserError("MASK_NOT_FOUND", "선택한 클립에서 지원되는 일반 마스크를 찾지 못했습니다.");
+    masterClip = firstElement(subClip.inner, "MasterClip");
+    if (!masterClip || !masterClip.attributes.ObjectURef) throw parserError("MASK_CLIP_LINK_MISSING", "대상 클립의 마스터 클립 식별자를 찾을 수 없습니다.");
     return {
       premiereVersion: premiereVersion,
       source: {
@@ -317,11 +306,13 @@
         componentId: rootComponent.attributes.ObjectID,
         displayName: textValue(rootComponent.inner, "DisplayName")
       },
+      excludedMasks: excludedMasks,
       masks: masks
     };
   }
 
   return {
+    decodeMaskPath: pathTools.decodeMaskPath,
     extractRegularMaskTracks: extractRegularMaskTracks
   };
 }));

@@ -642,16 +642,21 @@
       var frames;
       var waveform;
       var chunks;
+      var extracted;
       var cachedResult = readJson(path.join(directory, "result.json"));
       assertNotCancelled(cancelToken);
       if (typeof onProgress === "function") {
         onProgress({ stage: "extracting", percent: 12 });
       }
-      frames = await extractFrames(source, metadata, plan, directory, cancelToken);
+      extracted = await Promise.all([
+        extractFrames(source, metadata, plan, directory, cancelToken),
+        extractWaveform(source, metadata, directory, cancelToken)
+      ]);
+      frames = extracted[0];
       if (typeof onProgress === "function") {
         onProgress({ stage: "extracting", percent: 58 });
       }
-      waveform = await extractWaveform(source, metadata, directory, cancelToken);
+      waveform = extracted[1];
       chunks = model.partitionFrames(frames, 12);
       if (typeof onProgress === "function") {
         onProgress({ stage: "ready", percent: 100 });
@@ -879,21 +884,25 @@
       var result;
       options = options || {};
       assertNotCancelled(options.cancelToken);
-      runner = typeof deps.getCodexRunner === "function" ? deps.getCodexRunner() : deps.getCodexRunner;
-      if (!runner || !runner.command) {
-        throw new Error("Codex CLI가 설치되어 있고 로그인되어 있는지 확인하세요.");
+      if ((chunkResults || []).length === 1) {
+        raw = model.mergeChunkResults(chunkResults, prepared.metadata.durationSeconds);
+      } else {
+        runner = typeof deps.getCodexRunner === "function" ? deps.getCodexRunner() : deps.getCodexRunner;
+        if (!runner || !runner.command) {
+          throw new Error("Codex CLI가 설치되어 있고 로그인되어 있는지 확인하세요.");
+        }
+        writeJson(schemaPath, buildReducerSchema());
+        runResult = await runCodexTask(options.cancelToken, runner, buildReducerPrompt(prepared, chunkResults), {
+          cwd: prepared.cacheDirectory,
+          outputSchema: schemaPath,
+          outputFile: outputPath,
+          untrustedMedia: true,
+          timeoutMs: CODEX_HARD_TIMEOUT_MS,
+          softTimeoutMs: CODEX_SOFT_TIMEOUT_MS,
+          onSoftTimeout: options.onSoftTimeout
+        });
+        raw = readCodexJson(outputPath, runResult);
       }
-      writeJson(schemaPath, buildReducerSchema());
-      runResult = await runCodexTask(options.cancelToken, runner, buildReducerPrompt(prepared, chunkResults), {
-        cwd: prepared.cacheDirectory,
-        outputSchema: schemaPath,
-        outputFile: outputPath,
-        untrustedMedia: true,
-        timeoutMs: CODEX_HARD_TIMEOUT_MS,
-        softTimeoutMs: CODEX_SOFT_TIMEOUT_MS,
-        onSoftTimeout: options.onSoftTimeout
-      });
-      raw = readCodexJson(outputPath, runResult);
       (raw.scenes || []).forEach(function (scene) {
         var provenance = [];
         (chunkResults || []).forEach(function (chunkResult) {

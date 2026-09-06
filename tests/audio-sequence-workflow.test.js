@@ -26,7 +26,7 @@ test("audio utility follows and validates the active nested work sequence", () =
   assert.match(js, /audioCurrentSequenceKey:\s*""/);
   assert.match(js, /audioValidatedSequenceKey:\s*""/);
   assert.match(js, /on\(els\.refreshAudioSequencesButton,\s*"click",\s*refreshAudioSequencesFromButton\)/);
-  assert.match(js, /on\(els\.applyAudioSequenceButton,\s*"click",\s*applySelectedAudioSequence\)/);
+  assert.match(js, /on\(els\.applyAudioSequenceButton,\s*"click",\s*applySelectedAudioSequenceFromButton\)/);
   assert.match(js, /on\(els\.audioSequenceSelect,\s*"change",\s*handleAudioSequenceSelectionChange\)/);
 
   const refresh = functionBody("refreshAudioSequences", "openSelectedAudioSequence");

@@ -1,0 +1,46 @@
+diff --git a/bridge/server.js b/bridge/server.js
+index 9518cae..0000000 100644
+--- a/bridge/server.js
++++ b/bridge/server.js
+@@ -6,6 +6,12 @@ const os = require("os");
+ const path = require("path");
+ const crypto = require("crypto");
+ const { spawn } = require("child_process");
++const { loadLicenseConfig } = require("./license/license-config");
++const { createUnconfiguredBackend, createHttpLicenseBackend } = require("./license/license-backend");
++const { createProtectedLicenseStore } = require("./license/license-store");
++const { createLicenseManager } = require("./license/license-manager");
++const { createLicenseRouteHandler } = require("./license/license-routes");
+ 
+ const PORT = Number(process.env.PREMIERE_AGENT_PORT || argValue("--port") || 17456);
+ const HOST = "127.0.0.1";
+@@ -87,6 +93,20 @@ ensureDir(CONVERSATION_DIR);
+ 
+ const token = readOrCreateToken(TOKEN_FILE);
++const licenseConfig = loadLicenseConfig(process.env);
++const licenseBackend = licenseConfig.apiBaseUrl
++  ? createHttpLicenseBackend(licenseConfig)
++  : createUnconfiguredBackend();
++const licenseStore = createProtectedLicenseStore({
++  file: path.join(DATA_DIR, "license-session.v1.json"),
++  platform: process.platform
++});
++const licenseManager = createLicenseManager({
++  config: licenseConfig,
++  backend: licenseBackend,
++  store: licenseStore
++});
++const handleLicenseRoute = createLicenseRouteHandler({ licenseManager, manager: licenseManager, readJsonBody, writeJson });
+ 
+ const server = http.createServer((req, res) => {
+   handleRequest(req, res).catch((error) => {
+@@ -133,6 +153,10 @@ async function handleRequest(req, res) {
+     return;
+   }
+ 
++  if (await handleLicenseRoute(req, res, parsed)) {
++    return;
++  }
++
+   if (req.method === "GET" && parsed.pathname === "/api/health") {
+     writeJson(res, 200, {

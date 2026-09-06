@@ -1,0 +1,245 @@
+diff --git a/client/styles.css b/client/styles.css
+--- a/client/styles.css
++++ b/client/styles.css
+@@ -14021,9 +14021,178 @@
+ .settings-section h3 {
+   margin: 0 0 12px;
+   color: var(--muted);
+   font-size: 12px;
+   font-weight: 900;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+ }
+ 
++.license-settings-section {
++  display: grid;
++  gap: 12px;
++}
++
++.license-settings-heading {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 12px;
++}
++
++.license-settings-heading > div {
++  min-width: 0;
++}
++
++.license-settings-heading h3 {
++  margin-bottom: 6px;
++}
++
++.license-state-badge {
++  flex: 0 0 auto;
++  max-width: 136px;
++  padding: 5px 8px;
++  border: 1px solid var(--line-strong);
++  border-radius: 999px;
++  color: var(--muted);
++  font-size: 10.5px;
++  font-weight: 900;
++  line-height: 1.25;
++  text-align: center;
++  word-break: keep-all;
++}
++
++.license-state-badge[data-state="BACKEND_UNCONFIGURED"],
++.license-state-badge[data-state="BOOTING"] {
++  border-color: var(--cyan);
++  color: var(--cyan);
++}
++
++.license-state-badge[data-state="ACTIVE_ONLINE"] {
++  border-color: var(--green);
++  color: var(--green);
++}
++
++.license-state-badge[data-state="ACTIVE_OFFLINE"] {
++  border-color: var(--accent);
++  color: var(--accent);
++}
++
++.license-state-badge[data-state="ENTITLEMENT_REQUIRED"],
++.license-state-badge[data-state="NOT_STARTED"],
++.license-state-badge[data-state="EXPIRED"],
++.license-state-badge[data-state="SUSPENDED"],
++.license-state-badge[data-state="REVOKED"],
++.license-state-badge[data-state="DEVICE_LIMIT"],
++.license-state-badge[data-state="REPLACEMENT_LIMIT"],
++.license-state-badge[data-state="SESSION_EXPIRED"],
++.license-state-badge[data-state="OFFLINE_EXPIRED"],
++.license-state-badge[data-state="CLOCK_INVALID"],
++.license-state-badge[data-state="SECURE_STORAGE_UNAVAILABLE"],
++.license-state-badge[data-state="SERVICE_ERROR"] {
++  border-color: var(--danger);
++  color: var(--danger);
++}
++
++.license-settings-card {
++  display: grid;
++  gap: 12px;
++  padding: 12px;
++  border: 1px solid var(--line);
++  border-radius: 8px;
++  background: var(--surface-2);
++}
++
++.license-settings-card:focus-visible,
++.license-settings-card:focus-within {
++  border-color: var(--line-strong);
++  outline: 1px solid var(--accent);
++  outline-offset: 1px;
++}
++
++.license-state-copy {
++  display: grid;
++  gap: 4px;
++}
++
++.license-state-copy strong {
++  color: var(--text);
++  font-size: 13px;
++  line-height: 1.25;
++}
++
++.license-state-copy p {
++  overflow-wrap: anywhere;
++  word-break: keep-all;
++}
++
++.license-pairing-form {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 10px;
++}
++
++.license-pairing-form .field {
++  min-width: 0;
++}
++
++.license-pairing-form .field small {
++  color: var(--muted-2);
++  font-size: 10.5px;
++  line-height: 1.4;
++  word-break: keep-all;
++}
++
++.license-pairing-form input {
++  width: 100%;
++  min-width: 0;
++}
++
++.license-settings-actions {
++  display: grid;
++  grid-column: 1 / -1;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 8px;
++}
++
++.license-settings-actions .primary-action {
++  grid-column: 1 / -1;
++}
++
++.license-disconnect-button {
++  border-color: var(--danger) !important;
++  color: var(--danger) !important;
++}
++
++.license-metadata {
++  display: grid;
++  gap: 0;
++  margin: 0;
++  border-top: 1px solid var(--line);
++}
++
++.license-metadata[hidden] {
++  display: none;
++}
++
++.license-metadata > div {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
++  gap: 12px;
++  padding: 8px 0;
++  border-bottom: 1px solid var(--line);
++}
++
++.license-metadata dt,
++.license-metadata dd {
++  min-width: 0;
++  margin: 0;
++  font-size: 10.5px;
++  line-height: 1.35;
++}
++
++.license-metadata dt {
++  color: var(--muted);
++}
++
++.license-metadata dd {
++  color: var(--text);
++  font-variant-numeric: tabular-nums;
++  text-align: right;
++  overflow-wrap: anywhere;
++}
++
++.license-web-actions {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 8px;
++}
++
++.license-web-actions:empty,
++.license-web-actions:has(> button[hidden]:only-child) {
++  display: none;
++}
++
++.license-settings-status {
++  min-height: 36px;
++  padding: 8px 10px;
++  border: 1px solid var(--line);
++  border-left: 2px solid var(--cyan);
++  border-radius: 7px;
++  background: var(--surface-2);
++  word-break: keep-all;
++}
++
++.license-settings-root[aria-busy="true"] button,
++.license-settings-section[aria-busy="true"] button {
++  cursor: wait;
++}
++
+ .runtime-setup-heading {
+   display: flex;
+   align-items: flex-start;
+@@ -15385,6 +15554,23 @@
+ .settings-section-intro {
+   margin-bottom: 10px !important;
+ }
+ 
++@media (max-width: 620px) {
++  .license-settings-heading {
++    align-items: stretch;
++    flex-direction: column;
++  }
++
++  .license-state-badge {
++    align-self: flex-start;
++  }
++
++  .license-pairing-form,
++  .license-settings-actions,
++  .license-web-actions {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
++  .license-settings-actions .primary-action {
++    grid-column: auto;
++  }
++}
++
+ .media-api-settings {
+   display: grid;
+   gap: 12px;

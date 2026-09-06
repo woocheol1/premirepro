@@ -43,14 +43,13 @@ test("subtitle review integrates actions with preview and isolates secondary tab
   assert.match(reviewMatch[0], /data-subtitle-subtab="preview"/);
   assert.match(reviewMatch[0], /data-subtitle-subtab="words"/);
   assert.match(reviewMatch[0], /data-subtitle-subtab="insights"/);
-  assert.match(reviewMatch[0], /data-subtitle-subtab="history"/);
+  assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="history"|id="subtitleHistoryPanel"/);
   assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="actions"/);
   assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="ngCandidates"/);
   assert.match(reviewMatch[0], /id="subtitlePreviewTab"[^>]*aria-controls="subtitlePreviewPanel subtitleActionsPanel"/);
   assert.match(reviewMatch[0], /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview">/);
-  assert.match(reviewMatch[0], /data-subtitle-panel="history" hidden/);
   assert.doesNotMatch(reviewMatch[0], /id="importSubtitleButton"|id="exportSubtitleSrtButton"/);
-  assert.match(js, /\^\(preview\|words\|insights\|history\)\$/);
+  assert.match(js, /\^\(preview\|words\|insights\)\$/);
   assert.doesNotMatch(js, /tab === "ngCandidates"/);
 });
 

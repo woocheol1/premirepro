@@ -252,6 +252,33 @@ test("startAnalysis completes prepared sources and stores semantic scenes", asyn
   assert.equal(state.busy, false);
 });
 
+test("semantic preparation starts scene detection without waiting for frame and waveform preparation", async () => {
+  // Given
+  const runtime = createFakeRuntime();
+  const originalPrepareSource = runtime.prepareSource;
+  let releasePreparation;
+  let detectionStarted = false;
+  runtime.prepareSource = async (...args) => {
+    await new Promise((resolve) => { releasePreparation = resolve; });
+    return originalPrepareSource(...args);
+  };
+  runtime.detectSceneSegments = async () => {
+    detectionStarted = true;
+    return [];
+  };
+  const controller = createController(runtime);
+  await controller.addSources([sourceCandidate("parallel-prep.mp4")]);
+
+  // When
+  const pending = controller.startAnalysis();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // Then
+  assert.equal(detectionStarted, true, "full-video scene detection must overlap independent media preparation");
+  releasePreparation();
+  await pending;
+});
+
 test("only checked ready sources are included in an analysis run", async () => {
   // Given
   const runtime = createFakeRuntime();

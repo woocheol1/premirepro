@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Premiere 기본 비디오·오디오 효과를 검색하고 적용합니다." />
+    <title>TF agent Effects</title>
+    <style>
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+      .preset-palette { height: 100%; }
+    </style>
+    <link rel="stylesheet" href="./premiere-preset-palette.css" />
+    <script defer src="./lib/CSInterface.js"></script>
+    <script defer src="./premiere-preset-palette-model.js"></script>
+    <script defer src="./premiere-preset-palette-store.js"></script>
+    <script defer src="./premiere-preset-palette-host.js"></script>
+    <script defer src="./premiere-preset-palette-runtime.js"></script>
+    <script defer src="./premiere-preset-palette-view.js"></script>
+    <script defer src="./premiere-preset-palette-lifecycle.js"></script>
+    <script defer src="./premiere-preset-palette.js"></script>
+  </head>
+  <body class="is-concealed">
+    <main class="preset-palette" aria-labelledby="presetPaletteTitle">
+      <header class="preset-palette__header">
+        <div class="preset-palette__eyebrow">
+          <h1 id="presetPaletteTitle">Premiere 기본 효과</h1>
+          <span>Ctrl+Space</span>
+        </div>
+        <p class="preset-palette__scope"><strong>기본 효과 전용</strong> Premiere 기본 비디오·오디오 효과만 표시하고 적용합니다. 개인 프리셋(<code>.prfpset</code>)은 목록과 자동 적용에서 제외됩니다.</p>
+        <div class="preset-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="presetPaletteSearch" type="text" inputmode="search" role="combobox" aria-label="Premiere 기본 효과 이름 검색" aria-expanded="true" aria-haspopup="listbox" autocomplete="off" spellcheck="false" placeholder="기본 효과 이름 검색" aria-controls="presetPaletteList" aria-autocomplete="list" />
+          <button id="presetPaletteSearchButton" type="button">검색</button>
+        </div>
+        <div class="preset-palette__tabs" role="tablist" aria-label="효과 팔레트 보기">
+          <button id="presetPaletteTab-search" type="button" role="tab" aria-selected="true" data-palette-tab="search">검색</button>
+          <button id="presetPaletteTab-favorites" type="button" role="tab" aria-selected="false" data-palette-tab="favorites">즐겨찾기</button>
+          <button id="presetPaletteTab-excluded" type="button" role="tab" aria-selected="false" data-palette-tab="excluded">제외</button>
+        </div>
+        <p id="presetPaletteStatus" class="preset-palette__status" role="status" aria-live="polite">효과 카탈로그를 불러오는 중...</p>
+      </header>
+      <section class="preset-palette__results" aria-label="Premiere 기본 효과 검색 결과">
+        <div id="presetPaletteList" class="preset-list" role="listbox" aria-label="Premiere 기본 효과 검색 결과"></div>
+        <div id="presetPaletteEmpty" class="preset-empty" hidden>검색어를 입력하면 Premiere 기본 효과가 표시됩니다.</div>
+      </section>
+      <footer class="preset-palette__hint" aria-label="키보드 도움말 및 닫기">
+        <div class="preset-palette__shortcuts">
+          <span><kbd>↑↓</kbd> 이동</span>
+          <span><kbd>Enter</kbd> 검색</span>
+          <span>더블 클릭 적용</span>
+          <span><kbd>Esc</kbd> 닫기</span>
+        </div>
+        <button id="presetPaletteCloseButton" class="preset-palette__close" type="button">닫기</button>
+      </footer>
+    </main>
+  </body>
+</html>

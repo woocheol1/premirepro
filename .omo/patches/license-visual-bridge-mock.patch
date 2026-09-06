@@ -1,0 +1,40 @@
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -56,6 +56,7 @@
+     window.confirm = () => true;
+     window.__licenseQaCalls = [];
++    window.cep = { util: { openURLInDefaultBrowser: url => window.__licenseQaCalls.push({ openExternal: url }) } };
+     const noop = () => {};
+@@ -89,22 +90,18 @@
+     contentType: 'application/javascript; charset=utf-8',
+     body: `(() => {
+-      let current = ${JSON.stringify(prepared)};
+-      const active = ${JSON.stringify(active)};
+-      const offline = ${JSON.stringify(offline)};
+-      const unpaired = ${JSON.stringify(unpaired)};
+-      window.TFAgentLicenseBridgeClient = {
+-        createClient() {
+-          return {
+-            request(route, options) {
+-              window.__licenseQaCalls.push({ route, method: options && options.method, body: options && options.body });
+-              if (route.endsWith('/pair')) current = active;
+-              if (route.endsWith('/verify')) current = offline;
+-              if (route.endsWith('/disconnect')) current = unpaired;
+-              return Promise.resolve(current);
+-            },
+-            openExternal(url) { window.__licenseQaCalls.push({ openExternal: url }); return true; }
+-          };
++      let current = { ok: true, status: ${JSON.stringify(prepared.result)} };
++      const active = { ok: true, status: ${JSON.stringify(active.result)} };
++      const offline = { ok: true, status: ${JSON.stringify(offline.result)} };
++      const unpaired = { ok: true, status: ${JSON.stringify(unpaired.result)} };
++      window.TFAgentLicenseBridge = {
++        request(route, options) {
++          window.__licenseQaCalls.push({ route, method: options && options.method, body: options && options.body });
++          if (route.endsWith('/pair')) current = active;
++          if (route.endsWith('/verify')) current = offline;
++          if (route.endsWith('/disconnect')) current = unpaired;
++          return Promise.resolve(current);
+         }
+       };

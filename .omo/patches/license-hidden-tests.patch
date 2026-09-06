@@ -1,0 +1,19 @@
+diff --git a/tests/license-settings-ui.test.js b/tests/license-settings-ui.test.js
+--- a/tests/license-settings-ui.test.js
++++ b/tests/license-settings-ui.test.js
+@@ -151,6 +151,7 @@
+   assert.match(styles, /\.license-state-badge\[data-state="ACTIVE_ONLINE"\][\s\S]*var\(--green\)/);
+   assert.match(styles, /\.license-settings-actions[^}]*display:\s*grid/);
+   assert.match(styles, /\.license-settings-card[^}]*:focus-visible|\.license-settings-card[\s\S]*focus-visible/);
++  assert.match(styles, /\.license-pairing-form\[hidden\]\s*\{[^}]*display:\s*none/);
+   assert.match(styles, /@media (?:screen and )?\(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+ });
+diff --git a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+--- a/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
++++ b/.omo/evidence/license-settings-20260829/license-settings.visual.spec.js
+@@ -141,6 +141,7 @@
+   await page.click('#licensePairButton');
+   await expect(page.locator('#licenseStateBadge')).toHaveText('온라인 연결됨');
+   await expect(page.locator('#licensePairingCodeInput')).toHaveValue('');
++  await expect(page.locator('#licensePairingForm')).toBeHidden();
+   await expect(page.locator('#licenseMetadata')).toBeVisible();
