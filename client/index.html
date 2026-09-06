@@ -2322,8 +2322,10 @@
                 </div>
                 <output id="sentenceClipStatus" class="sentence-clip-status" aria-live="polite">문장 하나로 사용 가능한 소스를 각각 한 번씩 최대 검색합니다.</output>
                 <div id="sentenceClipResultList" class="sentence-clip-result-list view-card empty">검색 결과가 여기에 표시됩니다.</div>
-                <div class="sentence-clip-display-footer" aria-label="문장 클립 결과 표시 설정">
-                  <span>화면 주변 결과만 표시해 패널 성능을 유지합니다.</span>
+                <div class="sentence-clip-display-footer media-display-footer" aria-label="문장 클립 결과 표시 설정">
+                  <label class="field media-size-field">
+                    <input id="sentenceClipCardSizeRange" type="range" min="176" max="320" step="8" value="184" aria-label="문장 클립 카드 및 썸네일 크기" />
+                  </label>
                   <div class="media-layout-switch" role="group" aria-label="문장 클립 결과 보기 방식">
                     <button id="sentenceClipCardViewButton" class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="true">카드형</button>
                     <button id="sentenceClipListViewButton" class="tf-button tf-button-segment tf-button-compact" type="button" aria-pressed="false">리스트형</button>

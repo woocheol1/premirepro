@@ -1488,6 +1488,7 @@
       "sentenceClipCapacity",
       "sentenceClipStatus",
       "sentenceClipResultList",
+      "sentenceClipCardSizeRange",
       "sentenceClipCardViewButton",
       "sentenceClipListViewButton",
       "mediaSearchInput",
@@ -3180,6 +3181,8 @@
     wireSentenceClipOrientationButtons();
     on(els.mediaCardViewButton, "click", function () { setMediaLayoutMode("card"); });
     on(els.mediaListViewButton, "click", function () { setMediaLayoutMode("list"); });
+    on(els.sentenceClipCardSizeRange, "input", updateMediaCardSize);
+    on(els.sentenceClipCardSizeRange, "dblclick", resetMediaCardSize);
     on(els.mediaCardSizeRange, "input", updateMediaCardSize);
     on(els.mediaCardSizeRange, "dblclick", resetMediaCardSize);
     on(els.mediaManualWorkspaceTab, "click", function () { setMediaWorkspaceMode("manual"); });
@@ -3841,6 +3844,13 @@
   function applySentenceClipDisplaySettings() {
     var list = els.sentenceClipResultList;
     var cardActive = state.sentenceClipLayoutMode === "card";
+    var size = normalizeMediaCardSize(state.mediaCardSize);
+    var stage = mediaCardSizeStageLabel(size);
+    if (els.sentenceClipCardSizeRange) {
+      els.sentenceClipCardSizeRange.value = String(size);
+      els.sentenceClipCardSizeRange.setAttribute("aria-valuetext", stage + " " + String(size) + "픽셀");
+      els.sentenceClipCardSizeRange.title = "현재 " + stage + " " + String(size) + "픽셀 · 더블클릭하면 기본 크기로 복원";
+    }
     if (els.sentenceClipCardViewButton) {
       els.sentenceClipCardViewButton.setAttribute("aria-pressed", cardActive ? "true" : "false");
       els.sentenceClipCardViewButton.title = cardActive ? "현재 카드형 보기" : "카드형 보기로 전환";
@@ -3852,7 +3862,9 @@
     if (list) {
       list.classList.toggle("view-card", cardActive);
       list.classList.toggle("view-list", !cardActive);
-      applyMediaOrientationLayout(list, state.sentenceClipOrientation, 184);
+      applyMediaOrientationLayout(list, state.sentenceClipOrientation, size);
+      list.style.setProperty("--media-list-thumb-width", String(Math.max(104, Math.round(size * 0.62))) + "px");
+      list.style.setProperty("--media-list-thumb-height", String(Math.max(82, Math.round(size * 0.46))) + "px");
     }
   }
 
@@ -4037,11 +4049,11 @@
     var index;
     var totalHeight = 0;
     if (state.sentenceClipLayoutMode === "list") {
-      rowHeight = window.innerWidth <= 420 ? 170 : (window.innerWidth <= 620 ? 132 : 104);
+      rowHeight = Math.max(82, Math.round(state.mediaCardSize * 0.46)) + (window.innerWidth <= 420 ? 86 : (window.innerWidth <= 620 ? 48 : 0));
       return count * rowHeight;
     }
     contentWidth = Math.max(1, container.clientWidth - 16);
-    cardWidth = Math.min(contentWidth, mediaOrientationCardWidth(184, state.sentenceClipOrientation));
+    cardWidth = Math.min(contentWidth, mediaOrientationCardWidth(state.mediaCardSize, state.sentenceClipOrientation));
     columns = window.innerWidth <= 620 ? 1 : Math.max(1, Math.floor((contentWidth + 8) / (cardWidth + 8)));
     for (rowStart = start; rowStart < end; rowStart += columns) {
       rowEnd = Math.min(end, rowStart + columns);
@@ -4281,18 +4293,17 @@
     applyMediaDisplaySettings();
   }
 
-  function updateMediaCardSize() {
-    state.mediaCardSize = normalizeMediaCardSize(els.mediaCardSizeRange ? els.mediaCardSizeRange.value : 184);
+  function updateMediaCardSize(event) {
+    var range = event && event.currentTarget ? event.currentTarget : els.mediaCardSizeRange;
+    state.mediaCardSize = normalizeMediaCardSize(range ? range.value : 184);
     saveMediaDisplaySettings();
     applyMediaDisplaySettings();
   }
 
   function resetMediaCardSize() {
-    if (!els.mediaCardSizeRange) {
-      return;
-    }
-    els.mediaCardSizeRange.value = "184";
-    updateMediaCardSize();
+    state.mediaCardSize = 184;
+    saveMediaDisplaySettings();
+    applyMediaDisplaySettings();
   }
 
   function applyMediaDisplaySettings() {
@@ -4303,6 +4314,10 @@
     var listThumbHeight = Math.max(82, Math.round(size * 0.46));
     var stage = mediaCardSizeStageLabel(size);
     state.mediaCardSize = size;
+    applySentenceClipDisplaySettings();
+    if (sentenceClipVirtualController) {
+      sentenceClipVirtualController.refreshEstimates();
+    }
     if (els.mediaCardSizeRange) {
       els.mediaCardSizeRange.value = String(size);
       els.mediaCardSizeRange.setAttribute("aria-valuetext", stage + " " + String(size) + "픽셀");
