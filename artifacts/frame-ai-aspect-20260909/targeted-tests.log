@@ -1,0 +1,28 @@
+✔ current frame AI image remains a first-class tool tab (9.1123ms)
+✔ current frame AI image screen exposes simplified controls, previews, and state (9.8597ms)
+✔ Frame AI accepts identity references, shows uncropped results, and dispatches concurrent variants (9.7867ms)
+✔ Frame AI generation direction leads the prompt without unrelated reference constraints (0.5418ms)
+✔ Frame AI thumbnail request combines YouTube reference and latest subtitle insight (0.3762ms)
+✔ current frame AI image flow captures playhead frame through host and calls imagegen2 with safe payload (5.2271ms)
+✔ current frame AI image auto-checks long imagegen2 output and can auto-add when complete (6.0376ms)
+✔ current frame AI image output is verified before success (6.6274ms)
+✔ current frame AI image timeline add uses generated output path at playhead without replace or overwrite (7.8688ms)
+✔ Frame AI imagegen keeps slow machines alive past the soft timeout while polling output (3.9936ms)
+✔ Codex app-server imageGeneration decodes base64 result into managed output path (2.1716ms)
+✔ Codex app-server imageGeneration accepts safe savedPath and rejects unsafe savedPath (0.8266ms)
+✔ tests\frame-ai-aspect-ratio.test.js (61.2054ms)
+✔ 2 frame candidates run concurrently with distinct outputs and stable selection (8.3814ms)
+✔ 3 frame candidates run concurrently with distinct outputs and stable selection (2.8981ms)
+✔ partial candidate failure retains successful results and reports failed count (2.8655ms)
+✔ all candidate failures clear stale results and release generation state (3.0462ms)
+✔ concurrency toggle routes a single request and clamps batch count to two or three (2.4371ms)
+✔ candidate authorization rejection is a failed candidate rather than a null success (2.5246ms)
+✔ Frame AI controls keep Korean button labels intact without squeezing the action column (1.0935ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135.0498

@@ -10,7 +10,7 @@ Buildless Adobe Premiere Pro CEP panel for talking to local agent CLIs and build
 - `bridge/server.js`: localhost Codex daemon on `127.0.0.1:17456`
 - `bridge/codex-premiere-actions.schema.json`: temporary safe-action schema while Premiere actions are connected
 - Library browser tool for connecting local asset folders, previewing files, importing them into the project, and adding supported media to the active sequence
-- Photo/media search tool for Pexels, Unsplash, and Pixabay API results with local download cache and Premiere import/timeline handoff
+- Photo/media search tool for Pexels and Pixabay API results with local download cache and Premiere import/timeline handoff
 
 ## Current Scope
 
@@ -18,7 +18,7 @@ Buildless Adobe Premiere Pro CEP panel for talking to local agent CLIs and build
 - Agent mode applies only allowlisted Premiere CEP actions. Current actions include markers, track mute, clip selection, media import, project item insert/overwrite, MOGRT insertion, caption track creation from SRT/segments, clip move/remove/disable/rename, sequence in/out, work area, scene edit detection on selected clips, sequence creation from Project panel selection, and Project panel bin organization.
 - Agent mode can also create a generated solid color matte file and place it on an empty target video-track range for simple background requests.
 - Library mode connects local folders in the CEP panel, previews images/video/audio where Chromium supports the file type, shows SVG/AI/After Effects design-asset previews or metadata fallbacks, imports files with `Project.importFiles()`, and adds image/video/audio/MOGRT assets to the active sequence at the playhead. Safe SVG assets are converted to cached PNG timeline proxies before insertion.
-- Photo/media mode searches remote providers after the user stores API keys in Settings. Photos use Pexels, Unsplash, and Pixabay; videos use Pexels and Pixabay; GIF/sticker search is limited to Pixabay image API results. Downloaded files are cached under `%LOCALAPPDATA%\TFAgent\media-cache` on Windows or `~/Library/Application Support/TFAgent/media-cache` on macOS before Premiere import/timeline insertion.
+- Photo/media mode searches remote providers after the user stores API keys in Settings. Photos use Pexels and Pixabay; videos use Pexels and Pixabay; GIF/sticker search is limited to Pixabay image API results. Downloaded files are cached under `%LOCALAPPDATA%\TFAgent\media-cache` on Windows or `~/Library/Application Support/TFAgent/media-cache` on macOS before Premiere import/timeline insertion.
 - Project library organize mode creates/reuses Project panel bins and moves related ProjectItems into them by source folder, media type, or extension without moving files on disk.
 - Subtitle/NG mode installs/runs WhisperX locally, mixes the selected/in-out/full timeline audio range into one WAV, requires NVIDIA/CUDA GPU execution, uses CUDA/float16 only, generates SRT, and can scan generated subtitles for NG candidates before creating a Premiere caption track.
 - Template mode connects local `.mogrt` folders, searches title/lower-third/template files, previews metadata, and inserts a selected MOGRT into the active sequence.

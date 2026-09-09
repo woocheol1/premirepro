@@ -1,0 +1,18 @@
+............F...
+======================================================================
+FAIL: test_report_uses_bound_cpu_when_cuda_is_advertised (test_cutout_precision_pipeline.CutoutPrecisionModuleTests.test_report_uses_bound_cpu_when_cuda_is_advertised)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\CursorDevelopment\app\premirepro\tests\test_cutout_precision_pipeline.py", line 318, in test_report_uses_bound_cpu_when_cuda_is_advertised
+    self.assertEqual(report["executionProvider"], "CPUExecutionProvider")
+AssertionError: 'CUDAExecutionProvider' != 'CPUExecutionProvider'
+- CUDAExecutionProvider
+?   --
++ CPUExecutionProvider
+?  +
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.081s
+
+FAILED (failures=1)

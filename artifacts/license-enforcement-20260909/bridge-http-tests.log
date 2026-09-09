@@ -1,0 +1,18 @@
+✔ real bridge denies unlinked paid work while account recovery remains available (1396.7871ms)
+✔ real bridge and DPAPI persist an upstream refusal across restart and network failure (4355.5291ms)
+✔ Given the public status route, When requested, Then only public status is returned (2.0185ms)
+✔ Given a pairing request, When handled, Then the body is bounded to 16 KiB and no submitted code is echoed (0.3939ms)
+✔ Given verify and disconnect routes, When requested, Then their manager commands are used (0.2314ms)
+✔ Given a known license path with the wrong method, When requested, Then it returns method not allowed (1.0805ms)
+✔ Given a non-license path, When inspected, Then another bridge route may handle it (0.1303ms)
+✔ Given a typed validation failure, When pairing, Then a bounded public error is returned (0.3585ms)
+✔ authorization rejects unlinked work with public recovery status (0.1373ms)
+✔ authorization returns manager permission and rejects GET (0.18ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5836.6776

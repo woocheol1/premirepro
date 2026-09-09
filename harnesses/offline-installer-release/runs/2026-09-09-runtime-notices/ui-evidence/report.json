@@ -1,0 +1,262 @@
+{
+  "scope": "Real Chrome + real frontend handlers, synthetic CEP/Node no-NVIDIA fixture. Not host GPU or Premiere execution.",
+  "states": [
+    {
+      "text": "NVIDIA GPU 또는 드라이버를 감지하지 못했습니다. 이 로컬 기능에는 NVIDIA GPU가 필요합니다. 장치와 드라이버를 확인한 뒤 다시 실행하세요. 로컬 TTS 대신 외부 음성 제공자를 사용할 수 있습니다.\n\n실제 오류: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 247,
+      "scrollWidth": 247,
+      "height": 157,
+      "scrollHeight": 157,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 375,
+      "locale": "ko"
+    },
+    {
+      "text": "An NVIDIA GPU or driver was not detected. This local feature requires an NVIDIA GPU. Check the device and driver, then retry. For TTS, you can use an external voice provider.\n\nOriginal error: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 247,
+      "scrollWidth": 247,
+      "height": 139,
+      "scrollHeight": 139,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 375,
+      "locale": "en"
+    },
+    {
+      "text": "NVIDIA GPUまたはドライバーを検出できません。このローカル機能にはNVIDIA GPUが必要です。デバイスとドライバーを確認して再実行してください。TTSでは外部音声プロバイダーも利用できます。\n\n実際のエラー: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 247,
+      "scrollWidth": 247,
+      "height": 209,
+      "scrollHeight": 209,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 375,
+      "locale": "ja"
+    },
+    {
+      "text": "NVIDIA GPU 또는 드라이버를 감지하지 못했습니다. 이 로컬 기능에는 NVIDIA GPU가 필요합니다. 장치와 드라이버를 확인한 뒤 다시 실행하세요. 로컬 TTS 대신 외부 음성 제공자를 사용할 수 있습니다.\n\n실제 오류: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 604,
+      "scrollWidth": 604,
+      "height": 70,
+      "scrollHeight": 70,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 768,
+      "locale": "ko"
+    },
+    {
+      "text": "An NVIDIA GPU or driver was not detected. This local feature requires an NVIDIA GPU. Check the device and driver, then retry. For TTS, you can use an external voice provider.\n\nOriginal error: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 604,
+      "scrollWidth": 604,
+      "height": 70,
+      "scrollHeight": 70,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 768,
+      "locale": "en"
+    },
+    {
+      "text": "NVIDIA GPUまたはドライバーを検出できません。このローカル機能にはNVIDIA GPUが必要です。デバイスとドライバーを確認して再実行してください。TTSでは外部音声プロバイダーも利用できます。\n\n実際のエラー: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 604,
+      "scrollWidth": 604,
+      "height": 70,
+      "scrollHeight": 70,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 768,
+      "locale": "ja"
+    },
+    {
+      "text": "NVIDIA GPU 또는 드라이버를 감지하지 못했습니다. 이 로컬 기능에는 NVIDIA GPU가 필요합니다. 장치와 드라이버를 확인한 뒤 다시 실행하세요. 로컬 TTS 대신 외부 음성 제공자를 사용할 수 있습니다.\n\n실제 오류: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 1116,
+      "scrollWidth": 1116,
+      "height": 52,
+      "scrollHeight": 52,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 1280,
+      "locale": "ko"
+    },
+    {
+      "text": "An NVIDIA GPU or driver was not detected. This local feature requires an NVIDIA GPU. Check the device and driver, then retry. For TTS, you can use an external voice provider.\n\nOriginal error: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 1116,
+      "scrollWidth": 1116,
+      "height": 52,
+      "scrollHeight": 52,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 1280,
+      "locale": "en"
+    },
+    {
+      "text": "NVIDIA GPUまたはドライバーを検出できません。このローカル機能にはNVIDIA GPUが必要です。デバイスとドライバーを確認して再実行してください。TTSでは外部音声プロバイダーも利用できます。\n\n実際のエラー: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "role": "alert",
+      "live": "assertive",
+      "width": 1116,
+      "scrollWidth": 1116,
+      "height": 52,
+      "scrollHeight": 52,
+      "original": "TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "viewportWidth": 1280,
+      "locale": "ja"
+    }
+  ],
+  "pageErrors": [],
+  "previewBadgeAdjustment": "QA-only badge placed at top so original diagnostic is not covered; production styles untouched.",
+  "generationFailure": "NVIDIA GPU 또는 드라이버를 감지하지 못했습니다. 이 로컬 기능에는 NVIDIA GPU가 필요합니다. 장치와 드라이버를 확인한 뒤 다시 실행하세요. 로컬 TTS 대신 외부 음성 제공자를 사용할 수 있습니다.\n\n실제 오류: TTS 생성 실패: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+  "generationDisabledAfterFailure": false,
+  "idleStatusMutations": 0,
+  "issueSamples": {
+    "NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.": {
+      "issue": "gpuMissing",
+      "ko": "NVIDIA GPU 또는 드라이버를 감지하지 못했습니다. 이 로컬 기능에는 NVIDIA GPU가 필요합니다. 장치와 드라이버를 확인한 뒤 다시 실행하세요. 로컬 TTS 대신 외부 음성 제공자를 사용할 수 있습니다.\n\n실제 오류: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "en": "An NVIDIA GPU or driver was not detected. This local feature requires an NVIDIA GPU. Check the device and driver, then retry. For TTS, you can use an external voice provider.\n\nOriginal error: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver.",
+      "ja": "NVIDIA GPUまたはドライバーを検出できません。このローカル機能にはNVIDIA GPUが必要です。デバイスとドライバーを確認して再実行してください。TTSでは外部音声プロバイダーも利用できます。\n\n実際のエラー: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver."
+    },
+    "CUDA out of memory": {
+      "issue": "gpuMemory",
+      "ko": "GPU 메모리가 부족해 작업을 중단했습니다. GPU를 사용하는 다른 작업을 종료하고, 자막 구간이나 음성 합성 텍스트를 짧게 나누어 다시 실행하세요.\n\n실제 오류: CUDA out of memory",
+      "en": "The operation stopped because GPU memory is insufficient. Close other GPU workloads and retry with a shorter subtitle range or smaller chunks of speech text.\n\nOriginal error: CUDA out of memory",
+      "ja": "GPUメモリ不足で処理を停止しました。他のGPU処理を終了し、字幕区間や音声合成テキストを短く分割して再実行してください。\n\n実際のエラー: CUDA out of memory"
+    },
+    "LoadLibrary failed: cudnn64_9.dll": {
+      "issue": "gpuLibrary",
+      "ko": "GPU 실행에 필요한 DLL을 불러오지 못했습니다. 아래 DLL 이름과 오류를 확인하고 TF agent 오프라인 설치본으로 복구한 뒤 Premiere Pro를 다시 시작하세요. 계속 실패하면 NVIDIA 드라이버 호환성을 확인하세요.\n\n실제 오류: LoadLibrary failed: cudnn64_9.dll",
+      "en": "A required GPU DLL could not be loaded. Check the DLL name and error below, repair using the TF agent offline installer, and restart Premiere Pro. If it persists, check NVIDIA driver compatibility.\n\nOriginal error: LoadLibrary failed: cudnn64_9.dll",
+      "ja": "GPU実行に必要なDLLを読み込めません。下記のDLL名とエラーを確認し、TF agentのオフラインインストーラーで修復してPremiere Proを再起動してください。解消しない場合はNVIDIAドライバーの互換性を確認してください。\n\n実際のエラー: LoadLibrary failed: cudnn64_9.dll"
+    },
+    "ModuleNotFoundError: No module named supertonic": {
+      "issue": "packageMissing",
+      "ko": "필수 라이브러리를 불러오지 못했습니다. 아래 패키지 이름을 확인하고 TF agent 오프라인 설치본으로 복구하세요.\n\n실제 오류: ModuleNotFoundError: No module named supertonic",
+      "en": "A required library could not be imported. Check the package name below and repair using the TF agent offline installer.\n\nOriginal error: ModuleNotFoundError: No module named supertonic",
+      "ja": "必須ライブラリを読み込めません。下記のパッケージ名を確認し、TF agentのオフラインインストーラーで修復してください。\n\n実際のエラー: ModuleNotFoundError: No module named supertonic"
+    },
+    "Unable to open model.bin": {
+      "issue": "modelMissing",
+      "ko": "필요한 모델 파일을 열지 못했습니다. 아래 파일 경로와 오류를 확인하고 TF agent 오프라인 설치본으로 모델을 복구하세요.\n\n실제 오류: Unable to open model.bin",
+      "en": "A required model file could not be opened. Check the file path and error below and restore the models using the TF agent offline installer.\n\nOriginal error: Unable to open model.bin",
+      "ja": "必要なモデルファイルを開けません。下記のパスとエラーを確認し、TF agentのオフラインインストーラーでモデルを復元してください。\n\n実際のエラー: Unable to open model.bin"
+    },
+    "PyTorch CUDA runtime is not available": {
+      "issue": "gpuRuntime",
+      "ko": "GPU 실행 환경을 사용할 수 없습니다. NVIDIA 드라이버를 확인하고, TF agent 오프라인 설치본으로 런타임을 복구한 뒤 Premiere Pro를 다시 시작하세요. 아래 실제 오류에서 실패 원인을 확인할 수 있습니다.\n\n실제 오류: PyTorch CUDA runtime is not available",
+      "en": "The GPU runtime is unavailable. Check the NVIDIA driver, repair the runtime using the TF agent offline installer, and restart Premiere Pro. The original error below identifies the failure.\n\nOriginal error: PyTorch CUDA runtime is not available",
+      "ja": "GPU実行環境を利用できません。NVIDIAドライバーを確認し、TF agentのオフラインインストーラーでランタイムを修復してPremiere Proを再起動してください。原因は下記の実際のエラーで確認できます。\n\n実際のエラー: PyTorch CUDA runtime is not available"
+    }
+  },
+  "subtitleScope": "Direct real i18n status renderer call, synthetic DLL error; sequence gate CSS removed for render capture; not actual subtitle generate handler.",
+  "subtitleStates": [
+    {
+      "text": "GPU 실행에 필요한 DLL을 불러오지 못했습니다. 아래 DLL 이름과 오류를 확인하고 TF agent 오프라인 설치본으로 복구한 뒤 Premiere Pro를 다시 시작하세요. 계속 실패하면 NVIDIA 드라이버 호환성을 확인하세요.\n\n실제 오류: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 221,
+      "scrollWidth": 221,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 375,
+      "locale": "ko"
+    },
+    {
+      "text": "A required GPU DLL could not be loaded. Check the DLL name and error below, repair using the TF agent offline installer, and restart Premiere Pro. If it persists, check NVIDIA driver compatibility.\n\nOriginal error: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 221,
+      "scrollWidth": 221,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 375,
+      "locale": "en"
+    },
+    {
+      "text": "GPU実行に必要なDLLを読み込めません。下記のDLL名とエラーを確認し、TF agentのオフラインインストーラーで修復してPremiere Proを再起動してください。解消しない場合はNVIDIAドライバーの互換性を確認してください。\n\n実際のエラー: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 221,
+      "scrollWidth": 221,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 375,
+      "locale": "ja"
+    },
+    {
+      "text": "GPU 실행에 필요한 DLL을 불러오지 못했습니다. 아래 DLL 이름과 오류를 확인하고 TF agent 오프라인 설치본으로 복구한 뒤 Premiere Pro를 다시 시작하세요. 계속 실패하면 NVIDIA 드라이버 호환성을 확인하세요.\n\n실제 오류: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 578,
+      "scrollWidth": 578,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 768,
+      "locale": "ko"
+    },
+    {
+      "text": "A required GPU DLL could not be loaded. Check the DLL name and error below, repair using the TF agent offline installer, and restart Premiere Pro. If it persists, check NVIDIA driver compatibility.\n\nOriginal error: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 578,
+      "scrollWidth": 578,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 768,
+      "locale": "en"
+    },
+    {
+      "text": "GPU実行に必要なDLLを読み込めません。下記のDLL名とエラーを確認し、TF agentのオフラインインストーラーで修復してPremiere Proを再起動してください。解消しない場合はNVIDIAドライバーの互換性を確認してください。\n\n実際のエラー: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 578,
+      "scrollWidth": 578,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 768,
+      "locale": "ja"
+    },
+    {
+      "text": "GPU 실행에 필요한 DLL을 불러오지 못했습니다. 아래 DLL 이름과 오류를 확인하고 TF agent 오프라인 설치본으로 복구한 뒤 Premiere Pro를 다시 시작하세요. 계속 실패하면 NVIDIA 드라이버 호환성을 확인하세요.\n\n실제 오류: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 1090,
+      "scrollWidth": 1090,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 1280,
+      "locale": "ko"
+    },
+    {
+      "text": "A required GPU DLL could not be loaded. Check the DLL name and error below, repair using the TF agent offline installer, and restart Premiere Pro. If it persists, check NVIDIA driver compatibility.\n\nOriginal error: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 1090,
+      "scrollWidth": 1090,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 1280,
+      "locale": "en"
+    },
+    {
+      "text": "GPU実行に必要なDLLを読み込めません。下記のDLL名とエラーを確認し、TF agentのオフラインインストーラーで修復してPremiere Proを再起動してください。解消しない場合はNVIDIAドライバーの互換性を確認してください。\n\n実際のエラー: WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "width": 1090,
+      "scrollWidth": 1090,
+      "original": "WhisperX failed: LoadLibrary failed: cudnn64_9.dll",
+      "viewportWidth": 1280,
+      "locale": "ja"
+    }
+  ],
+  "cutoutScope": "Injected successful CPU fallback diagnostic rendered by real i18n API; not actual image inference.",
+  "cutoutStates": [
+    {
+      "text": "누끼 처리는 완료되었지만 GPU를 사용할 수 없어 CPU로 처리했습니다. 결과 PNG는 사용할 수 있으며 처리 속도가 느려질 수 있습니다. GPU를 사용하려면 NVIDIA 드라이버와 TF agent 런타임을 확인하세요.\n\n실제 오류: GPU fallback: CUDAExecutionProvider failed to initialize",
+      "width": 916,
+      "scrollWidth": 916,
+      "original": "GPU fallback: CUDAExecutionProvider failed to initialize",
+      "locale": "ko"
+    },
+    {
+      "text": "Cutout completed using the CPU because GPU execution was unavailable. The PNG is usable, but processing may be slower. To use the GPU, check the NVIDIA driver and TF agent runtime.\n\nOriginal error: GPU fallback: CUDAExecutionProvider failed to initialize",
+      "width": 916,
+      "scrollWidth": 916,
+      "original": "GPU fallback: CUDAExecutionProvider failed to initialize",
+      "locale": "en"
+    },
+    {
+      "text": "GPUを利用できないためCPUで背景除去を完了しました。PNGは利用できますが、処理が遅くなる場合があります。GPUを使うにはNVIDIAドライバーとTF agentランタイムを確認してください。\n\n実際のエラー: GPU fallback: CUDAExecutionProvider failed to initialize",
+      "width": 916,
+      "scrollWidth": 916,
+      "original": "GPU fallback: CUDAExecutionProvider failed to initialize",
+      "locale": "ja"
+    }
+  ],
+  "sourceSha256": {
+    "client/index.js": "0052e26d468881e38430398be30994fa7c8d72a667c8a17816396bb614f7175b",
+    "client/i18n.js": "43984804e5f5b3a9500428763847604c44219e474ce8f994e512e345713c5767",
+    "client/styles.css": "2c4d543e628afd568aceb380d3314b61c8b0d8f1dc7f35ac790745fddddad6d9",
+    "client/cutout-controller.js": "cfb445a804db5eff7e10550f32c326e6c391c018d622008e28889cd50344b536"
+  },
+  "passed": true
+}

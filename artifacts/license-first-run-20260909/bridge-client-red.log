@@ -1,0 +1,37 @@
+✔ Given a healthy authenticated bridge, When license status is requested, Then the bridge token stays in the header (1.1339ms)
+✔ Given the bridge is stopped, When first requested, Then the CEP Node bridge is started once and retried (0.2894ms)
+✔ Given a pairing command, When sent, Then the code is in the bounded POST body and never in the URL (0.1818ms)
+✖ missing installed Bridge returns actionable installation failure without exposing a local path (1.3349ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82.0124
+
+✖ failing tests:
+
+test at tests\license-bridge-client.test.js:75:1
+✖ missing installed Bridge returns actionable installation failure without exposing a local path (1.3349ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'MODULE_NOT_FOUND'
+  - 'LICENSE_BRIDGE_MISSING'
+  
+      at Object.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\license-bridge-client.test.js:83:12)
+      at expectedException (node:assert:578:17)
+      at expectsError (node:assert:703:21)
+      at strict.rejects (node:assert:769:3)
+      at async TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\license-bridge-client.test.js:82:3)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'MODULE_NOT_FOUND',
+    expected: 'LICENSE_BRIDGE_MISSING',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

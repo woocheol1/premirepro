@@ -1,0 +1,597 @@
+✔ Premiere host script is saved without a UTF-8 BOM (2.9079ms)
+✔ Premiere host script has valid JavaScript syntax (9.1371ms)
+✔ tool sidebar labels wrap fully inside content-height tabs (3.2318ms)
+✔ tool sidebar tabs stack icon above text and use the wider default rail (1.6285ms)
+✔ short panels reduce left tool tabs to compact text-only rows (1.473ms)
+✔ left tool tabs expose unclipped hover and keyboard tooltips (7.6382ms)
+✔ left tool tooltip shows a titled two-line message and closes when a tab is selected (6.2586ms)
+✔ audio tool is moved into utility subtabs and exposes speed pitch controls (10.1061ms)
+✔ cutout follows audio in utility and exposes the complete alpha workflow (5.9132ms)
+✔ utility tab does not expose the removed anchor point subtab (10.6684ms)
+✔ subtitle Codex runner uses the shared portable CLI discovery policy (13.103ms)
+✔ Given the settings panel, When it opens, Then Codex CLI is included in the unified installation status (9.8431ms)
+✔ Given a narrow localized settings header, When the close label is rendered, Then it stays on one line (1.6882ms)
+✔ legacy bridge Codex batch runners avoid injectable cmd command strings (0.5276ms)
+✔ multicam tool tab exposes speaker mapping, analysis review, and apply workflow (11.6416ms)
+✔ multicam track refresh uses active sequence tracks for speaker mapping (10.196ms)
+✔ multicam renders non-empty cut candidates without leaking segment metadata scope (10.2126ms)
+✔ multicam starts with an explicit sequence recognition stage (5.3727ms)
+✔ multicam requires an explicitly applied project sequence before showing workflow controls (6.33ms)
+✔ multicam rechecks a late audio model and shares the subtitle stepper treatment (10.0172ms)
+✔ multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata (5.386ms)
+✔ multicam workflow compares mapped microphone loudness and keeps diarization unavailable (12.6142ms)
+✔ multicam track and speaker mapping rows stay readable in narrow panels (2.3765ms)
+✔ utility tool tab exposes folder organization preview before apply (13.2506ms)
+✖ paste sidebar action opens image selection modal before timeline insert (17.2128ms)
+✔ library timeline add moves to the next empty placement instead of failing at the playhead (7.3825ms)
+✔ paste image selection modal collects recent screenshots only and inserts selected candidate (14.5182ms)
+✔ paste images do not register the paste cache as a library source folder (7.6332ms)
+✔ utility folder organization host plans non-destructive Project panel moves (6.3379ms)
+✔ utility folder apply does not re-disable the panel with an immediate rescan (5.1468ms)
+✔ utility chapter marker stays disabled while its source remains archived (12.4098ms)
+✔ utility chapter marker host stays unevaluated while its implementation remains archived (2.7908ms)
+✔ archived utility Codex and subtitle removal jobs retain their process caps (7.0278ms)
+✔ audio speed pitch utility applies the calculated values to selected clips (8.2808ms)
+✔ audio utility starts with a collapsed pitch guide and synchronized speed presets (11.3264ms)
+✔ audio pitch value guide renders with speed controls on the same utility audio screen (16.0877ms)
+✔ audio tab summarizes selected clips without repeated detail rows (28.139ms)
+✔ Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects (11.0095ms)
+✔ Premiere host converts the requested Pitch Shifter display ratio to its normalized parameter value (2.9674ms)
+✔ Premiere host exposes multicam sequence, seek, and safe cut application functions (4.1683ms)
+✔ Premiere host rejects invalid multicam tracks and duplicate microphones while allowing shared cameras (3.0093ms)
+✔ panel removes generic Codex chat and local bridge workspace UI (3.2909ms)
+✔ panel startup no longer connects to Codex bridge or chat APIs (14.742ms)
+✔ subtitle tab exposes compact Codex correction and translation controls (14.0401ms)
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (7.9019ms)
+✔ subtitle review actions and delivery controls live in separate stage panels (13.2733ms)
+✔ subtitle Codex adapter is scoped to subtitles and runs prompts through stdin (13.5655ms)
+✔ subtitle Codex controls use grouped layout and expose actionable failure messages (10.1985ms)
+✔ subtitle tab groups creation preview and postprocessing in workflow order (3.204ms)
+✔ subtitle review keeps one generation action and a compact viewport-aware preview toolbar (3.4033ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (11.3256ms)
+✔ subtitle review provides a direct move to the delivery caption action (12.4703ms)
+✔ subtitle delivery caption controls use a compact responsive command row (3.2058ms)
+✔ subtitle insights analyze the current result and Frame AI has no nested tabs (14.851ms)
+✔ subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable (11.0007ms)
+✔ subtitle insight panel exposes platform-ready social copy sections (20.6693ms)
+✔ subtitle result workbench keeps preview and actions compact and responsive (16.0491ms)
+✔ subtitle correction and translation keep original, corrected, and translated states separated (12.6159ms)
+✔ subtitle preview exposes version tabs and correction diff modal controls (20.3998ms)
+✔ subtitle status details live in the status modal instead of the persistent sequence controller (17.4921ms)
+✔ subtitle history persists Codex variants and correction diff metadata (11.5297ms)
+✔ subtitle import payload supports Korean, translated, bilingual, and split-track modes (17.802ms)
+✔ translated preview keeps quick caption apply bilingual and preserves the original (12.3371ms)
+✔ chat and bridge CSS is removed from the feature-only panel (5.2365ms)
+✔ library tab keeps the catalog command bar without a bottom detail panel (9.4698ms)
+✔ library status shares the path row and command buttons never wrap (4.3216ms)
+✔ library selection stays in the catalog without opening a short-viewport detail area (24.2937ms)
+✔ library selection stays in the catalog without restoring the removed project import toolbar action (14.486ms)
+✔ library toolbar pins the current folder as a reusable source folder (11.916ms)
+✔ library sidebar omits favorites and project organize controls (12.5115ms)
+✔ library source sidebar switches between source folders and filesystem drives (13.5481ms)
+✔ library toolbar dropdown controls are not clipped in narrow panels (2.702ms)
+✔ library preview media plays with audio enabled after user playback (7.1865ms)
+✔ library video cards preview immediately on hover without a play control (9.4789ms)
+✔ library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source (6.7635ms)
+✔ library files without previews use extension-specific document icons (10.1199ms)
+✔ library audio cards use a waveform icon without striped thumbnail backgrounds (7.4836ms)
+✔ library asset info actions add to the timeline or reveal the source file without covering the preview (11.0364ms)
+✔ Given a library asset card, When it is hovered, Then no native filename or path tooltip covers the preview (6.7918ms)
+✔ library location action passes the exact source path as a separate Windows Explorer select argument (7.4628ms)
+✔ library project imports preserve source bins while timeline adds use TFagent extension bins (9.0413ms)
+✔ library browse mode is fixed to a hidden folder view (7.5798ms)
+✔ library compact catalog never reserves space for a selection dock (7.5461ms)
+✔ library size control and bottom view switch support card and list views (15.9991ms)
+✔ library catalog keeps the asset browser usable in narrow and short windows (1.7629ms)
+✔ library folder cards connect as sources when dropped on the source list (14.4992ms)
+✔ library source folders can be reordered by drag and persist their order (14.0278ms)
+✔ library GIF video and MOGRT assets expose AEVIEWER-style hover previews (16.047ms)
+✔ library source folders activate before scanning and refresh after chooser busy state clears (9.0093ms)
+✔ vault opens its automatic folder and library prefers the CEP picker (6.6818ms)
+✔ library design asset previews use safe SVG inspection and metadata fallbacks (9.5405ms)
+✔ library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically (9.0088ms)
+✔ library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only (13.4444ms)
+✔ library timeline availability gates the card hover action without a bottom status panel (10.8254ms)
+✖ library timeline add targets empty tracks instead of existing clips (12.4132ms)
+✔ library search state survives tool tab switches during the Premiere session (7.8689ms)
+✔ library search scope exposes one trigger with two exclusive menu choices (1.9478ms)
+✔ library search scope defaults to descendants and persists across panel restarts (5.7382ms)
+✔ library search scope uses descendant results only for an active recursive query (6.5766ms)
+✔ library asset selection does not rerender the whole asset page (6.9143ms)
+✔ silence workflow combines settings and scan into three guided stages (18.7834ms)
+✔ silence settings stay compact and command dock uses buttons above progress (3.4025ms)
+✔ silence workflow refreshes timeline ranges inside the analysis panel and clears stale sequence state (16.3749ms)
+✔ silence tab uses the subtitle-style sequence controller without retired work-mode cards (22.6542ms)
+✔ silence review panels can be resized horizontally (8.4328ms)
+✔ silence review exposes expanded list controls and subtitle context toggles (8.131ms)
+✖ detected silence review starts collapsed after sequence or clip selection (7.1066ms)
+✔ silence threshold settings reset closed for each sequence or linked clip selection (7.6267ms)
+✔ completed silence scan expands review and clicked rows keep arrow-key navigation (7.5949ms)
+✔ silence review keeps context defaults hidden and uses compact three-column details (13.2928ms)
+✔ silence range rows use processed subtitle entries for previous and next context (7.4962ms)
+✔ silence subtitle context rendering follows before and after display options (7.6404ms)
+✔ silence range and target lists keep content-sized height (8.2411ms)
+✔ silence removal shows every scanned clip group and applies all checked ranges (18.0273ms)
+✔ silence target row click toggles its checkbox before a scan (6.0235ms)
+✔ silence target list collapses split source fragments and scans each original source once (15.7024ms)
+✔ silence target list preserves a captured current clip on tab activation (12.9389ms)
+✔ silence removal keeps the legacy A1 workflow even when other audio tracks exist (2.7175ms)
+✔ silence scan skips missing-path split clips and shows progress (8.8744ms)
+✔ silence scan timeouts allow multi-hour source media (5.2171ms)
+✔ silence scan exposes cancel button and stops ffmpeg process (8.3047ms)
+✔ silence cancellation invalidates late scan callbacks and returns the UI to idle (6.0122ms)
+✔ silence undo host fallback remains available but is no longer exposed in the panel (7.8869ms)
+✔ silence scan seeks bounded source ranges for split clips (4.8214ms)
+✔ silence scan does not merge across audible fragments (6.7973ms)
+✔ silence scan keeps long-video ranges instead of truncating to the first 180 detections (8.4957ms)
+✔ silence host sorts all ranges before applying limits and fails closed on overflow (2.6213ms)
+✔ leading silence removal skips the start razor only at the real timeline origin (4.1158ms)
+✔ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (4.0533ms)
+✔ silence apply rejects stale sequence targets before deleting timeline items (19.3451ms)
+✔ silence seek and apply preserve checked target identity (6.4504ms)
+✔ silence apply validates target intersection and frame duration before cutting (2.0977ms)
+✔ silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences (1.5632ms)
+✔ silence range navigation supports timeline focus and arrow-key range stepping (16.6573ms)
+✔ silence settings changes immediately invalidate scanned ranges and show padding (7.3989ms)
+✔ subtitle tool is presented before silence removal while zoom remains hidden (1.1604ms)
+✔ subtitle models are limited to large-v3-turbo and medium (5.236ms)
+✔ subtitle engine is wired to WhisperX (8.3322ms)
+✔ WhisperX installer exposes staged progress and a usable cancel action (6.041ms)
+✔ WhisperX installer output maps to deterministic user-facing stages (8.9833ms)
+✔ WhisperX detection falls back to a healthy legacy managed venv during runtime migration (7.2197ms)
+✔ WhisperX installer unlocks after exit even when close never arrives (269.9094ms)
+✔ WhisperX transcription is GPU-only (5.7773ms)
+✔ subtitle engine status uses async GPU probing to avoid blocking tab switches (7.0765ms)
+✔ subtitle generation exposes WhisperX language selection and defaults to Korean (7.2587ms)
+✔ subtitle workflow removes the NG candidate finder (7.7992ms)
+✔ subtitle workflow keeps NG analysis internal without exposing an NG tab (16.6559ms)
+✔ subtitle controls keep source refresh usable while engine status is checked (6.3148ms)
+✔ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (18.374ms)
+✔ subtitle generation stays gated while sequence sources are refreshing (7.6714ms)
+✔ subtitle generation accepts the selected refreshed range instead of requiring In Out (7.5007ms)
+✔ subtitle current clip control explains its fixed snapshot behavior inline (2.6865ms)
+✔ subtitle command dock stays status-only and hides after caption delivery (5.0352ms)
+✔ subtitle source keeps range choices in rows with a fixed current clip snapshot (18.402ms)
+✔ subtitle target refresh fails closed before generation or caption recognition (7.4114ms)
+✔ subtitle split settings are available before generation and can reflow existing results (8.9586ms)
+✔ subtitle split UI conditionally reveals settings and supports gap filling (7.2256ms)
+✔ subtitle max character input does not overwrite direct typing before change (4.6862ms)
+✔ subtitle workflow no longer exposes NG detection helpers in the panel (8.4451ms)
+✔ subtitle NG candidates recalculate after preview edits without automatic timeline changes (5.2531ms)
+✔ caption payload uses processed subtitle entries without NG filtering (6.9357ms)
+✔ subtitle backups can be exported as JSON and imported back into the caption workflow (6.4471ms)
+✔ subtitle review hides project history controls while preserving internal history (8.6572ms)
+✔ subtitle history rows show sequence identity, duration, and a read-only preview action (7.7617ms)
+✔ subtitle history preview modal opens without import or filesystem side effects (9.8395ms)
+✔ subtitle NG candidate rows wrap content instead of clipping fixed-height rows (5.3559ms)
+✔ subtitle history is keyed by saved Premiere project path and isolated per project (4.6299ms)
+✔ subtitle generation prepares a unique run while sequence storage keeps one successful slot (6.1493ms)
+✔ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (8.3637ms)
+✔ explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence (6.2782ms)
+✔ restored subtitle history is immediately usable for preview, caption import, and SRT export (6.9848ms)
+✔ unsaved Premiere projects show that project subtitle history is limited until the project is saved (12.4306ms)
+✔ subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder (11.0379ms)
+✔ subtitle backup import validates JSON shape and reports Korean errors (6.2728ms)
+✔ subtitle tab exposes a compact word list subtab (9.687ms)
+✔ subtitle preview renders scrollable timecode and caption rows instead of plain text (10.4774ms)
+✔ subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions (14.2139ms)
+✔ subtitle preview applies normal, text-edit, and split-merge as one global mode (8.3558ms)
+✔ subtitle preview persistence fails closed and requires caption reapply after an edit (5.27ms)
+✔ subtitle preview edits are the caption import source of truth (6.9331ms)
+✔ subtitle preview row click seeks the timeline using range offset (6.9575ms)
+✔ subtitle noun chips seek the first occurrence on the active timeline (7.3922ms)
+✔ subtitle range resolution refreshes live selected clip bounds after a trim (3.2762ms)
+✔ delivery caption apply exposes the supported delivery modes (5.1361ms)
+✔ caption action builder executes Korean, translated, and bilingual outputs (6.6767ms)
+✔ subtitle preview split keeps focus on the split row and merge avoids unconditional spacing (6.0031ms)
+✔ subtitle preview arrow keys move editing focus between caption rows (9.4661ms)
+✔ subtitle preview follows the viewport without restoring the oversized empty review area (1.9827ms)
+✔ subtitle word list can be filtered by repeated word count (7.3945ms)
+✔ subtitle generation uses timeline ranges instead of individual audio clips (12.2303ms)
+✔ subtitle range resolve uses the selected payload range without relisting the sequence (14.9337ms)
+✔ subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh (8.9726ms)
+✔ subtitle creation and timeline-caption loading require a validated selected sequence (7.8273ms)
+✔ subtitle resolve and caption import reject sequence-mismatched timing targets (9.1088ms)
+✖ subtitle sequence ranges normalize Premiere tick-string times before building targets (3.2283ms)
+✔ subtitle caption import keeps SRT times relative and offsets the track by timeline start (10.3569ms)
+✔ subtitle tab can load a managed SRT exported beside the Premiere project (7.5812ms)
+✔ WhisperX worker keeps ASR and CPU alignment models warm between short clips (6.1111ms)
+✔ subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes (8.3183ms)
+✔ subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices (13.4428ms)
+✔ subtitle generation uses the managed WhisperX runner instead of global Python PATH installs (9.7112ms)
+✔ subtitle WhisperX child process forces UTF-8 output for Japanese transcription (6.8356ms)
+✔ subtitle generation reads WhisperX JSON word timings for preview and captions (8.2849ms)
+✔ subtitle generation exposes progress feedback while WhisperX is running (13.2435ms)
+✔ subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing (13.8543ms)
+✔ subtitle Codex busy state does not block default generation controls (8.0882ms)
+✔ subtitle generation enters busy state before async preparation and always clears it (7.2805ms)
+✔ subtitle generation fails closed for missing or unparsable WhisperX output (7.2033ms)
+✔ subtitle process progress uses a simple sequential bar and cleans up stale child processes (23.7306ms)
+✔ subtitle generation exposes a cancel action that stops active process trees and restores the UI (15.7241ms)
+✔ design template tab and save/apply workflow are removed from the panel (11.9328ms)
+✔ panel search fields preserve Korean IME composition (8.9291ms)
+✔ Premiere CEP panel uses the IMM32 input path for Korean IME composition (0.6822ms)
+✔ photo media tool is present with search types and provider controls (8.2299ms)
+✔ photo media type buttons stay compact so results have vertical space (3.951ms)
+✔ photo media results persist card and list layouts with a shared size slider (9.5186ms)
+✔ photo media keeps display controls visible while only results scroll (2.5707ms)
+✔ photo media video and GIF cards play seekable previews on hover and keyboard focus (8.7743ms)
+✔ media search keeps per-project tab snapshots and exposes a global archive (8.527ms)
+✔ settings panel omits silence defaults and exposes masked provider API key controls (7.4573ms)
+✔ media search code does not hard-code provider API keys and reuses Premiere library flow (8.6511ms)
+✔ photo media imports use a dedicated bin and empty-track playhead insertion (7.6392ms)
+✔ TTS tool exposes GPU voice controls and generated result list (7.0926ms)
+✔ TTS workflow exposes progress, auto breath normalization without a duplicate preview, scrollable script input, and subtabs (8.9311ms)
+✔ TTS restores existing generated results into the visible results tab on first open (6.7871ms)
+✔ panel boot error handler does not reference scan-local cancel tokens (10.7053ms)
+✔ TTS voice tab uses card selection with compact independent preview controls (12.7015ms)
+✔ TTS voices use Korean labels separated from engine voice ids (11.0511ms)
+✔ TTS voice preview samples use one fixed Korean sample sentence (5.9921ms)
+✔ TTS generation is GPU-only and does not provide a CPU fallback path (8.5217ms)
+✔ TTS generation separates soft timeout from hard cap and recovers completed wav output (7.6581ms)
+✔ TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes (5.5071ms)
+✔ TTS engine status uses async probing instead of blocking tab entry (6.7659ms)
+✔ TTS speed and quality are adjustable with inline values in UI, payload, and adapter (8.803ms)
+✔ TTS result list action buttons keep readable widths in narrow panels (1.5339ms)
+✔ TTS generated results can be deleted without removing unmanaged files (6.9389ms)
+✔ TTS voice samples use fixed generated files at natural phrase length and do not enter the result list (11.5429ms)
+✔ TTS timeline payload inserts each result at the playhead into an empty audio track (10.4139ms)
+✔ TTS result list presents clearer file identity and primary actions (7.7738ms)
+✔ subtitle, local TTS, and cloud TTS use one shared managed Python runtime (9.0926ms)
+✔ subtitle and TTS generation auto-provision missing engines on first use (8.1518ms)
+✔ TTS host functions import into a dedicated Premiere Bin (2.5887ms)
+✔ text highlight feature is removed from panel and host surfaces (11.3088ms)
+✔ sequence-scoped subtitle history loads its model and writes a version 2 atomic index (6.6178ms)
+✔ generated subtitle replacement persists history while timeline captions stay outside generated history (9.462ms)
+✔ loaded subtitle downstream actions require exact selected and active sequence ownership (15.5801ms)
+✔ shared primary actions use a dark high-contrast surface across tabs (2.0907ms)
+✔ project media metadata cells stay inert and use a bounded responsive row (8.8839ms)
+✖ project media explorer exposes an ordered accessible host-backed inventory (25.6545ms)
+✔ Project Media Premiere reveal helper is safe for Windows PowerShell 5.1 script decoding (0.7836ms)
+✔ project media rows show one representative usage per sequence and navigate to it (11.8092ms)
+ℹ tests 251
+ℹ suites 0
+ℹ pass 245
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2651.0939
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:690:1
+✖ paste sidebar action opens image selection modal before timeline insert (17.2128ms)
+  AssertionError [ERR_ASSERTION]: Video timeline insertion branch is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:761:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:1474:1
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (7.9019ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/. Input:
+  
+  '\n' +
+    '    try { await window.TFAgentLicenseFeatureGuard.authorize(); }\n' +
+    '    catch (_) { return null; }\r\n' +
+    '    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n' +
+    '    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n' +
+    '    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n' +
+    '    var entries;\r\n' +
+    '    var prompt;\r\n' +
+    '    var referenceContext;\r\n' +
+    '    var output;\r\n' +
+    '    var validation;\r\n' +
+    '    var userMessage;\r\n' +
+    '    var correctionDiff;\r\n' +
+    '    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n' +
+    '      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    entries = subtitleCodexPromptEntries(false);\r\n' +
+    '    if (!entries.length) {\r\n' +
+    '      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    referenceContext = subtitleCodexReferenceContextForCorrection();\r\n' +
+    '    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\r\n' +
+    '    setSubtitleCodexBusy(true);\r\n' +
+    '    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n' +
+    '    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n' +
+    '    try {\r\n' +
+    '      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n' +
+    '      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n' +
+    '        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n' +
+    '        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n' +
+    '      });\r\n' +
+    '      if (!validation.ok) {\r\n' +
+    '        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n' +
+    '      }\r\n' +
+    '      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n' +
+    '      applySubtitleCodexVariant("corrected", validation.entries, {\r\n' +
+    '        srt: validation.srt,\r\n' +
+    '        source: "codex",\r\n' +
+    '        language: language.id,\r\n' +
+    '        languageLabel: language.label,\r\n' +
+    '        preferredTerms: preferredTerms,\r\n' +
+    '        cleanupFillers: cleanupFillers,\r\n' +
+    '        correctionDiff: correctionDiff\r\n' +
+    '      });\r\n' +
+    '      persistCurrentSubtitleHistoryRecord();\r\n' +
+    '      showSubtitleCorrectionDiffModal();\r\n' +
+    '      setSubtitleCodexStage("corrected", "보정 완료");\r\n' +
+    '      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n' +
+    '    } catch (error) {\r\n' +
+    '      userMessage = subtitleCodexErrorMessage(error);\r\n' +
+    '      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n' +
+    '      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n' +
+    '    } finally {\r\n' +
+    '      setSubtitleCodexBusy(false);\r\n' +
+    '    }\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:1496:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\n    try { await window.TFAgentLicenseFeatureGuard.authorize(); }\n    catch (_) { return null; }\r\n    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n    var entries;\r\n    var prompt;\r\n    var referenceContext;\r\n    var output;\r\n    var validation;\r\n    var userMessage;\r\n    var correctionDiff;\r\n    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n      return;\r\n    }\r\n    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n      return;\r\n    }\r\n    entries = subtitleCodexPromptEntries(false);\r\n    if (!entries.length) {\r\n      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n      return;\r\n    }\r\n    referenceContext = subtitleCodexReferenceContextForCorrection();\r\n    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\r\n    setSubtitleCodexBusy(true);\r\n    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n    try {\r\n      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n      });\r\n      if (!validation.ok) {\r\n        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n      }\r\n      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n      applySubtitleCodexVariant("corrected", validation.entries, {\r\n        srt: validation.srt,\r\n        source: "codex",\r\n        language: language.id,\r\n        languageLabel: language.label,\r\n        preferredTerms: preferredTerms,\r\n        cleanupFillers: cleanupFillers,\r\n        correctionDiff: correctionDiff\r\n      });\r\n      persistCurrentSubtitleHistoryRecord();\r\n      showSubtitleCorrectionDiffModal();\r\n      setSubtitleCodexStage("corrected", "보정 완료");\r\n      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n    } catch (error) {\r\n      userMessage = subtitleCodexErrorMessage(error);\r\n      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n    } finally {\r\n      setSubtitleCodexBusy(false);\r\n    }\r\n  }\r\n\r',
+    expected: /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:2865:1
+✖ library timeline add targets empty tracks instead of existing clips (12.4132ms)
+  AssertionError [ERR_ASSERTION]: library host video insert branch is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:2874:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3184:1
+✖ detected silence review starts collapsed after sequence or clip selection (7.1066ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /id="toggleSilenceReviewCollapsedButton"[^>]*aria-expanded="false"[^>]*aria-controls="silenceTargetInfo silenceRangeList"[^>]*>펼치기<\/button>/. Input:
+  
+  '<!doctype html>\r\n' +
+    '<html lang="ko">\r\n' +
+    '  <head>\r\n' +
+    '    <meta charset="utf-8" />\r\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n' +
+    '    <title>TF agent</title>\r\n' +
+    '    <link rel="stylesheet" href="./styles.css" />\r\n' +
+    '    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />\r\n' +
+    '    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />\r\n' +
+    '    <script src="./lib/CSInterface.js"></script>\r\n' +
+    '    <script defer src="./i18n.js"></script>\r\n' +
+    '    <script defer src="./silence-ui-model.js"></script>\n' +
+    '    <script defer src="./silence-range-keep-model.js"></script>\n' +
+    '    <script defer src="./silence-range-keep-controller.js"></script>\n' +
+    '    <link rel="stylesheet" href="./silence-range-keep.css" />\r\n' +
+    '    <script defer src="./media-search-model.js"></script>\r\n' +
+    '    <script defer src="./sentence-clip-virtual-list.js"></script>\r\n' +
+    '    <script defer src="./subtitle-ng-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-codex-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-history-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-managed-srt.js"></script>\r\n' +
+    '    <script defer src="./subtitle-source-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-rich-text-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-rich-text-renderer.js"></script>\r\n' +
+    '    <script defer src="./tts-text-model.js"></script>\r\n' +
+    '    <script defer src="./tts-project-model.js"></script>\r\n' +
+    '    <script defer src="./tts-voice-catalog-model.js"></script>\r\n' +
+    '    <script defer src="./tts-provider-api.js"></script>\r\n' +
+    '    <script defer src="./tts-credential-settings.js"></script>\r\n' +
+    '    <script defer src="./audio-tool-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-audio-model.js"></script>\r\n' +
+    '    <script defer src="./project-media-model.js"></script>\r\n' +
+    '    <script defer src="./timeline-inventory-model.js"></script>\r\n' +
+    '    <script defer src="./sequence-vault-model.js"></script>\r\n' +
+    '    <script defer src="./sequence-vault-controller.js"></script>\n' +
+    '    <script defer src="./file-dialogs.js"></script>\n' +
+    '    <script defer src="./lib/pdf.min.js"></script>\r\n' +
+    '    <script defer src="./lib/pdf.worker.min.js"></script>\r\n' +
+    '    <script defer src="./library-design-preview-model.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-model.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-runtime.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-controller.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-model.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-view.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-controller.js"></script>\r\n' +
+    '    <script defer src="./codex-adapter.js"></script>\r\n' +
+    '    <script defer src="./cutout-model.js"></script>\r\n' +
+    '    <script defer src="./cutout-runtime.js?v=20260823-1"></script>\r\n' +
+    '    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>\r\n' +
+    '    <script defer src="./cutout-edge-refiner.js"></script>\r\n' +
+    '    <script defer src="./cutout-controller.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-model.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-planner.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-transaction.js"></script>\r\n' +
+    '    <script defer src="./subtitle-reference-model.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-project.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-xml.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-path.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-parser.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-homography.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-model.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-workflow.js"></script>\r\n' +
+    '    <script defer src="./zoom-in-model.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-model.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-view.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-ui.js"></script>\r\n' +
+    '    <script defer src="./license-bridge-client.js"></script>\r\n' +
+    '    <script defer src="./license-feature-guard.js"></script>\n' +
+    '    <script defer src="./license-settings.js"></script>\r\n' +
+    '    <script defer src="./index.js"></script>\r\n' +
+    '  </head>\r\n' +
+    '  <body>\r\n' +
+    '    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n' +
+    '      <div class="boot-card">\r\n' +
+    '        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n' +
+    '        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n' +
+    '      </div>\r\n' +
+    '    </div>\r\n' +
+    '\r\n' +
+    '    <main class="shell">\r\n' +
+    '      <section id="toolsView" class="workspace-view tools-view active">\r\n' +
+    '        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n' +
+    '          <div class="tool-sidebar-scroll">\r\n' +
+    '            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n' +
+    '          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">IMG</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>Frame AI</strong>\r\n' +
+    '              <small>imagegen2</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">AE</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>자동 편집</strong>\r\n' +
+    '              <small>Codex</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">AI</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong data-i18n="nav.videoAnalysis.title">분석</strong>\r\n' +
+    '              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-codex-required-label="누끼 탭만 GPT 연결 필요" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">Ut</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>유틸리티</strong>\r\n' +
+    '              <small>정리 도구</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">CC</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>자막</strong>\r\n' +
+    '              <small>WhisperX</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <!-- Zoom/In 탭은 현재 숨김 처리되었습니다. 기능 코드는 유지합니다. -->\r\n' +
+    '          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적을 별도 타깃의 Motion, Transform 또는 Corner Pin 키로 변환합니다.">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">Mt</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>마스크 모션</strong>\r\n' +
+    '              <small>추적 변환</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">dB</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>무음 제거</strong>\r\n' +
+    '              <small>첫 기능</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="미리 동기화된 카메라와 마이크 트랙을 분석해 화자별 영상 컷을 만듭니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">SC</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>멀티캠</strong>\r\n' +
+    '              <small>트랙 자동 전환</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">TTS</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>TTS</strong>\r\n' +
+    '              <small>GPU 음성</small>\r\n' +
+    '            </span>\r\n' +
+    '          </button>\r\n' +
+    '          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">\r\n' +
+    '            <span class="tool-nav-icon" aria-hidden="true">Lib</span>\r\n' +
+    '            <span class="tool-nav-copy">\r\n' +
+    '              <strong>라이브러리</strong>\r\n' +
+    '              <small>자산</sm'... 224169 more characters
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3191:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<!doctype html>\r\n<html lang="ko">\r\n  <head>\r\n    <meta charset="utf-8" />\r\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n    <title>TF agent</title>\r\n    <link rel="stylesheet" href="./styles.css" />\r\n    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />\r\n    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />\r\n    <script src="./lib/CSInterface.js"></script>\r\n    <script defer src="./i18n.js"></script>\r\n    <script defer src="./silence-ui-model.js"></script>\n    <script defer src="./silence-range-keep-model.js"></script>\n    <script defer src="./silence-range-keep-controller.js"></script>\n    <link rel="stylesheet" href="./silence-range-keep.css" />\r\n    <script defer src="./media-search-model.js"></script>\r\n    <script defer src="./sentence-clip-virtual-list.js"></script>\r\n    <script defer src="./subtitle-ng-model.js"></script>\r\n    <script defer src="./subtitle-codex-model.js"></script>\r\n    <script defer src="./subtitle-history-model.js"></script>\r\n    <script defer src="./subtitle-managed-srt.js"></script>\r\n    <script defer src="./subtitle-source-model.js"></script>\r\n    <script defer src="./subtitle-rich-text-model.js"></script>\r\n    <script defer src="./subtitle-rich-text-renderer.js"></script>\r\n    <script defer src="./tts-text-model.js"></script>\r\n    <script defer src="./tts-project-model.js"></script>\r\n    <script defer src="./tts-voice-catalog-model.js"></script>\r\n    <script defer src="./tts-provider-api.js"></script>\r\n    <script defer src="./tts-credential-settings.js"></script>\r\n    <script defer src="./audio-tool-model.js"></script>\r\n    <script defer src="./multicam-model.js"></script>\r\n    <script defer src="./multicam-audio-model.js"></script>\r\n    <script defer src="./project-media-model.js"></script>\r\n    <script defer src="./timeline-inventory-model.js"></script>\r\n    <script defer src="./sequence-vault-model.js"></script>\r\n    <script defer src="./sequence-vault-controller.js"></script>\n    <script defer src="./file-dialogs.js"></script>\n    <script defer src="./lib/pdf.min.js"></script>\r\n    <script defer src="./lib/pdf.worker.min.js"></script>\r\n    <script defer src="./library-design-preview-model.js"></script>\r\n    <script defer src="./video-analysis-model.js"></script>\r\n    <script defer src="./video-analysis-runtime.js"></script>\r\n    <script defer src="./video-analysis-controller.js"></script>\r\n    <script defer src="./video-scene-split-model.js"></script>\r\n    <script defer src="./video-scene-split-view.js"></script>\r\n    <script defer src="./video-scene-split-controller.js"></script>\r\n    <script defer src="./codex-adapter.js"></script>\r\n    <script defer src="./cutout-model.js"></script>\r\n    <script defer src="./cutout-runtime.js?v=20260823-1"></script>\r\n    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>\r\n    <script defer src="./cutout-edge-refiner.js"></script>\r\n    <script defer src="./cutout-controller.js"></script>\r\n    <script defer src="./auto-edit-model.js"></script>\r\n    <script defer src="./auto-edit-planner.js"></script>\r\n    <script defer src="./auto-edit-transaction.js"></script>\r\n    <script defer src="./subtitle-reference-model.js"></script>\r\n    <script defer src="./mask-to-motion-project.js"></script>\r\n    <script defer src="./mask-to-motion-xml.js"></script>\r\n    <script defer src="./mask-to-motion-path.js"></script>\r\n    <script defer src="./mask-to-motion-parser.js"></script>\r\n    <script defer src="./mask-to-motion-homography.js"></script>\r\n    <script defer src="./mask-to-motion-model.js"></script>\r\n    <script defer src="./mask-to-motion-workflow.js"></script>\r\n    <script defer src="./zoom-in-model.js"></script>\r\n    <script defer src="./zoom-template-model.js"></script>\r\n    <script defer src="./zoom-template-view.js"></script>\r\n    <script defer src="./zoom-template-ui.js"></script>\r\n    <script defer src="./license-bridge-client.js"></script>\r\n    <script defer src="./license-feature-guard.js"></script>\n    <script defer src="./license-settings.js"></script>\r\n    <script defer src="./index.js"></script>\r\n  </head>\r\n  <body>\r\n    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n      <div class="boot-card">\r\n        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n      </div>\r\n    </div>\r\n\r\n    <main class="shell">\r\n      <section id="toolsView" class="workspace-view tools-view active">\r\n        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n          <div class="tool-sidebar-scroll">\r\n            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\r\n            <span class="tool-nav-icon" aria-hidden="true">IMG</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>Frame AI</strong>\r\n              <small>imagegen2</small>\r\n            </span>\r\n          </button>\r\n          <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>\r\n            <span class="tool-nav-icon" aria-hidden="true">AE</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>자동 편집</strong>\r\n              <small>Codex</small>\r\n            </span>\r\n          </button>\r\n          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">\r\n            <span class="tool-nav-icon" aria-hidden="true">AI</span>\r\n            <span class="tool-nav-copy">\r\n              <strong data-i18n="nav.videoAnalysis.title">분석</strong>\r\n              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>\r\n            </span>\r\n          </button>\r\n          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-codex-required-label="누끼 탭만 GPT 연결 필요" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">Ut</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>유틸리티</strong>\r\n              <small>정리 도구</small>\r\n            </span>\r\n          </button>\r\n          <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">\r\n            <span class="tool-nav-icon" aria-hidden="true">CC</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>자막</strong>\r\n              <small>WhisperX</small>\r\n            </span>\r\n          </button>\r\n          <!-- Zoom/In 탭은 현재 숨김 처리되었습니다. 기능 코드는 유지합니다. -->\r\n          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적을 별도 타깃의 Motion, Transform 또는 Corner Pin 키로 변환합니다.">\r\n            <span class="tool-nav-icon" aria-hidden="true">Mt</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>마스크 모션</strong>\r\n              <small>추적 변환</small>\r\n            </span>\r\n          </button>\r\n          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">dB</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>무음 제거</strong>\r\n              <small>첫 기능</small>\r\n            </span>\r\n          </button>\r\n          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="미리 동기화된 카메라와 마이크 트랙을 분석해 화자별 영상 컷을 만듭니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">SC</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>멀티캠</strong>\r\n              <small>트랙 자동 전환</small>\r\n            </span>\r\n          </button>\r\n          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">TTS</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>TTS</strong>\r\n              <small>GPU 음성</small>\r\n            </span>\r\n          </button>\r\n          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">\r\n            <span class="tool-nav-icon" aria-hidden="true">Lib</span>\r\n            <span class="tool-nav-copy">\r\n              <strong>라이브러리</strong>\r\n              <small>자산</sm'... 224169 more characters,
+    expected: /id="toggleSilenceReviewCollapsedButton"[^>]*aria-expanded="false"[^>]*aria-controls="silenceTargetInfo silenceRangeList"[^>]*>펼치기<\/button>/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:5133:1
+✖ subtitle sequence ranges normalize Premiere tick-string times before building targets (3.2283ms)
+  AssertionError [ERR_ASSERTION]: Premiere numeric time helper is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:5150:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:6342:1
+✖ project media explorer exposes an ordered accessible host-backed inventory (25.6545ms)
+  AssertionError [ERR_ASSERTION]: missing Project Media contract:
+  - extension filter never creates horizontal panel scrolling
+  + actual - expected
+  
+  + [
+  +   'extension filter never creates horizontal panel scrolling'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:6475:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'extension filter never creates horizontal panel scrolling' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

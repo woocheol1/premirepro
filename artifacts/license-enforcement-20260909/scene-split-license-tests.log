@@ -1,0 +1,20 @@
+✔ scene split detection preserves every exact cut segment (4.6474ms)
+✔ checked scene insertion keeps source order even when selection order differs (0.9386ms)
+✔ selected and all scene insertion use distinct scopes (0.5193ms)
+✔ multiple originals are detected sequentially and expose only the selected source scenes (0.6898ms)
+✔ all insertion applies only the scenes of the selected original (1.8767ms)
+✔ one card can be inserted directly and card size follows the library step (0.8464ms)
+✔ scene detection exposes active and completed progress (1.0515ms)
+✔ denied scene detection starts no FFmpeg work and preserves prepared browsing sources (0.4857ms)
+✔ concurrent detect requests authorize only one scene detection batch (0.4186ms)
+✔ scene split insertion applies one source range at the playhead and restores source marks (19.5343ms)
+✔ scene split insertion sorts ranges and places them continuously (17.1473ms)
+✔ scene split insertion uses empty video and audio tracks like Library (10.7795ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 247.4404

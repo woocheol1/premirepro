@@ -86,7 +86,7 @@ Node 통합이 반드시 취약점이라는 의미는 아니다. 다만 렌더�
 ### 3.3 자격증명
 
 - [`client/tts-credential-settings.js`](../client/tts-credential-settings.js)은 Typecast와 ElevenLabs 키를 `premiereAgent.ttsApiKeys`라는 `localStorage` 항목에 JSON으로 저장한다.
-- [`client/index.js`](../client/index.js)은 Pexels, Unsplash, Pixabay 키를 `premiereAgent.mediaApiKeys`라는 `localStorage` 항목에 저장한다.
+- [`client/index.js`](../client/index.js)은 Pexels, Pixabay 키를 `premiereAgent.mediaApiKeys`라는 `localStorage` 항목에 저장한다.
 - TTS 키는 실행 중 `process.env`에도 반영된다.
 
 CEP 화면이나 사용자 프로필에 접근할 수 있는 동일 사용자 공격자는 이 값을 읽을 수 있다. 입력 필드가 `type=password`인 것은 화면 표시만 가릴 뿐 저장 보안과 관계없다.

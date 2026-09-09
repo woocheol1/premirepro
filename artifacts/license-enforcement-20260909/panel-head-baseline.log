@@ -1,0 +1,120 @@
+✔ paste sidebar action opens image selection modal before timeline insert (16.6162ms)
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (4.0511ms)
+✔ library timeline add targets empty tracks instead of existing clips (4.9185ms)
+✔ detected silence review starts collapsed after sequence or clip selection (5.7889ms)
+✔ subtitle sequence ranges normalize Premiere tick-string times before building targets (1.9723ms)
+✖ project media explorer exposes an ordered accessible host-backed inventory (31.5251ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 260.3717
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:1474:1
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (4.0511ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/. Input:
+  
+  '\n' +
+    '    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\n' +
+    '    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\n' +
+    '    var cleanupFillers = !!state.subtitleCleanupFillers;\n' +
+    '    var entries;\n' +
+    '    var prompt;\n' +
+    '    var referenceContext;\n' +
+    '    var output;\n' +
+    '    var validation;\n' +
+    '    var userMessage;\n' +
+    '    var correctionDiff;\n' +
+    '    if (state.subtitleBusy || state.subtitleCodexBusy) {\n' +
+    '      return;\n' +
+    '    }\n' +
+    '    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\n' +
+    '      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\n' +
+    '      return;\n' +
+    '    }\n' +
+    '    entries = subtitleCodexPromptEntries(false);\n' +
+    '    if (!entries.length) {\n' +
+    '      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\n' +
+    '      return;\n' +
+    '    }\n' +
+    '    referenceContext = subtitleCodexReferenceContextForCorrection();\n' +
+    '    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\n' +
+    '    setSubtitleCodexBusy(true);\n' +
+    '    setSubtitleCodexStage("correcting", "문맥 보정 중");\n' +
+    '    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\n' +
+    '    try {\n' +
+    '      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\n' +
+    '      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\n' +
+    '        parseSrtEntries: subtitleNgModel.parseSrtEntries,\n' +
+    '        formatSrtEntries: subtitleNgModel.formatSrtEntries\n' +
+    '      });\n' +
+    '      if (!validation.ok) {\n' +
+    '        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\n' +
+    '      }\n' +
+    '      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\n' +
+    '      applySubtitleCodexVariant("corrected", validation.entries, {\n' +
+    '        srt: validation.srt,\n' +
+    '        source: "codex",\n' +
+    '        language: language.id,\n' +
+    '        languageLabel: language.label,\n' +
+    '        preferredTerms: preferredTerms,\n' +
+    '        cleanupFillers: cleanupFillers,\n' +
+    '        correctionDiff: correctionDiff\n' +
+    '      });\n' +
+    '      persistCurrentSubtitleHistoryRecord();\n' +
+    '      showSubtitleCorrectionDiffModal();\n' +
+    '      setSubtitleCodexStage("corrected", "보정 완료");\n' +
+    '      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\n' +
+    '    } catch (error) {\n' +
+    '      userMessage = subtitleCodexErrorMessage(error);\n' +
+    '      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\n' +
+    '      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\n' +
+    '    } finally {\n' +
+    '      setSubtitleCodexBusy(false);\n' +
+    '    }\n' +
+    '  }\n'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:1496:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at node:internal/test_runner/test:1228:31
+      at node:internal/process/task_queues:151:7
+      at AsyncResource.runInAsyncScope (node:async_hooks:227:14)
+      at AsyncResource.runMicrotask (node:internal/process/task_queues:148:8) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\n    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\n    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\n    var cleanupFillers = !!state.subtitleCleanupFillers;\n    var entries;\n    var prompt;\n    var referenceContext;\n    var output;\n    var validation;\n    var userMessage;\n    var correctionDiff;\n    if (state.subtitleBusy || state.subtitleCodexBusy) {\n      return;\n    }\n    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\n      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\n      return;\n    }\n    entries = subtitleCodexPromptEntries(false);\n    if (!entries.length) {\n      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\n      return;\n    }\n    referenceContext = subtitleCodexReferenceContextForCorrection();\n    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\n    setSubtitleCodexBusy(true);\n    setSubtitleCodexStage("correcting", "문맥 보정 중");\n    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\n    try {\n      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\n      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\n        parseSrtEntries: subtitleNgModel.parseSrtEntries,\n        formatSrtEntries: subtitleNgModel.formatSrtEntries\n      });\n      if (!validation.ok) {\n        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\n      }\n      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\n      applySubtitleCodexVariant("corrected", validation.entries, {\n        srt: validation.srt,\n        source: "codex",\n        language: language.id,\n        languageLabel: language.label,\n        preferredTerms: preferredTerms,\n        cleanupFillers: cleanupFillers,\n        correctionDiff: correctionDiff\n      });\n      persistCurrentSubtitleHistoryRecord();\n      showSubtitleCorrectionDiffModal();\n      setSubtitleCodexStage("corrected", "보정 완료");\n      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\n    } catch (error) {\n      userMessage = subtitleCodexErrorMessage(error);\n      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\n      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\n    } finally {\n      setSubtitleCodexBusy(false);\n    }\n  }\n',
+    expected: /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:6342:1
+✖ project media explorer exposes an ordered accessible host-backed inventory (31.5251ms)
+  AssertionError [ERR_ASSERTION]: missing Project Media contract:
+  - extension filter never creates horizontal panel scrolling
+  + actual - expected
+  
+  + [
+  +   'extension filter never creates horizontal panel scrolling'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:6475:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'extension filter never creates horizontal panel scrolling' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

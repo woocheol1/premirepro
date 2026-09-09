@@ -1,0 +1,33 @@
+CASE auth-required: failures=0
+[TF agent setup] USER_ACTION_REQUIRED Codex CLI: Codex CLI is installed, but login is required o
+r expired. This is not an installation error. Before using AI features, run codex login in a ter
+minal, then check the connection in panel settings. AI features remain unavailable until authent
+icated. login required
+
+CASE missing: failures=1
+[TF agent setup] INSTALL Codex CLI: synthetic missing binary
+[TF agent setup] Codex CLI FAILED: bundled offline runtime item is missing or unhealthy. synthet
+ic missing binary
+
+CASE auth-unknown: failures=1
+[TF agent setup] INSTALL Codex CLI: synthetic access denied
+[TF agent setup] Codex CLI FAILED: bundled offline runtime item is missing or unhealthy. synthet
+ic access denied
+
+CASE ready: failures=0
+[TF agent setup] SKIP Codex CLI: already ready. synthetic ready
+
+PASS: offline auth classification and failure diagnostics
+LOCALE ko-KR : Codex CLI는 설치되어 있지만 로그인이 필요하거나 만료되었습니다. 설치 오류가 아닙니다. AI 기능을 사용하기 전에 터미널에서 codex login을 실행해 인증한 뒤 패널 설정에서 연결 상태를 확인하세요. 인증 전에는 AI 기능을 사용할 수 없습니다.
+LOCALE ja-JP : Codex CLI はインストール済みですが、ログインが必要か期限切れです。インストールエラーではありません。AI 機能を使う前にターミナルで codex login を実行し、パネル設定で接続状態を確認してください。認証するまで AI 機能は使用できません。
+LOCALE en-US : Codex CLI is installed, but login is required or expired. This is not an installation error. Before using AI features, run codex login in a terminal, then check the connection in panel settings. AI features remain unavailable until authenticated.
+
+TF agent setup center
+=====================
+Codex CLI        USER_ACTION_REQUIRED synthetic login required
+[TF agent setup] Codex CLI is installed, but login is required or expired. This is not an instal
+lation error. Before using AI features, run codex login in a terminal, then check the connection
+ in panel settings. AI features remain unavailable until authenticated.
+
+
+PASS: locale notices and final status

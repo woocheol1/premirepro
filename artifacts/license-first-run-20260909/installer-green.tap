@@ -1,0 +1,10 @@
+✔ Given a copy install, When copying payload files, Then Bridge and authentication assets reach the destination (328.4811ms)
+✔ Given an incomplete authentication payload, When preflight checks it, Then every required asset reports its exact missing path (289.6991ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 711.9848

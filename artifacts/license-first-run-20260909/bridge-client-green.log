@@ -1,0 +1,12 @@
+✔ Given a healthy authenticated bridge, When license status is requested, Then the bridge token stays in the header (1.1281ms)
+✔ Given the bridge is stopped, When first requested, Then the CEP Node bridge is started once and retried (0.2269ms)
+✔ Given a pairing command, When sent, Then the code is in the bounded POST body and never in the URL (0.1391ms)
+✔ missing installed Bridge returns actionable installation failure without exposing a local path (0.4303ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.1278

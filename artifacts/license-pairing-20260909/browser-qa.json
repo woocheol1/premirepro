@@ -1,0 +1,10 @@
+{
+  "backend": "SIMULATED license bridge transport; actual client HTML/CSS/JS and existing CEP preview fixture",
+  "checks": {
+    "LICENSE_NETWORK_ERROR": true,
+    "PROTOCOL_ERROR": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "passed": true
+}

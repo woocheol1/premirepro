@@ -1,0 +1,2 @@
+TF agent bridge listening on http://127.0.0.1:64735
+{"ok":true,"state":"UNLINKED","allowed":false,"protocol":1,"installedEntry":true,"isolatedProfile":true}

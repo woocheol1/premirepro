@@ -1,0 +1,6 @@
+{
+  "surface": "installed backend in standalone Node, not CEP",
+  "code": "SESSION_EXPIRED",
+  "httpStatus": 401,
+  "expectedRejection": true
+}

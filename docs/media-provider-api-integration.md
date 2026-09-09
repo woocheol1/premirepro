@@ -2,10 +2,9 @@
 
 ## 1. 확인 범위와 결론
 
-현재 사진/미디어 검색에 연결된 외부 공급자는 다음 3개다.
+현재 사진/미디어 검색에 연결된 외부 공급자는 다음 2개다.
 
 - Pexels
-- Unsplash
 - Pixabay
 
 API 키 입력, 로컬 저장, 연결 테스트, 검색 목록 조회, 공통 결과 형식 변환까지 구현되어 있다. 여기서 말하는 "인증"은 OAuth 로그인이나 별도 인증 API 호출이 아니다. 사용자가 저장한 API 키를 공급자별 검색 요청에 넣고 실제 요청이 성공하는지 확인하는 방식이다.
@@ -20,33 +19,32 @@ API 키 입력, 로컬 저장, 연결 테스트, 검색 목록 조회, 공통 �
 
 ## 2. 공급자별 지원 범위
 
-| 미디어 타입 | Pexels | Unsplash | Pixabay |
-|---|---:|---:|---:|
-| 사진 | 지원 | 지원 | 지원 |
-| 동영상 | 지원 | 미지원 | 지원 |
-| GIF | 미지원 | 미지원 | 지원 |
-| 스티커 | 미지원 | 미지원 | 지원 |
+| 미디어 타입 | Pexels | Pixabay |
+|---|---:|---:|
+| 사진 | 지원 | 지원 |
+| 동영상 | 지원 | 지원 |
+| GIF | 미지원 | 지원 |
+| 스티커 | 미지원 | 지원 |
 
 지원 범위는 `client/media-search-model.js`의 `SUPPORT_MATRIX`에 정의되어 있다. GIF와 스티커는 별도 GIF 전용 API가 아니라 Pixabay 이미지 API 검색 결과를 사용한다.
 
 ## 3. API 키 입력과 저장
 
-설정 화면에는 세 개의 `type="password"` 입력란과 저장, 삭제, 연결 테스트 버튼이 있다.
+설정 화면에는 두 개의 `type="password"` 입력란과 저장, 삭제, 연결 테스트 버튼이 있다.
 
 | 공급자 | 입력 항목 | 상태 키 |
 |---|---|---|
 | Pexels | Pexels API Key | `pexels` |
-| Unsplash | Unsplash Access Key | `unsplash` |
 | Pixabay | Pixabay API Key | `pixabay` |
 
 처리 흐름은 다음과 같다.
 
 1. 패널 시작 시 `loadMediaApiKeys()`가 `localStorage`에서 키를 읽는다.
-2. 저장 키는 `normalizeMediaApiKeys()`에서 문자열 변환, 공백 제거 후 `{ pexels, unsplash, pixabay }` 형식으로 정규화한다.
+2. 저장 키는 `normalizeMediaApiKeys()`에서 문자열 변환, 공백 제거 후 `{ pexels, pixabay }` 형식으로 정규화한다.
 3. `saveMediaApiKeys()`는 새로 입력된 값만 기존 상태에 덮어쓴다. 입력란이 비어 있으면 해당 공급자의 기존 키를 유지한다.
 4. `persistMediaApiKeys()`가 `premiereAgent.mediaApiKeys` 키로 JSON을 저장한다.
 5. 저장 후 입력란 원문은 비우고, 화면에는 `앞 4자 + •••• + 뒤 4자` 형태만 표시한다. 8자 이하 값은 `••••`로 표시한다.
-6. 삭제는 사용자 확인 후 세 키를 모두 빈 문자열로 바꾸어 다시 저장한다.
+6. 삭제는 사용자 확인 후 두 키를 모두 빈 문자열로 바꾸어 다시 저장한다.
 
 중요: 키는 서버나 OS 자격 증명 저장소가 아니라 CEP 패널의 `localStorage`에 평문 JSON으로 저장된다. 화면에서 마스킹하는 것과 저장 데이터 암호화는 별개다.
 
@@ -55,11 +53,10 @@ API 키 입력, 로컬 저장, 연결 테스트, 검색 목록 조회, 공통 �
 `testMediaApiKeys()`는 저장된 키가 있는 공급자만 순서대로 검사한다.
 
 1. 공급자별로 검색어를 `test`, 페이지를 `1`, 페이지 크기를 `3`으로 설정한다.
-2. Unsplash는 항상 사진 검색을 사용한다.
-3. Pexels와 Pixabay는 현재 선택 미디어 타입을 지원하면 그 타입을 사용하고, 지원하지 않으면 사진으로 대체한다.
-4. `buildProviderRequest()`로 실제 검색 요청을 생성한다.
-5. `mediaRequestJson()`으로 공급자 API를 호출한다.
-6. HTTP 성공이면 공급자 이름을 성공 목록에 넣고, 실패하면 공급자별 오류를 표시한다.
+2. Pexels와 Pixabay는 현재 선택 미디어 타입을 지원하면 그 타입을 사용하고, 지원하지 않으면 사진으로 대체한다.
+3. `buildProviderRequest()`로 실제 검색 요청을 생성한다.
+4. `mediaRequestJson()`으로 공급자 API를 호출한다.
+5. HTTP 성공이면 공급자 이름을 성공 목록에 넣고, 실패하면 공급자별 오류를 표시한다.
 
 따라서 연결 테스트는 키 형식만 검사하지 않고 실제 검색 endpoint의 2xx 응답 여부로 키 사용 가능성을 확인한다. 별도의 인증 세션이나 토큰은 저장하지 않는다.
 
@@ -68,7 +65,6 @@ API 키 입력, 로컬 저장, 연결 테스트, 검색 목록 조회, 공통 �
 기본 검색 페이지 크기는 18개이고 요청 제한 시간은 25초다. 페이지 크기는 공급자별 허용 범위로 보정된다.
 
 - Pexels: 1~80
-- Unsplash: 1~30
 - Pixabay: 3~200
 
 ### 5.1 Pexels
@@ -97,29 +93,7 @@ query=<검색어>&page=<페이지>&per_page=<개수>&locale=ko-KR
 Authorization: <Pexels API Key>
 ```
 
-### 5.2 Unsplash
-
-사진 endpoint:
-
-```text
-GET https://api.unsplash.com/search/photos
-```
-
-query parameter:
-
-```text
-query=<검색어>&page=<페이지>&per_page=<개수>
-```
-
-인증 header:
-
-```text
-Authorization: Client-ID <Unsplash Access Key>
-```
-
-동영상, GIF, 스티커 요청은 지원하지 않는다.
-
-### 5.3 Pixabay
+### 5.2 Pixabay
 
 사진/GIF/스티커 endpoint:
 
@@ -201,7 +175,6 @@ Pixabay 키는 header가 아니라 URL query string에 포함된다.
 |---|---|
 | Pexels 사진 | `payload.photos` |
 | Pexels 동영상 | `payload.videos` |
-| Unsplash 사진 | `payload.results` |
 | Pixabay 전체 | `payload.hits` |
 
 각 결과는 대체로 다음 공통 필드로 변환된다.
@@ -224,13 +197,11 @@ Pixabay 키는 header가 아니라 URL query string에 포함된다.
 }
 ```
 
-Unsplash 사진에는 다운로드 추적용 `downloadTrackUrl`이 추가된다.
 
 공급자별 선택 규칙:
 
 - Pexels 사진: `src.medium` 계열을 썸네일로, `src.original` 우선값을 다운로드 URL로 사용한다.
 - Pexels 동영상: MP4 파일을 골라 해상도가 가장 큰 파일을 우선 사용한다.
-- Unsplash 사진: `urls.thumb`를 썸네일로, `urls.full` 우선값을 다운로드 URL로 사용한다.
 - Pixabay 이미지: `largeImageURL`, `imageURL`, `webformatURL`, `previewURL`, `vectorURL` 순서로 다운로드 후보를 고른다.
 - Pixabay 동영상: `large`, `medium`, `small`, `tiny` 순서로 사용 가능한 파일을 고른다.
 
@@ -240,12 +211,11 @@ ID나 필수 다운로드 URL이 없는 항목은 목록에서 제거한다.
 
 목록에서 시퀀스 추가 또는 프로젝트 가져오기를 선택하면 다음 흐름이 이어진다.
 
-1. `downloadMediaResult()`가 실제 다운로드 URL을 결정한다.
-2. Unsplash는 `downloadTrackUrl`을 Access Key와 함께 먼저 호출해 다운로드 이벤트를 등록하고, 응답의 `url`을 사용한다.
-3. 파일명을 안전하게 정리하고 충돌 시 `-2`, `-3` 접미사를 붙인다.
-4. Windows에서는 `%LOCALAPPDATA%\TFAgent\media-cache`에 저장한다.
-5. `addLibraryAssetToTimeline` 또는 `importLibraryAsset` host action으로 Premiere에 전달한다.
-6. Premiere 프로젝트 bin 이름은 `TF agent Media`다.
+1. `downloadMediaResult()`가 지원하는 공급자의 실제 다운로드 URL을 결정한다.
+2. 파일명을 안전하게 정리하고 충돌 시 `-2`, `-3` 접미사를 붙인다.
+3. Windows에서는 `%LOCALAPPDATA%\TFAgent\media-cache`에 저장한다.
+4. `addLibraryAssetToTimeline` 또는 `importLibraryAsset` host action으로 Premiere에 전달한다.
+5. Premiere 프로젝트 bin 이름은 `TF agent Media`다.
 
 ## 10. 오류와 키 노출 방지
 
@@ -271,7 +241,6 @@ ID나 필수 다운로드 URL이 없는 항목은 목록에서 제거한다.
 
 - 미디어 타입별 공급자 지원 행렬
 - Pexels 사진/동영상 endpoint와 Authorization header
-- Unsplash 사진 endpoint와 `Client-ID` Authorization header
 - Pixabay GIF 요청의 이미지 타입
 - 미지원 공급자/타입 조합 차단
 - 키 누락 시 한국어 오류
@@ -310,10 +279,11 @@ ID나 필수 다운로드 URL이 없는 항목은 목록에서 제거한다.
 - API 키 로드/저장/삭제/마스킹: `client/index.js` 1826~1912행
 - 검색 통합 실행: `client/index.js` 2268~2340행
 - HTTP fetch/Node fallback: `client/index.js` 2437~2547행
-- 다운로드 및 Unsplash 추적: `client/index.js` 2618~2697행
 - 연결 테스트와 오류 마스킹: `client/index.js` 4155~4190행
 - 공급자/미디어 지원 행렬: `client/media-search-model.js` 14~37행
 - 요청 생성: `client/media-search-model.js` 118~169행
 - 응답 정규화: `client/media-search-model.js` 171~345행
 - 검색 UI: `client/index.html` 1443~1477행
 - API 키 설정 UI: `client/index.html` 1701~1720행
+
+제거된 공급자의 저장 키는 다음 패널 로드 시 삭제되며, 기존 공급자 필터는 전체로 복구된다. 과거 검색 결과는 지원 공급자만 복구하고 필요하면 다시 검색한다. 보관함 원본 메타데이터와 이미 내려받은 파일은 삭제하지 않는다.

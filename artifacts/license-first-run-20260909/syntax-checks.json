@@ -1,0 +1,22 @@
+[
+  {
+    "file": "client/license-access-screen.js",
+    "exitCode": 0,
+    "error": ""
+  },
+  {
+    "file": "client/license-settings.js",
+    "exitCode": 0,
+    "error": ""
+  },
+  {
+    "file": "client/license-bridge-client.js",
+    "exitCode": 0,
+    "error": ""
+  },
+  {
+    "file": "client/index.js",
+    "exitCode": 0,
+    "error": ""
+  }
+]

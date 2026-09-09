@@ -1,0 +1,42 @@
+✔ Given release environment values, When loaded, Then only exact HTTPS origins enable the backend (0.6519ms)
+✔ Given enforcement without a valid server origin, When loaded, Then production origin and enforcement remain fixed (0.0814ms)
+✔ Given no backend configuration, When pairing is requested, Then a typed configuration error is returned (0.4634ms)
+✔ Given a configured backend, When claim and verify run, Then exact product routes and JSON fields are used (1.4689ms)
+✔ Given a server rejection, When requested, Then its public code remains distinct from network failure (0.4266ms)
+✔ Given invalid JSON, When requested, Then it fails closed as a protocol error (0.2499ms)
+✔ Given a rate limited response, When verifying, Then it remains a server error without retry (0.2246ms)
+✔ Given array success data, When verifying, Then malformed data fails closed (0.2246ms)
+✔ Given an interrupted response, When verifying, Then the request settles as network failure (0.328ms)
+✔ Given an invalid TLS certificate, When verifying, Then offline grace is not inferred (0.3106ms)
+✔ Given an oversized response, When destroy emits abort synchronously, Then protocol failure keeps precedence (0.3723ms)
+✔ Given CEP globals, When constructing HTTPS requests, Then Node URL is used independently of the browser global (1.3824ms)
+✔ Given no server configuration, When status is requested, Then it remains enforcing (1.7802ms)
+✔ Given an unconfigured backend, When pairing is requested, Then a typed configuration error is raised (0.6968ms)
+✔ Given a valid pairing code, When paired, Then identity and session are stored but the public status has no secrets (1.4121ms)
+✔ Given a server revocation, When verified, Then the session is cleared and offline grace is not used (0.3252ms)
+✔ Given a pure network failure inside grace, When verified, Then temporary offline use is allowed (0.2492ms)
+✔ Given concurrent verification requests, When the server is slow, Then only one backend request is made (0.4323ms)
+✔ Given offline deadlines and observed time, When decided, Then expiry and clock rollback fail closed (0.1186ms)
+✔ Given a connected device, When disconnected, Then local session removal is idempotent (0.2657ms)
+✔ Given a suspended entitlement, When restarted offline, Then persisted denial cannot revive (0.4533ms)
+✔ Given verify in flight, When disconnected, Then late success cannot restore the session (0.2463ms)
+✔ Given pairing in flight, When duplicate and disconnect occur, Then only one claim runs and late response is ignored (0.2854ms)
+✔ Given an exact grace deadline, When authorizing paid work, Then boundary is closed (0.1618ms)
+✔ Given mismatched device identity, When verified, Then protocol lock persists (0.1425ms)
+✔ Given successful guard, When repeated within cadence then at cadence, Then only due verification runs (0.2435ms)
+✔ Given session save in progress, When disconnect races with storage, Then clearing runs after write (0.1983ms)
+✔ Given unwritable secure storage, When pairing, Then single-use code is not consumed (0.1257ms)
+✔ Given expired claim success, When paired, Then no expired session is activated (0.129ms)
+✔ Given offline access, When clock rolls back repeatedly inside tolerance, Then checkpoint never ratchets backward (0.2249ms)
+✔ Given observed offline expiry, When clock returns inside grace and restarts, Then expiry stays locked until online recovery (0.2146ms)
+✔ Given cached active access, When a guard observes expiry without network, Then restart cannot revive via small rollback (0.1897ms)
+✔ pairing preserves safe network diagnostics and stays locked (0.1461ms)
+✔ malformed claim identifies the failing contract field without exposing response secrets (0.2524ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.653

@@ -1,0 +1,110 @@
+[
+  {
+    "file": "bridge/license/license-backend.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "7ea3a8ba5a88cf767ab8e9ac03a9dc4b1eb6e55d5b73903ee4c1c1c549fddc62"
+  },
+  {
+    "file": "bridge/license/license-config.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "9a837299c3b92897917174644b9343d6c18caacb489e1c231491c22596e94d9d"
+  },
+  {
+    "file": "bridge/license/license-errors.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "0090db1c7777b3b8b09b43b3fc3892d4baae1c6a537fc9cc33afdb9a16aa36fa"
+  },
+  {
+    "file": "bridge/license/license-manager.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "d02b2f3d17e9edbe9c5b8b5fc233d3d3539c7337ac4fec554a45ef35a357bedc"
+  },
+  {
+    "file": "bridge/license/license-routes.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "cc508e0d72af6dc953b32572a37b9802776c9d19f9f1c46fb6f14c007df3a487"
+  },
+  {
+    "file": "bridge/license/license-state.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "9c467d270e7023df43c6cba46ed863d9c5521e5e283cb049cec879d6c4da29aa"
+  },
+  {
+    "file": "bridge/license/license-store.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "0183947960b323a1523ff2f10a44c939123fa3d4348993460f73099cdaf81543"
+  },
+  {
+    "file": "client/license-feature-guard.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "6dbad52091a726c0b8c5579b3f73f2e378224eb58b2c2b6afb71ad05cf500309"
+  },
+  {
+    "file": "client/license-bridge-client.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "34f1c3cb5c1fa8a04387f760789401e3b676c78d35011dcc32f26a3c6f3a17e2"
+  },
+  {
+    "file": "client/license-settings.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "95912dff4d0cad0d15dd4be3cfee2af06c8314b5c64fc579c9c46681d06fafe2"
+  },
+  {
+    "file": "client/i18n.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "519c09138b214e3aec50ed3884d69744aaa39d3ea69f111b821fd2d4c3259e4c"
+  },
+  {
+    "file": "client/effect-palette.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "63308cd90019ac6c0ac10587fd5cb907bcbbe299fa08d3e7a654ff454b9e809c"
+  },
+  {
+    "file": "client/premiere-preset-palette-host.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "8f2d8bcd1ccaa6770093d55c77ca5c0e2c6490057ceaa8d9a05f56de071822b5"
+  },
+  {
+    "file": "client/cutout-controller.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "5fddcf7cc4828693b1fb2945ecd9f1347e13912d7a3ce37274f6bd4191f0b7d9"
+  },
+  {
+    "file": "client/video-analysis-controller.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "b5247add2497f9e865a6e92fe60a7f6d211a61232588cd4be5b47eb635d02b93"
+  },
+  {
+    "file": "bridge/server.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "8ea21b051f21d3af7fc9624e8063dc096d63dc2abf4ca6b276a10f01fee83eed"
+  },
+  {
+    "file": "client/index.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "805be8ce3739af0f925592168b1910fadce3c7ce3052a7c6e93067ac107c8c41"
+  },
+  {
+    "file": "client/video-scene-split-controller.js",
+    "exitCode": 0,
+    "error": "",
+    "sha256": "6715215c14a0a4148bfd2c43aee6e0898a17cf551ec270da9d5e4b0d6899fd8f"
+  }
+]

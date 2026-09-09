@@ -1,0 +1,25 @@
+✔ Given first paint, When scripts have not run, Then only the account surface is eligible for display (4.8728ms)
+✔ Given a locked PC, When an explicitly allowed active license arrives, Then the same account form moves to settings (0.5387ms)
+✔ Given unlocked tools, When {"state":"ACTIVE_ONLINE","allowed":false} arrives, Then account gate hides the workspace (0.1128ms)
+✔ Given unlocked tools, When {"state":"UNLINKED","enforcementEnabled":false,"allowed":true} arrives, Then account gate hides the workspace (0.076ms)
+✔ Given unlocked tools, When {"state":"SERVICE_ERROR"} arrives, Then account gate hides the workspace (0.121ms)
+✔ Given unlocked tools, When {"state":"REVOKED","allowed":false} arrives, Then account gate hides the workspace (0.0924ms)
+✔ Given a valid offline session, When its deadline arrives, Then the account gate relocks without waiting for verification (0.1367ms)
+✔ Given perpetual entitlement offline, When finite grace expires, Then the gate relocks (0.0635ms)
+✔ Given offline status with absent grace, When rendered, Then the gate remains locked (0.1013ms)
+✔ Given an active cancellable job, When the license is revoked, Then only a safe stop command stays reachable (0.193ms)
+✔ Given the settings drawer, When rendered, Then it exposes one accessible account tab and license panel (0.9054ms)
+✔ Given the panel scripts, When loaded, Then the bridge client precedes the isolated settings controller (0.1214ms)
+✔ Given three supported locales, When account UI copy is registered, Then every locale has the tab and state labels (0.3516ms)
+✔ Given initial settings load, When the backend is unavailable, Then enforcement stays on while account recovery is available (0.4333ms)
+✔ Given a pairing code, When submitted, Then it is cleared and only the bridge request result is rendered (0.5705ms)
+✔ Given account settings styles, When the panel narrows, Then controls stack without overflow and retain focus states (1.3567ms)
+✔ service failure renders a locked state while preserving web recovery links (0.3768ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74.7088

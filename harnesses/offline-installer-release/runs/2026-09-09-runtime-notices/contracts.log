@@ -1,0 +1,129 @@
+✔ cutout output paths are managed opaque names with a stable sidecar (1.2528ms)
+✔ playhead capture path is a managed PNG input (0.1809ms)
+✔ nested rembg model path resolves to the runtime model home (0.7919ms)
+✔ Codex prompt delegates only the deterministic local cutout worker (0.2188ms)
+✔ cutout command maps all quality and selection modes to explicit worker arguments (0.1613ms)
+✔ verification report requires real RGBA transparency (0.3184ms)
+✔ timeline payload inserts a verified PNG at the current playhead (0.5383ms)
+✔ cutout runtime resolves worker paths without an undefined browser root (11.9203ms)
+✔ cutout runtime reports every precision and fast model path separately (0.8255ms)
+✔ cutout worker is deterministic, alpha-verifying, and sidecar-backed (1.3395ms)
+✔ cutout worker checks the nested model path produced by rembg 2.0.81 (0.8596ms)
+✔ cutout runtime is pinned, isolated, packaged, and visible to setup (1.2884ms)
+✔ Codex workspace includes the managed model, environment, and output roots (0.3545ms)
+✔ cutout controller reuses Premiere playhead capture without exposing runtime repair (0.2474ms)
+✔ CEP Node process module anchors the managed Windows cutout paths (5.234ms)
+✔ cutout foreground editor exposes brush, eraser, zoom, and a managed keep mask (2.7447ms)
+✔ cutout result editor exposes real-time zero-to-twenty pixel edge refinement (1.2113ms)
+✔ cutout precision controls expose optional brush selection and worker-backed progress (1.7017ms)
+✔ runtime lock pins SHA-256 for every cutout model (1.6247ms)
+✔ installer scripts are saved without a UTF-8 BOM (1.2294ms)
+✖ standalone uninstall scripts are consolidated into the installer (0.8093ms)
+✔ copy installer skips inaccessible development cache directories (0.3306ms)
+✔ installer removes existing extension folders instead of backing them up (0.2314ms)
+✔ installer process cleanup never terminates its own launcher process tree (0.2237ms)
+✔ single installer preserves CEP browser storage for saved panel settings (0.2241ms)
+✔ installer avoids fixed machine paths for Premiere detection (0.2551ms)
+✔ distribution guide documents package contents, install, verification, and prohibitions (0.3335ms)
+✔ README documents one offline ZIP for automatic setup and state-driven upgrades (0.3553ms)
+✔ distribution package script includes required files and excludes development-only folders (0.3664ms)
+✔ distribution package does not nest a required directory already copied by its parent (0.1634ms)
+✔ distribution package verifier checks required files, manifest, storage safety, syntax, and uninstall absence (0.2559ms)
+✔ distribution package strips development caches and rejects credentials or machine-specific paths (0.2023ms)
+✔ Given safe mask identifiers, When package secret scanning runs, Then only standalone OpenAI key shapes match (1.3346ms)
+✔ setup center exposes only the state-driven PowerShell entrypoint (0.3974ms)
+✔ setup center defaults to one automatic full dependency flow (0.9862ms)
+✔ Given an existing TTS venv, When SetupAll checks readiness, Then it verifies the GPU engine before skipping (0.6724ms)
+✔ Given WhisperX is partially installed, When SetupAll checks readiness, Then it uses isolated full-runtime status without mutation (0.4184ms)
+✔ Given WhisperX find_spec succeeds but runtime imports fail, When Install runs, Then it force-reinstalls the package before verification (0.2414ms)
+✔ Given a packaged cloud TTS worker, When package verification runs, Then requirements.txt is a required payload file (0.2861ms)
+✔ Given a packaged WhisperX worker, When package verification runs, Then removing the worker would fail the required-file check (0.1375ms)
+✔ Windows installer builder uses Inno Setup over the verified package payload (0.3694ms)
+✔ Given long runtime checks, When the installer reaches setup, Then users see live staged progress (0.2998ms)
+✔ distribution guide documents automatic base installation and state-driven setup (0.2766ms)
+✔ Given a clean Windows PC, When reading engine setup requirements, Then docs require only managed runtime bootstrap (0.2355ms)
+✔ Korean manual install guide lists files links order and checks (0.3307ms)
+✔ Korean macOS manual install guide documents support status, paths, links, and checks (0.2323ms)
+✔ installer and package verifier require modeless effect palette files (0.2582ms)
+✔ installer stops stale effect hotkey and native overlay PowerShell processes (0.1607ms)
+✔ runtime notice identifies gpuFallback: GPU fallback: CUDA requested, CPUExecutionProvider active (0.8294ms)
+✔ runtime notice identifies gpuMissing: NVIDIA GPU was not detected. Check nvidia-smi and the NVIDIA driver. (1.4107ms)
+✔ runtime notice identifies gpuRuntime: WhisperX requires CUDA-enabled PyTorch. Run engine install/repair and check the NVIDIA driver. (0.6005ms)
+✔ runtime notice identifies gpuLibrary: LoadLibrary failed with error 126: cublasLt64_12.dll (0.1499ms)
+✔ runtime notice identifies gpuMemory: CUDA out of memory. Tried to allocate 256 MiB (0.1477ms)
+✔ runtime notice identifies gpuRuntime: TTS model did not bind every session to CUDAExecutionProvider (0.1278ms)
+✔ runtime notice identifies packageMissing: No module named 'whisperx' (0.1394ms)
+✔ runtime notice identifies modelMissing: Unable to open model.bin (0.119ms)
+✔ ordinary errors and successful CUDA status are not diagnosed as GPU failures (0.2657ms)
+✔ subtitle error formatter preserves actionable GPU diagnostic (2.4082ms)
+✔ missing GPU stops TTS generation before running any installer (2.0055ms)
+✔ subtitle GPU probe failure is not replaced by automatic installation (1.2703ms)
+✔ Windows PowerShell resolves the shared Python executable when the inherited OS variable is missing (265.3124ms)
+✔ runtime lock pins downloadable archives and Python packages (0.7866ms)
+✔ runtime helpers share one Python runtime while keeping feature workers separate (6.4159ms)
+✔ shared Python creation copies the portable interpreter and repairs pip tooling (0.4474ms)
+✔ direct pip installers opt in to modifying the uv-managed shared Python (0.7932ms)
+✔ Windows-specific setup paths do not depend on an inherited OS variable (0.3484ms)
+✔ runtime removal is explicit and installer output is release-first (0.3455ms)
+✔ settings opens with one runtime health center and a serialized automatic repair action (14.4801ms)
+✔ Given a short settings panel, When settings are opened, Then three accessible tabs keep one settings group visible (9.9469ms)
+✔ setup center includes Codex in machine-readable status and the same runtime repair flow (0.7542ms)
+✔ runtime setup progress preserves the exact active or failing component (6.2867ms)
+✔ silence removal exposes dependency errors visually and refuses an unverified FFmpeg command (5.6025ms)
+✔ Given the offline release workflow, When build entrypoints are inspected, Then only the spanned ZIP contract remains (1.329ms)
+✔ Given four feature workers, When their managed Python path is resolved, Then every worker uses one shared runtime (6.7326ms)
+✔ Given a bundled runtime pack, When Inno runs post-install setup, Then it installs locally and forbids downloads (0.664ms)
+✔ Given future installer work, When project instructions are read, Then the offline release harness is mandatory (0.3539ms)
+✔ Given the offline installer harness, When its portable contract is inspected, Then workflow memory and QA gates are present (0.5181ms)
+✔ Given the complete runtime exceeds the EXE limit, When the offline release is built, Then one ZIP contains an Inno setup and adjacent BIN slices (0.3585ms)
+✔ Given future public releases, When durable installer instructions are read, Then the offline spanned ZIP is the default build contract (0.8191ms)
+✔ TTS installer script is saved without a UTF-8 BOM (0.7903ms)
+✔ TTS installer uses a managed venv and installs GPU TTS dependencies (0.3927ms)
+✔ TTS installer pins its isolated CUDA runtime from the shared lock (0.251ms)
+✔ one-click panel install skips optional Python engines and links first-install guidance (1.4764ms)
+✔ TTS installer skips repeated automatic setup when engine and samples are ready (0.4406ms)
+✔ TTS installer prepares fixed Korean voice samples at natural phrase length (0.254ms)
+✔ Premiere installer runs TTS automatic setup without making extension install fail (0.2006ms)
+✔ panel TTS install verifies the engine while the install busy state is active (5.6609ms)
+✔ remote generation includes provider identity and the complete supported option contract (8.4811ms)
+✔ shared ElevenLabs generation exposes an inline explicit save action and retries exactly once (1.0096ms)
+✔ saved shared voice retry copies frozen catalog data instead of mutating it (1.0214ms)
+✔ shared voice save action stays reachable from the visible generate panel and clears with its context (1.5406ms)
+✔ provider result is validated before entering the existing result and Premiere import path (1.7234ms)
+✔ Supertonic exposes inline speed and quality values and passes selected settings to synthesis (3.0783ms)
+✔ Supertonic generation exposes semantic split metrics and produces timed segment audio (2.5605ms)
+✔ TTS results expose sentence editing, language selection, and regeneration in the project workspace (1.8602ms)
+✔ TTS sequence insertion can add the generated SRT as a Premiere caption track at the audio start (1.3061ms)
+tts provider runtime manifest tests passed
+✔ tests\tts-provider-runtime-manifest.test.js (55.9112ms)
+ℹ tests 97
+ℹ suites 0
+ℹ pass 96
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 403.6949
+
+✖ failing tests:
+
+test at tests\install-scripts.test.js:36:1
+✖ standalone uninstall scripts are consolidated into the installer (0.8093ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\install-scripts.test.js:39:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

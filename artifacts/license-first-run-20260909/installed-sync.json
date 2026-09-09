@@ -1,0 +1,128 @@
+﻿{
+    "installRoot":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent",
+    "backupRoot":  "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\license-first-run-20260909\\installed-backup-20260909-170424-096",
+    "files":  [
+                  {
+                      "file":  "client\\license-bridge-client.js",
+                      "sha256":  "FEF75453082417A6F3D5962258EC2834E1D04EC41C1AD056F0DCB61C0F934E12",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\license-feature-guard.js",
+                      "sha256":  "6DBAD52091A726C0B8C5579B3F73F2E378224EB58B2C2B6AFB71AD05CF500309",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\license-access-screen.js",
+                      "sha256":  "C8F0F723D1534F2F62A74E329DF0EF54C1DC8F1AC0DACF1A57EC42C32F51CF1F",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\license-settings.js",
+                      "sha256":  "0B3190C6155F83BF8621C83DA4AEEB1272F1B792E90764D84543EF1F77E122D6",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\styles.css",
+                      "sha256":  "B9EBE03D4DF83743F0C75B41E815AD7B3F05ADC82771E4BB50FD34119FD89C69",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\i18n.js",
+                      "sha256":  "519C09138B214E3AEC50ED3884D69744AAA39D3EA69F111B821FD2D4C3259E4C",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\effect-palette.html",
+                      "sha256":  "D2E38167E279012B5C42A9BE761008246FF1BE4753D1DEBD79D94F3E196760B8",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\effect-palette.js",
+                      "sha256":  "63308CD90019AC6C0AC10587FD5CB907BCBBE299FA08D3E7A654FF454B9E809C",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\premiere-preset-palette.html",
+                      "sha256":  "4154D7AC394ADAB2796634F5A9CB64064DAAD407EFC5B33634D8E1A04B247311",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\premiere-preset-palette-host.js",
+                      "sha256":  "8F2D8BCD1CCAA6770093D55C77CA5C0E2C6490057CEAA8D9A05F56DE071822B5",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\cutout-controller.js",
+                      "sha256":  "5FDDCF7CC4828693B1FB2945ECD9F1347E13912D7A3CE37274F6BD4191F0B7D9",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\video-analysis-controller.js",
+                      "sha256":  "B5247ADD2497F9E865A6E92FE60A7F6D211A61232588CD4BE5B47EB635D02B93",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\video-scene-split-controller.js",
+                      "sha256":  "6715215C14A0A4148BFD2C43AEE6E0898A17CF551EC270DA9D5E4B0D6899FD8F",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\codex-premiere-actions.schema.json",
+                      "sha256":  "DCB697E58806C23518FD5DAD48C4D850F384689F44B307E196C4EC0CCEDECD27",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\server.js",
+                      "sha256":  "8EA21B051F21D3AF7FC9624E8063DC096D63DC2ABF4CA6B276A10F01FEE83EED",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-backend.js",
+                      "sha256":  "5648B211B3245136D8EE05A945B93815FAF43247A4C0306B9F056C8773AAE8ED",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-config.js",
+                      "sha256":  "9A837299C3B92897917174644B9343D6C18CAACB489E1C231491C22596E94D9D",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-errors.js",
+                      "sha256":  "0090DB1C7777B3B8B09B43B3FC3892D4BAAE1C6A537FC9CC33AFDB9A16AA36FA",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-manager.js",
+                      "sha256":  "936438479F536EB5F981C333D2D19C7AE6304314AA5C46AB880825F35FAC2149",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-routes.js",
+                      "sha256":  "CC508E0D72AF6DC953B32572A37B9802776C9D19F9F1C46FB6F14C007DF3A487",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-state.js",
+                      "sha256":  "9C467D270E7023DF43C6CBA46ED863D9C5521E5E283CB049CEC879D6C4DA29AA",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "bridge\\license\\license-store.js",
+                      "sha256":  "0183947960B323A1523FF2F10A44C939123FA3D4348993460F73099CDAF81543",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\index.js",
+                      "sha256":  "62520118C1342BA77E82C4801CF88DE4BB7BD30BAEC09570F1A1CACD861917F3",
+                      "verified":  true
+                  },
+                  {
+                      "file":  "client\\index.html",
+                      "sha256":  "CA9445A11E9591DD2926541F6933F44616AA13D37F4CDF64615758DA5C0BAD49",
+                      "verified":  true
+                  }
+              ],
+    "count":  24,
+    "changed":  2
+}

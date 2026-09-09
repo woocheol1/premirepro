@@ -1,0 +1,14 @@
+CASE auth-required: failures=1
+[TF agent setup] INSTALL Codex CLI: login required
+[TF agent setup] Codex CLI FAILED: bundled offline runtime item is missing or unhealthy. login r
+equired
+
+Unexpected failures for auth-required: expected 0, got 1
+위치 F:\CursorDevelopment\app\premirepro\harnesses\offline-installer-release\runs\2026-09-09-run
+time-notices\setup-auth-check.ps1:24 문자:45
++ ... Expected) { throw "Unexpected failures for $($case.Name): expected $( ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Unexpected fail...pected 0, got 1:String) [],  
+   RuntimeException
+    + FullyQualifiedErrorId : Unexpected failures for auth-required: expected 0, got 1
+ 

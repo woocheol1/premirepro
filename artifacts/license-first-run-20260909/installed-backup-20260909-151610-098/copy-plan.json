@@ -1,0 +1,194 @@
+﻿[
+    {
+        "relative":  "client\\license-bridge-client.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\license-bridge-client.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\license-bridge-client.js",
+        "sourceHash":  "FEF75453082417A6F3D5962258EC2834E1D04EC41C1AD056F0DCB61C0F934E12",
+        "beforeHash":  "34F1C3CB5C1FA8A04387F760789401E3B676C78D35011DCC32F26A3C6F3A17E2",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\license-feature-guard.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\license-feature-guard.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\license-feature-guard.js",
+        "sourceHash":  "6DBAD52091A726C0B8C5579B3F73F2E378224EB58B2C2B6AFB71AD05CF500309",
+        "beforeHash":  "6DBAD52091A726C0B8C5579B3F73F2E378224EB58B2C2B6AFB71AD05CF500309",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\license-access-screen.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\license-access-screen.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\license-access-screen.js",
+        "sourceHash":  "C8F0F723D1534F2F62A74E329DF0EF54C1DC8F1AC0DACF1A57EC42C32F51CF1F",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "client\\license-settings.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\license-settings.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\license-settings.js",
+        "sourceHash":  "0B3190C6155F83BF8621C83DA4AEEB1272F1B792E90764D84543EF1F77E122D6",
+        "beforeHash":  "95912DFF4D0CAD0D15DD4BE3CFEE2AF06C8314B5C64FC579C9C46681D06FAFE2",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\styles.css",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\styles.css",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\styles.css",
+        "sourceHash":  "B9EBE03D4DF83743F0C75B41E815AD7B3F05ADC82771E4BB50FD34119FD89C69",
+        "beforeHash":  "2C4D543E628AFD568ACEB380D3314B61C8B0D8F1DC7F35AC790745FDDDDAD6D9",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\i18n.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\i18n.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\i18n.js",
+        "sourceHash":  "519C09138B214E3AEC50ED3884D69744AAA39D3EA69F111B821FD2D4C3259E4C",
+        "beforeHash":  "519C09138B214E3AEC50ED3884D69744AAA39D3EA69F111B821FD2D4C3259E4C",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\effect-palette.html",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\effect-palette.html",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\effect-palette.html",
+        "sourceHash":  "D2E38167E279012B5C42A9BE761008246FF1BE4753D1DEBD79D94F3E196760B8",
+        "beforeHash":  "D2E38167E279012B5C42A9BE761008246FF1BE4753D1DEBD79D94F3E196760B8",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\effect-palette.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\effect-palette.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\effect-palette.js",
+        "sourceHash":  "63308CD90019AC6C0AC10587FD5CB907BCBBE299FA08D3E7A654FF454B9E809C",
+        "beforeHash":  "63308CD90019AC6C0AC10587FD5CB907BCBBE299FA08D3E7A654FF454B9E809C",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\premiere-preset-palette.html",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\premiere-preset-palette.html",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\premiere-preset-palette.html",
+        "sourceHash":  "4154D7AC394ADAB2796634F5A9CB64064DAAD407EFC5B33634D8E1A04B247311",
+        "beforeHash":  "4154D7AC394ADAB2796634F5A9CB64064DAAD407EFC5B33634D8E1A04B247311",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\premiere-preset-palette-host.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\premiere-preset-palette-host.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\premiere-preset-palette-host.js",
+        "sourceHash":  "8F2D8BCD1CCAA6770093D55C77CA5C0E2C6490057CEAA8D9A05F56DE071822B5",
+        "beforeHash":  "8F2D8BCD1CCAA6770093D55C77CA5C0E2C6490057CEAA8D9A05F56DE071822B5",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\cutout-controller.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\cutout-controller.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\cutout-controller.js",
+        "sourceHash":  "5FDDCF7CC4828693B1FB2945ECD9F1347E13912D7A3CE37274F6BD4191F0B7D9",
+        "beforeHash":  "5FDDCF7CC4828693B1FB2945ECD9F1347E13912D7A3CE37274F6BD4191F0B7D9",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\video-analysis-controller.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\video-analysis-controller.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\video-analysis-controller.js",
+        "sourceHash":  "B5247ADD2497F9E865A6E92FE60A7F6D211A61232588CD4BE5B47EB635D02B93",
+        "beforeHash":  "B5247ADD2497F9E865A6E92FE60A7F6D211A61232588CD4BE5B47EB635D02B93",
+        "changed":  false
+    },
+    {
+        "relative":  "client\\video-scene-split-controller.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\video-scene-split-controller.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\video-scene-split-controller.js",
+        "sourceHash":  "6715215C14A0A4148BFD2C43AEE6E0898A17CF551EC270DA9D5E4B0D6899FD8F",
+        "beforeHash":  "6715215C14A0A4148BFD2C43AEE6E0898A17CF551EC270DA9D5E4B0D6899FD8F",
+        "changed":  false
+    },
+    {
+        "relative":  "bridge\\codex-premiere-actions.schema.json",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\codex-premiere-actions.schema.json",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\codex-premiere-actions.schema.json",
+        "sourceHash":  "DCB697E58806C23518FD5DAD48C4D850F384689F44B307E196C4EC0CCEDECD27",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\server.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\server.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\server.js",
+        "sourceHash":  "8EA21B051F21D3AF7FC9624E8063DC096D63DC2ABF4CA6B276A10F01FEE83EED",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-backend.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-backend.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-backend.js",
+        "sourceHash":  "7EA3A8BA5A88CF767AB8E9AC03A9DC4B1EB6E55D5B73903EE4C1C1C549FDDC62",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-config.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-config.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-config.js",
+        "sourceHash":  "9A837299C3B92897917174644B9343D6C18CAACB489E1C231491C22596E94D9D",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-errors.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-errors.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-errors.js",
+        "sourceHash":  "0090DB1C7777B3B8B09B43B3FC3892D4BAAE1C6A537FC9CC33AFDB9A16AA36FA",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-manager.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-manager.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-manager.js",
+        "sourceHash":  "D02B2F3D17E9EDBE9C5B8B5FC233D3D3539C7337AC4FEC554A45EF35A357BEDC",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-routes.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-routes.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-routes.js",
+        "sourceHash":  "CC508E0D72AF6DC953B32572A37B9802776C9D19F9F1C46FB6F14C007DF3A487",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-state.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-state.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-state.js",
+        "sourceHash":  "9C467D270E7023DF43C6CBA46ED863D9C5521E5E283CB049CEC879D6C4DA29AA",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "bridge\\license\\license-store.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\bridge\\license\\license-store.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\bridge\\license\\license-store.js",
+        "sourceHash":  "0183947960B323A1523FF2F10A44C939123FA3D4348993460F73099CDAF81543",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "client\\index.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.js",
+        "sourceHash":  "62520118C1342BA77E82C4801CF88DE4BB7BD30BAEC09570F1A1CACD861917F3",
+        "beforeHash":  "805BE8CE3739AF0F925592168B1910FADCE3C7CE3052A7C6E93067AC107C8C41",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\index.html",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.html",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.html",
+        "sourceHash":  "CA9445A11E9591DD2926541F6933F44616AA13D37F4CDF64615758DA5C0BAD49",
+        "beforeHash":  "FBF64884C02BBD0F96D80B1A2202223649662B0B6996114E99BEB6B1F11735B8",
+        "changed":  true
+    }
+]

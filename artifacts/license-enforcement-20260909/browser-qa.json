@@ -1,0 +1,112 @@
+{
+  "backend": "SIMULATED license bridge transport; actual client HTML/CSS/JS and existing CEP preview fixture",
+  "checks": {
+    "firstRunAccountAutoOpened": true,
+    "pairConnected": "온라인 연결됨",
+    "pairCodeCleared": true,
+    "connectedMetadataVisible": true,
+    "allowedOperation": true,
+    "offlineBadge": "오프라인 임시 사용",
+    "deniedOperation": {
+      "ran": false,
+      "error": "LICENSE_REQUIRED",
+      "accountOpen": true,
+      "accountSelected": "true"
+    },
+    "expiredBadge": "이용 기간 만료",
+    "narrowOverflow": {
+      "viewport": 320,
+      "document": 320,
+      "panel": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 640,
+        "top": 0,
+        "right": 320,
+        "bottom": 640,
+        "left": 0
+      },
+      "account": {
+        "x": 1,
+        "y": 152.78125,
+        "width": 319,
+        "height": 723.6875,
+        "top": 152.78125,
+        "right": 320,
+        "bottom": 876.46875,
+        "left": 1
+      }
+    },
+    "onlineRechecks": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "requests": [
+    {
+      "path": "/api/license/status",
+      "options": {
+        "method": "GET"
+      }
+    },
+    {
+      "path": "/api/license/status",
+      "options": {
+        "method": "GET"
+      }
+    },
+    {
+      "path": "/api/license/verify",
+      "options": {
+        "method": "POST"
+      }
+    },
+    {
+      "path": "/api/license/pair",
+      "options": {
+        "method": "POST",
+        "body": {
+          "pairingCode": "SIMULATED-QA-CODE",
+          "deviceName": "테스트 편집실 PC"
+        }
+      }
+    },
+    {
+      "path": "/api/license/authorize",
+      "options": {
+        "method": "POST"
+      }
+    },
+    {
+      "path": "/api/license/authorize",
+      "options": {
+        "method": "POST"
+      }
+    },
+    {
+      "path": "/api/license/status",
+      "options": {
+        "method": "GET"
+      }
+    },
+    {
+      "path": "/api/license/status",
+      "options": {
+        "method": "GET"
+      }
+    },
+    {
+      "path": "/api/license/verify",
+      "options": {
+        "method": "POST"
+      }
+    }
+  ],
+  "sourceSha256": {
+    "client/index.html": "fbf64884c02bbd0f96d80b1a2202223649662b0b6996114e99beb6b1f11735b8",
+    "client/index.js": "805be8ce3739af0f925592168b1910fadce3c7ce3052a7c6e93067ac107c8c41",
+    "client/license-settings.js": "95912dff4d0cad0d15dd4be3cfee2af06c8314b5c64fc579c9c46681d06fafe2",
+    "client/license-feature-guard.js": "6dbad52091a726c0b8c5579b3f73f2e378224eb58b2c2b6afb71ad05cf500309"
+  },
+  "passed": true
+}

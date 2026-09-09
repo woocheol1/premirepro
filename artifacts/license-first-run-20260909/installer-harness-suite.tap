@@ -1,0 +1,77 @@
+✔ runtime lock pins SHA-256 for every cutout model (1.475ms)
+✔ installer scripts are saved without a UTF-8 BOM (1.1172ms)
+✖ standalone uninstall scripts are consolidated into the installer (0.7307ms)
+✔ copy installer skips inaccessible development cache directories (0.2588ms)
+✔ installer removes existing extension folders instead of backing them up (0.2134ms)
+✔ installer process cleanup never terminates its own launcher process tree (0.1908ms)
+✔ single installer preserves CEP browser storage for saved panel settings (0.2085ms)
+✔ installer avoids fixed machine paths for Premiere detection (0.6823ms)
+✔ distribution guide documents package contents, install, verification, and prohibitions (0.2889ms)
+✔ README documents one offline ZIP for automatic setup and state-driven upgrades (0.3615ms)
+✔ distribution package script includes required files and excludes development-only folders (0.3248ms)
+✔ distribution package does not nest a required directory already copied by its parent (0.3802ms)
+✔ distribution package verifier checks required files, manifest, storage safety, syntax, and uninstall absence (0.2305ms)
+✔ distribution package strips development caches and rejects credentials or machine-specific paths (0.2085ms)
+✔ Given safe mask identifiers, When package secret scanning runs, Then only standalone OpenAI key shapes match (1.0508ms)
+✔ setup center exposes only the state-driven PowerShell entrypoint (0.1948ms)
+✔ setup center defaults to one automatic full dependency flow (0.5958ms)
+✔ Given an existing TTS venv, When SetupAll checks readiness, Then it verifies the GPU engine before skipping (0.4149ms)
+✔ Given WhisperX is partially installed, When SetupAll checks readiness, Then it uses isolated full-runtime status without mutation (0.3758ms)
+✔ Given WhisperX find_spec succeeds but runtime imports fail, When Install runs, Then it force-reinstalls the package before verification (0.227ms)
+✔ Given a packaged cloud TTS worker, When package verification runs, Then requirements.txt is a required payload file (0.1519ms)
+✔ Given a packaged WhisperX worker, When package verification runs, Then removing the worker would fail the required-file check (0.1284ms)
+✔ Windows installer builder uses Inno Setup over the verified package payload (0.3365ms)
+✔ Given long runtime checks, When the installer reaches setup, Then users see live staged progress (0.2414ms)
+✔ distribution guide documents automatic base installation and state-driven setup (0.3159ms)
+✔ Given a clean Windows PC, When reading engine setup requirements, Then docs require only managed runtime bootstrap (0.2404ms)
+✔ Korean manual install guide lists files links order and checks (0.3184ms)
+✔ Korean macOS manual install guide documents support status, paths, links, and checks (0.2872ms)
+✔ installer and package verifier require modeless effect palette files (0.2501ms)
+✔ installer stops stale effect hotkey and native overlay PowerShell processes (0.1768ms)
+✔ Windows PowerShell resolves the shared Python executable when the inherited OS variable is missing (257.3302ms)
+✔ runtime lock pins downloadable archives and Python packages (0.6708ms)
+✔ runtime helpers share one Python runtime while keeping feature workers separate (6.9166ms)
+✔ shared Python creation copies the portable interpreter and repairs pip tooling (0.35ms)
+✔ direct pip installers opt in to modifying the uv-managed shared Python (0.7039ms)
+✔ Windows-specific setup paths do not depend on an inherited OS variable (0.315ms)
+✔ runtime removal is explicit and installer output is release-first (0.3282ms)
+✔ Given the offline release workflow, When build entrypoints are inspected, Then only the spanned ZIP contract remains (1.4845ms)
+✔ Given four feature workers, When their managed Python path is resolved, Then every worker uses one shared runtime (7.0709ms)
+✔ Given a bundled runtime pack, When Inno runs post-install setup, Then it installs locally and forbids downloads (0.5294ms)
+✔ Given future installer work, When project instructions are read, Then the offline release harness is mandatory (0.3537ms)
+✔ Given the offline installer harness, When its portable contract is inspected, Then workflow memory and QA gates are present (0.6016ms)
+✔ Given the complete runtime exceeds the EXE limit, When the offline release is built, Then one ZIP contains an Inno setup and adjacent BIN slices (0.3514ms)
+✔ Given future public releases, When durable installer instructions are read, Then the offline spanned ZIP is the default build contract (0.7032ms)
+tts provider runtime manifest tests passed
+✔ tests\tts-provider-runtime-manifest.test.js (53.5275ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 44
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 338.9932
+
+✖ failing tests:
+
+test at tests\install-scripts.test.js:36:1
+✖ standalone uninstall scripts are consolidated into the installer (0.7307ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\install-scripts.test.js:39:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
