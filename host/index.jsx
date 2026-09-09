@@ -866,6 +866,28 @@
     };
   }
 
+  function getSilenceReviewSelection(payload) {
+    var sequence = requireActiveSequence();
+    var start;
+    var end;
+    var player;
+    ensureSilencePayloadMatchesSequence(sequence, payload || {});
+    start = sequencePointSeconds(safeValue(function () {
+      return sequence.getInPoint ? sequence.getInPoint() : sequence.inPoint;
+    }, null), NaN);
+    end = sequencePointSeconds(safeValue(function () {
+      return sequence.getOutPoint ? sequence.getOutPoint() : sequence.outPoint;
+    }, null), NaN);
+    player = sequencePointSeconds(safeValue(function () {
+      return sequence.getPlayerPosition();
+    }, null), NaN);
+    return {
+      sequenceKey: sequenceIdentity(sequence).sequenceKey,
+      inOut: isFinite(start) && isFinite(end) && start >= 0 && end > start ? { start: start, end: end } : null,
+      playhead: isFinite(player) && player >= 0 ? player : null
+    };
+  }
+
   function setSilenceSelectionInOut(payload) {
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
@@ -17206,6 +17228,14 @@
     listSilenceTargets: function (jsonString) {
       try {
         return ok(listSilenceTargets(parseJson(jsonString)));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
+    getSilenceReviewSelection: function (jsonString) {
+      try {
+        return ok(getSilenceReviewSelection(parseJson(jsonString || "{}")));
       } catch (error) {
         return fail(error);
       }

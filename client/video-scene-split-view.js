@@ -262,7 +262,10 @@
     function bind(nextHandlers) {
       var input = element("videoSceneSplitFileInput");
       handlers = nextHandlers;
-      element("addVideoSceneSplitFileButton").addEventListener("click", function () { input.click(); });
+      element("addVideoSceneSplitFileButton").addEventListener("click", function () {
+        if (window.tfAgentOpenFileInput && window.tfAgentOpenFileInput(input)) return;
+        input.click();
+      });
       input.addEventListener("change", function () {
         var files = Array.prototype.slice.call(input.files || []).map(function (file) {
           return { path: file.path || file.name, name: file.name, size: file.size, modifiedAt: file.lastModified };

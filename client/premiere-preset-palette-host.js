@@ -1,9 +1,9 @@
 (function (root, factory) {
   "use strict";
-  var api = factory();
+  var api = factory(root);
   if (typeof module === "object" && module.exports) { module.exports = api; }
   if (root) { root.TFAgentPremierePresetPaletteHost = api; }
-}(typeof window !== "undefined" ? window : globalThis, function () {
+}(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
   function create(options) {
@@ -34,7 +34,11 @@
 
     return {
       list: function () { return call({ type: "list" }); },
-      apply: function (item) { return call({ type: "apply", effect: item }); }
+      apply: function (item) {
+        var guard = options.licenseGuard || root.TFAgentLicenseFeatureGuard;
+        if (!guard) { return Promise.reject(new Error("LICENSE_REQUIRED: TF agent 계정 연결을 확인하세요.")); }
+        return guard.run(function () { return call({ type: "apply", effect: item }); });
+      }
     };
   }
 

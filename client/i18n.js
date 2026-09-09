@@ -102,7 +102,7 @@
       "settings.tabs.account": "계정",
       "settings.tabs.api": "API 연결",
       "settings.license.heading": "Trend Finder 계정",
-      "settings.license.intro": "사이트에서 만든 10분용 연결 코드로 현재 PC를 연결합니다. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.",
+      "settings.license.intro": "최초 사용 시 인터넷 연결이 필요합니다. 사이트에서 만든 10분용 연결 코드로 현재 PC를 연결하세요. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.",
       "settings.license.pairingCode": "연결 코드",
       "settings.license.pairingPlaceholder": "사이트에서 발급한 연결 코드",
       "settings.license.pairingHelp": "연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.",
@@ -115,12 +115,11 @@
       "settings.license.expiresAt": "이용 만료",
       "settings.license.lastVerifiedAt": "마지막 온라인 확인",
       "settings.license.offlineGraceEndsAt": "오프라인 사용 종료",
-      "settings.license.openAccount": "계정 페이지 열기",
-      "settings.license.manageDevices": "웹에서 기기 관리",
+      "settings.license.openAccount": "연결 코드 발급 · 기기 관리",
       "settings.license.enforcement.on": "라이선스 확인이 유료 기능 실행에 적용됩니다.",
       "settings.license.enforcement.off": "현재 준비 단계에서는 기존 기능을 잠그지 않습니다.",
       "settings.license.codeRequired": "연결 코드를 입력하세요.",
-      "settings.license.disconnectConfirm": "이 PC의 저장된 연결을 해제할까요?",
+      "settings.license.disconnectConfirm": "이 PC의 저장된 연결을 해제할까요? 웹의 등록 기기는 유지됩니다. 기기 슬롯을 비우려면 웹에서 기기 관리를 사용하세요.",
       "settings.license.state.BOOTING": "확인 중",
       "settings.license.state.BACKEND_UNCONFIGURED": "서버 준비 중",
       "settings.license.state.UNLINKED": "연결 안 됨",
@@ -184,7 +183,6 @@
       "settings.testElevenLabs": "ElevenLabs 연결 확인",
       "settings.manageKey": "키 발급/관리",
       "settings.manageKey.pexels": "Pexels API 키 발급 및 관리 페이지 열기",
-      "settings.manageKey.unsplash": "Unsplash API 키 발급 및 관리 페이지 열기",
       "settings.manageKey.pixabay": "Pixabay API 키 발급 및 관리 페이지 열기",
       "settings.manageKey.typecast": "Typecast API 키 발급 및 관리 페이지 열기",
       "settings.manageKey.elevenlabs": "ElevenLabs API 키 발급 및 관리 페이지 열기",
@@ -310,7 +308,7 @@
       "settings.tabs.account": "Account",
       "settings.tabs.api": "API access",
       "settings.license.heading": "Trend Finder account",
-      "settings.license.intro": "Connect this PC with a 10-minute code from the site. Do not enter your email or password in the plugin.",
+      "settings.license.intro": "Internet access is required for first use. Connect this PC with a 10-minute code from the site. Do not enter your email or password in the plugin.",
       "settings.license.pairingCode": "Connection code",
       "settings.license.pairingPlaceholder": "Code issued by the site",
       "settings.license.pairingHelp": "The code works once for 10 minutes and is cleared from this field after submission.",
@@ -323,12 +321,11 @@
       "settings.license.expiresAt": "Access expires",
       "settings.license.lastVerifiedAt": "Last online check",
       "settings.license.offlineGraceEndsAt": "Offline access ends",
-      "settings.license.openAccount": "Open account page",
-      "settings.license.manageDevices": "Manage devices on web",
+      "settings.license.openAccount": "Get connection code · Manage devices",
       "settings.license.enforcement.on": "License checks are applied when paid features run.",
       "settings.license.enforcement.off": "Existing features remain unlocked during this preparation stage.",
       "settings.license.codeRequired": "Enter a connection code.",
-      "settings.license.disconnectConfirm": "Remove the saved connection from this PC?",
+      "settings.license.disconnectConfirm": "Remove the saved connection from this PC? The device remains registered on the website. Use web device management to free its slot.",
       "settings.license.state.BOOTING": "Checking",
       "settings.license.state.BACKEND_UNCONFIGURED": "Server pending",
       "settings.license.state.UNLINKED": "Not connected",
@@ -392,7 +389,6 @@
       "settings.testElevenLabs": "Test ElevenLabs",
       "settings.manageKey": "Manage key",
       "settings.manageKey.pexels": "Open the Pexels API key management page",
-      "settings.manageKey.unsplash": "Open the Unsplash API key management page",
       "settings.manageKey.pixabay": "Open the Pixabay API key management page",
       "settings.manageKey.typecast": "Open the Typecast API key management page",
       "settings.manageKey.elevenlabs": "Open the ElevenLabs API key management page",
@@ -518,7 +514,7 @@
       "settings.tabs.account": "アカウント",
       "settings.tabs.api": "API接続",
       "settings.license.heading": "Trend Finderアカウント",
-      "settings.license.intro": "サイトで作成した10分間有効なコードでこのPCを接続します。メールアドレスとパスワードはプラグインに入力しません。",
+      "settings.license.intro": "初回利用にはインターネット接続が必要です。サイトで作成した10分間有効なコードでこのPCを接続します。メールアドレスとパスワードはプラグインに入力しません。",
       "settings.license.pairingCode": "接続コード",
       "settings.license.pairingPlaceholder": "サイトで発行された接続コード",
       "settings.license.pairingHelp": "コードは10分間に1回だけ使用でき、送信後すぐに入力欄から消去されます。",
@@ -531,12 +527,11 @@
       "settings.license.expiresAt": "利用期限",
       "settings.license.lastVerifiedAt": "最後のオンライン確認",
       "settings.license.offlineGraceEndsAt": "オフライン利用終了",
-      "settings.license.openAccount": "アカウントページを開く",
-      "settings.license.manageDevices": "Webでデバイスを管理",
+      "settings.license.openAccount": "接続コード発行・デバイス管理",
       "settings.license.enforcement.on": "有料機能の実行時にライセンス確認が適用されます。",
       "settings.license.enforcement.off": "準備段階では既存機能をロックしません。",
       "settings.license.codeRequired": "接続コードを入力してください。",
-      "settings.license.disconnectConfirm": "このPCに保存された接続を解除しますか？",
+      "settings.license.disconnectConfirm": "このPCに保存された接続を解除しますか？ウェブの登録機器は残ります。登録枠を空けるにはウェブの機器管理を使用してください。",
       "settings.license.state.BOOTING": "確認中",
       "settings.license.state.BACKEND_UNCONFIGURED": "サーバー準備中",
       "settings.license.state.UNLINKED": "未接続",
@@ -600,7 +595,6 @@
       "settings.testElevenLabs": "ElevenLabsの接続を確認",
       "settings.manageKey": "キー発行・管理",
       "settings.manageKey.pexels": "Pexels APIキーの発行・管理ページを開く",
-      "settings.manageKey.unsplash": "Unsplash APIキーの発行・管理ページを開く",
       "settings.manageKey.pixabay": "Pixabay APIキーの発行・管理ページを開く",
       "settings.manageKey.typecast": "Typecast APIキーの発行・管理ページを開く",
       "settings.manageKey.elevenlabs": "ElevenLabs APIキーの発行・管理ページを開く",
@@ -703,6 +697,9 @@
     ["frame.reference.help", "파일명을 인물 ID로 사용해 얼굴·헤어·의상 일관성을 유지합니다.", "File names identify characters so faces, hair, and outfits stay consistent.", "ファイル名を人物IDとして顔・髪型・衣装の一貫性を保ちます。"],
     ["frame.reference.add", "참고 이미지 추가", "Add references", "参考画像を追加"],
     ["frame.reference.empty", "선택한 참고 이미지가 없습니다. 원본 프레임만으로도 생성할 수 있습니다.", "No reference images selected. You can still generate from the source frame.", "参考画像は選択されていません。元フレームだけでも生成できます。"],
+    ["frame.aspect.label", "이미지 비율", "Image ratio", "画像比率"],
+    ["frame.aspect.landscape", "가로형 (16:9)", "Landscape (16:9)", "横長 (16:9)"],
+    ["frame.aspect.portrait", "세로형 (9:16)", "Portrait (9:16)", "縦長 (9:16)"],
     ["frame.concurrent", "동시 생성", "Generate concurrently", "同時生成"],
     ["frame.concurrent.count", "생성 수", "Image count", "生成数"],
     ["frame.count.one", "1장", "1 image", "1枚"],
@@ -1541,6 +1538,14 @@
     ["operation.subtitle.whisperPreparing", "WhisperX 준비 중", "Preparing WhisperX", "WhisperXを準備中"],
     ["operation.subtitle.transcribing", "WhisperX 전사 진행 중", "WhisperX transcription in progress", "WhisperX文字起こし処理中"],
     ["operation.subtitle.srtChecking", "SRT 파일 확인 중", "Checking the SRT file", "SRTファイルを確認中"],
+    ["runtime.issue.gpuFallback","누끼 처리는 완료되었지만 GPU를 사용할 수 없어 CPU로 처리했습니다. 결과 PNG는 사용할 수 있으며 처리 속도가 느려질 수 있습니다. GPU를 사용하려면 NVIDIA 드라이버와 TF agent 런타임을 확인하세요.","Cutout completed using the CPU because GPU execution was unavailable. The PNG is usable, but processing may be slower. To use the GPU, check the NVIDIA driver and TF agent runtime.","GPUを利用できないためCPUで背景除去を完了しました。PNGは利用できますが、処理が遅くなる場合があります。GPUを使うにはNVIDIAドライバーとTF agentランタイムを確認してください。"],
+    ["runtime.issue.gpuMissing","NVIDIA GPU 또는 드라이버를 감지하지 못했습니다. 이 로컬 기능에는 NVIDIA GPU가 필요합니다. 장치와 드라이버를 확인한 뒤 다시 실행하세요. 로컬 TTS 대신 외부 음성 제공자를 사용할 수 있습니다.","An NVIDIA GPU or driver was not detected. This local feature requires an NVIDIA GPU. Check the device and driver, then retry. For TTS, you can use an external voice provider.","NVIDIA GPUまたはドライバーを検出できません。このローカル機能にはNVIDIA GPUが必要です。デバイスとドライバーを確認して再実行してください。TTSでは外部音声プロバイダーも利用できます。"],
+    ["runtime.issue.gpuLibrary","GPU 실행에 필요한 DLL을 불러오지 못했습니다. 아래 DLL 이름과 오류를 확인하고 TF agent 오프라인 설치본으로 복구한 뒤 Premiere Pro를 다시 시작하세요. 계속 실패하면 NVIDIA 드라이버 호환성을 확인하세요.","A required GPU DLL could not be loaded. Check the DLL name and error below, repair using the TF agent offline installer, and restart Premiere Pro. If it persists, check NVIDIA driver compatibility.","GPU実行に必要なDLLを読み込めません。下記のDLL名とエラーを確認し、TF agentのオフラインインストーラーで修復してPremiere Proを再起動してください。解消しない場合はNVIDIAドライバーの互換性を確認してください。"],
+    ["runtime.issue.gpuMemory","GPU 메모리가 부족해 작업을 중단했습니다. GPU를 사용하는 다른 작업을 종료하고, 자막 구간이나 음성 합성 텍스트를 짧게 나누어 다시 실행하세요.","The operation stopped because GPU memory is insufficient. Close other GPU workloads and retry with a shorter subtitle range or smaller chunks of speech text.","GPUメモリ不足で処理を停止しました。他のGPU処理を終了し、字幕区間や音声合成テキストを短く分割して再実行してください。"],
+    ["runtime.issue.gpuRuntime","GPU 실행 환경을 사용할 수 없습니다. NVIDIA 드라이버를 확인하고, TF agent 오프라인 설치본으로 런타임을 복구한 뒤 Premiere Pro를 다시 시작하세요. 아래 실제 오류에서 실패 원인을 확인할 수 있습니다.","The GPU runtime is unavailable. Check the NVIDIA driver, repair the runtime using the TF agent offline installer, and restart Premiere Pro. The original error below identifies the failure.","GPU実行環境を利用できません。NVIDIAドライバーを確認し、TF agentのオフラインインストーラーでランタイムを修復してPremiere Proを再起動してください。原因は下記の実際のエラーで確認できます。"],
+    ["runtime.issue.packageMissing","필수 라이브러리를 불러오지 못했습니다. 아래 패키지 이름을 확인하고 TF agent 오프라인 설치본으로 복구하세요.","A required library could not be imported. Check the package name below and repair using the TF agent offline installer.","必須ライブラリを読み込めません。下記のパッケージ名を確認し、TF agentのオフラインインストーラーで修復してください。"],
+    ["runtime.issue.modelMissing","필요한 모델 파일을 열지 못했습니다. 아래 파일 경로와 오류를 확인하고 TF agent 오프라인 설치본으로 모델을 복구하세요.","A required model file could not be opened. Check the file path and error below and restore the models using the TF agent offline installer.","必要なモデルファイルを開けません。下記のパスとエラーを確認し、TF agentのオフラインインストーラーでモデルを復元してください。"],
+    ["runtime.issue.detail","실제 오류","Original error","実際のエラー"],
     ["operation.tts.voiceLoading", "음성 불러오는 중", "Loading voices", "音声を読み込み中"],
     ["operation.tts.voiceListLoading", "음성 목록을 불러오는 중입니다.", "Loading the voice list.", "音声一覧を読み込み中です。"],
     ["operation.tts.engineChecking", "TTS 엔진과 GPU 상태를 확인하는 중입니다.", "Checking TTS engine and GPU status.", "TTSエンジンとGPUの状態を確認中です。"],
@@ -2059,6 +2064,30 @@
     return null;
   }
 
+  function runtimeIssue(value) {
+    var text = String(value || "");
+    if (/^GPU fallback:/i.test(text)) { return "gpuFallback"; }
+    if (/(?:CUDA|GPU|cuDNN|cuBLAS)[\s\S]*(?:out of memory|메모리.*부족)|CUDA_ERROR_OUT_OF_MEMORY/i.test(text)) { return "gpuMemory"; }
+    if (/(?:cublas|cudnn|cudart|onnxruntime_providers_cuda)[\w.\-]*\.dll|(?:DLL load failed|LoadLibrary failed)[sS]*(?:CUDA|GPU|torch|onnxruntime)/i.test(text)) { return "gpuLibrary"; }
+    if (/No module named|ModuleNotFoundError/i.test(text)) { return "packageMissing"; }
+    if (/(?:Unable to open|not found|missing|No such file)[\s\S]*(?:model\.bin|\.onnx|model file)|(?:model file|model\.bin|\.onnx)[\s\S]*(?:not found|missing|does not exist)/i.test(text)) { return "modelMissing"; }
+    if (/NVIDIA.*(?:not detected|not found|감지하지 못|확인하지 못)|nvidia-smi.*not found/i.test(text)) { return "gpuMissing"; }
+    if (/(?:CUDA|GPU|PyTorch|CUDAExecutionProvider)[\s\S]*(?:unavailable|not available|requires|failed|missing|did not bind|not found|감지되지|실패|찾지 못)|requires CUDA|did not bind[\s\S]*CUDAExecutionProvider/i.test(text)) { return "gpuRuntime"; }
+    return "";
+  }
+
+  function formatRuntimeError(value, locale) {
+    var text = String(value || "");
+    var issue = runtimeIssue(text);
+    return issue ? translate("runtime.issue." + issue, locale) + "\n\n" + translate("runtime.issue.detail", locale) + ": " + text : text;
+  }
+
+  function setRuntimeError(element, value) {
+    var text = String(value || "");
+    element.__tfAgentRuntimeError = runtimeIssue(text) ? text : null;
+    element.textContent = formatRuntimeError(text);
+  }
+
   function normalizeLocale(value) {
     var candidate = String(value || "").trim().toLowerCase().replace("_", "-").split("-")[0];
     return SUPPORTED_LOCALES.indexOf(candidate) >= 0 ? candidate : DEFAULT_LOCALE;
@@ -2155,6 +2184,7 @@
     var rendered = node.__tfAgentI18nLegacyRendered;
     var key;
     var translated;
+    if (node.parentElement && node.parentElement.__tfAgentRuntimeError) { return; }
     if (!current) { return; }
     if (!source || current !== rendered) {
       key = LEGACY_SOURCE_KEYS[current];
@@ -2200,6 +2230,11 @@
   }
 
   function applyLegacyElement(element, locale) {
+    if (element.__tfAgentRuntimeError) {
+      var notice = formatRuntimeError(element.__tfAgentRuntimeError, locale);
+      if (element.textContent !== notice) { element.textContent = notice; }
+      return;
+    }
     applyLegacyAttributes(element, locale);
     Array.prototype.forEach.call(element.childNodes, function (node) {
       if (node.nodeType === 3) { applyLegacyTextNode(node, locale); }
@@ -2299,6 +2334,9 @@
     SUPPORTED_LOCALES: SUPPORTED_LOCALES.slice(),
     normalizeLocale: normalizeLocale,
     translate: translate,
+    runtimeIssue: runtimeIssue,
+    formatRuntimeError: formatRuntimeError,
+    setRuntimeError: setRuntimeError,
     initialize: initialize,
     setLocale: setLocale,
     getLocale: function () { return currentLocale; },

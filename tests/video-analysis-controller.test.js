@@ -104,6 +104,7 @@ function createController(runtime, player, overrides = {}) {
   return loadController().create({
     document: null,
     window: null,
+    licenseGuard: require("../client/license-feature-guard").create({ request: async () => ({ ok: true, status: { allowed: true, state: "ACTIVE_ONLINE" } }) }),
     model,
     runtime,
     player: player || null,
@@ -623,4 +624,16 @@ test("cancelAnalysis invalidates the active run and keeps completed results", as
   assert.equal(runtime.calls.at(-1), "cancel");
   assert.equal(controller.getState().sources[0].result.title, "완료");
   assert.equal(controller.getState().runState, "cancelling");
+});
+
+test("denied license stops video analysis before frames or Codex start", async () => {
+  const runtime = createFakeRuntime();
+  const controller = createController(runtime, null, {
+    licenseGuard: require("../client/license-feature-guard").create({ request: async () => ({ ok: true, status: { allowed: false, state: "REVOKED" } }) })
+  });
+  await controller.addSources([sourceCandidate("denied.mp4")]);
+  runtime.calls.length = 0;
+  await controller.startAnalysis();
+  assert.deepEqual(runtime.calls, []);
+  assert.equal(controller.getState().busy, false);
 });

@@ -58,11 +58,12 @@ function normalizeSession(value) {
 
 function normalizeRecord(value) {
   if (!value || typeof value !== "object" || !isText(value.deviceHash) || value.deviceHash.length < 32) return null;
+  const denial = value.denial === undefined ? {} : { denial: String(value.denial || "PROTOCOL_ERROR").slice(0, 100) };
   if (value.session === null || value.session === undefined) {
-    return { deviceHash: String(value.deviceHash), session: null };
+    return { deviceHash: String(value.deviceHash), session: null, ...denial };
   }
   const session = normalizeSession(value.session);
-  return session ? { deviceHash: String(value.deviceHash), session } : null;
+  return session ? { deviceHash: String(value.deviceHash), session, ...denial } : null;
 }
 
 function clone(value) {
@@ -97,17 +98,33 @@ function runPowerShell(script, input, spawnRef) {
     ], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     const stdout = [];
     let stdoutSize = 0;
+    let settled = false;
+    let deadline;
+    function finish(error) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      const output = error ? "" : Buffer.concat(stdout).toString("utf8").trim();
+      stdout.length = 0;
+      if (error) {
+        reject(new LicenseStorageError());
+        try { child.kill(); } catch (_) {}
+      } else resolve(output);
+    }
     child.stdout.on("data", chunk => {
+      if (settled) return;
       stdoutSize += chunk.length;
-      if (stdoutSize <= 2 * 1024 * 1024) stdout.push(Buffer.from(chunk));
+      if (stdoutSize > 2 * 1024 * 1024) { finish(true); return; }
+      stdout.push(Buffer.from(chunk));
     });
     child.stderr.on("data", () => {});
-    child.on("error", () => reject(new LicenseStorageError()));
-    child.on("close", code => {
-      if (code !== 0 || stdoutSize > 2 * 1024 * 1024) reject(new LicenseStorageError());
-      else resolve(Buffer.concat(stdout).toString("utf8").trim());
-    });
-    child.stdin.end(String(input || ""), "utf8");
+    child.stdin.on("error", () => finish(true));
+    child.stdout.on("error", () => finish(true));
+    child.stderr.on("error", () => finish(true));
+    child.on("error", () => finish(true));
+    child.on("close", code => finish(code !== 0));
+    deadline = setTimeout(() => finish(true), 10000);
+    try { child.stdin.end(String(input || ""), "utf8"); } catch (_) { finish(true); }
   });
 }
 
@@ -159,8 +176,13 @@ function createProtectedLicenseStore(options) {
     assertSupported();
     const record = normalizeRecord(value);
     if (!record) throw new LicenseStorageError("LICENSE_STORAGE_INVALID", "라이선스 저장 데이터 형식이 올바르지 않습니다.");
-    const protectedValue = await runPowerShell(PROTECT_SCRIPT, JSON.stringify(record), spawnRef);
-    atomicWrite(file, `${JSON.stringify({ version: 1, scope: "CurrentUser", protectedValue }, null, 2)}\n`);
+    try {
+      const protectedValue = await runPowerShell(PROTECT_SCRIPT, JSON.stringify(record), spawnRef);
+      atomicWrite(file, `${JSON.stringify({ version: 1, scope: "CurrentUser", protectedValue }, null, 2)}\n`);
+    } catch (error) {
+      if (error instanceof LicenseStorageError) throw error;
+      throw new LicenseStorageError();
+    }
   }
 
   return Object.freeze({

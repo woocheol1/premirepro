@@ -11,7 +11,6 @@
   var MEDIA_API_KEYS_STORAGE_KEY = "premiereAgent.mediaApiKeys";
   var API_KEY_MANAGEMENT_URLS = {
     pexels: "https://www.pexels.com/api/key/",
-    unsplash: "https://unsplash.com/oauth/applications",
     pixabay: "https://pixabay.com/api/docs/",
     typecast: "https://studio.typecast.ai/developers/api",
     elevenlabs: "https://elevenlabs.io/app/developers/api-keys"
@@ -84,6 +83,7 @@
   var SILENCE_SCAN_TIMEOUT_MS = 24 * 60 * 60 * 1000;
   var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;
   var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;
+  var silenceRangeKeepController = null;
   var silenceUiModel = window.PremiereSilenceUiModel || {
     DEFAULTS: { silenceDb: -30, minSilence: 0.3, silencePadding: 0.08 },
     summarizeRanges: null,
@@ -233,6 +233,21 @@
   };
   var cs = createCSInterface();
   var node = loadNode();
+  var fileDialogs = window.TFAgentFileDialogs && node.available ? window.TFAgentFileDialogs.create({
+    cepFs: window.cep && window.cep.fs,
+    fs: node.fs,
+    path: node.path,
+    focus: function () { window.focus(); },
+    changeEvent: function () { return new Event("change", { bubbles: true }); },
+    onError: function (input, error) {
+      var statusId = input.id === "subtitleBackupFileInput" ? "subtitleStatus" :
+        input.id === "frameAiReferenceFileInput" ? "frameAiStatus" :
+        input.id === "cutoutFileInput" ? "cutoutStatus" : "videoAnalysisStatus";
+      var status = document.getElementById(statusId);
+      if (status) { status.textContent = error.message || String(error); status.classList.add("error"); }
+    }
+  }) : null;
+  window.tfAgentOpenFileInput = function (input) { return !!(fileDialogs && fileDialogs.openInput(input)); };
   var currentHostScriptPromise = null;
   var frameAiFileSequence = 0;
   var state = {
@@ -388,7 +403,7 @@
     mediaLayoutMode: "card",
     mediaCardSize: 184,
     mediaArchiveItems: [],
-    mediaApiKeys: { pexels: "", unsplash: "", pixabay: "" },
+    mediaApiKeys: { pexels: "", pixabay: "" },
     mediaWorkspaceMode: "manual",
     sentenceClipMediaType: "video",
     sentenceClipProviderFilter: "all",
@@ -1323,6 +1338,7 @@
       "addFrameAiReferenceButton",
       "frameAiReferenceFileInput",
       "frameAiReferenceList",
+      "frameAiAspectRatioSelect",
       "frameAiConcurrentCheck",
       "frameAiGenerationCountInput",
       "frameAiGeneratedResults",
@@ -1920,10 +1936,8 @@
       "settingsApiPanel",
       "pasteScreenshotLimitSelect",
       "pexelsApiKeyInput",
-      "unsplashApiKeyInput",
       "pixabayApiKeyInput",
       "pexelsApiKeyMask",
-      "unsplashApiKeyMask",
       "pixabayApiKeyMask",
       "saveMediaApiKeysButton",
       "clearMediaApiKeysButton",
@@ -2831,6 +2845,7 @@
     on(els.addFrameAiReferenceButton, "click", openFrameAiReferencePicker);
     on(els.frameAiReferenceFileInput, "change", handleFrameAiReferenceFilesSelected);
     on(els.frameAiReferenceList, "click", handleFrameAiReferenceListClick);
+    on(els.frameAiAspectRatioSelect, "change", renderFrameAiPanel);
     on(els.frameAiConcurrentCheck, "change", refreshFrameAiActionAvailability);
     on(els.frameAiGeneratedResults, "click", handleFrameAiGeneratedResultsClick);
     on(els.frameAiSourcePreviewButton, "click", function () { openFrameAiImagePreview("source"); });
@@ -3045,6 +3060,12 @@
     on(els.silenceContextBeforeCheck, "change", handleSilenceContextToggleChange);
     on(els.silenceContextAfterCheck, "change", handleSilenceContextToggleChange);
     on(els.silenceRangeList, "keydown", handleSilenceRangeListKeydown);
+    silenceRangeKeepController = window.createSilenceRangeKeepController({
+      state: state, hostCall: hostJsonCall, parse: parseHostResult,
+      sequenceKey: silenceSequenceKeyFromTargets, validated: silenceTargetsValidatedForSelection,
+      setBusy: setSilenceBusy, renderRanges: renderSilenceRanges,
+      formatTime: formatTimeLabel, errorMessage: errorMessage, timeout: HOST_SEEK_TIMEOUT_MS
+    });
     wireSilenceStepTabs();
     on(els.selectAllSilenceRangesButton, "click", function () { setAllSilenceRangeChecks(true); });
     on(els.keepAllSilenceRangesButton, "click", function () { setAllSilenceRangeChecks(false); });
@@ -4153,6 +4174,9 @@
       stored = {};
     }
     state.mediaApiKeys = normalizeMediaApiKeys(stored);
+    if (Object.keys(stored || {}).some(function (provider) {
+      return !Object.prototype.hasOwnProperty.call(state.mediaApiKeys, provider);
+    })) persistMediaApiKeys();
     updateMediaApiKeyInputs();
   }
 
@@ -4163,7 +4187,6 @@
     keys = keys || {};
     return {
       pexels: String(keys.pexels || "").trim(),
-      unsplash: String(keys.unsplash || "").trim(),
       pixabay: String(keys.pixabay || "").trim()
     };
   }
@@ -4172,9 +4195,6 @@
     var next = normalizeMediaApiKeys(state.mediaApiKeys);
     if (els.pexelsApiKeyInput && els.pexelsApiKeyInput.value.trim()) {
       next.pexels = els.pexelsApiKeyInput.value.trim();
-    }
-    if (els.unsplashApiKeyInput && els.unsplashApiKeyInput.value.trim()) {
-      next.unsplash = els.unsplashApiKeyInput.value.trim();
     }
     if (els.pixabayApiKeyInput && els.pixabayApiKeyInput.value.trim()) {
       next.pixabay = els.pixabayApiKeyInput.value.trim();
@@ -4188,13 +4208,13 @@
   async function clearMediaApiKeys() {
     if (!(await showPanelConfirm({
       title: "사진/미디어 API 키 삭제",
-      message: "저장된 Pexels, Unsplash, Pixabay 키를 모두 삭제할까요?",
+      message: "저장된 Pexels, Pixabay 키를 모두 삭제할까요?",
       confirmText: "삭제",
       danger: true
     }))) {
       return;
     }
-    state.mediaApiKeys = { pexels: "", unsplash: "", pixabay: "" };
+    state.mediaApiKeys = { pexels: "", pixabay: "" };
     persistMediaApiKeys();
     updateMediaApiKeyInputs();
     setMediaSettingsStatus("사진/미디어 API 키를 삭제했습니다.");
@@ -4211,13 +4231,9 @@
   function updateMediaApiKeyInputs() {
     var keys = normalizeMediaApiKeys(state.mediaApiKeys);
     setMediaKeyMask(els.pexelsApiKeyMask, keys.pexels);
-    setMediaKeyMask(els.unsplashApiKeyMask, keys.unsplash);
     setMediaKeyMask(els.pixabayApiKeyMask, keys.pixabay);
     if (els.pexelsApiKeyInput) {
       els.pexelsApiKeyInput.value = "";
-    }
-    if (els.unsplashApiKeyInput) {
-      els.unsplashApiKeyInput.value = "";
     }
     if (els.pixabayApiKeyInput) {
       els.pixabayApiKeyInput.value = "";
@@ -4454,7 +4470,8 @@
     if (refreshStoredResults) {
       setMediaSearchStatus(snapshot.mediaType === "gif"
         ? "저장된 GIF 미리보기를 새 형식으로 갱신합니다."
-        : "저장된 스티커 썸네일을 갱신합니다.");
+        : snapshot.mediaType === "sticker" ? "저장된 스티커 썸네일을 갱신합니다."
+        : "저장된 검색 결과를 현재 공급자로 갱신합니다.");
       window.setTimeout(function () {
         if (state.mediaView === "search" && state.mediaType === snapshot.mediaType && state.mediaQuery === snapshot.query && !state.mediaBusy) {
           searchMedia(true);
@@ -4550,7 +4567,7 @@
     if (mediaSearchModel.mediaProvidersForType) {
       return mediaSearchModel.mediaProvidersForType(type, filter);
     }
-    return ["pexels", "unsplash", "pixabay"];
+    return ["pexels", "pixabay"];
   }
 
   function mediaProviderLabel(provider) {
@@ -5099,7 +5116,9 @@
   }
 
   function updateMediaArchiveSummary() {
-    var total = normalizeMediaArchiveItems(state.mediaArchiveItems).length;
+    var total = normalizeMediaArchiveItems(state.mediaArchiveItems).filter(function (item) {
+      return mediaSearchModel.PROVIDERS.indexOf(item.provider) >= 0;
+    }).length;
     var filtered = filterMediaArchiveItems(state.mediaArchiveItems, state.mediaType).length;
     if (els.mediaArchiveSummary) {
       els.mediaArchiveSummary.textContent = state.mediaView === "archive"
@@ -5359,6 +5378,7 @@
   }
 
   async function downloadMediaResult(result) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     var url;
     var fileName;
     var targetPath;
@@ -5419,22 +5439,11 @@
   }
 
   async function resolveMediaDownloadUrl(result) {
-    var key;
-    var payload;
     if (!result || !result.downloadUrl) {
       throw new Error("다운로드 URL이 없습니다.");
     }
-    if (result.provider === "unsplash" && result.downloadTrackUrl) {
-      key = state.mediaApiKeys && state.mediaApiKeys.unsplash ? state.mediaApiKeys.unsplash : "";
-      if (!key) {
-        throw new Error("Unsplash Access Key가 없습니다.");
-      }
-      payload = await mediaRequestJson({
-        method: "GET",
-        url: result.downloadTrackUrl,
-        headers: { Authorization: "Client-ID " + key }
-      }, MEDIA_SEARCH_TIMEOUT_MS);
-      return payload && payload.url ? payload.url : result.downloadUrl;
+    if (mediaSearchModel.PROVIDERS.indexOf(result.provider) < 0) {
+      throw new Error("지원하지 않는 미디어 소스입니다. 다시 검색하세요.");
     }
     return result.downloadUrl;
   }
@@ -6931,7 +6940,7 @@
   }
 
   async function testMediaApiKeys(provider) {
-    var providers = provider ? [provider] : ["pexels", "unsplash", "pixabay"].filter(function (source) {
+    var providers = provider ? [provider] : ["pexels", "pixabay"].filter(function (source) {
       return !!(state.mediaApiKeys && state.mediaApiKeys[source]);
     });
     var ok = [];
@@ -6946,7 +6955,7 @@
     setMediaSettingsStatus("연결 테스트 중입니다.");
     for (i = 0; i < providers.length; i += 1) {
       try {
-        type = providers[i] === "unsplash" ? "photo" : mediaSearchModel.providerSupportsMediaType(providers[i], state.mediaType) ? state.mediaType : "photo";
+        type = mediaSearchModel.providerSupportsMediaType(providers[i], state.mediaType) ? state.mediaType : "photo";
         request = mediaSearchModel.buildProviderRequest({
           provider: providers[i],
           mediaType: type,
@@ -7227,6 +7236,12 @@
     });
   }
 
+  window.addEventListener("tf-agent:license-required", function () {
+    if (document.body.dataset.licenseAccess === "locked") { return; }
+    openSettingsPanel();
+    setSettingsTab("account", true);
+  });
+
   function openSettingsPanel() {
     updatePasteScreenshotLimitControls();
     if (els.settingsPanel) {
@@ -7235,7 +7250,7 @@
     if (window.dispatchEvent && window.CustomEvent) {
       window.dispatchEvent(new window.CustomEvent("tf-agent:settings-opened"));
     }
-    setSettingsTab("setup", false);
+    setSettingsTab("general", false);
     refreshRuntimeSetupStatus();
   }
 
@@ -7390,6 +7405,7 @@
     fileName = "tf-agent-video-analysis-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
     defaultPath = node.path.join(directory, fileName);
     if (cepFs && typeof cepFs.showSaveDialogEx === "function") {
+      window.focus();
       result = cepFs.showSaveDialogEx("영상 분석 결과 저장", directory, fileName, ["json"], "JSON 분석 결과");
       selected = subtitleDialogPath(result);
       if (selected) {
@@ -7429,8 +7445,8 @@
       runtime: analysisRuntime,
       fileUrl: localFileUrl,
       chooseFolder: async function () {
-        var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", HOST_DIALOG_TIMEOUT_MS));
-        return result && result.ok && result.data ? result.data.path : "";
+        if (!fileDialogs) throw new Error("폴더 선택기를 사용할 수 없습니다.");
+        return fileDialogs.choose({ folder: true, title: "영상 분석 폴더 선택" })[0] || "";
       },
       chooseExportPath: chooseVideoAnalysisExportPath
     });
@@ -7627,10 +7643,6 @@
       fileUrl: localFileUrl,
       hostCall: function (name, payload) {
         return hostJsonCall(name, payload, HOST_DIALOG_TIMEOUT_MS);
-      },
-      chooseFolder: async function () {
-        var result = parseHostResult(await evalHost("PremiereAgent.chooseLibraryFolder()", HOST_DIALOG_TIMEOUT_MS));
-        return result && result.ok && result.data ? result.data.path : "";
       },
       openFolder: openFolderInExplorer
     });
@@ -10142,6 +10154,8 @@
   }
 
   async function generateAutoEditProposal() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var analysis = state.autoEditAnalysis;
     var expectedFingerprint = state.autoEditHostSnapshotFingerprint;
     var token;
@@ -10794,6 +10808,8 @@
   }
 
   async function generateFrameAiThumbnailImage() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var referenceUrl = frameAiThumbnailReferenceUrl();
     var userRequest = frameAiThumbnailUserRequest();
     var reference;
@@ -11045,6 +11061,10 @@
     });
   }
 
+  function frameAiAspectRatio() {
+    return els.frameAiAspectRatioSelect && els.frameAiAspectRatioSelect.value === "9:16" ? "9:16" : "16:9";
+  }
+
   function frameAiGenerationCount() {
     var concurrent = !!(els.frameAiConcurrentCheck && els.frameAiConcurrentCheck.checked);
     var value;
@@ -11063,6 +11083,7 @@
       return;
     }
     els.frameAiReferenceFileInput.value = "";
+    if (window.tfAgentOpenFileInput(els.frameAiReferenceFileInput)) return;
     els.frameAiReferenceFileInput.click();
   }
 
@@ -11492,6 +11513,10 @@
   function renderFrameAiPanel() {
     var source = state.frameAiSource || {};
     var generated = state.frameAiGenerated || {};
+    if (els.frameAiImagePanel) {
+      els.frameAiImagePanel.style.setProperty("--frame-ai-aspect-ratio", frameAiAspectRatio().replace(":", " / "));
+      els.frameAiImagePanel.style.setProperty("--frame-ai-preview-max-width", frameAiAspectRatio() === "9:16" ? "calc(58vh * 9 / 16)" : "calc(58vh * 16 / 9)");
+    }
     renderFrameAiPreview(els.frameAiSourcePreview, source.sourceFramePath || source.path || "");
     renderFrameAiPreview(els.frameAiGeneratedPreview, generated.outputPath || generated.path || "");
     renderFrameAiPreview(els.frameAiThumbnailGeneratedPreview, generated.outputPath || generated.path || "");
@@ -11645,6 +11670,9 @@
     }
     if (els.addFrameAiReferenceButton) {
       els.addFrameAiReferenceButton.disabled = isBusy || isGenerating;
+    }
+    if (els.frameAiAspectRatioSelect) {
+      els.frameAiAspectRatioSelect.disabled = isBusy || isGenerating;
     }
     if (els.frameAiConcurrentCheck) {
       els.frameAiConcurrentCheck.disabled = isBusy || isGenerating;
@@ -11848,6 +11876,8 @@
   }
 
   async function generateFrameAiImage() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var request = els.frameAiPromptInput ? trimText(els.frameAiPromptInput.value) : "";
     var count = frameAiGenerationCount();
     if (count > 1) {
@@ -11869,6 +11899,7 @@
   }
 
   async function runFrameAiGenerationCandidate(runner, basePayload, variantIndex, variantCount) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     var outputPath = uniqueFrameAiOutputPath();
     var responsePath = uniqueFrameAiResponsePath();
     var payload = Object.assign({}, basePayload, {
@@ -11909,6 +11940,8 @@
   }
 
   async function generateFrameAiImageBatch(userRequest, generationCount) {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var sourceFramePath;
     var runner;
     var basePayload;
@@ -11951,7 +11984,8 @@
         userRequest: userRequest,
         sequenceName: state.frameAiSource.sequenceName || "",
         playheadTime: state.frameAiSource.playheadTime,
-        referenceImages: frameAiReferencePayload()
+        referenceImages: frameAiReferencePayload(),
+        aspectRatio: frameAiAspectRatio()
       };
       setFrameAiStatus("Codex 이미지젠으로 " + generationCount + "개 결과를 동시에 생성합니다. 참고 이미지는 인물별 정체성 기준으로 적용됩니다.", false);
       updateFrameAiBatchProgress(0, generationCount);
@@ -11994,6 +12028,8 @@
   }
 
   async function generateFrameAiImageWithRequest(userRequest, requestMetadata) {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var sourceFramePath;
     var outputPath;
     var responsePath;
@@ -12051,6 +12087,7 @@
         outputPath: outputPath,
         outputDirectory: frameAiGeneratedDir(),
         referenceImages: frameAiReferencePayload(),
+        aspectRatio: requestMetadata && requestMetadata.referenceThumbnailUrl ? "16:9" : frameAiAspectRatio(),
         variantIndex: 1,
         variantCount: 1
       });
@@ -12891,6 +12928,12 @@
   }
 
   function hostJsonCall(name, payload, timeoutMs) {
+    return window.TFAgentLicenseFeatureGuard.host(name, function () {
+      return authorizedHostJsonCall(name, payload, timeoutMs);
+    });
+  }
+
+  function authorizedHostJsonCall(name, payload, timeoutMs) {
     var resolvedTimeoutMs = timeoutMs === 0 ? 0 : (timeoutMs || HOST_ACTION_TIMEOUT_MS);
     function invoke() {
       return evalHost("PremiereAgent." + name + "(" + JSON.stringify(JSON.stringify(payload || {})) + ")", resolvedTimeoutMs);
@@ -13928,6 +13971,18 @@
     var raw;
     var result;
     var shouldRefresh = false;
+    if (fileDialogs && window.cep && window.cep.fs && window.cep.fs.showOpenDialogEx) {
+      try {
+        setLibraryBusy(true);
+        var selected = fileDialogs.choose({ folder: true, title: "라이브러리 폴더 선택", directory: els.libraryFolderPathInput ? els.libraryFolderPathInput.value : "" })[0];
+        if (!selected) { setLibraryStatus("폴더 선택을 취소했습니다."); return; }
+        if (els.libraryFolderPathInput) els.libraryFolderPathInput.value = selected;
+        addLibraryFolder(selected, node.path.basename(selected));
+        await refreshLibraryAssets();
+      } catch (error) { setLibraryStatus(error.message || String(error), true); }
+      finally { setLibraryBusy(false); }
+      return;
+    }
     if (els.libraryDirectoryInput && els.libraryDirectoryInput.click) {
       try {
         els.libraryDirectoryInput.value = "";
@@ -19382,7 +19437,8 @@
     return result;
   }
 
-  function runFfmpegSilencedetect(mediaPath, thresholdDb, minDuration, sourceIn, sourceOut, cancelToken) {
+  async function runFfmpegSilencedetect(mediaPath, thresholdDb, minDuration, sourceIn, sourceOut, cancelToken) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     return new Promise(function (resolve, reject) {
       var ffmpeg;
       var args;
@@ -19847,6 +19903,12 @@
   }
 
   function updateSilenceActionAvailability() {
+    if (silenceRangeKeepController) silenceRangeKeepController.render();
+    if (els.silenceRangeList) {
+      Array.prototype.forEach.call(els.silenceRangeList.querySelectorAll("input[data-silence-range-id]"), function (check) {
+        check.disabled = !!state.silenceBusy;
+      });
+    }
     var hasRanges = !!(state.silencePreview && state.silencePreview.ranges && state.silencePreview.ranges.length);
     var removableCount = hasRanges ? selectedSilenceRanges().length : 0;
     var canScan = silenceTargetsValidatedForSelection() && selectedSilenceTargets().length > 0;
@@ -21456,6 +21518,8 @@
   }
 
   async function scanSilenceRemoval() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var payload;
     var targets;
     var selectedRange;
@@ -21911,6 +21975,9 @@
           event.stopPropagation();
         });
         check.addEventListener("change", function () {
+          if (silenceRangeKeepController) {
+            silenceRangeKeepController.setManual(this.getAttribute("data-silence-range-id"), this.checked);
+          }
           syncSilenceRangeChecks(this);
           updateRangeCheckedFromUi();
         });
@@ -22074,10 +22141,14 @@
 
   function setAllSilenceRangeChecks(checked) {
     var checks = els.silenceRangeList ? els.silenceRangeList.querySelectorAll("input[data-silence-range-id]") : [];
+    var ids = [];
     var i;
+    if (state.silenceBusy) return;
     for (i = 0; i < checks.length; i += 1) {
       checks[i].checked = !!checked;
+      ids.push(checks[i].getAttribute("data-silence-range-id"));
     }
+    if (silenceRangeKeepController) silenceRangeKeepController.setMany(ids, !!checked);
     updateRangeCheckedFromUi();
   }
 
@@ -22691,7 +22762,14 @@
     if (!els.subtitleStatus) {
       return;
     }
-    els.subtitleStatus.textContent = text;
+    els.subtitleStatus.__tfAgentRuntimeError = null;
+    if (isError && window.TFAgentI18n) {
+      window.TFAgentI18n.setRuntimeError(els.subtitleStatus, text);
+    } else {
+      els.subtitleStatus.textContent = text || "";
+    }
+    els.subtitleStatus.setAttribute("role", isError ? "alert" : "status");
+    els.subtitleStatus.setAttribute("aria-live", isError ? "assertive" : "polite");
     els.subtitleStatus.classList.toggle("error-text", !!isError);
   }
 
@@ -22840,7 +22918,8 @@
     ].join(",");
   }
 
-  function runFfmpegMulticamAudioAnalysis(request, cancelToken) {
+  async function runFfmpegMulticamAudioAnalysis(request, cancelToken) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     return new Promise(function (resolve, reject) {
       var mediaPath = request && request.mediaPath ? String(request.mediaPath) : "";
       var thresholdDb = request && request.thresholdDb !== undefined ? request.thresholdDb : SILENCE_DEFAULT_DB;
@@ -23327,7 +23406,14 @@
     if (!els.ttsStatus) {
       return;
     }
-    els.ttsStatus.textContent = text || "";
+    els.ttsStatus.__tfAgentRuntimeError = null;
+    if (isError && window.TFAgentI18n) {
+      window.TFAgentI18n.setRuntimeError(els.ttsStatus, text);
+    } else {
+      els.ttsStatus.textContent = text || "";
+    }
+    els.ttsStatus.setAttribute("role", isError ? "alert" : "status");
+    els.ttsStatus.setAttribute("aria-live", isError ? "assertive" : "polite");
     els.ttsStatus.classList.toggle("error-text", !!isError);
   }
 
@@ -24996,6 +25082,8 @@
   }
 
   async function analyzeMulticamSpeakers() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var payload;
     var raw;
     var parsed;
@@ -27074,7 +27162,7 @@
         setSubtitleStatus(subtitleInstallHint(), true);
       }
     } catch (error) {
-      state.subtitleEngine = { whisperxRunner: null };
+      state.subtitleEngine = { whisperxRunner: null, error: errorMessage(error) };
       setSubtitleEngineStatus("엔진 상태 확인 실패", true);
       setSubtitleStatus("자막 엔진 상태를 확인하지 못했습니다: " + errorMessage(error), true);
     } finally {
@@ -27426,6 +27514,7 @@
     if (state.subtitleEngine && state.subtitleEngine.whisperxRunner) {
       return state.subtitleEngine;
     }
+    if (state.subtitleEngine && state.subtitleEngine.error) { throw new Error(state.subtitleEngine.error); }
     scriptPath = subtitleInstallScriptPath();
     if (!scriptPath) {
       throw new Error("WhisperX 설치 스크립트를 찾지 못했습니다. TF agent를 다시 설치해 주세요.");
@@ -28727,6 +28816,8 @@
   }
 
   async function regenerateTtsResultSegment(resultId, segmentIndex) {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var sourceResult = ttsResultById(resultId);
     var edits;
     var payload;
@@ -29238,6 +29329,7 @@
       state.ttsEngine = engine;
       return engine;
     }
+    if (engine && engine.gpu === false) { throw new Error(engine.error); }
     scriptPath = ttsInstallScriptPath();
     if (!scriptPath) {
       throw new Error("TTS 엔진 설치 스크립트를 찾지 못했습니다. TF agent를 다시 설치해 주세요.");
@@ -29441,6 +29533,7 @@
   }
 
   async function runGpuTts(payload) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     var engine;
     var payloadPath;
     var result;
@@ -29515,6 +29608,7 @@
   }
 
   async function generateTtsWithPayload(payload, isSample) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     var adapterResult;
     var result;
     if (!payload || !trimText(payload.text)) {
@@ -29538,6 +29632,8 @@
   }
 
   async function generateRemoteTtsFromInput(retryContext) {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var provider = retryContext && retryContext.provider ? retryContext.provider : state.ttsProvider;
     var voiceId = retryContext ? retryContext.voice.id : state.ttsSelectedRemoteVoices[provider];
     var voice = retryContext ? retryContext.voice : (state.ttsRemoteCatalogs[provider] || []).find(function (item) { return item.id === voiceId; });
@@ -29600,6 +29696,7 @@
   }
 
   async function generateRemoteProviderWithExplicitSave(client, provider, voice, payload) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     try {
       return await client.generate(provider, payload);
     } catch (error) {
@@ -29679,6 +29776,8 @@
   }
 
   async function generateTtsFromInput() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var payload;
     var result;
     var progress;
@@ -29720,6 +29819,8 @@
   }
 
   async function previewTtsVoiceSample(voiceId) {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var payload;
     var voice;
     var samplePath;
@@ -32333,6 +32434,10 @@
   }
 
   function runCodexCli(runner, prompt, options) {
+    return window.TFAgentLicenseFeatureGuard.run(function () { return authorizedRunCodexCli(runner, prompt, options); });
+  }
+
+  function authorizedRunCodexCli(runner, prompt, options) {
     return new Promise(function (resolve, reject) {
       var command = runner && runner.command ? runner.command : "";
       var args = [
@@ -32648,6 +32753,8 @@
   }
 
   async function analyzeCurrentSubtitleInsights() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var result;
     var entries;
     var prompt;
@@ -33603,6 +33710,7 @@
   }
 
   async function runWhisperxWithWorker(runner, acceleration, wavPath, options, runDir) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     var progress = createSubtitleProgressPump(48, 92, "WhisperX 준비 중");
     var workerProcess = startWhisperxWorker(runner);
     var srtPath;
@@ -33700,6 +33808,7 @@
   }
 
   async function runWhisperx(wavPath, options, runDir) {
+    await window.TFAgentLicenseFeatureGuard.authorize();
     var engine = state.subtitleEngine || {};
     var runner = engine.whisperxRunner && engine.whisperxRunner.kind === "managed" ? engine.whisperxRunner : findWhisperxRunner();
     var acceleration;
@@ -33932,6 +34041,7 @@
 
   function subtitleGenerationErrorMessage(error) {
     var text = errorMessage(error);
+    if (window.TFAgentI18n && window.TFAgentI18n.runtimeIssue(text)) { return text; }
     if (/timeout|초과|응답 시간/i.test(text)) {
       return "WhisperX 처리 시간이 초과되었습니다. 다시 실행할 수 있습니다.";
     }
@@ -36162,21 +36272,22 @@
       if (typeof process !== "undefined" && process.platform === "win32") {
         command = [
           "Add-Type -AssemblyName System.Windows.Forms",
+          "$owner = New-Object System.Windows.Forms.Form",
+          "$owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.Opacity = 0",
+          "$owner.Show(); $owner.Activate()",
           "$dialog = New-Object System.Windows.Forms.SaveFileDialog",
           "$dialog.Title = '자막 SRT 저장'",
           "$dialog.InitialDirectory = " + powerShellSingleQuote(dir),
           "$dialog.FileName = " + powerShellSingleQuote(name),
           "$dialog.Filter = 'SRT 자막 (*.srt)|*.srt|모든 파일 (*.*)|*.*'",
-          "if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($dialog.FileName) }"
+          "try { if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Write($dialog.FileName) } } finally { $dialog.Dispose(); $owner.Dispose() }"
         ].join("; ");
         output = node.childProcess.execFileSync("powershell.exe", [
           "-NoProfile",
           "-STA",
-          "-ExecutionPolicy",
-          "Bypass",
           "-Command",
           command
-        ], { encoding: "utf8", windowsHide: false });
+        ], { encoding: "utf8", windowsHide: true });
         return ensureSrtExtension(trimText(output));
       }
       if (typeof process !== "undefined" && process.platform === "darwin") {
@@ -36198,6 +36309,7 @@
     var targetPath;
     if (cepFs && typeof cepFs.showSaveDialogEx === "function") {
       try {
+        window.focus();
         result = cepFs.showSaveDialogEx("자막 SRT 저장", dir, name, ["srt"], "SRT 자막");
         targetPath = subtitleDialogPath(result);
         if (targetPath) {
@@ -36210,6 +36322,7 @@
     }
     if (cepFs && typeof cepFs.showSaveDialog === "function") {
       try {
+        window.focus();
         result = cepFs.showSaveDialog("자막 SRT 저장", defaultPath, ["srt"], "SRT 자막");
         targetPath = subtitleDialogPath(result);
         if (targetPath) {
@@ -36224,6 +36337,8 @@
   }
 
   async function exportSubtitleSrt() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var result = state.subtitleResult;
     var srtText;
     var defaultDir;
@@ -36327,7 +36442,7 @@
       setSubtitleStatus("자막 백업 가져오기에 실패했습니다: 파일 선택 UI를 찾지 못했습니다.", true);
       return;
     }
-    els.subtitleBackupFileInput.click();
+    if (!window.tfAgentOpenFileInput(els.subtitleBackupFileInput)) els.subtitleBackupFileInput.click();
   }
 
   function exportSubtitleBackup() {
@@ -36407,6 +36522,8 @@
   }
 
   async function generateSubtitleFromSelection() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var options;
     var target;
     var runDir;
@@ -37091,6 +37208,8 @@
   }
 
   async function correctCurrentSubtitleWithCodex() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);
     var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);
     var cleanupFillers = !!state.subtitleCleanupFillers;
@@ -37151,6 +37270,8 @@
   }
 
   async function translateCurrentSubtitleWithCodex() {
+    try { await window.TFAgentLicenseFeatureGuard.authorize(); }
+    catch (_) { return null; }
     var language = subtitleLanguageMeta(state.subtitleTranslationLanguage);
     var entries;
     var prompt;

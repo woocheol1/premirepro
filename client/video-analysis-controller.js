@@ -1078,6 +1078,9 @@
       if (state.busy || !batchTargets.length) {
         return state;
       }
+      try { await (deps.licenseGuard || windowRef.TFAgentLicenseFeatureGuard).authorize(); }
+      catch (error) { state.status = error.message; render(); return state; }
+      if (state.busy || batchTargets.some(function (source) { return state.sources.indexOf(source) < 0; })) { return state; }
       state.runId += 1;
       runId = state.runId;
       token = runtime.createCancelToken();
@@ -1569,6 +1572,7 @@
     function wireEvents() {
       on(elements.addVideoAnalysisFilesButton, "click", function () {
         elements.videoAnalysisFileInput.value = "";
+        if (window.tfAgentOpenFileInput && window.tfAgentOpenFileInput(elements.videoAnalysisFileInput)) return;
         elements.videoAnalysisFileInput.click();
       });
       on(elements.videoAnalysisFileInput, "change", function () {

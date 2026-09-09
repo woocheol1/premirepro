@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TF agent</title>
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./settings-layout.css" />
     <link rel="stylesheet" href="./cutout.css?v=20260823-1" />
     <link rel="stylesheet" href="./button-system.css?v=20260823-1" />
     <script src="./lib/CSInterface.js"></script>
     <script defer src="./i18n.js"></script>
     <script defer src="./silence-ui-model.js"></script>
+    <script defer src="./silence-range-keep-model.js"></script>
+    <script defer src="./silence-range-keep-controller.js"></script>
+    <link rel="stylesheet" href="./silence-range-keep.css" />
     <script defer src="./media-search-model.js"></script>
     <script defer src="./sentence-clip-virtual-list.js"></script>
     <script defer src="./subtitle-ng-model.js"></script>
@@ -31,6 +35,7 @@
     <script defer src="./timeline-inventory-model.js"></script>
     <script defer src="./sequence-vault-model.js"></script>
     <script defer src="./sequence-vault-controller.js"></script>
+    <script defer src="./file-dialogs.js"></script>
     <script defer src="./lib/pdf.min.js"></script>
     <script defer src="./lib/pdf.worker.min.js"></script>
     <script defer src="./library-design-preview-model.js"></script>
@@ -62,10 +67,78 @@
     <script defer src="./zoom-template-view.js"></script>
     <script defer src="./zoom-template-ui.js"></script>
     <script defer src="./license-bridge-client.js"></script>
+    <script defer src="./license-feature-guard.js"></script>
+    <script defer src="./license-access-screen.js"></script>
     <script defer src="./license-settings.js"></script>
     <script defer src="./index.js"></script>
   </head>
-  <body>
+  <body data-license-access="locked">
+    <section id="licenseAccessScreen" class="license-access-screen" aria-labelledby="licenseAccessTitle">
+      <div class="license-access-content">
+        <header class="license-access-heading">
+          <h1 id="licenseAccessTitle" tabindex="-1">TF agent 계정 연결</h1>
+          <p>사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>
+        </header>
+        <button id="licenseStopTasksButton" type="button" hidden>진행 중인 작업 중지</button>
+        <div id="licenseAccessFormHost">
+          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="on" aria-busy="true">
+            <div class="license-settings-heading">
+              <div>
+                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>
+                <p class="settings-section-intro" data-i18n="settings.license.intro">최초 사용 시 인터넷 연결이 필요합니다. 사이트에서 만든 10분용 연결 코드로 현재 PC를 연결하세요. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>
+              </div>
+              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>
+            </div>
+
+            <div class="license-settings-card" tabindex="-1">
+              <div class="license-state-copy">
+                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>
+                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>
+              </div>
+
+              <form id="licensePairingForm" class="license-pairing-form" novalidate>
+                <label for="licensePairingCodeInput" class="field license-pairing-code-field">
+                  <span data-i18n="settings.license.pairingCode">연결 코드</span>
+                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />
+                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>
+                </label>
+                <label for="licenseDeviceNameInput" class="field license-device-name-field">
+                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>
+                  <input id="licenseDeviceNameInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />
+                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>
+                </label>
+                <div class="license-settings-actions">
+                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>
+                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>
+                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>
+                </div>
+              </form>
+
+              <dl id="licenseMetadata" class="license-metadata" hidden>
+                <div>
+                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>
+                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>
+                </div>
+                <div>
+                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>
+                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>
+                </div>
+                <div>
+                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>
+                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>
+                </div>
+              </dl>
+
+              <div class="license-web-actions">
+                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount">연결 코드 발급 · 기기 관리</button>
+              </div>
+            </div>
+
+            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>라이선스 확인이 유료 기능 실행에 적용됩니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
     <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">
       <div class="boot-card">
         <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>
@@ -113,33 +186,11 @@
               <small>WhisperX</small>
             </span>
           </button>
-          <!-- Zoom/In 탭은 현재 숨김 처리되었습니다. 기능 코드는 유지합니다. -->
-          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적을 별도 타깃의 Motion, Transform 또는 Corner Pin 키로 변환합니다.">
-            <span class="tool-nav-icon" aria-hidden="true">Mt</span>
-            <span class="tool-nav-copy">
-              <strong>마스크 모션</strong>
-              <small>추적 변환</small>
-            </span>
-          </button>
           <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">dB</span>
             <span class="tool-nav-copy">
               <strong>무음 제거</strong>
               <small>첫 기능</small>
-            </span>
-          </button>
-          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="미리 동기화된 카메라와 마이크 트랙을 분석해 화자별 영상 컷을 만듭니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">
-            <span class="tool-nav-icon" aria-hidden="true">SC</span>
-            <span class="tool-nav-copy">
-              <strong>멀티캠</strong>
-              <small>트랙 자동 전환</small>
-            </span>
-          </button>
-          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">
-            <span class="tool-nav-icon" aria-hidden="true">TTS</span>
-            <span class="tool-nav-copy">
-              <strong>TTS</strong>
-              <small>GPU 음성</small>
             </span>
           </button>
           <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">
@@ -159,6 +210,28 @@
             <span class="tool-nav-copy">
               <strong>프로젝트 미디어</strong>
               <small>탐색·필터</small>
+            </span>
+          </button>
+          <!-- Zoom/In 탭은 현재 숨김 처리되었습니다. 기능 코드는 유지합니다. -->
+          <button id="maskToMotionToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 26 일반 마스크 추적을 별도 타깃의 Motion, Transform 또는 Corner Pin 키로 변환합니다.">
+            <span class="tool-nav-icon" aria-hidden="true">Mt</span>
+            <span class="tool-nav-copy">
+              <strong>마스크 모션</strong>
+              <small>추적 변환</small>
+            </span>
+          </button>
+          <button id="multicamToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="미리 동기화된 카메라와 마이크 트랙을 분석해 화자별 영상 컷을 만듭니다." data-i18n-description="nav.multicam.description" data-i18n-nav-title="nav.multicam.title" data-i18n-nav-subtitle="nav.multicam.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">SC</span>
+            <span class="tool-nav-copy">
+              <strong>멀티캠</strong>
+              <small>트랙 자동 전환</small>
+            </span>
+          </button>
+          <button id="ttsToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="GPU 음성 엔진과 외부 제공자로 텍스트 음성을 생성합니다." data-i18n-description="nav.tts.description" data-i18n-nav-subtitle="nav.tts.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">TTS</span>
+            <span class="tool-nav-copy">
+              <strong>TTS</strong>
+              <small>GPU 음성</small>
             </span>
           </button>
           <button id="sequenceVaultToolButton" class="tool-nav-button sequence-vault-nav-button" type="button" aria-pressed="false" data-tool-description="현재 시퀀스를 포스터 프레임과 함께 보관하고 다른 프로젝트로 가져옵니다.">
@@ -238,6 +311,13 @@
                           <textarea id="frameAiPromptInput" rows="4" placeholder="예: 현재 장면을 더 영화적인 조명으로 바꾸고, 배경은 유지해줘."></textarea>
                         </label>
                         <div class="frame-ai-generate-command">
+                          <label class="field frame-ai-aspect-field" for="frameAiAspectRatioSelect">
+                            <span>이미지 비율</span>
+                            <select id="frameAiAspectRatioSelect">
+                              <option value="16:9">가로형 (16:9)</option>
+                              <option value="9:16">세로형 (9:16)</option>
+                            </select>
+                          </label>
                           <div class="frame-ai-concurrency-controls">
                             <label class="frame-ai-concurrent-toggle">
                               <input id="frameAiConcurrentCheck" type="checkbox" />
@@ -872,8 +952,8 @@
                 <div class="sequence-vault-root-control">
                   <label for="sequenceVaultRootInput">보관 위치</label>
                   <div>
-                    <input id="sequenceVaultRootInput" type="text" spellcheck="false" placeholder="보관함 폴더 경로" />
-                    <button id="chooseSequenceVaultRootButton" type="button">탐색</button>
+                    <input id="sequenceVaultRootInput" type="text" spellcheck="false" readonly placeholder="현재 프로젝트를 저장하면 자동 설정됩니다" />
+                    <button id="chooseSequenceVaultRootButton" type="button" title="프로젝트 보관 위치를 탐색기로 열기">탐색</button>
                   </div>
                 </div>
               </header>
@@ -2254,7 +2334,6 @@
                       <select id="mediaProviderFilter">
                         <option value="all">전체</option>
                         <option value="pexels">Pexels</option>
-                        <option value="unsplash">Unsplash</option>
                         <option value="pixabay">Pixabay</option>
                       </select>
                     </label>
@@ -2306,7 +2385,6 @@
                     <select id="sentenceClipProviderFilter">
                       <option value="all">전체</option>
                       <option value="pexels">Pexels</option>
-                      <option value="unsplash">Unsplash</option>
                       <option value="pixabay">Pixabay</option>
                     </select>
                   </label>
@@ -2855,7 +2933,7 @@
                         <span id="silencePreviewSummary">클립 이름을 누르면 정보가 표시됩니다.</span>
                       </div>
                       <div class="segmented-actions silence-review-actions">
-                        <button id="toggleSilenceReviewCollapsedButton" type="button" aria-expanded="false" aria-controls="silenceTargetInfo silenceRangeList">펼치기</button>
+                        <button id="toggleSilenceReviewCollapsedButton" type="button" aria-expanded="false" aria-controls="silenceRangeKeep silenceTargetInfo silenceRangeList">펼치기</button>
                         <button id="toggleSilenceListExpandedButton" class="silence-review-detail-action" type="button" aria-pressed="false">넓게 보기</button>
                         <div class="silence-context-toggles" aria-label="자막 맥락 표시" hidden>
                           <label title="무음 구간 앞의 가장 가까운 자막 표시">
@@ -2871,6 +2949,23 @@
                         <button id="keepAllSilenceRangesButton" class="silence-review-detail-action" type="button">전체 제거</button>
                       </div>
                     </div>
+                    <section id="silenceRangeKeep" class="silence-range-keep silence-review-content" aria-label="무음 범위 일괄 유지" hidden>
+                      <div class="silence-keep-heading">
+                        <strong>범위로 한 번에 유지</strong>
+                        <button id="readSilenceKeepRangeButton" class="tf-button tf-button-secondary tf-button-compact" type="button">인/아웃 읽기</button>
+                      </div>
+                      <p>Premiere에서 I/O 지정 → 읽기 → 유지. 경계에 걸친 무음도 통째로 유지합니다.</p>
+                      <p id="silenceKeepSelection" class="silence-keep-selection" aria-live="polite">아직 읽은 인/아웃 범위가 없습니다.</p>
+                      <div class="silence-keep-actions">
+                        <button id="keepSilenceInOutButton" class="tf-button tf-button-primary" type="button" disabled>이 범위 유지</button>
+                        <button id="keepSilencePlayheadButton" class="tf-button tf-button-secondary" type="button" title="현재 Premiere 재생헤드가 포함된 무음 구간 유지">현재 위치 유지</button>
+                      </div>
+                      <p id="silenceKeepStatus" class="silence-keep-status" role="status" aria-live="polite" hidden></p>
+                      <details id="silenceKeepHistory" class="silence-keep-history" hidden>
+                        <summary id="silenceKeepHistorySummary">유지한 범위 0개</summary>
+                        <div id="silenceKeepGroups" class="silence-keep-groups"></div>
+                      </details>
+                    </section>
                     <div id="silenceTargetInfo" class="silence-target-info silence-review-content empty">오디오 클립 이름을 선택하면 정보가 표시됩니다.</div>
                     <div id="silenceRangeList" class="silence-list range-list silence-review-content empty">스캔 후 유지할 구간만 체크하세요. 구간 행을 누르면 Premiere 타임라인 위치로 이동합니다.</div>
                   </section>
@@ -2890,6 +2985,7 @@
                     </div>
                     <span id="silenceScanProgressText">클립을 확인하고 무음 스캔을 시작하세요.</span>
                   </div>
+                  <div id="silenceKeepTotals" class="silence-keep-totals" aria-live="polite" hidden></div>
                   <span id="silenceCommandSummary" class="sr-only">클립을 확인하고 무음 스캔을 시작하세요.</span>
                   <p id="silenceTrackPolicyNotice" class="panel-status subtle-status sr-only">시퀀스 기준 무음 제거는 A1 오디오만 처리합니다. 선택 클립 기준은 선택한 영상과 연결 오디오만 임시 중첩에서 검증한 뒤 원본에 반영합니다.</p>
                   <p id="silenceStatus" class="panel-status silence-visible-status" role="status" aria-live="assertive">활성 시퀀스에서 오디오 클립을 선택하면 더 정확합니다.</p>
@@ -3088,14 +3184,17 @@
       </div>
 
       <div id="settingsTabList" class="settings-tabs" role="tablist" aria-label="설정 범주" data-i18n-aria-label="settings.tabs.aria">
-        <button id="settingsSetupTab" class="settings-tab-button" type="button" role="tab" aria-selected="true" aria-controls="settingsSetupPanel" tabindex="0" data-settings-tab="setup" data-i18n="settings.tabs.setup">설치 상태</button>
-        <button id="settingsGeneralTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsGeneralPanel" tabindex="-1" data-settings-tab="general" data-i18n="settings.tabs.general">기본 설정</button>
+        <button id="settingsGeneralTab" class="settings-tab-button" type="button" role="tab" aria-selected="true" aria-controls="settingsGeneralPanel" tabindex="0" data-settings-tab="general" data-i18n="settings.tabs.general">기본 설정</button>
         <button id="settingsAccountTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsAccountPanel" tabindex="-1" data-settings-tab="account" data-i18n="settings.tabs.account">계정</button>
         <button id="settingsApiTab" class="settings-tab-button" type="button" role="tab" aria-selected="false" aria-controls="settingsApiPanel" tabindex="-1" data-settings-tab="api" data-i18n="settings.tabs.api">API 연결</button>
       </div>
 
       <div class="settings-tab-content">
-        <section id="settingsSetupPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsSetupTab" data-settings-panel="setup">
+        <section id="settingsAccountPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsAccountTab" data-settings-panel="account" hidden>
+
+        </section>
+
+        <section id="settingsGeneralPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsGeneralTab" data-settings-panel="general">
       <div class="settings-section runtime-setup-settings">
         <div class="runtime-setup-heading">
           <div>
@@ -3120,68 +3219,6 @@
         </div>
         <p id="runtimeSetupDetail" class="panel-status" role="status" aria-live="polite">설정을 열면 자동으로 점검합니다. 복구는 한 번에 하나씩 순서대로 실행됩니다.</p>
       </div>
-        </section>
-
-        <section id="settingsAccountPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsAccountTab" data-settings-panel="account" hidden>
-          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="off" aria-busy="true">
-            <div class="license-settings-heading">
-              <div>
-                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>
-                <p class="settings-section-intro" data-i18n="settings.license.intro">사이트에서 만든 10분용 연결 코드로 현재 PC를 연결합니다. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>
-              </div>
-              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>
-            </div>
-
-            <div class="license-settings-card" tabindex="-1">
-              <div class="license-state-copy">
-                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>
-                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>
-              </div>
-
-              <form id="licensePairingForm" class="license-pairing-form" novalidate>
-                <label for="licensePairingCodeInput" class="field license-pairing-code-field">
-                  <span data-i18n="settings.license.pairingCode">연결 코드</span>
-                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />
-                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>
-                </label>
-                <label for="licenseDeviceNameInput" class="field license-device-name-field">
-                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>
-                  <input id="licenseDeviceNameInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />
-                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>
-                </label>
-                <div class="license-settings-actions">
-                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>
-                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>
-                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>
-                </div>
-              </form>
-
-              <dl id="licenseMetadata" class="license-metadata" hidden>
-                <div>
-                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>
-                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>
-                </div>
-                <div>
-                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>
-                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>
-                </div>
-                <div>
-                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>
-                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>
-                </div>
-              </dl>
-
-              <div class="license-web-actions">
-                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount" hidden>계정 페이지 열기</button>
-                <button id="licenseManageDevicesButton" type="button" data-i18n="settings.license.manageDevices" hidden>웹에서 기기 관리</button>
-              </div>
-            </div>
-
-            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>현재 준비 단계에서는 기존 기능을 잠그지 않습니다.</p>
-          </div>
-        </section>
-
-        <section id="settingsGeneralPanel" class="settings-tab-panel" role="tabpanel" aria-labelledby="settingsGeneralTab" data-settings-panel="general" hidden>
       <div class="settings-section settings-language-settings">
         <h3 data-i18n="settings.language.heading">인터페이스 언어</h3>
         <label class="field settings-language-field" for="uiLanguageSelect">
@@ -3226,15 +3263,6 @@
           </label>
           <div class="api-key-provider-actions">
             <button type="button" data-api-key-management="pexels" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.pexels" aria-label="Pexels API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
-          </div>
-        </div>
-        <div class="api-key-provider-row media-api-provider-row">
-          <label class="field media-key-field">
-            <span>Unsplash Access Key <small id="unsplashApiKeyMask" data-i18n-dynamic>미설정</small></span>
-            <input id="unsplashApiKeyInput" type="password" placeholder="저장된 키 유지 또는 새 키 입력" data-i18n-placeholder="settings.key.placeholder" autocomplete="off" />
-          </label>
-          <div class="api-key-provider-actions">
-            <button type="button" data-api-key-management="unsplash" data-i18n="settings.manageKey" data-i18n-aria-label="settings.manageKey.unsplash" aria-label="Unsplash API 키 발급 및 관리 페이지 열기">키 발급/관리</button>
           </div>
         </div>
         <div class="api-key-provider-row media-api-provider-row">

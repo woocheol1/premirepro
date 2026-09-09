@@ -7,6 +7,7 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
+const { LicenseError } = require("./license/license-errors");
 const { loadLicenseConfig } = require("./license/license-config");
 const { createUnconfiguredBackend, createHttpLicenseBackend } = require("./license/license-backend");
 const { createProtectedLicenseStore } = require("./license/license-store");
@@ -108,6 +109,10 @@ const handleLicenseRoute = createLicenseRouteHandler({ manager: licenseManager, 
 
 const server = http.createServer((req, res) => {
   handleRequest(req, res).catch((error) => {
+    if (error instanceof LicenseError) {
+      writeJson(res, error.status, { ok: false, error: error.code, message: error.message, status: error.license });
+      return;
+    }
     writeJson(res, 500, { error: "INTERNAL_ERROR", message: String(error && error.message ? error.message : error) });
   });
 });
@@ -116,10 +121,17 @@ server.listen(PORT, HOST, () => {
   console.log(`TF agent bridge listening on http://${HOST}:${PORT}`);
 });
 
+const licenseRefreshTimer = setInterval(() => {
+  void licenseManager.verify().catch(() => {});
+}, licenseConfig.verifyIntervalMs || 5 * 60 * 1000);
+licenseRefreshTimer.unref();
+void licenseManager.verify().catch(() => {});
+
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 function shutdown() {
+  clearInterval(licenseRefreshTimer);
   for (const run of runs.values()) {
     if (run.child && !run.ended) {
       run.cancel("bridge shutdown");
@@ -163,6 +175,7 @@ async function handleRequest(req, res) {
     writeJson(res, 200, {
       ok: true,
       service: "premiere-agent-bridge",
+      licenseProtocolVersion: 1,
       version: "0.1.0",
       pid: process.pid,
       port: PORT,
@@ -568,6 +581,7 @@ async function codexLogin(body) {
 }
 
 async function startRun(body) {
+  await licenseManager.assertAllowed();
   if (body.provider !== "codex") {
     throw new Error("Only the Codex provider is implemented in v1.");
   }
@@ -585,6 +599,7 @@ async function startRun(body) {
     throw new Error("Codex CLI is unavailable.");
   }
 
+  await licenseManager.assertAllowed();
   const runId = `run_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
   const conversationId = safeConversationId(body.conversationId || "default");
   const conversation = loadConversation(conversationId);
@@ -625,7 +640,7 @@ async function startRun(body) {
     awaitingActionResult: false,
     child: null,
     cancel(reason) {
-      if (this.ended && !this.awaitingActionResult) {
+      if (this.ended && !this.awaitingActionResult && this.status !== "running") {
         return;
       }
       this.status = "cancelled";
@@ -636,7 +651,7 @@ async function startRun(body) {
         closeClients(this);
         return;
       }
-      if (this.child) {
+      if (this.child && !this.ended) {
         killChild(this.child);
       }
     }
@@ -1119,7 +1134,7 @@ function titleFromType(type) {
   return String(type).replace(/[._-]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function finishRun(run, code, detail) {
+async function finishRun(run, code, detail) {
   if (run.ended) {
     return;
   }
@@ -1168,6 +1183,11 @@ function finishRun(run, code, detail) {
         at: new Date().toISOString()
       });
       if (output.actions.length) {
+        await licenseManager.assertAllowed();
+        if (run.status === "cancelled") {
+          emit(run, { type: "end", status: "cancelled" });
+          return;
+        }
         emit(run, { type: "action_preview", output });
         awaitActionResult(run);
         keepClientsOpen = true;
@@ -1190,6 +1210,10 @@ function finishRun(run, code, detail) {
       emit(run, { type: "end", status: "completed" });
     }
   } catch (error) {
+    if (run.status === "cancelled") {
+      emit(run, { type: "end", status: "cancelled" });
+      return;
+    }
     run.status = "failed";
     emit(run, { type: "error", message: String(error && error.message ? error.message : error) });
     emit(run, { type: "end", status: "failed" });

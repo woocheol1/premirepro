@@ -582,8 +582,9 @@ function Show-StatusTable {
   Write-Host "====================="
   foreach ($name in $status.Keys) {
     $item = $status[$name]
-    $mark = if ($item.Ready) { "OK" } else { "NEEDS SETUP" }
+    $mark = if ($item.Ready) { "OK" } elseif ($name -eq "Codex CLI" -and $item.AuthRequired) { "USER_ACTION_REQUIRED" } else { "NEEDS SETUP" }
     Write-Host ("{0,-16} {1,-12} {2}" -f $name, $mark, $item.Detail)
+    if ($name -eq "Codex CLI" -and $item.AuthRequired) { Write-Setup (Get-CodexAuthenticationNotice) }
   }
   Write-Host ""
 }
@@ -735,6 +736,14 @@ function Open-SetupLinks {
   Open-Url "https://www.nvidia.com/Download/index.aspx"
 }
 
+function Get-CodexAuthenticationNotice {
+  switch ((Get-UICulture).TwoLetterISOLanguageName) {
+    "ko" { return [regex]::Unescape("Codex CLI\ub294 \uc124\uce58\ub418\uc5b4 \uc788\uc9c0\ub9cc \ub85c\uadf8\uc778\uc774 \ud544\uc694\ud558\uac70\ub098 \ub9cc\ub8cc\ub418\uc5c8\uc2b5\ub2c8\ub2e4. \uc124\uce58 \uc624\ub958\uac00 \uc544\ub2d9\ub2c8\ub2e4. AI \uae30\ub2a5\uc744 \uc0ac\uc6a9\ud558\uae30 \uc804\uc5d0 \ud130\ubbf8\ub110\uc5d0\uc11c codex login\uc744 \uc2e4\ud589\ud574 \uc778\uc99d\ud55c \ub4a4 \ud328\ub110 \uc124\uc815\uc5d0\uc11c \uc5f0\uacb0 \uc0c1\ud0dc\ub97c \ud655\uc778\ud558\uc138\uc694. \uc778\uc99d \uc804\uc5d0\ub294 AI \uae30\ub2a5\uc744 \uc0ac\uc6a9\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4.") }
+    "ja" { return [regex]::Unescape("Codex CLI \u306f\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u6e08\u307f\u3067\u3059\u304c\u3001\u30ed\u30b0\u30a4\u30f3\u304c\u5fc5\u8981\u304b\u671f\u9650\u5207\u308c\u3067\u3059\u3002\u30a4\u30f3\u30b9\u30c8\u30fc\u30eb\u30a8\u30e9\u30fc\u3067\u306f\u3042\u308a\u307e\u305b\u3093\u3002AI \u6a5f\u80fd\u3092\u4f7f\u3046\u524d\u306b\u30bf\u30fc\u30df\u30ca\u30eb\u3067 codex login \u3092\u5b9f\u884c\u3057\u3001\u30d1\u30cd\u30eb\u8a2d\u5b9a\u3067\u63a5\u7d9a\u72b6\u614b\u3092\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u8a8d\u8a3c\u3059\u308b\u307e\u3067 AI \u6a5f\u80fd\u306f\u4f7f\u7528\u3067\u304d\u307e\u305b\u3093\u3002") }
+    default { return "Codex CLI is installed, but login is required or expired. This is not an installation error. Before using AI features, run codex login in a terminal, then check the connection in panel settings. AI features remain unavailable until authenticated." }
+  }
+}
+
 function Invoke-RequiredSetupStep {
   param(
     [string] $Name,
@@ -746,6 +755,11 @@ function Invoke-RequiredSetupStep {
   $current = & $Status
   if ($current.Ready) {
     Write-Setup "SKIP ${Name}: already ready. $($current.Detail)"
+    return
+  }
+
+  if ($Name -eq "Codex CLI" -and $current.AuthRequired) {
+    Write-Setup "USER_ACTION_REQUIRED ${Name}: $(Get-CodexAuthenticationNotice) $($current.Detail)"
     return
   }
 

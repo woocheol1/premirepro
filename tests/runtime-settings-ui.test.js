@@ -41,21 +41,23 @@ test("settings opens with one runtime health center and a serialized automatic r
   assert.match(css, /\.runtime-setup-component\[data-state="error"\]/);
 });
 
-test("Given a short settings panel, When settings are opened, Then three accessible tabs keep one settings group visible", () => {
+test("Given a short settings panel, When settings are opened, Then general settings starts with runtime status and three accessible tabs", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const css = read("client/styles.css");
 
   assert.match(html, /id="settingsTabList"[^>]*role="tablist"/);
-  for (const tab of ["setup", "general", "api"]) {
+  for (const tab of ["general", "account", "api"]) {
     assert.match(html, new RegExp(`data-settings-tab="${tab}"`));
     assert.match(html, new RegExp(`data-settings-panel="${tab}"`));
   }
-  assert.match(html, /data-settings-panel="general"[^>]*hidden/);
+  assert.doesNotMatch(html, /data-settings-panel="general"[^>]*hidden/);
+  assert.doesNotMatch(html, /id="settingsSetupTab"|id="settingsSetupPanel"/);
+  assert.match(html, /id="settingsGeneralPanel"[^>]*>\s*<div class="settings-section runtime-setup-settings">/);
   assert.match(html, /data-settings-panel="api"[^>]*hidden/);
   assert.match(js, /function setSettingsTab\(tabName, shouldFocus\)/);
   assert.match(js, /function handleSettingsTabKeydown\(event\)/);
-  assert.match(js, /function openSettingsPanel\(\)[\s\S]*setSettingsTab\("setup"/);
+  assert.match(js, /function openSettingsPanel\(\)[\s\S]*setSettingsTab\("general"/);
   assert.match(css, /\.settings-panel\s*\{[\s\S]*overflow:\s*hidden/);
   assert.match(css, /\.settings-tab-content\s*\{[\s\S]*overflow-y:\s*auto/);
   assert.match(css, /\.settings-tab-panel\[hidden\]\s*\{[\s\S]*display:\s*none/);

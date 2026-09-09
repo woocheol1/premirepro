@@ -23,24 +23,19 @@ function normalizeOptionalHttpsUrl(value) {
   return parsed ? parsed.toString() : "";
 }
 
-function positiveNumber(value, fallback) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-}
-
 function loadLicenseConfig(environment) {
   const env = environment || {};
-  const apiBaseUrl = normalizeHttpsOrigin(env.TF_LICENSE_API_BASE_URL);
+  const apiBaseUrl = "https://second.moducalc.com";
   return Object.freeze({
     productCode: "premiere-plugin",
     apiBaseUrl,
-    accountUrl: normalizeOptionalHttpsUrl(env.TF_LICENSE_ACCOUNT_URL),
-    deviceManagementUrl: normalizeOptionalHttpsUrl(env.TF_LICENSE_DEVICES_URL),
-    requestTimeoutMs: positiveNumber(env.TF_LICENSE_REQUEST_TIMEOUT_MS, 8000),
+    accountUrl: `${apiBaseUrl}/account?tab=devices`,
+    deviceManagementUrl: `${apiBaseUrl}/account?tab=devices`,
+    requestTimeoutMs: 8000,
     responseLimitBytes: 512 * 1024,
     clockRollbackToleranceMs: 5 * 60 * 1000,
-    enforcementEnabled: apiBaseUrl !== "" && env.TF_LICENSE_ENFORCEMENT === "1",
-    appVersion: String(env.TF_AGENT_VERSION || "0.1.11").trim() || "0.1.11"
+    enforcementEnabled: true,
+    appVersion: (String(env.TF_AGENT_VERSION || "0.1.11").trim() || "0.1.11").slice(0, 40)
   });
 }
 

@@ -14,7 +14,6 @@ const i18n = fs.readFileSync(path.join(root, "client", "i18n.js"), "utf8");
 
 const providers = [
   ["pexels", "https://www.pexels.com/api/key/"],
-  ["unsplash", "https://unsplash.com/oauth/applications"],
   ["pixabay", "https://pixabay.com/api/docs/"],
   ["typecast", "https://studio.typecast.ai/developers/api"],
   ["elevenlabs", "https://elevenlabs.io/app/developers/api-keys"]

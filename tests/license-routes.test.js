@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { createLicenseRouteHandler } = require("../bridge/license/license-routes");
-const { LicenseValidationError } = require("../bridge/license/license-errors");
+const { LicenseValidationError, LicenseError } = require("../bridge/license/license-errors");
 
 function createHarness(overrides) {
   const responses = [];
@@ -101,4 +101,26 @@ test("Given a typed validation failure, When pairing, Then a bounded public erro
     status: 400,
     payload: { ok: false, error: "INVALID_PAIRING_CODE", message: "연결 코드를 확인하세요." }
   });
+});
+
+test("authorization rejects unlinked work with public recovery status", async () => {
+  const status = { state: "UNLINKED", enforcementEnabled: true };
+  const harness = createHarness({ manager: { async assertAllowed() {
+    const error = new LicenseError("LicenseRequiredError", 403, "LICENSE_REQUIRED", "연결 코드로 인증하세요.");
+    error.license = status;
+    throw error;
+  } } });
+  assert.equal(await harness.handler(request("POST"), {}, url("/api/license/authorize")), true);
+  assert.equal(harness.responses[0].status, 403);
+  assert.equal(harness.responses[0].payload.error, "LICENSE_REQUIRED");
+  assert.deepEqual(harness.responses[0].payload.status, status);
+});
+
+test("authorization returns manager permission and rejects GET", async () => {
+  const status = { state: "ACTIVE_ONLINE", enforcementEnabled: true };
+  const harness = createHarness({ manager: { async assertAllowed() { return status; } } });
+  await harness.handler(request("POST"), {}, url("/api/license/authorize"));
+  assert.deepEqual(harness.responses[0], { status: 200, payload: { ok: true, status } });
+  await harness.handler(request("GET"), {}, url("/api/license/authorize"));
+  assert.equal(harness.responses[1].status, 405);
 });

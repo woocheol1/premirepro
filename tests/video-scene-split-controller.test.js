@@ -6,7 +6,7 @@ const runtimeApi = require("../client/video-analysis-runtime.js");
 const splitModel = require("../client/video-scene-split-model.js");
 const controllerApi = require("../client/video-scene-split-controller.js");
 
-function createController(runtimeOverrides) {
+function createController(runtimeOverrides, licenseGuard) {
   const hostCalls = [];
   const detectionOrder = [];
   let activeDetections = 0;
@@ -36,6 +36,7 @@ function createController(runtimeOverrides) {
     getMaximumActiveDetections: () => maximumActiveDetections,
     controller: controllerApi.create({
       model,
+      licenseGuard: licenseGuard || require("../client/license-feature-guard").create({ request: async () => ({ ok: true, status: { allowed: true, state: "ACTIVE_ONLINE" } }) }),
       splitModel,
       runtime,
       fileUrl: (value) => value,
@@ -161,9 +162,12 @@ test("one card can be inserted directly and card size follows the library step",
 test("scene detection exposes active and completed progress", async () => {
   // Given
   let releaseDetection;
+  let markStarted;
+  const detectionStarted = new Promise(resolve => { markStarted = resolve; });
   const detectionGate = new Promise((resolve) => { releaseDetection = resolve; });
   const fixture = createController({
     async detectSceneSegments() {
+      markStarted();
       await detectionGate;
       return model.createSceneSegments([2, 4], 6, 30);
     }
@@ -172,7 +176,7 @@ test("scene detection exposes active and completed progress", async () => {
 
   // When
   const detection = fixture.controller.detect();
-  await Promise.resolve();
+  await detectionStarted;
 
   // Then
   assert.equal(fixture.controller.getState().progress.phase, "detecting");
@@ -190,4 +194,32 @@ test("scene detection exposes active and completed progress", async () => {
     percent: 100,
     label: "분석 완료 · 1 / 1"
   });
+});
+
+test("denied scene detection starts no FFmpeg work and preserves prepared browsing sources", async () => {
+  let thumbnailCalls = 0;
+  const guard = require("../client/license-feature-guard").create({ request: async () => ({ ok: true, status: { allowed: false, state: "REVOKED" } }) });
+  const fixture = createController({ async ensureSceneThumbnails() { thumbnailCalls++; return []; } }, guard);
+  await fixture.controller.addSource({ path: "C:/media/source.mp4", name: "source.mp4", size: 10, modifiedAt: 20 });
+  assert.equal(fixture.controller.getState().sources[0].state, "ready");
+  const result = await fixture.controller.detect();
+  assert.deepEqual(result, []);
+  assert.deepEqual(fixture.detectionOrder, []);
+  assert.equal(thumbnailCalls, 0);
+  assert.equal(fixture.controller.getState().sources[0].state, "ready");
+  assert.match(fixture.controller.getState().error, /계정/);
+});
+
+test("concurrent detect requests authorize only one scene detection batch", async () => {
+  let resolveAuthorization;
+  let authorizations = 0;
+  const guard = { authorize() { authorizations++; return new Promise(resolve => { resolveAuthorization = resolve; }); } };
+  const fixture = createController({}, guard);
+  await fixture.controller.addSource({ path: "C:/media/source.mp4", name: "source.mp4", size: 10, modifiedAt: 20 });
+  const first = fixture.controller.detect();
+  await fixture.controller.detect();
+  assert.equal(authorizations, 1);
+  resolveAuthorization();
+  await first;
+  assert.equal(fixture.detectionOrder.length, 1);
 });

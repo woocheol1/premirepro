@@ -4,6 +4,7 @@ const { LicenseError } = require("./license-errors");
 
 const ROUTES = Object.freeze({
   "/api/license/status": "GET",
+  "/api/license/authorize": "POST",
   "/api/license/pair": "POST",
   "/api/license/verify": "POST",
   "/api/license/disconnect": "POST"
@@ -36,13 +37,17 @@ function createLicenseRouteHandler(options) {
         status = await manager.pair(body && body.pairingCode, body && body.deviceName);
       } else if (pathname === "/api/license/verify") {
         status = await manager.verify();
+      } else if (pathname === "/api/license/authorize") {
+        status = await manager.assertAllowed();
       } else {
         status = await manager.disconnect();
       }
       writeJson(res, 200, { ok: true, status });
     } catch (error) {
       if (error instanceof LicenseError) {
-        writeJson(res, error.status, { ok: false, error: error.code, message: error.message });
+        const payload = { ok: false, error: error.code, message: error.message };
+        if (error.license) payload.status = error.license;
+        writeJson(res, error.status, payload);
       } else {
         writeJson(res, 500, {
           ok: false,

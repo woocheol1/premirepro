@@ -2729,7 +2729,7 @@ test("library source folders activate before scanning and refresh after chooser 
   assert.match(refreshFn[0], /await waitForLibraryUiPaint\(\)[\s\S]*?scanLibraryFolder/);
 });
 
-test("user-driven folder chooser waits for the user instead of expiring", () => {
+test("vault opens its automatic folder and library prefers the CEP picker", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const sequenceVaultInit = js.match(/function initializeSequenceVault\(\)[\s\S]*?\n  function openSequenceVaultWorkflow/);
   const libraryChooser = js.match(/async function chooseLibraryFolder\(\)[\s\S]*?\n  async function handleLibraryDirectoryInput/);
@@ -2737,7 +2737,9 @@ test("user-driven folder chooser waits for the user instead of expiring", () => 
   assert.ok(sequenceVaultInit, "sequence vault initialization is missing");
   assert.ok(libraryChooser, "library folder chooser is missing");
   assert.match(js, /var HOST_DIALOG_TIMEOUT_MS\s*=\s*0;/);
-  assert.match(sequenceVaultInit[0], /evalHost\("PremiereAgent\.chooseLibraryFolder\(\)",\s*HOST_DIALOG_TIMEOUT_MS\)/);
+  assert.doesNotMatch(sequenceVaultInit[0], /chooseLibraryFolder/);
+  assert.match(sequenceVaultInit[0], /openFolder:\s*openFolderInExplorer/);
+  assert.match(libraryChooser[0], /fileDialogs\.choose\(\{ folder: true/);
   assert.match(libraryChooser[0], /evalHost\("PremiereAgent\.chooseLibraryFolder\(\)",\s*HOST_DIALOG_TIMEOUT_MS\)/);
 });
 
@@ -5636,7 +5638,7 @@ test("photo media results persist card and list layouts with a shared size slide
   assert.match(js, /function loadMediaDisplaySettings\(\)/);
   assert.match(js, /function saveMediaDisplaySettings\(\)/);
   assert.match(js, /function setMediaLayoutMode\(mode\)/);
-  assert.match(js, /function updateMediaCardSize\(\)/);
+  assert.match(js, /function updateMediaCardSize\(event\)/);
   assert.match(js, /applyMediaOrientationLayout\(grid,[\s\S]*?state\.mediaOrientation/);
   assert.match(js, /grid\.style\.setProperty\("--media-list-thumb-height"/);
   assert.match(css, /\.media-display-footer\s*\{/);
@@ -5728,7 +5730,7 @@ test("settings panel omits silence defaults and exposes masked provider API key 
   assert.ok(settingsMatch, "settings panel is missing");
   assert.doesNotMatch(settingsMatch[0], /defaultSilence|saveFeatureDefaultsButton|resetFeatureDefaultsButton/);
   assert.match(html, /id="pexelsApiKeyInput"[^>]+type="password"/);
-  assert.match(html, /id="unsplashApiKeyInput"[^>]+type="password"/);
+  assert.doesNotMatch(html, /id="unsplashApiKeyInput"/);
   assert.match(html, /id="pixabayApiKeyInput"[^>]+type="password"/);
   assert.match(html, /id="saveMediaApiKeysButton"/);
   assert.match(html, /id="clearMediaApiKeysButton"/);

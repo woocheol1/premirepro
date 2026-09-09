@@ -31,6 +31,10 @@ class FakeSession:
     def __init__(self, model_name: str, sam_mask: Image.Image | None = None) -> None:
         self.model_name = model_name
         self.sam_mask = sam_mask
+        self.inner_session = self
+
+    def get_providers(self) -> list[str]:
+        return ["CPUExecutionProvider"]
 
     def predict(self, image: Image.Image, **_kwargs: str) -> list[Image.Image]:
         if self.sam_mask is not None:
@@ -293,6 +297,27 @@ class CutoutPrecisionModuleTests(unittest.TestCase):
             "totalDurationMs",
         ):
             self.assertIn(field, report)
+
+    def test_report_uses_bound_cpu_when_cuda_is_advertised(self) -> None:
+        # Given a CUDA-capable runtime whose actual model bound only to CPU.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            fixture = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+            ImageDraw.Draw(fixture).rectangle((4, 4, 12, 12), fill=(180, 120, 80, 255))
+            fixture.save(source)
+            with (
+                patch.object(WORKER, "create_session", return_value=FakeSession("u2net")),
+                patch.object(WORKER, "remove", side_effect=lambda image, **kwargs: image),
+                patch("client.cutout_engine.ort.get_device", return_value="GPU"),
+                patch("client.cutout_engine.ort.get_available_providers", return_value=["CUDAExecutionProvider", "CPUExecutionProvider"]),
+            ):
+                # When processing succeeds using the bound session.
+                report = WORKER.process_image(source, root / "out.png", None, root / "models", quality_mode="fast", selection_mode="automatic")
+        # Then successful CPU work is reported with its GPU fallback.
+        self.assertEqual(report["executionProvider"], "CPUExecutionProvider")
+        self.assertTrue(report["gpuFallback"])
+        self.assertEqual(report["gpuFallbackReason"], "CUDAExecutionProvider was requested, but the model session bound to CPUExecutionProvider.")
 
     def test_worker_status_and_install_are_individual_model_aware(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

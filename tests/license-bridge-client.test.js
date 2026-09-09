@@ -71,3 +71,18 @@ test("Given a pairing command, When sent, Then the code is in the bounded POST b
   assert.equal(calls[1].path.includes("PAIR-CODE"), false);
   assert.deepEqual(calls[1].body, { pairingCode: "PAIR-CODE", deviceName: "편집실 PC" });
 });
+
+test("missing installed Bridge returns actionable installation failure without exposing a local path", async () => {
+  const client = createClient({
+    readToken: () => null,
+    requestJson: async () => { throw new Error("must not request without Bridge"); },
+    startBridge: () => { const error = new Error("Cannot find module C:/private/bridge/server.js"); error.code = "MODULE_NOT_FOUND"; throw error; },
+    delay: async () => {}
+  });
+  await assert.rejects(client.ready(), error => {
+    assert.equal(error.code, "LICENSE_BRIDGE_MISSING");
+    assert.match(error.message, /설치/);
+    assert.doesNotMatch(error.message, /private|server\.js/);
+    return true;
+  });
+});

@@ -1,0 +1,92 @@
+.silence-review-block,
+.silence-review-block.has-ranges {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.silence-review-block.has-ranges {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.silence-range-keep {
+  display: grid;
+  gap: var(--tf-button-space-3);
+  padding: var(--tf-button-space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--tf-button-radius-panel);
+  background: var(--surface-2);
+  min-width: 0;
+  font-size: var(--tf-button-font-control);
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.silence-range-keep[hidden],
+.silence-range-keep [hidden],
+.silence-keep-totals[hidden] {
+  display: none;
+}
+.silence-keep-heading,
+.silence-keep-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tf-button-space-2);
+}
+.silence-keep-heading {
+  justify-content: space-between;
+}
+.silence-keep-heading strong {
+  color: var(--text);
+}
+.silence-range-keep p {
+  margin: 0;
+  color: var(--muted);
+}
+.silence-range-keep .silence-keep-selection {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.silence-keep-actions button {
+  flex: 1 1 auto;
+}
+.silence-range-keep .silence-keep-status {
+  color: var(--green);
+}
+.silence-range-keep .silence-keep-status.is-error {
+  color: var(--danger);
+}
+.silence-keep-history {
+  border-top: 1px solid var(--line);
+  padding-top: var(--tf-button-space-2);
+  min-width: 0;
+}
+.silence-keep-history summary {
+  cursor: pointer;
+  color: var(--text);
+  padding-block: var(--tf-button-space-1);
+}
+.silence-keep-history summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.silence-keep-groups {
+  display: grid;
+  gap: var(--tf-button-space-2);
+  max-height: calc(var(--tf-button-height) * 4);
+  overflow-y: auto;
+  margin-top: var(--tf-button-space-2);
+}
+.silence-keep-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tf-button-space-2);
+  font-variant-numeric: tabular-nums;
+}
+.silence-keep-totals {
+  color: var(--text);
+  font-size: var(--tf-button-font-control);
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.silence-review-block.silence-review-collapsed {
+  grid-template-rows: auto;
+}

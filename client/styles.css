@@ -2396,12 +2396,23 @@ html[lang="ja"] .section-heading span {
   font-weight: 800;
 }
 
+.frame-ai-aspect-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
 .frame-ai-preview-shell {
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: var(--frame-ai-aspect-ratio, 16 / 9);
+  max-width: var(--frame-ai-preview-max-width, 100%);
+  justify-self: center;
   border: 1px dashed var(--line-strong);
   border-radius: 7px;
   background: #111314;
@@ -2422,6 +2433,10 @@ html[lang="ja"] .section-heading span {
 }
 
 .frame-ai-preview {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -2429,8 +2444,7 @@ html[lang="ja"] .section-heading span {
 }
 
 .frame-ai-generated-shell {
-  aspect-ratio: auto;
-  min-height: 160px;
+  aspect-ratio: var(--frame-ai-aspect-ratio, 16 / 9);
 }
 
 .frame-ai-generated-shell.has-image {
@@ -2439,8 +2453,8 @@ html[lang="ja"] .section-heading span {
 
 .frame-ai-generated-shell .frame-ai-preview {
   width: 100%;
-  height: auto;
-  max-height: min(58vh, 720px);
+  height: 100%;
+  max-height: 100%;
   object-fit: contain;
 }
 
@@ -24954,3 +24968,21 @@ input[type="checkbox"] {
     transition-duration: 0ms;
   }
 }
+
+#subtitleStatus,
+#ttsStatus,
+#cutoutStatus {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+/* Access starts locked in HTML so application controls never flash before verification. */
+body[data-license-access="locked"] > :not(#licenseAccessScreen) { display: none !important; }
+.license-access-screen[hidden] { display: none !important; }
+.license-access-screen { position: fixed; inset: 0; overflow-y: auto; padding: 12px; background: var(--bg); }
+.license-access-content { width: 100%; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.license-access-heading { display: grid; gap: 12px; padding: 12px 0; }
+.license-access-heading h1 { margin: 0; color: var(--text); font-size: 16px; }
+.license-access-heading p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+.license-access-screen .license-web-actions { grid-row: 1; display: grid; }
+.license-access-screen .license-settings-section { min-width: 0; padding: 0; border: 0; }

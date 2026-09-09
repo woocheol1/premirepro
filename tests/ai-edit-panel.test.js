@@ -561,7 +561,7 @@ test("auto edit tab uses an active-snapshot bounded planner and verified structu
   const autoEditIndex = html.indexOf('id="autoEditToolButton"');
   const silenceIndex = html.indexOf('id="silenceToolButton"');
   const autoEditDetailEnd = html.indexOf('id="utilityDetail"', autoEditIndex);
-  const autoEditMarkup = html.slice(autoEditIndex, autoEditDetailEnd);
+  const autoEditMarkup = html.slice(html.indexOf('id="autoEditDetail"'), autoEditDetailEnd);
   const modelLoaderIndex = html.indexOf('src="./auto-edit-model.js"');
   const plannerLoaderIndex = html.indexOf('src="./auto-edit-planner.js"');
   const transactionLoaderIndex = html.indexOf('src="./auto-edit-transaction.js"');

@@ -379,7 +379,7 @@ function makeSandbox(referenceText, runnerMode, behavior) {
     subtitleNgModel,
     __behavior: behavior,
     __capture: capture,
-    window: { TFAgentSubtitleReferenceModel: referenceAnalyzer },
+    window: { TFAgentSubtitleReferenceModel: referenceAnalyzer, TFAgentLicenseFeatureGuard: require("../client/license-feature-guard").create({ request: async () => ({ ok: true, status: { allowed: true, state: "ACTIVE_ONLINE" } }) }) },
     runnerMode,
     runner
   };

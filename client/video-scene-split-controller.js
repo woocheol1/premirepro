@@ -88,6 +88,13 @@
       targets = state.sources.filter(function (source) { return !!source.metadata; });
       if (!targets.length) return [];
       busy = true;
+      try { await (deps.licenseGuard || deps.window.TFAgentLicenseFeatureGuard).authorize(); }
+      catch (error) {
+        busy = false;
+        state.error = error.message || String(error);
+        render();
+        return [];
+      }
       token = runtime.createCancelToken();
       state.error = "";
       state.status = String(targets.length) + "개 원본을 순차 분석합니다.";

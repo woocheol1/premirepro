@@ -45,8 +45,7 @@ function createHarness(request) {
     "licenseLastVerifiedAt",
     "licenseOfflineGraceEndsAt",
     "licenseSettingsStatus",
-    "licenseOpenAccountButton",
-    "licenseManageDevicesButton"
+    "licenseOpenAccountButton"
   ];
   const elements = Object.fromEntries(ids.map(id => [id, createElement()]));
   const windowListeners = {};
@@ -87,13 +86,13 @@ test("Given three supported locales, When account UI copy is registered, Then ev
   assert.equal((i18n.match(/["']settings\.license\.state\.BACKEND_UNCONFIGURED["']\s*:/g) || []).length, 3);
 });
 
-test("Given initial settings load, When the backend is not configured, Then the prepared state is rendered without locking features", async () => {
+test("Given initial settings load, When the backend is unavailable, Then enforcement stays on while account recovery is available", async () => {
   const harness = createHarness(async () => ({
     ok: true,
     status: {
       state: "BACKEND_UNCONFIGURED",
       backendConfigured: false,
-      enforcementEnabled: false,
+      enforcementEnabled: true,
       deviceName: "Windows Premiere PC",
       message: "라이선스 서버 연결을 준비 중입니다."
     }
@@ -104,7 +103,7 @@ test("Given initial settings load, When the backend is not configured, Then the 
   assert.equal(harness.elements.licenseSettingsRoot.dataset.state, "BACKEND_UNCONFIGURED");
   assert.equal(harness.elements.licenseStateMessage.textContent, "라이선스 서버 연결을 준비 중입니다.");
   assert.equal(harness.elements.licensePairButton.disabled, false);
-  assert.equal(harness.elements.licenseSettingsRoot.dataset.enforcement, "off");
+  assert.equal(harness.elements.licenseSettingsRoot.dataset.enforcement, "on");
 });
 
 test("Given a pairing code, When submitted, Then it is cleared and only the bridge request result is rendered", async () => {
@@ -112,14 +111,14 @@ test("Given a pairing code, When submitted, Then it is cleared and only the brid
   const harness = createHarness(async (pathname, options) => {
     calls.push({ pathname, options });
     if (pathname === "/api/license/status") {
-      return { ok: true, status: { state: "UNLINKED", backendConfigured: true, enforcementEnabled: false } };
+      return { ok: true, status: { state: "UNLINKED", allowed: false, backendConfigured: true, enforcementEnabled: true } };
     }
     return {
       ok: true,
       status: {
         state: "ACTIVE_ONLINE",
         backendConfigured: true,
-        enforcementEnabled: false,
+        enforcementEnabled: true,
         deviceName: "회사 편집실",
         expiresAt: "2026-12-31T23:59:59.999Z",
         lastVerifiedAt: "2026-08-29T00:00:00.000Z",
@@ -155,4 +154,19 @@ test("Given account settings styles, When the panel narrows, Then controls stack
   assert.match(styles, /\.license-pairing-form\[hidden\]\s*\{[^}]*display:\s*none/);
   assert.match(styles, /data-state="ACTIVE_ONLINE"[\s\S]*#licensePairButton[\s\S]*display:\s*none/);
   assert.match(styles, /@media (?:screen and )?\(max-width:\s*620px\)[\s\S]*\.license-settings-actions\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+});
+
+test("service failure renders a locked state while preserving web recovery links", async () => {
+  let fail = false;
+  const harness = createHarness(async () => {
+    if (fail) throw new Error("bridge unavailable");
+    return { ok: true, status: { state: "ACTIVE_ONLINE", enforcementEnabled: true, allowed: true, accountUrl: "https://example.test/account", deviceManagementUrl: "https://example.test/devices" } };
+  });
+  await harness.controller.initialize();
+  fail = true;
+  const status = await harness.controller.verify();
+  assert.equal(status.allowed, false);
+  assert.equal(harness.elements.licenseSettingsRoot.dataset.enforcement, "on");
+  assert.equal(harness.elements.licenseStateTitle.textContent, "확인 실패");
+  assert.equal(harness.elements.licenseOpenAccountButton.hidden, false);
 });

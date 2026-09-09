@@ -42,16 +42,16 @@ test("sequence vault explains both save modes and exposes staged save progress",
   assert.match(design, /Sequence Vault.*7단계/);
 });
 
-test("sequence vault Browse reports its pending dialog and compact layout removes the hard catalog floor", () => {
+test("sequence vault Browse opens its project folder and compact layout removes the hard catalog floor", () => {
   const controller = read("client/sequence-vault-controller.js");
   const css = read("client/styles.css");
-  const chooseRoot = controller.match(/async function chooseRoot\(\)[\s\S]*?\n    function applyTypedRoot/);
+  const chooseRoot = controller.match(/function chooseRoot\(\)[\s\S]*?\n    function addFolder/);
   const compact = css.match(/@media \(max-width: 640px\) \{[\s\S]*?\n\}/);
 
   assert.ok(chooseRoot, "sequence vault Browse handler is missing");
   assert.ok(compact, "sequence vault compact breakpoint is missing");
-  assert.match(chooseRoot[0], /setStatus\("보관 위치 선택 창을 열었습니다\. 폴더를 선택하면 자동으로 연결됩니다\."\)[\s\S]*?await deps\.chooseFolder\(\)/);
-  assert.match(chooseRoot[0], /setBusy\(true\)[\s\S]*?finally\s*\{[\s\S]*?setBusy\(false\)/);
+  assert.match(chooseRoot[0], /deps\.openFolder\(state\.root, setStatus\)/);
+  assert.doesNotMatch(chooseRoot[0], /chooseFolder|setBusy\(true\)/);
   assert.match(compact[0], /\.sequence-vault-workspace\s*\{[\s\S]*?grid-template-rows:\s*auto;[\s\S]*?grid-auto-rows:\s*auto;/);
 });
 

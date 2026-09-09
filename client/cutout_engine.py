@@ -82,6 +82,8 @@ class CutoutReport(TypedDict, total=False):
     selectionModel: str
     refinementModel: str
     executionProvider: str
+    gpuFallback: bool
+    gpuFallbackReason: str
     cropExpansions: int
     fullImageFallbacks: int
     alphaMattingApplied: bool
@@ -112,17 +114,6 @@ def parse_selection_mode(value: str) -> SelectionMode:
 
 def _elapsed_ms(started_at: float) -> int:
     return max(0, round((perf_counter() - started_at) * 1000))
-
-
-def _provider_name() -> str:
-    available = ort.get_available_providers()
-    if ort.get_device() == "GPU" and "CUDAExecutionProvider" in available:
-        return "CUDAExecutionProvider"
-    if "ROCMExecutionProvider" in available:
-        return "ROCMExecutionProvider"
-    if "OpenVINOExecutionProvider" in available:
-        return "OpenVINOExecutionProvider"
-    return "CPUExecutionProvider"
 
 
 def _remove(image: Image.Image, session: BaseSession, remove_background: RemoveBackground) -> Image.Image:
@@ -343,6 +334,12 @@ def process_image(
         current_stage = "verification"
         writer.update("verification", 96, "RGBA 결과를 검증하고 있습니다.")
         started = perf_counter()
+        execution_provider = refinement_session.inner_session.get_providers()[0]
+        gpu_fallback = (
+            execution_provider == "CPUExecutionProvider"
+            and ort.get_device() == "GPU"
+            and "CUDAExecutionProvider" in ort.get_available_providers()
+        )
         report = _alpha_report(output_path, result)
         report.update({
             "model": refinement_name,
@@ -355,7 +352,9 @@ def process_image(
             "selectionMode": selection_mode,
             "selectionModel": "sam" if sam_session is not None else ("u2net-components" if selection_mode == "brush" else "automatic"),
             "refinementModel": refinement_name,
-            "executionProvider": _provider_name(),
+            "executionProvider": execution_provider,
+            "gpuFallback": gpu_fallback,
+            "gpuFallbackReason": "CUDAExecutionProvider was requested, but the model session bound to CPUExecutionProvider." if gpu_fallback else "",
             "cropExpansions": crop_expansions,
             "fullImageFallbacks": full_image_fallbacks,
             "alphaMattingApplied": matting_applied,

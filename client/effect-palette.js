@@ -480,6 +480,12 @@
   }
 
   function hostJsonCall(name, payload, timeoutMs) {
+    return window.TFAgentLicenseFeatureGuard.host(name, function () {
+      return authorizedHostJsonCall(name, payload, timeoutMs);
+    });
+  }
+
+  function authorizedHostJsonCall(name, payload, timeoutMs) {
     var openerCall = openerHostJsonCall(name, payload, timeoutMs);
     if (openerCall) {
       return Promise.resolve(openerCall);

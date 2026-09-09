@@ -23,7 +23,7 @@ test("media search model exposes browser global when CEP Node module exists", ()
 });
 
 test("provider support matrix excludes unsupported media types", () => {
-  assert.deepEqual(media.mediaProvidersForType("photo", "all"), ["pexels", "unsplash", "pixabay"]);
+  assert.deepEqual(media.mediaProvidersForType("photo", "all"), ["pexels", "pixabay"]);
   assert.deepEqual(media.mediaProvidersForType("video", "all"), ["pexels", "pixabay"]);
   assert.deepEqual(media.mediaProvidersForType("gif", "all"), ["pixabay"]);
   assert.deepEqual(media.mediaProvidersForType("sticker", "all"), ["pixabay"]);
@@ -33,7 +33,7 @@ test("provider support matrix excludes unsupported media types", () => {
 
 test("provider maximum page sizes match the official one-request limits", () => {
   assert.equal(media.providerMaxPerPage("pexels"), 80);
-  assert.equal(media.providerMaxPerPage("unsplash"), 30);
+  assert.equal(media.providerMaxPerPage("unsplash"), 0);
   assert.equal(media.providerMaxPerPage("pixabay"), 200);
 });
 
@@ -48,8 +48,8 @@ test("portrait and landscape requests use each provider's documented orientation
     orientation: "portrait",
     apiKeys,
   });
-  const unsplashLandscape = media.buildProviderRequest({
-    provider: "unsplash",
+  const pexelsLandscape = media.buildProviderRequest({
+    provider: "pexels",
     mediaType: "photo",
     query: "wide city",
     page: 1,
@@ -77,7 +77,7 @@ test("portrait and landscape requests use each provider's documented orientation
   });
 
   assert.match(pexelsPortrait.url, /[?&]orientation=portrait(?:&|$)/);
-  assert.match(unsplashLandscape.url, /[?&]orientation=landscape(?:&|$)/);
+  assert.match(pexelsLandscape.url, /[?&]orientation=landscape(?:&|$)/);
   assert.match(pixabayPortrait.url, /[?&]orientation=vertical(?:&|$)/);
   assert.doesNotMatch(pixabayVideo.url, /[?&]orientation=/);
   assert.deepEqual(media.filterMediaResultsByOrientation([
@@ -90,11 +90,9 @@ test("portrait and landscape requests use each provider's documented orientation
 test("maximum provider requests carry each provider's documented page size", () => {
   const keys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
   const pexels = media.buildProviderRequest({ provider: "pexels", mediaType: "video", query: "여행용 샴푸 소분", page: 1, perPage: media.providerMaxPerPage("pexels"), apiKeys: keys });
-  const unsplash = media.buildProviderRequest({ provider: "unsplash", mediaType: "photo", query: "여행용 샴푸 소분", page: 1, perPage: media.providerMaxPerPage("unsplash"), apiKeys: keys });
   const pixabay = media.buildProviderRequest({ provider: "pixabay", mediaType: "video", query: "여행용 샴푸 소분", page: 1, perPage: media.providerMaxPerPage("pixabay"), apiKeys: keys });
 
   assert.match(pexels.url, /per_page=80/);
-  assert.match(unsplash.url, /per_page=30/);
   assert.match(pixabay.url, /per_page=200/);
 });
 
@@ -102,15 +100,12 @@ test("provider requests use documented endpoints and omit unsupported sources", 
   const keys = { pexels: "px-key", unsplash: "un-key", pixabay: "pb-key" };
   const pexelsPhoto = media.buildProviderRequest({ provider: "pexels", mediaType: "photo", query: "city lights", page: 2, perPage: 12, apiKeys: keys });
   const pexelsVideo = media.buildProviderRequest({ provider: "pexels", mediaType: "video", query: "city lights", page: 1, perPage: 12, apiKeys: keys });
-  const unsplashPhoto = media.buildProviderRequest({ provider: "unsplash", mediaType: "photo", query: "city lights", page: 1, perPage: 12, apiKeys: keys });
   const pixabayGif = media.buildProviderRequest({ provider: "pixabay", mediaType: "gif", query: "city lights", page: 1, perPage: 12, apiKeys: keys });
 
   assert.match(pexelsPhoto.url, /^https:\/\/api\.pexels\.com\/v1\/search\?/);
   assert.match(pexelsVideo.url, /^https:\/\/api\.pexels\.com\/v1\/videos\/search\?/);
   assert.match(pexelsVideo.url, /locale=ko-KR/);
   assert.equal(pexelsPhoto.headers.Authorization, "px-key");
-  assert.match(unsplashPhoto.url, /^https:\/\/api\.unsplash\.com\/search\/photos\?/);
-  assert.equal(unsplashPhoto.headers.Authorization, "Client-ID un-key");
   assert.match(pixabayGif.url, /^https:\/\/pixabay\.com\/api\/videos\/\?/);
   assert.match(pixabayGif.url, /lang=ko/);
   assert.match(pixabayGif.url, /video_type=animation/);
@@ -162,22 +157,6 @@ test("normalizers return common media result shape", () => {
     },
     alt: "desk photo"
   });
-  const unsplashPhoto = media.normalizeUnsplashPhoto({
-    id: "abc",
-    width: 2400,
-    height: 1600,
-    alt_description: "workspace",
-    urls: {
-      thumb: "https://images.unsplash.com/thumb.jpg",
-      regular: "https://images.unsplash.com/regular.jpg",
-      full: "https://images.unsplash.com/full.jpg"
-    },
-    links: {
-      html: "https://unsplash.com/photos/abc",
-      download_location: "https://api.unsplash.com/photos/abc/download"
-    },
-    user: { name: "Grace", links: { html: "https://unsplash.com/@grace" } }
-  });
   const pixabayVideo = media.normalizePixabayVideo({
     id: 77,
     pageURL: "https://pixabay.com/videos/id-77/",
@@ -193,7 +172,7 @@ test("normalizers return common media result shape", () => {
     }
   });
 
-  for (const item of [pexelsPhoto, unsplashPhoto, pixabayVideo]) {
+  for (const item of [pexelsPhoto, pixabayVideo]) {
     assert.ok(item.id);
     assert.ok(item.provider);
     assert.ok(item.author);
@@ -467,4 +446,25 @@ test("media archive items can be removed by card identity without affecting othe
   assert.deepEqual(removed.items.map((item) => item.archiveId), ["pexels:photo:photo-2"]);
   assert.equal(missing.removed, false);
   assert.deepEqual(missing.items, removed.items);
+});
+
+test("retired provider keys and saved searches normalize to the supported providers", () => {
+  assert.deepEqual(media.normalizeMediaApiKeys({ pexels: " px ", unsplash: "retired", pixabay: " pb " }), { pexels: "px", pixabay: "pb" });
+  const storage = media.normalizeMediaSearchStorage({
+    providerFilter: "unsplash", query: "forest", results: [
+      { id: "retired", provider: "unsplash", mediaType: "photo" },
+      { id: "kept", provider: "pexels", mediaType: "photo" }
+    ]
+  });
+  const snapshot = media.mediaSearchSnapshot(storage, storage.activeProjectKey, "photo");
+  assert.equal(snapshot.providerFilter, "all");
+  assert.deepEqual(snapshot.results.map(item => item.id), ["kept"]);
+  assert.equal(snapshot.refreshRequired, true);
+  assert.throws(() => media.buildProviderRequest({ provider: "unsplash", mediaType: "photo", query: "forest", apiKeys: { unsplash: "retired" } }), /지원하지/);
+});
+
+test("retired archive sources are hidden without deleting saved metadata", () => {
+  const items = [{ id: "old", provider: "unsplash", mediaType: "photo" }, { id: "active", provider: "pixabay", mediaType: "photo" }];
+  assert.equal(media.normalizeMediaArchiveItems(items).length, 2);
+  assert.deepEqual(media.filterMediaArchiveItems(items, "photo").map(item => item.id), ["active"]);
 });

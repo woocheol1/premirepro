@@ -85,3 +85,40 @@ test("Given Windows DPAPI CurrentUser, When a session is stored, Then it round-t
   assert.equal(onDisk.includes("sessionToken"), false);
   assert.equal(JSON.parse(onDisk).scope, "CurrentUser");
 });
+
+function fakeProtectionProcess() {
+  const { EventEmitter } = require("node:events");
+  const child = new EventEmitter();
+  child.stdin = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin.end = () => {};
+  child.kills = 0;
+  child.kill = () => { child.kills++; child.emit("close", 1); };
+  return child;
+}
+
+test("Given a hung DPAPI process, When its deadline passes, Then storage rejects and terminates the child", async context => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const child = fakeProtectionProcess();
+  const file = path.join(os.tmpdir(), `tf-license-hung-${process.pid}.json`);
+  const store = createProtectedLicenseStore({ file, platform: "win32", spawn: () => child });
+  const rejected = assert.rejects(store.write(sampleRecord("private-sentinel")), LicenseStorageError);
+  context.mock.timers.tick(10000);
+  await rejected;
+  assert.equal(child.kills, 1);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test("Given a closed DPAPI stdin, When EPIPE arrives, Then storage fails without unhandled errors or plaintext", async () => {
+  const child = fakeProtectionProcess();
+  const file = path.join(os.tmpdir(), `tf-license-epipe-${process.pid}.json`);
+  const store = createProtectedLicenseStore({ file, platform: "win32", spawn: () => child });
+  const rejected = assert.rejects(store.write(sampleRecord("private-sentinel")), error =>
+    error instanceof LicenseStorageError && !error.message.includes("private-sentinel"));
+  child.stdin.emit("error", Object.assign(new Error("private-sentinel"), { code: "EPIPE" }));
+  await rejected;
+  child.emit("error", new Error("late error"));
+  assert.equal(child.kills, 1);
+  assert.equal(fs.existsSync(file), false);
+});

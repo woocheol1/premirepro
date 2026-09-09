@@ -6,6 +6,8 @@
 })(typeof window !== "undefined" ? window : globalThis, function (root) {
   "use strict";
 
+  var ACCOUNT_URL = "https://second.moducalc.com/account?tab=devices";
+
   var STATE_LABELS = Object.freeze({
     BOOTING: "확인 중",
     BACKEND_UNCONFIGURED: "서버 준비 중",
@@ -84,8 +86,7 @@
         "licenseLastVerifiedAt",
         "licenseOfflineGraceEndsAt",
         "licenseSettingsStatus",
-        "licenseOpenAccountButton",
-        "licenseManageDevicesButton"
+        "licenseOpenAccountButton"
       ].forEach(function (id) { elements[id] = element(id); });
     }
 
@@ -107,7 +108,10 @@
       var value = status && typeof status === "object" ? status : { state: "SERVICE_ERROR" };
       var state = STATE_LABELS[value.state] ? value.state : "SERVICE_ERROR";
       var connected = state === "ACTIVE_ONLINE" || state === "ACTIVE_OFFLINE";
+      var becameLocked = !connected &&
+        (!currentStatus || currentStatus.state !== state);
       currentStatus = value;
+      if (root.TFAgentLicenseAccessScreen) { root.TFAgentLicenseAccessScreen.render(value); }
       if (elements.licenseSettingsRoot) {
         elements.licenseSettingsRoot.dataset.state = state;
         elements.licenseSettingsRoot.dataset.enforcement = value.enforcementEnabled === true ? "on" : "off";
@@ -118,7 +122,7 @@
       }
       if (elements.licenseStateTitle) { elements.licenseStateTitle.textContent = stateLabel(state); }
       if (elements.licenseStateMessage) {
-        elements.licenseStateMessage.textContent = translate(
+        elements.licenseStateMessage.textContent = value.state === "SERVICE_ERROR" && value.message ? value.message : translate(
           "settings.license.message." + state,
           value.message || (state === "BACKEND_UNCONFIGURED" ? "라이선스 서버 연결을 준비 중입니다." : "라이선스 상태를 확인하세요.")
         );
@@ -131,25 +135,31 @@
       if (elements.licenseExpiresAt) { elements.licenseExpiresAt.textContent = formatDate(value.expiresAt); }
       if (elements.licenseLastVerifiedAt) { elements.licenseLastVerifiedAt.textContent = formatDate(value.lastVerifiedAt); }
       if (elements.licenseOfflineGraceEndsAt) { elements.licenseOfflineGraceEndsAt.textContent = formatDate(value.offlineGraceEndsAt); }
-      if (elements.licenseRefreshButton) { elements.licenseRefreshButton.hidden = !value.backendConfigured; }
+      if (elements.licenseRefreshButton) { elements.licenseRefreshButton.hidden = false; }
       if (elements.licenseDisconnectButton) { elements.licenseDisconnectButton.hidden = !connected; }
-      if (elements.licenseOpenAccountButton) { elements.licenseOpenAccountButton.hidden = !value.accountUrl; }
-      if (elements.licenseManageDevicesButton) { elements.licenseManageDevicesButton.hidden = !value.deviceManagementUrl; }
+      if (elements.licenseOpenAccountButton) { elements.licenseOpenAccountButton.hidden = false; }
       if (elements.licenseSettingsStatus) {
         elements.licenseSettingsStatus.textContent = value.enforcementEnabled === true
           ? translate("settings.license.enforcement.on", "라이선스 확인이 유료 기능 실행에 적용됩니다.")
-          : translate("settings.license.enforcement.off", "현재 준비 단계에서는 기존 기능을 잠그지 않습니다.");
+          : "계정 인증을 완료하면 편집 도구를 사용할 수 있습니다.";
       }
       setBusy(busy);
+      if (becameLocked && root && root.dispatchEvent && root.CustomEvent) {
+        root.dispatchEvent(new root.CustomEvent("tf-agent:license-required", { detail: value }));
+      }
       return value;
     }
 
     function statusFromError(error) {
+      if (error && error.licenseStatus) { return error.licenseStatus; }
       var code = error && error.code ? error.code : "LICENSE_SERVICE_ERROR";
       return {
         state: code === "LICENSE_BACKEND_UNCONFIGURED" ? "BACKEND_UNCONFIGURED" : "SERVICE_ERROR",
         backendConfigured: code !== "LICENSE_BACKEND_UNCONFIGURED",
-        enforcementEnabled: false,
+        enforcementEnabled: true,
+        allowed: false,
+        accountUrl: currentStatus && currentStatus.accountUrl,
+        deviceManagementUrl: currentStatus && currentStatus.deviceManagementUrl,
         message: error && error.message ? error.message : "라이선스 상태를 확인하지 못했습니다."
       };
     }
@@ -165,6 +175,7 @@
     }
 
     async function pair() {
+      if (busy) { return null; }
       var code = elements.licensePairingCodeInput ? elements.licensePairingCodeInput.value.trim() : "";
       var deviceName = elements.licenseDeviceNameInput ? elements.licenseDeviceNameInput.value.trim() : "";
       if (!code) {
@@ -190,6 +201,7 @@
     }
 
     async function verify() {
+      if (busy) { return currentStatus; }
       setBusy(true);
       try {
         var response = await request("/api/license/verify", { method: "POST" });
@@ -199,7 +211,8 @@
     }
 
     async function disconnect() {
-      if (confirmRef && !confirmRef(translate("settings.license.disconnectConfirm", "이 PC의 저장된 연결을 해제할까요?"))) {
+      if (busy) { return null; }
+      if (confirmRef && !confirmRef(translate("settings.license.disconnectConfirm", "이 PC의 저장된 연결을 해제할까요? 웹의 등록 기기는 유지됩니다. 기기 슬롯을 비우려면 웹에서 기기 관리를 사용하세요."))) {
         return null;
       }
       setBusy(true);
@@ -225,12 +238,10 @@
         bind(elements.licenseRefreshButton, "click", function () { void verify(); });
         bind(elements.licenseDisconnectButton, "click", function () { void disconnect(); });
         bind(elements.licenseOpenAccountButton, "click", function () {
-          if (currentStatus && currentStatus.accountUrl) { openExternal(currentStatus.accountUrl); }
-        });
-        bind(elements.licenseManageDevicesButton, "click", function () {
-          if (currentStatus && currentStatus.deviceManagementUrl) { openExternal(currentStatus.deviceManagementUrl); }
+          openExternal(ACCOUNT_URL);
         });
         addWindowListener("tf-agent:settings-opened", function () { void loadStatus(); });
+        addWindowListener("tf-agent:license-status", function (event) { if (event.detail) { render(event.detail); } });
         addWindowListener("tf-agent-locale-change", function () { if (currentStatus) { render(currentStatus); } });
       }
       return loadStatus();
@@ -240,11 +251,12 @@
   }
 
   function autoInitialize() {
-    createController({ document: root.document }).initialize();
+    var controller = createController({ document: root.document });
+    controller.initialize().then(function () { void controller.verify(); });
   }
 
   if (root && root.document) {
-    if (root.document.readyState === "loading") { root.document.addEventListener("DOMContentLoaded", autoInitialize); }
+    if (root.document.readyState !== "complete") { root.document.addEventListener("DOMContentLoaded", function () { root.setTimeout(autoInitialize, 0); }); }
     else { autoInitialize(); }
   }
 

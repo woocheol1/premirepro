@@ -1,0 +1,91 @@
+/* Settings stays at most 410px wide, even in a wide Premiere workspace. */
+.settings-panel .api-key-provider-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-panel .api-key-provider-actions {
+  flex-wrap: wrap;
+}
+
+.settings-panel .api-key-provider-actions > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.settings-panel .media-key-field > span,
+.settings-panel .tts-api-key-meta {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.settings-panel .media-key-field input,
+.settings-panel .settings-header > div,
+.settings-panel .runtime-setup-heading > div {
+  min-width: 0;
+}
+
+.settings-panel .license-settings-heading,
+.settings-panel .runtime-setup-heading {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.settings-panel .license-settings-heading > div,
+.settings-panel .runtime-setup-heading > div {
+  flex: 0 1 auto;
+}
+
+.settings-panel .license-pairing-form,
+.settings-panel .license-settings-actions,
+.settings-panel .license-web-actions {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-panel .license-state-badge {
+  align-self: flex-start;
+}
+
+.settings-panel .runtime-setup-component {
+  flex-wrap: wrap;
+}
+
+.settings-panel .runtime-setup-component > *,
+.settings-panel .runtime-setup-summary {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.settings-panel .settings-tab-button {
+  height: auto;
+  min-height: 34px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.settings-panel .button-row {
+  flex-wrap: wrap;
+}
+
+.settings-panel .settings-section button {
+  max-width: 100%;
+  height: auto;
+  min-height: 38px;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.settings-panel .settings-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.license-web-actions > button:only-child {
+  grid-column: 1 / -1;
+}

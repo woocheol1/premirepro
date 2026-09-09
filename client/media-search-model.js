@@ -11,7 +11,7 @@
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
 
-  var PROVIDERS = ["pexels", "unsplash", "pixabay"];
+  var PROVIDERS = ["pexels", "pixabay"];
   var MEDIA_TYPES = ["photo", "video", "gif", "sticker"];
   var MEDIA_ORIENTATIONS = ["all", "landscape", "portrait"];
   var MEDIA_PROJECT_BIN_NAME = "TF agent Media";
@@ -21,7 +21,6 @@
   var MEDIA_ARCHIVE_FILE_NAME = "archive.json";
   var PROVIDER_LABELS = {
     pexels: "Pexels",
-    unsplash: "Unsplash",
     pixabay: "Pixabay"
   };
   var MEDIA_TYPE_LABELS = {
@@ -36,14 +35,13 @@
     portrait: "세로형"
   };
   var SUPPORT_MATRIX = {
-    photo: ["pexels", "unsplash", "pixabay"],
+    photo: ["pexels", "pixabay"],
     video: ["pexels", "pixabay"],
     gif: ["pixabay"],
     sticker: ["pixabay"]
   };
   var PROVIDER_MAX_PER_PAGE = {
     pexels: 80,
-    unsplash: 30,
     pixabay: 200
   };
 
@@ -91,7 +89,6 @@
     keys = keys || {};
     return {
       pexels: String(keys.pexels || "").trim(),
-      unsplash: String(keys.unsplash || "").trim(),
       pixabay: String(keys.pixabay || "").trim()
     };
   }
@@ -114,9 +111,6 @@
 
   function clampPerPage(provider, value) {
     var count = Math.round(Number(value) || 18);
-    if (provider === "unsplash") {
-      return Math.max(1, Math.min(30, count));
-    }
     if (provider === "pixabay") {
       return Math.max(3, Math.min(200, count));
     }
@@ -171,14 +165,6 @@
         ? "https://api.pexels.com/v1/videos/search?" + queryString(params)
         : "https://api.pexels.com/v1/search?" + queryString(params);
       return { provider: source, mediaType: type, method: "GET", url: url, headers: { Authorization: keys.pexels } };
-    }
-    if (source === "unsplash") {
-      params = { query: search, page: requestPage, per_page: requestPerPage };
-      if (orientation !== "all") {
-        params.orientation = orientation;
-      }
-      url = "https://api.unsplash.com/search/photos?" + queryString(params);
-      return { provider: source, mediaType: type, method: "GET", url: url, headers: { Authorization: "Client-ID " + keys.unsplash } };
     }
     params = {
       key: keys.pixabay,
@@ -243,10 +229,6 @@
     if (source === "pexels") {
       items = payload.photos || [];
       return items.map(normalizePexelsPhoto).filter(Boolean);
-    }
-    if (source === "unsplash") {
-      items = payload.results || [];
-      return items.map(normalizeUnsplashPhoto).filter(Boolean);
     }
     if (source === "pixabay" && (type === "video" || type === "gif")) {
       items = payload.hits || [];
@@ -338,31 +320,6 @@
   function choosePexelsVideoPicture(video) {
     var pictures = video && video.video_pictures ? video.video_pictures : [];
     return pictures.length && pictures[0].picture ? pictures[0].picture : video && video.image ? video.image : "";
-  }
-
-  function normalizeUnsplashPhoto(photo) {
-    var urls = photo && photo.urls ? photo.urls : {};
-    var links = photo && photo.links ? photo.links : {};
-    var user = photo && photo.user ? photo.user : {};
-    if (!photo || !photo.id || !(urls.full || urls.regular || urls.small || urls.thumb)) {
-      return null;
-    }
-    return {
-      id: "unsplash-photo-" + String(photo.id),
-      provider: "unsplash",
-      mediaType: "photo",
-      title: photo.alt_description || photo.description || "Unsplash photo " + String(photo.id),
-      author: user.name || user.username || "Unsplash",
-      width: numberValue(photo.width),
-      height: numberValue(photo.height),
-      thumbnailUrl: urls.thumb || urls.small || urls.regular || urls.full,
-      previewUrl: urls.regular || urls.small || urls.full,
-      downloadUrl: urls.full || urls.raw || urls.regular || urls.small,
-      downloadTrackUrl: links.download_location || "",
-      sourceUrl: links.html || "",
-      attribution: attributionText("unsplash", user.name || user.username || ""),
-      authorUrl: user.links && user.links.html ? user.links.html : ""
-    };
   }
 
   function normalizePixabayImage(hit, mediaType) {
@@ -643,11 +600,14 @@
     var source = snapshot || {};
     var type = normalizeMediaType(source.mediaType || source.type || "photo");
     var sourceResults = Array.isArray(source.results) ? source.results.filter(Boolean).map(clonePlainObject) : [];
-    var results = sourceResults;
+    var results = sourceResults.filter(function (result) {
+      return PROVIDERS.indexOf(normalizeProvider(result.provider)) >= 0;
+    });
     var normalized;
-    var refreshRequired = !!source.refreshRequired;
+    var retiredResults = results.length !== sourceResults.length;
+    var refreshRequired = !!source.refreshRequired || retiredResults;
     if (type === "gif") {
-      results = sourceResults.filter(mediaResultHasSeekablePreview);
+      results = results.filter(mediaResultHasSeekablePreview);
       refreshRequired = refreshRequired || results.length !== sourceResults.length;
     }
     if (type === "sticker") {
@@ -662,8 +622,8 @@
       orientation: normalizeMediaOrientation(source.orientation || "landscape"),
       page: clampPage(source.page || 1),
       results: results,
-      statusText: String(source.statusText || ""),
-      statusError: !!source.statusError
+      statusText: retiredResults ? "" : String(source.statusText || ""),
+      statusError: retiredResults ? false : !!source.statusError
     };
     if (refreshRequired) {
       normalized.refreshRequired = true;
@@ -856,7 +816,7 @@
   function filterMediaArchiveItems(items, mediaType) {
     var type = normalizeMediaType(mediaType || "photo");
     return normalizeMediaArchiveItems(items).filter(function (item) {
-      return item.mediaType === type;
+      return item.mediaType === type && PROVIDERS.indexOf(item.provider) >= 0;
     });
   }
 
@@ -891,7 +851,6 @@
     filterMediaResultsByOrientation: filterMediaResultsByOrientation,
     normalizePexelsPhoto: normalizePexelsPhoto,
     normalizePexelsVideo: normalizePexelsVideo,
-    normalizeUnsplashPhoto: normalizeUnsplashPhoto,
     normalizePixabayImage: normalizePixabayImage,
     normalizePixabayVideo: normalizePixabayVideo,
     mediaThumbnailUrls: mediaThumbnailUrls,

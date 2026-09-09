@@ -31,7 +31,15 @@
         token = readToken();
         if (token) { return await health(token); }
       } catch (_) {}
-      startBridge();
+      try { await startBridge(); }
+      catch (cause) {
+        var missing = cause && cause.code === "MODULE_NOT_FOUND";
+        var failure = new Error(missing
+          ? "인증 서비스 파일이 설치되지 않았습니다. TF agent를 최신 버전으로 다시 설치하세요."
+          : "인증 서비스를 시작하지 못했습니다. Premiere를 완전히 종료한 뒤 다시 실행하세요.");
+        failure.code = missing ? "LICENSE_BRIDGE_MISSING" : "LICENSE_BRIDGE_START_FAILED";
+        throw failure;
+      }
       for (var attempt = 0; attempt < 30; attempt += 1) {
         try {
           token = readToken();
@@ -118,13 +126,15 @@
               var error = new Error(payload.message || "라이선스 요청에 실패했습니다.");
               error.code = payload.error || "LICENSE_SERVICE_ERROR";
               error.status = response.statusCode;
+              error.licenseStatus = payload.status;
+              if (response.statusCode === 404) { error.message = "TF agent를 다시 시작하여 라이선스 서비스를 업데이트하세요."; }
               reject(error);
               return;
             }
             resolve(payload);
           });
         });
-        req.setTimeout(5000, function () {
+        req.setTimeout(30000, function () {
           req.destroy();
           reject(new Error("로컬 라이선스 서비스 연결 시간이 초과되었습니다."));
         });

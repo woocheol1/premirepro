@@ -37,7 +37,11 @@
     }
 
     function setStatus(message, error) {
-      els.cutoutStatus.textContent = message;
+      els.cutoutStatus.__tfAgentRuntimeError = null;
+      if (root.TFAgentI18n) { root.TFAgentI18n.setRuntimeError(els.cutoutStatus, message); }
+      else { els.cutoutStatus.textContent = message; }
+      els.cutoutStatus.setAttribute("role", error ? "alert" : "status");
+      els.cutoutStatus.setAttribute("aria-live", error ? "assertive" : "polite");
       els.cutoutStatus.classList.toggle("error", !!error);
     }
 
@@ -264,6 +268,9 @@
         return;
       }
       if (!canRun()) return;
+      try { await root.TFAgentLicenseFeatureGuard.authorize(); }
+      catch (error) { setStatus(error.message, true); return; }
+      if (busy || !canRun()) { return; }
       cancelRequested = false;
       cancelToken = null;
       setBusy(true);
@@ -312,7 +319,7 @@
         setProgress({ version: 1, stage: "complete", percent: 100, selectionMode: selectionMode, message: "누끼 PNG 생성과 알파 검증이 완료되었습니다." });
         setStage("process", "complete", "누끼 처리 완료");
         setStage("alpha", "complete", "RGBA 알파 채널 검증 완료");
-        setStatus("누끼 PNG 생성과 알파 검증이 완료되었습니다.");
+        setStatus(report.gpuFallbackReason ? "GPU fallback: " + report.gpuFallbackReason : "누끼 PNG 생성과 알파 검증이 완료되었습니다.");
       } catch (error) {
         if (cancelRequested) {
           setProgress({ version: 1, stage: "cancelled", percent: lastProgressPercent, selectionMode: selectionMode, message: "누끼 작업을 취소했습니다." });
@@ -340,7 +347,10 @@
     function init() {
       ids.forEach(function (id) { els[id] = doc.getElementById(id); });
       if (!els.utilityCutoutPanel) return null;
-      els.chooseCutoutFileButton.addEventListener("click", function () { els.cutoutFileInput.click(); });
+      els.chooseCutoutFileButton.addEventListener("click", function () {
+        if (window.tfAgentOpenFileInput && window.tfAgentOpenFileInput(els.cutoutFileInput)) return;
+        els.cutoutFileInput.click();
+      });
       els.captureCutoutFrameButton.addEventListener("click", captureCurrentFrame);
       els.cutoutFileInput.addEventListener("change", function () { if (this.files && this.files[0]) selectSource(this.files[0].path || this.files[0].name); });
       ["dragenter", "dragover"].forEach(function (name) { els.cutoutDropZone.addEventListener(name, function (event) { event.preventDefault(); this.classList.add("dragging"); }); });

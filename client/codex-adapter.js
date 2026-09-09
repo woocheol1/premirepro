@@ -366,12 +366,13 @@
       referenceThumbnailCandidates: cleanStringArray(options && options.referenceThumbnailCandidates),
       referenceThumbnailDownloadError: String(options && options.referenceThumbnailDownloadError ? options.referenceThumbnailDownloadError : ""),
       referenceImages: cleanReferenceImages(options && options.referenceImages),
+      aspectRatio: options && options.aspectRatio === "9:16" ? "9:16" : "16:9",
       variantIndex: Number(options && options.variantIndex ? options.variantIndex : 1),
       variantCount: Number(options && options.variantCount ? options.variantCount : 1)
     };
     var lines = [
       "You are running in Codex CLI for the Premiere Pro CEP extension TF agent.",
-      "Use imagegen2 to edit the provided source frame image. Do not create a placeholder, copy, or empty file.",
+      "Use imagegen2 to create exactly one edited " + payload.aspectRatio + " PNG from the provided source frame image. Recompose or extend the scene to fit this ratio; do not stretch the subject or add letterboxing. Do not create a placeholder, copy, or empty file.",
       "Primary creative direction (apply this strongly): " + JSON.stringify(payload.userRequest),
       "Use the source frame at payload.sourceFramePath as the visual base and edit target; create a new image and leave the source unchanged."
     ];
@@ -415,6 +416,7 @@
       referenceThumbnailCandidates: cleanStringArray(options && options.referenceThumbnailCandidates),
       referenceThumbnailDownloadError: String(options && options.referenceThumbnailDownloadError ? options.referenceThumbnailDownloadError : ""),
       referenceImages: cleanReferenceImages(options && options.referenceImages),
+      aspectRatio: options && options.aspectRatio === "9:16" ? "9:16" : "16:9",
       variantIndex: Number(options && options.variantIndex ? options.variantIndex : 1),
       variantCount: Number(options && options.variantCount ? options.variantCount : 1)
     };
@@ -424,7 +426,7 @@
     var payload = imagegenPayload(options || {});
     var lines = [
       "You are running in Codex app-server for the Premiere Pro CEP extension TF agent.",
-      "Use the built-in image_generation capability to create exactly one edited 16:9 PNG from the attached local source frame.",
+      "Use the built-in image_generation capability to create exactly one edited " + payload.aspectRatio + " PNG from the attached local source frame. Recompose or extend the scene to fit this ratio; do not stretch the subject or add letterboxing.",
       "Primary creative direction (apply this strongly): " + JSON.stringify(payload.userRequest),
       "Use input image 1, the source frame, as the visual base and edit target; create a new image and leave the source unchanged.",
       "Do not use shell commands, direct OpenAI APIs, provider credentials, placeholder files, copied files, or empty files.",

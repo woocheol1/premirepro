@@ -24,6 +24,14 @@ WORKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(WORKER)
 
 
+class CpuSession:
+    def __init__(self) -> None:
+        self.inner_session = self
+
+    def get_providers(self) -> list[str]:
+        return ["CPUExecutionProvider"]
+
+
 @final
 class CutoutWorkerSelectionTests(unittest.TestCase):
     removed: Image.Image
@@ -80,7 +88,7 @@ class CutoutWorkerSelectionTests(unittest.TestCase):
             alpha_boxes: list[tuple[int, int, int, int] | None] = []
 
             with (
-                patch.object(WORKER, "create_session", return_value=None),
+                patch.object(WORKER, "create_session", return_value=CpuSession()),
                 patch.object(
                     WORKER,
                     "remove",
@@ -150,7 +158,7 @@ class CutoutWorkerSelectionTests(unittest.TestCase):
             )
 
             with (
-                patch.object(WORKER, "create_session", return_value=None),
+                patch.object(WORKER, "create_session", return_value=CpuSession()),
                 patch.object(
                     WORKER,
                     "remove",

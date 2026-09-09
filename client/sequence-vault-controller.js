@@ -6,7 +6,6 @@
 }(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  var ROOT_STORAGE_KEY = "premiereAgent.sequenceVaultRoot";
   var VIEW_STORAGE_KEY = "premiereAgent.sequenceVaultView";
   var DEFAULT_COLLECTION = "기본 보관함";
   var MANIFEST_NAME = "manifest.json";
@@ -71,17 +70,19 @@
       return process.platform === "win32" ? resolved.toLowerCase() : resolved;
     }
 
-    function defaultRoot() {
-      var base;
-      if (!fs || !path) return "";
-      if (typeof process !== "undefined" && process.platform === "win32" && process.env && process.env.LOCALAPPDATA) {
-        base = path.join(process.env.LOCALAPPDATA, "TFAgent");
-      } else if (typeof process !== "undefined" && process.platform === "darwin") {
-        base = path.join(require("os").homedir(), "Library", "Application Support", "TFAgent");
-      } else {
-        base = path.join(require("os").homedir(), ".local", "share", "TFAgent");
+    function connectProjectRoot(context) {
+      var projectPath = text(context && context.projectPath);
+      if (!projectPath || !path.isAbsolute(projectPath)) {
+        throw new Error("시퀀스를 저장하기 전에 현재 Premiere 프로젝트를 먼저 저장해 주세요.");
       }
-      return path.join(base, "sequence-vault");
+      var next = path.dirname(projectPath);
+      if (pathKey(next) !== (state.root ? pathKey(state.root) : "")) {
+        state.collection = "all";
+        state.selectedId = "";
+        state.currentPosterPath = "";
+        state.packages = [];
+      }
+      ensureRoot(next);
     }
 
     function setStatus(message, isError) {
@@ -149,25 +150,22 @@
     }
 
     function ensureRoot(value) {
-      var next = text(value || state.root || defaultRoot());
+      var next = text(value || state.root);
       if (!fs || !path) throw new Error("CEP Node 파일 시스템 연동을 사용할 수 없습니다.");
       if (!next || !path.isAbsolute(next)) throw new Error("보관 위치는 절대 경로여야 합니다.");
       fs.mkdirSync(next, { recursive: true });
       state.root = path.resolve(next);
       if (els.sequenceVaultRootInput) els.sequenceVaultRootInput.value = state.root;
-      try { localStorage.setItem(ROOT_STORAGE_KEY, state.root); } catch (_) {}
       return state.root;
     }
 
     function loadSettings() {
-      var storedRoot = "";
       var storedView = "";
       try {
-        storedRoot = localStorage.getItem(ROOT_STORAGE_KEY) || "";
         storedView = localStorage.getItem(VIEW_STORAGE_KEY) || "";
       } catch (_) {}
       state.view = storedView === "list" ? "list" : "card";
-      ensureRoot(storedRoot || defaultRoot());
+      if (els.sequenceVaultRootInput) els.sequenceVaultRootInput.readOnly = true;
     }
 
     function resolvePackageFile(packagePath, relativePath) {
@@ -251,7 +249,12 @@
       var posterPath;
       var projectStat;
       var i;
-      ensureRoot(state.root);
+      if (!state.root) {
+        state.packages = [];
+        state.collections = [];
+        render();
+        return [];
+      }
       scanDirectory(state.root, 0, manifests);
       for (i = 0; i < manifests.length; i += 1) {
         try {
@@ -515,11 +518,18 @@
       try {
         if (!silent) setStatus("현재 Premiere 시퀀스를 확인하는 중입니다.");
         state.context = await hostData("getSequenceVaultContext", {});
+        connectProjectRoot(state.context);
+        scanPackages();
         renderContext();
         if (!silent) setStatus("현재 시퀀스를 저장할 준비가 되었습니다.");
         return state.context;
       } catch (error) {
         state.context = null;
+        state.root = "";
+        state.currentPosterPath = "";
+        state.selectedId = "";
+        if (els.sequenceVaultRootInput) els.sequenceVaultRootInput.value = "";
+        scanPackages();
         renderContext();
         setStatus(error.message || String(error), true);
         return null;
@@ -577,7 +587,8 @@
         }
         context = await hostData("getSequenceVaultContext", {});
         state.context = context;
-        setSaveProgress(2, "보관 폴더 준비", "‘" + context.sequence.name + "’ 저장용 임시 폴더를 만들고 있습니다.");
+        connectProjectRoot(context);
+        setSaveProgress(2, "보관 폴더 준비", "‘" + context.sequence.name + "’ 저장 폴더를 프로젝트 위치에 만들고 있습니다.");
         await waitForProgressPaint();
         collection = state.collection === "all" ? DEFAULT_COLLECTION : state.collection;
         collectionPath = path.join(ensureRoot(state.root), model.safeSegment(collection, DEFAULT_COLLECTION));
@@ -585,8 +596,8 @@
         packageId = "seq-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000000).toString(36);
         baseName = model.safeSegment(context.sequence.name, "Sequence") + "-" + timestamp();
         finalPath = path.join(collectionPath, baseName);
-        stagingPath = finalPath + ".partial";
-        if (fs.existsSync(finalPath) || fs.existsSync(stagingPath)) throw new Error("같은 이름의 패키지가 이미 있습니다. 1초 뒤 다시 시도해 주세요.");
+        stagingPath = finalPath;
+        if (fs.existsSync(finalPath) || fs.existsSync(finalPath + ".partial")) throw new Error("같은 이름의 패키지가 이미 있습니다. 1초 뒤 다시 시도해 주세요.");
         fs.mkdirSync(stagingPath, { recursive: false });
         posterSeconds = selectedPosterSeconds(context);
         setSaveProgress(3, "포스터 프레임 저장", "선택한 타임코드의 포스터 이미지를 생성하고 있습니다.");
@@ -622,7 +633,7 @@
             height: context.sequence.height
           }
         });
-        setSaveProgress(6, "패키지 마무리", "검증 정보와 포스터 경로를 기록한 뒤 임시 폴더를 정식 보관함 항목으로 바꾸고 있습니다.");
+        setSaveProgress(6, "패키지 마무리", "검증 정보와 포스터 경로를 기록해 저장 완료 항목으로 등록하고 있습니다.");
         await waitForProgressPaint();
         manifest = {
           format: model.FORMAT,
@@ -660,7 +671,6 @@
         manifestTemp = path.join(stagingPath, MANIFEST_NAME + ".tmp");
         fs.writeFileSync(manifestTemp, JSON.stringify(manifest, null, 2), "utf8");
         fs.renameSync(manifestTemp, path.join(stagingPath, MANIFEST_NAME));
-        fs.renameSync(stagingPath, finalPath);
         state.currentPosterPath = path.join(finalPath, manifest.poster.path);
         state.selectedId = packageId;
         scanPackages();
@@ -668,7 +678,7 @@
         setStatus("‘" + context.sequence.name + "’ 시퀀스를 " + collection + "에 저장했습니다.");
       } catch (error) {
         setSaveProgress(state.saveProgressStep || 1, "저장 중단", error.message || String(error), true);
-        setStatus("시퀀스 저장 실패: " + (error.message || String(error)) + " 완료되지 않은 임시 폴더는 보관함 목록에 표시되지 않습니다.", true);
+        setStatus("시퀀스 저장 실패: " + (error.message || String(error)) + " 완료되지 않은 저장 폴더는 보관함 목록에 표시되지 않습니다.", true);
       } finally {
         setBusy(false);
         render();
@@ -749,37 +759,12 @@
       }
     }
 
-    async function chooseRoot() {
-      var selected;
+    function chooseRoot() {
+      if (state.busy) return;
       try {
-        setBusy(true);
-        if (typeof deps.chooseFolder !== "function") throw new Error("폴더 선택기를 사용할 수 없습니다.");
-        setStatus("보관 위치 선택 창을 열었습니다. 폴더를 선택하면 자동으로 연결됩니다.");
-        selected = await deps.chooseFolder();
-        if (!selected) {
-          setStatus("보관 위치 선택을 취소했습니다.");
-          return;
-        }
-        ensureRoot(selected);
-        state.collection = "all";
-        state.selectedId = "";
-        scanPackages();
-        setStatus("보관 위치를 변경했습니다.");
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-      } finally {
-        setBusy(false);
-        render();
-      }
-    }
-
-    function applyTypedRoot() {
-      try {
-        ensureRoot(els.sequenceVaultRootInput ? els.sequenceVaultRootInput.value : "");
-        state.collection = "all";
-        state.selectedId = "";
-        scanPackages();
-        setStatus("보관 위치를 연결했습니다.");
+        if (!state.root) throw new Error("현재 Premiere 프로젝트를 저장한 뒤 정보를 새로고침해 주세요.");
+        if (typeof deps.openFolder !== "function") throw new Error("보관 폴더 열기를 사용할 수 없습니다.");
+        deps.openFolder(state.root, setStatus);
       } catch (error) {
         setStatus(error.message || String(error), true);
       }
@@ -803,8 +788,6 @@
     function wire() {
       var searchComposing = false;
       on(els.chooseSequenceVaultRootButton, "click", chooseRoot);
-      on(els.sequenceVaultRootInput, "change", applyTypedRoot);
-      on(els.sequenceVaultRootInput, "keydown", function (event) { if (event.key === "Enter") applyTypedRoot(); });
       on(els.refreshSequenceVaultContextButton, "click", function () { refreshContext(false); });
       on(els.refreshSequenceVaultButton, "click", function () { scanPackages(); setStatus("보관함 목록을 새로고침했습니다."); });
       on(els.saveSequenceVaultButton, "click", saveCurrentSequence);
@@ -871,7 +854,6 @@
 
     async function open() {
       if (!init()) return;
-      scanPackages();
       await refreshContext(true);
       render();
     }
