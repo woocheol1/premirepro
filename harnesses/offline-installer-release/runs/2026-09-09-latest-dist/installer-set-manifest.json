@@ -1,0 +1,34 @@
+﻿{
+    "schemaVersion":  1,
+    "version":  "0.1.11",
+    "runtimePackId":  "ed698c49ec33104f19c730f4699ef4a327801d044df607fb00dbcf13b3470d0e",
+    "runtimeInstalledBytes":  9607729534,
+    "diskSliceSizeBytes":  2100000000,
+    "parts":  [
+                  {
+                      "name":  "TF-agent-0.1.11-offline-setup.exe",
+                      "bytes":  4753356,
+                      "sha256":  "e8665fab591f7e74239b7404418ca2e722ac485bf9c6f7ba6a8f0682f568e749"
+                  },
+                  {
+                      "name":  "TF-agent-0.1.11-offline-setup-1.bin",
+                      "bytes":  2095246592,
+                      "sha256":  "2dce9031a85dad200f6aed4b6c49d82e68a14855273adad160a0b684104e8f9b"
+                  },
+                  {
+                      "name":  "TF-agent-0.1.11-offline-setup-2.bin",
+                      "bytes":  2100000000,
+                      "sha256":  "c91d63fa5a41036e7bfaf3c75aabd57e2b043ef6df650b00e7438c27e62a60ad"
+                  },
+                  {
+                      "name":  "TF-agent-0.1.11-offline-setup-3.bin",
+                      "bytes":  1396633831,
+                      "sha256":  "71494fbef0908726516cd860cf30fee26693938d82b89299d165cf1fbfde697a"
+                  }
+              ],
+    "zip":  {
+                "name":  "TF-agent-0.1.11-offline-setup.zip",
+                "bytes":  5597488577,
+                "sha256":  "89888e6bed6ce3ecc5b1af0130b1f9e9d5e95246e2429249156c9810d4d7c208"
+            }
+}

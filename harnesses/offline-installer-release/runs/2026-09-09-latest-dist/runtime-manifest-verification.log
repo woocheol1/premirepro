@@ -1,0 +1,39 @@
+[TF agent split offline installer] Verifying 26544 runtime files against manifest size and SHA-256.
+[TF agent split offline installer] Verified 1000 / 26544 runtime files
+[TF agent split offline installer] Verified 2000 / 26544 runtime files
+[TF agent split offline installer] Verified 3000 / 26544 runtime files
+[TF agent split offline installer] Verified 4000 / 26544 runtime files
+[TF agent split offline installer] Verified 5000 / 26544 runtime files
+[TF agent split offline installer] Verified 6000 / 26544 runtime files
+[TF agent split offline installer] Verified 7000 / 26544 runtime files
+[TF agent split offline installer] Verified 8000 / 26544 runtime files
+[TF agent split offline installer] Verified 9000 / 26544 runtime files
+[TF agent split offline installer] Verified 10000 / 26544 runtime files
+[TF agent split offline installer] Verified 11000 / 26544 runtime files
+[TF agent split offline installer] Verified 12000 / 26544 runtime files
+[TF agent split offline installer] Verified 13000 / 26544 runtime files
+[TF agent split offline installer] Verified 14000 / 26544 runtime files
+[TF agent split offline installer] Verified 15000 / 26544 runtime files
+[TF agent split offline installer] Verified 16000 / 26544 runtime files
+[TF agent split offline installer] Verified 17000 / 26544 runtime files
+[TF agent split offline installer] Verified 18000 / 26544 runtime files
+[TF agent split offline installer] Verified 19000 / 26544 runtime files
+[TF agent split offline installer] Verified 20000 / 26544 runtime files
+[TF agent split offline installer] Verified 21000 / 26544 runtime files
+[TF agent split offline installer] Verified 22000 / 26544 runtime files
+[TF agent split offline installer] Verified 23000 / 26544 runtime files
+[TF agent split offline installer] Verified 24000 / 26544 runtime files
+[TF agent split offline installer] Verified 25000 / 26544 runtime files
+[TF agent split offline installer] Verified 26000 / 26544 runtime files
+[TF agent split offline installer] Building Inno DiskSpanning installer set with 2100000000-byte slices.
+[TF agent installer] Creating verified payload package.
+[TF agent package] Verifying package folder.
+[TF agent verify] Package root: F:\CursorDevelopment\app\premirepro\dist\windows-installer-staging\TF-agent-0.1.11-20260909-181650
+[TF agent verify] Package verification passed.
+[TF agent package] Package folder: F:\CursorDevelopment\app\premirepro\dist\windows-installer-staging\TF-agent-0.1.11-20260909-181650
+[TF agent installer] Verifying installer payload.
+[TF agent verify] Package root: F:\CursorDevelopment\app\premirepro\dist\windows-installer-staging\TF-agent-0.1.11-20260909-181650
+[TF agent verify] Package verification passed.
+[TF agent installer] Using Inno Setup compiler: C:\Users\PC\AppData\Local\Programs\Inno Setup 6\ISCC.exe
+
+Preprocessing

@@ -46,3 +46,23 @@ Validate and publish the TF-agent 0.1.11 installer candidate as one complete no-
 ## Next Action
 
 On a clean disconnected Windows profile, extract the whole ZIP, keep the setup EXE and all three BIN files together, run only `TF-agent-0.1.11-offline-setup.exe`, approve UAC, and record install/reinstall/uninstall results before calling the candidate a full public release pass.
+
+## 2026-09-09 follow-up: localized runtime notices
+
+- Source now explains GPU/runtime failures in Korean, English, and Japanese at subtitle/TTS execution, preserves original diagnostics, and avoids an automatic installer launch for a missing GPU.
+- Codex authentication-only status is separated from installation failure with explicit user-action instructions.
+- Current bundled Supertonic Korean synthesis and WhisperX Korean transcription/alignment passed with process networking blocked and bundled FFmpeg PATH.
+- Actual Cutout CPU fallback produced a valid RGBA PNG. Fixed source reporting that incorrectly labelled it CUDA; source now reports the bound provider and displays successful CPU fallback guidance. GPU DLL loading itself remains unresolved for this path.
+- Evidence and limitations: runs/2026-09-09-runtime-notices/run-artifact.md.
+- No public candidate was rebuilt. The existing 0.1.11 ZIP does not contain these changes. Clean disconnected installation/lifecycle QA and existing contract failures remain release blockers.
+
+## 2026-09-09 latest-source candidate rebuilt (supersedes old ZIP)
+
+- Latest source SHA: 582cf858b2e874644ffa868fd704d3a40bf82cc5.
+- Rebuilt dist/release/TF-agent-0.1.11-offline-setup.zip with licensing bridge and all latest panel changes.
+- ZIP: 5,597,488,577 bytes; SHA-256 89888e6bed6ce3ecc5b1af0130b1f9e9d5e95246e2429249156c9810d4d7c208.
+- 46/46 installer contracts, 163/163 selected feature contracts; 26,544 runtime file hashes; four extracted installer part hashes; ZIP64 verified.
+- Sole public artifact retained; duplicate generated installer/audit folders cleaned.
+- Evidence: runs/2026-09-09-latest-dist/run-artifact.md and installer-set-manifest.json.
+- Verdict: BUILD PASS / INTEGRITY PASS / INSTALL QA BLOCKED. Clean disconnected install, installed feature smoke, reinstall/uninstall remain unverified. No full release-pass claim.
+- User raised size concern: measured PyTorch/CUDA 3.753GB plus ASR/alignment models 2.889GB dominate. No distribution architecture change authorized in this run.

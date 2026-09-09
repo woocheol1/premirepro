@@ -1,0 +1,18 @@
+[TF agent split offline installer] Building Inno DiskSpanning installer set with 2100000000-byte slices.
+[TF agent installer] Creating verified payload package.
+[TF agent package] Verifying package folder.
+[TF agent verify] Package root: F:\CursorDevelopment\app\premirepro\dist\windows-installer-staging\TF-agent-0.1.11-20260909-181813
+[TF agent verify] Package verification passed.
+[TF agent package] Package folder: F:\CursorDevelopment\app\premirepro\dist\windows-installer-staging\TF-agent-0.1.11-20260909-181813
+[TF agent installer] Verifying installer payload.
+[TF agent verify] Package root: F:\CursorDevelopment\app\premirepro\dist\windows-installer-staging\TF-agent-0.1.11-20260909-181813
+[TF agent verify] Package verification passed.
+[TF agent installer] Using Inno Setup compiler: C:\Users\PC\AppData\Local\Programs\Inno Setup 6\ISCC.exe
+
+Preprocessing[TF agent installer] Windows setup installer: F:\CursorDevelopment\app\premirepro\dist\internal\offline-split-installer\TF-agent-0.1.11-offline-setup.exe
+[TF agent split offline installer] Adding installer part to ZIP: TF-agent-0.1.11-offline-setup.exe
+[TF agent split offline installer] Adding installer part to ZIP: TF-agent-0.1.11-offline-setup-1.bin
+[TF agent split offline installer] Adding installer part to ZIP: TF-agent-0.1.11-offline-setup-2.bin
+[TF agent split offline installer] Adding installer part to ZIP: TF-agent-0.1.11-offline-setup-3.bin
+[TF agent split offline installer] Offline installer ZIP: F:\CursorDevelopment\app\premirepro\dist\release\TF-agent-0.1.11-offline-setup.zip
+[TF agent split offline installer] ZIP contents: setup EXE + 3 BIN slices (4 files total)
