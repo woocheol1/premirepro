@@ -18,6 +18,15 @@ $outputRootPath = if ([System.IO.Path]::IsPathRooted($OutputRoot)) {
 }
 
 $requiredEntries = @(
+  "bridge\server.js",
+  "bridge\codex-premiere-actions.schema.json",
+  "bridge\license\license-backend.js",
+  "bridge\license\license-config.js",
+  "bridge\license\license-errors.js",
+  "bridge\license\license-manager.js",
+  "bridge\license\license-routes.js",
+  "bridge\license\license-state.js",
+  "bridge\license\license-store.js",
   "CSXS\manifest.xml",
   "after-effects",
   "client",
@@ -47,7 +56,6 @@ $excludedEntries = @(
   ".git",
   "node_modules",
   "after-effects-backup",
-  "bridge",
   "tests",
   "harnesses",
   "dist"

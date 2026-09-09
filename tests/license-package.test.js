@@ -7,9 +7,10 @@ const { isBuiltin } = require("node:module");
 const root = path.join(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 function entries(file, name) {
-  const match = read(file).match(new RegExp("\$" + name + " = @\(([\s\S]*?)\r?\n\)"));
-  assert.ok(match, name);
-  return Array.from(match[1].matchAll(/"([^"]+)"/g), item => item[1].replace(/\/g, "/"));
+  const source = read(file).split('$' + name + ' = @(')[1];
+  assert.ok(source, name);
+  const body = source.slice(0, source.indexOf(')'));
+  return Array.from(body.matchAll(/"([^"]+)"/g), item => item[1].split(String.fromCharCode(92)).join('/'));
 }
 test("release packaging includes the complete bridge dependency closure without recursively copying bridge state", () => {
   const packaged = entries("package-premiere-agent.ps1", "requiredEntries");

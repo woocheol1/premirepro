@@ -7,6 +7,19 @@ param(
 $ErrorActionPreference = "Stop"
 
 $requiredFiles = @(
+  "bridge\server.js",
+  "bridge\codex-premiere-actions.schema.json",
+  "bridge\license\license-backend.js",
+  "bridge\license\license-config.js",
+  "bridge\license\license-errors.js",
+  "bridge\license\license-manager.js",
+  "bridge\license\license-routes.js",
+  "bridge\license\license-state.js",
+  "bridge\license\license-store.js",
+  "client\license-bridge-client.js",
+  "client\license-feature-guard.js",
+  "client\license-settings.js",
+  "client\license-access-screen.js",
   "CSXS\manifest.xml",
   "after-effects\README.md",
   "after-effects\typomotion-mogrt-generator.jsx",
@@ -66,7 +79,6 @@ $forbiddenPackageEntries = @(
   ".git",
   "node_modules",
   "after-effects-backup",
-  "bridge",
   "tests",
   "harnesses",
   "dist",
@@ -92,6 +104,18 @@ $powershellFiles = @(
 )
 
 $javascriptCheckFiles = @(
+  "bridge\server.js",
+  "bridge\license\license-backend.js",
+  "bridge\license\license-config.js",
+  "bridge\license\license-errors.js",
+  "bridge\license\license-manager.js",
+  "bridge\license\license-routes.js",
+  "bridge\license\license-state.js",
+  "bridge\license\license-store.js",
+  "client\license-bridge-client.js",
+  "client\license-feature-guard.js",
+  "client\license-settings.js",
+  "client\license-access-screen.js",
   "client\index.js",
   "client\codex-adapter.js",
   "client\cutout-model.js",
@@ -198,7 +222,7 @@ function Assert-ForbiddenEntriesAbsent {
 function Assert-NoDevelopmentArtifacts {
   param([string] $Root)
 
-  $blockedDirectoryNames = @("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
+  $blockedDirectoryNames = @("node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
   $blockedFileNames = @(".DS_Store", "Thumbs.db")
   $blockedExtensions = @(".pyc", ".pyo", ".log", ".tmp", ".bak", ".onnx")
 
