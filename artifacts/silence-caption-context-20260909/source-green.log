@@ -1,0 +1,25 @@
+✔ does not repeat the last timeline caption across unrelated later silence ranges (1.6663ms)
+✔ applies the generated clip offset once and selects different nearby captions (0.374ms)
+✔ captions covering either silence boundary are valid before and after context (0.1735ms)
+✔ a caption spanning the entire silence legitimately supplies both boundaries (0.1835ms)
+✔ empty or invalid caption entries cannot claim available context (0.2703ms)
+✔ nearby context is bounded to five seconds at each silence boundary (0.1851ms)
+✔ timeline context is independent of subtitle review source and keeps absolute seconds (1.7573ms)
+✔ unrelated timeline and generated results are never displayed (0.2088ms)
+✔ refresh deduplicates in-flight work and uses fresh captions without mutating source UI (0.4999ms)
+✔ failed refresh suppresses stale cache and subsequent refresh can retry (0.6697ms)
+✔ preview, sequence, active and busy changes discard pending responses (0.5286ms)
+✔ invalidating cancels acceptance while a new request can finish independently (0.3505ms)
+✔ a fresh empty timeline can use matching generated subtitles instead of old timeline cache (0.3635ms)
+✔ out-of-coverage screenshot ranges display no nearby caption rather than the last line (0.3902ms)
+✔ snapshot identity mismatch fails without installing its captions (0.3213ms)
+✔ returning to the same sequence after leaving permits a fresh request (0.3903ms)
+✔ track-only cached snapshots are read without modifying their caption arrays (0.4736ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 118.7854

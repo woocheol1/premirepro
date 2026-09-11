@@ -1,0 +1,58 @@
+✔ cutout runtime resolves worker paths without an undefined browser root (1.8912ms)
+✔ cutout runtime reports every precision and fast model path separately (0.6019ms)
+✖ cutout stages a complete worker bundle inside each job without granting CEP access (1.2364ms)
+✖ cutout stops before Codex when its worker bundle is incomplete (2.089ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72.694
+
+✖ failing tests:
+
+test at tests\cutout-runtime.test.js:45:1
+✖ cutout stages a complete worker bundle inside each job without granting CEP access (1.2364ms)
+  TypeError: runtime.prepareWorker is not a function
+      at F:\CursorDevelopment\app\premirepro\tests\cutout-runtime.test.js:54:45
+      at Array.map (<anonymous>)
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\cutout-runtime.test.js:54:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at tests\cutout-runtime.test.js:69:1
+✖ cutout stops before Codex when its worker bundle is incomplete (2.089ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /cutout_engine\.py/. Input:
+  
+  'TypeError: runtime.prepareWorker is not a function'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\cutout-runtime.test.js:79:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: runtime.prepareWorker is not a function
+        at F:\CursorDevelopment\app\premirepro\tests\cutout-runtime.test.js:79:31
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\cutout-runtime.test.js:79:10)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1325:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+        at Test.postRun (node:internal/test_runner/test:1465:19)
+        at Test.run (node:internal/test_runner/test:1390:12)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:911:7),
+    expected: /cutout_engine\.py/,
+    operator: 'throws',
+    diff: 'simple'
+  }

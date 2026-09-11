@@ -3378,7 +3378,7 @@
       }
       include = mode === "after"
         ? clipStart >= end - tolerance
-        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + minimumOverlap;
+        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + minimumOverlap && clipStart < end - minimumOverlap;
       if (include) {
         addTrackItem(result, seen, {
           mediaType: mediaType,
@@ -3583,7 +3583,7 @@
       }
       include = mode === "after"
         ? clipStart >= end - tolerance
-        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + minimumOverlap;
+        : clipStart >= start - tolerance && clipEnd <= end + tolerance && clipEnd > start + minimumOverlap && clipStart < end - minimumOverlap;
       if (include) {
         addTrackItem(result, seen, {
           mediaType: mediaType,
@@ -4757,8 +4757,8 @@
         stats.cancelled = true;
         break;
       }
-      start = snapSecondsToFrame(sequence, range.start);
-      end = snapSecondsToFrame(sequence, range.end);
+      start = Math.max(0, Math.ceil(range.start / frameDuration - 0.0000001) * frameDuration);
+      end = Math.max(0, Math.floor(range.end / frameDuration + 0.0000001) * frameDuration);
       duration = end - start;
       if (duration <= 0) {
         continue;
@@ -8108,6 +8108,261 @@
     };
   }
 
+  function utilityZoomTimeEqual(left, right) {
+    return typeof left === "number" && isFinite(left) && isFinite(right) && Math.abs(left - right) < 0.0000001;
+  }
+
+  function utilityZoomTarget(payload, strict) {
+    var sequence = requireActiveSequence();
+    var identity = sequenceIdentity(sequence).sequenceID;
+    var snapshot = payload.target || payload;
+    var targets = selectedTimelineClips(sequence);
+    var videos = [];
+    for (var i = 0; i < targets.length; i += 1) {
+      if (targets[i].mediaType === "video" && targets[i].trackIndex >= 0) videos.push(targets[i]);
+    }
+    if (videos.length !== 1) throw new Error("타임라인에서 비디오 클립 하나만 선택해 주세요.");
+    var target = videos[0];
+    target.sequence = sequence;
+    target.sequenceID = identity;
+    target.clipStart = timeSeconds(target.clip.start, NaN);
+    target.clipEnd = timeSeconds(target.clip.end, NaN);
+    target.timelineStart = target.clipStart;
+    target.timelineEnd = target.clipEnd;
+    target.clipNodeId = String(target.clip.nodeId || "");
+    if (!target.clipNodeId || !isFinite(target.clipStart) || !(target.clipEnd > target.clipStart)) throw new Error("선택 클립의 고유 ID 또는 타임라인 길이를 확인할 수 없습니다.");
+    if ((snapshot.sequenceID && String(snapshot.sequenceID) !== String(identity)) ||
+        (strict && (!snapshot.sequenceID || snapshot.clipNodeId !== target.clipNodeId ||
+         snapshot.trackIndex !== target.trackIndex || snapshot.clipIndex !== target.clipIndex ||
+         !utilityZoomTimeEqual(snapshot.clipStart, target.clipStart) || !utilityZoomTimeEqual(snapshot.clipEnd, target.clipEnd)))) {
+      throw new Error("시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.");
+    }
+    if (strict) {
+      var format = zoomInSequenceFormat(sequence);
+      if (snapshot.frameWidth !== format.frameWidth || snapshot.frameHeight !== format.frameHeight || !utilityZoomTimeEqual(snapshot.frameRate, format.frameRate)) {
+        throw new Error("시퀀스 화면 크기 또는 프레임 속도가 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.");
+      }
+    }
+    return target;
+  }
+
+  function utilityZoomProperties(component) {
+    if (!component) throw new Error("선택 클립의 모션 또는 Transform을 찾을 수 없습니다.");
+    var anchor = null;
+    for (var i = 0; i < collectionCount(component.properties); i += 1) {
+      var property = itemAt(component.properties, i);
+      if (/anchor|기준점|고정점|アンカー/.test(zoomInPropertyText(property))) anchor = property;
+      if (property.isTimeVarying && property.isTimeVarying()) throw new Error("모션 또는 Transform 키프레임이 있는 클립은 지원하지 않습니다. 기존 애니메이션을 먼저 확인해 주세요.");
+      if (/skew|기울이기|왜곡|スキュー/.test(zoomInPropertyText(property)) && Math.abs(Number(property.getValue())) > 0.000001) throw new Error("기울이기가 설정된 Transform은 지원하지 않습니다.");
+    }
+    var result = { position: findZoomInProperty(component, "position"), scale: findZoomInProperty(component, "scale"),
+      scales: zoomInTransformScaleProperties(component), uniform: findZoomInProperty(component, "uniform"), rotation: findZoomInProperty(component, "rotation"), anchor: anchor };
+    if (!result.position || !result.scale || !result.anchor || !result.uniform || !result.rotation) throw new Error("모션의 위치·비율·중앙 앵커 속성을 확인할 수 없습니다.");
+    var rotation = Number(result.rotation.getValue());
+    if (!isFinite(rotation) || Math.abs(rotation) > 0.00001) throw new Error("회전된 클립은 지원하지 않습니다. 모션 회전을 0도로 설정해 주세요.");
+    if (!result.uniform.getValue()) throw new Error("균일 비율이 해제된 클립은 먼저 모션의 균일 비율을 켜 주세요.");
+    return result;
+  }
+
+  function utilityZoomPixelAspect(value) {
+    var text = String(value === undefined || value === null ? "" : value).replace(/\s/g, "");
+    var pair = text.match(/^(\d+(?:\.\d+)?)[\/:](\d+(?:\.\d+)?)$/);
+    var number = pair ? Number(pair[1]) / Number(pair[2]) : Number(text);
+    return isFinite(number) && number > 0 ? number : null;
+  }
+
+  function utilityZoomSource(target, format) {
+    var item = target.clip.projectItem;
+    var metadata = safeValue(function () { return String(item.getProjectMetadata()); }, "");
+    var info = metadata.match(/<(?:[\w.-]+:)?Column\.Intrinsic\.VideoInfo\b[^>]*>([^<]+)</i) ||
+      metadata.match(/(?:[\w.-]+:)?Column\.Intrinsic\.VideoInfo\s*=\s*["']([^"']+)["']/i);
+    var videoInfo = info ? info[1] : "";
+    if (!videoInfo && item && item.getProjectColumnsMetadata) {
+      var columns = safeValue(function () { return parseJson(item.getProjectColumnsMetadata()); }, []);
+      for (var i = 0; i < columns.length; i += 1) {
+        if (/VideoInfo/i.test(String(columns[i].ColumnID || ""))) videoInfo = String(columns[i].ColumnValue || "");
+      }
+    }
+    var dimensions = videoInfo.replace(/,/g, "").replace(/&times;|&#215;/g, "x").match(/(\d+)\s*[x×]\s*(\d+)/i);
+    var width = dimensions ? Number(dimensions[1]) : null;
+    var height = dimensions ? Number(dimensions[2]) : null;
+    if (!(width > 0 && height > 0)) {
+      var xmp = safeValue(function () { return String(item.getXMPMetadata()); }, "");
+      var frame = xmp.match(/<(?:[\w.-]+:)?videoFrameSize\b[\s\S]*?(?:<\/(?:[\w.-]+:)?videoFrameSize>|\/>)/i);
+      var body = frame ? frame[0] : "";
+      var w = body.match(/(?:[\w.-]+:)?w\s*=\s*["'](\d+)["']/i) || body.match(/<(?:[\w.-]+:)?w>(\d+)</i);
+      var h = body.match(/(?:[\w.-]+:)?h\s*=\s*["'](\d+)["']/i) || body.match(/<(?:[\w.-]+:)?h>(\d+)</i);
+      width = w ? Number(w[1]) : null;
+      height = h ? Number(h[1]) : null;
+    }
+    var interpretation = safeValue(function () { return item.getFootageInterpretation(); }, null);
+    var sourcePAR = utilityZoomPixelAspect(interpretation && interpretation.pixelAspectRatio);
+    var sequencePAR = utilityZoomPixelAspect(target.sequence.getSettings().videoPixelAspectRatio) || 1;
+    if (!sourcePAR) {
+      var parMatch = videoInfo.match(/\(([\d.\/:]+)\)/);
+      if (parMatch) sourcePAR = utilityZoomPixelAspect(parMatch[1]);
+    }
+    if (!(width > 0 && height > 0)) throw new Error("원본 클립의 해상도를 읽지 못했습니다. Project 패널의 비디오 정보와 원본 미디어 연결 상태를 확인해 주세요.");
+    if (!sourcePAR) throw new Error("원본 클립의 픽셀 비율을 읽지 못했습니다. 푸티지 해석 설정을 확인해 주세요.");
+    return { sourceWidth: width, sourceHeight: height, sourcePixelAspectRatio: sourcePAR,
+      sequencePixelAspectRatio: sequencePAR,
+      coverageWidth: width * sourcePAR / (format.frameWidth * sequencePAR), coverageHeight: height / format.frameHeight };
+  }
+
+  function utilityZoomTransform(target) {
+    var found = null;
+    for (var i = 0; i < collectionCount(target.clip.components); i += 1) {
+      var component = itemAt(target.clip.components, i);
+      var name = lowerText(String(component.matchName || "")).replace(/^ae\./, "");
+      if (name !== "adbe geometry2" && name !== "adbe transform") continue;
+      if (found) throw new Error("Transform이 여러 개인 클립은 지원하지 않습니다. 클립을 중첩한 뒤 다시 사용해 주세요.");
+      found = component;
+    }
+    return found;
+  }
+
+  function utilityZoomPoint(value, format, anchorSpace) {
+    if (!isArray(value) || value.length < 2 || !isFinite(Number(value[0])) || !isFinite(Number(value[1]))) {
+      throw new Error("모션 또는 Transform 좌표를 읽을 수 없습니다.");
+    }
+    var normalized = Math.abs(Number(value[0])) <= 2 && Math.abs(Number(value[1])) <= 2;
+    var unitWidth = anchorSpace ? anchorSpace.unitWidth : (normalized ? 1 : format.frameWidth);
+    var unitHeight = anchorSpace ? anchorSpace.unitHeight : (normalized ? 1 : format.frameHeight);
+    return { value: [Number(value[0]) / unitWidth, Number(value[1]) / unitHeight], unitWidth: unitWidth, unitHeight: unitHeight };
+  }
+
+  function utilityZoomSnapshot(target) {
+    var format = zoomInSequenceFormat(target.sequence);
+    var base = utilityZoomProperties(maskToMotionComponent(target.clip));
+    var source = utilityZoomSource(target, format);
+    var sourceFormat = { frameWidth: source.sourceWidth, frameHeight: source.sourceHeight };
+    var baseAnchor = utilityZoomPoint(base.anchor.getValue(), sourceFormat);
+    var basePositionSpace = { unitWidth: baseAnchor.unitWidth === 1 ? 1 : format.frameWidth,
+      unitHeight: baseAnchor.unitHeight === 1 ? 1 : format.frameHeight };
+    var basePosition = utilityZoomPoint(base.position.getValue(), format, basePositionSpace).value;
+    var baseScale = Number(base.scale.getValue());
+    if (!isFinite(baseScale) || !(baseScale > 0)) throw new Error("기본 모션 비율을 확인할 수 없습니다.");
+    var component = utilityZoomTransform(target);
+    var transform = component ? utilityZoomProperties(component) : null;
+    var transformAnchor = transform ? utilityZoomPoint(transform.anchor.getValue(), sourceFormat) : null;
+    var position = transform ? utilityZoomPoint(transform.position.getValue(), sourceFormat, transformAnchor).value : [0.5, 0.5];
+    var anchor = transformAnchor ? transformAnchor.value : [0.5, 0.5];
+    var scale = transform ? Number(transform.scale.getValue()) : 100;
+    if (!isArray(position) || !isArray(anchor) || !isFinite(Number(position[0])) || !isFinite(Number(position[1])) ||
+        !isFinite(Number(anchor[0])) || !isFinite(Number(anchor[1])) || !(scale > 0)) throw new Error("Transform 좌표를 읽을 수 없습니다.");
+    var baseFactor = baseScale / 100;
+    var coverageX = source.coverageWidth * baseFactor;
+    var coverageY = source.coverageHeight * baseFactor;
+    var centerX = basePosition[0] + (Number(position[0]) + (0.5 - anchor[0]) * scale / 100 - baseAnchor.value[0]) * coverageX;
+    var centerY = basePosition[1] + (Number(position[1]) + (0.5 - anchor[1]) * scale / 100 - baseAnchor.value[1]) * coverageY;
+    return { sequenceID: target.sequenceID, sequenceName: String(target.sequence.name || ""), clipNodeId: target.clipNodeId,
+      trackIndex: target.trackIndex, clipIndex: target.clipIndex, clipStart: target.clipStart, clipEnd: target.clipEnd,
+      clipName: String(target.clip.name || ""), frameWidth: format.frameWidth, frameHeight: format.frameHeight, frameRate: format.frameRate,
+      positionX: centerX, positionY: centerY, scale: scale, sourceWidth: source.sourceWidth, sourceHeight: source.sourceHeight,
+      sourcePixelAspectRatio: source.sourcePixelAspectRatio, sequencePixelAspectRatio: source.sequencePixelAspectRatio,
+      coverageWidth: coverageX, coverageHeight: coverageY, guardCoverageWidth: coverageX, guardCoverageHeight: coverageY,
+      basePositionX: basePosition[0], basePositionY: basePosition[1], baseAnchorX: baseAnchor.value[0], baseAnchorY: baseAnchor.value[1],
+      baseMotionScale: baseScale, transformPresent: !!component, transformEngine: "premiere-transform-static",
+      coverageNote: "원본 " + source.sourceWidth + " × " + source.sourceHeight + " → 시퀀스 " + format.frameWidth + " × " + format.frameHeight + ". 기본 모션을 유지해 배치를 계산합니다.",
+      playheadTime: activePlayerSeconds(target.sequence), maxOffsetSeconds: utilityZoomSeekBounds(target).last - target.clipStart,
+      projectPath: safeValue(function () { return String(app.project.path || ""); }, "") };
+  }
+
+  function inspectUtilityZoomTarget(payload) {
+    return utilityZoomSnapshot(utilityZoomTarget(payload, false));
+  }
+
+  function utilityZoomValuesEqual(actual, expected) {
+    if (isArray(expected)) {
+      return isArray(actual) && actual.length === expected.length &&
+        Math.abs(Number(actual[0]) - expected[0]) < 0.000001 && Math.abs(Number(actual[1]) - expected[1]) < 0.000001;
+    }
+    return isFinite(Number(actual)) && Math.abs(Number(actual) - Number(expected)) < 0.000001;
+  }
+
+  function applyUtilityZoomTransform(payload) {
+    var target = utilityZoomTarget(payload, true);
+    var snapshot = utilityZoomSnapshot(target);
+    var scale = Number(payload.scale);
+    var x = Number(payload.positionX);
+    var y = Number(payload.positionY);
+    if (!isFinite(scale) || scale < 50 || scale > 200 || !isFinite(x) || !isFinite(y)) throw new Error("비율은 50~200%, 위치는 유효한 좌표여야 합니다.");
+    if (payload.preventMargins !== false) {
+      if (!snapshot.guardCoverageWidth || !snapshot.guardCoverageHeight) throw new Error("원본 해상도와 픽셀 비율을 확인하지 못해 여백 방지를 계산할 수 없습니다.");
+      scale = Math.max(scale, 100 / snapshot.guardCoverageWidth, 100 / snapshot.guardCoverageHeight);
+      if (scale > 200.000001) throw new Error("이 원본은 200% 이내에서 화면을 채울 수 없습니다. 여백 방지를 해제하거나 다른 클립을 사용해 주세요.");
+      scale = Math.min(scale, 200);
+      var halfWidth = snapshot.guardCoverageWidth * scale / 200;
+      var halfHeight = snapshot.guardCoverageHeight * scale / 200;
+      x = Math.max(1 - halfWidth, Math.min(halfWidth, x));
+      y = Math.max(1 - halfHeight, Math.min(halfHeight, y));
+    }
+    var ensured = ensureZoomInTransformComponent(target.sequence, target, function (clip) {
+      return utilityZoomTransform({ clip: clip });
+    });
+    var motion;
+    try { motion = utilityZoomProperties(ensured.component); }
+    catch (propertyError) { throw new Error(String(propertyError) + (ensured.added ? " / 추가된 Transform 효과는 타임라인에 남아 있습니다." : "")); }
+    var effectX = snapshot.baseAnchorX + (x - snapshot.basePositionX) / snapshot.coverageWidth;
+    var effectY = snapshot.baseAnchorY + (y - snapshot.basePositionY) / snapshot.coverageHeight;
+    var effectFormat = { frameWidth: snapshot.sourceWidth, frameHeight: snapshot.sourceHeight };
+    var anchorPoint = utilityZoomPoint(motion.anchor.getValue(), effectFormat);
+    var positionPoint = utilityZoomPoint(motion.position.getValue(), effectFormat, anchorPoint);
+    var writes = [{ property: motion.anchor, value: [0.5 * anchorPoint.unitWidth, 0.5 * anchorPoint.unitHeight], name: "중앙 앵커" },
+      { property: motion.uniform, value: true, name: "균일 비율" }];
+    var i;
+    for (i = 0; i < motion.scales.length; i += 1) {
+      writes.push({ property: motion.scales[i], value: scale, name: "비율 " + (i + 1) });
+    }
+    writes.push({ property: motion.position, value: [effectX * positionPoint.unitWidth, effectY * positionPoint.unitHeight], name: "위치" });
+    for (i = 0; i < writes.length; i += 1) {
+      if (typeof writes[i].property.setValue !== "function") throw new Error(writes[i].name + " 속성을 변경할 수 없습니다.");
+      writes[i].oldValue = writes[i].property.getValue();
+    }
+    try {
+      for (i = 0; i < writes.length; i += 1) {
+        var result = writes[i].property.setValue(writes[i].value, i === writes.length - 1 ? 1 : 0);
+        if (result !== undefined && result !== 0 && result !== true) throw new Error(writes[i].name + " 설정 실패: " + result);
+        if (!utilityZoomValuesEqual(writes[i].property.getValue(), writes[i].value)) throw new Error(writes[i].name + " 설정값 검증 실패");
+      }
+    } catch (error) {
+      var rollbackError = "";
+      for (var j = Math.min(i, writes.length - 1); j >= 0; j -= 1) {
+        try {
+          writes[j].property.setValue(writes[j].oldValue, 1);
+          if (!utilityZoomValuesEqual(writes[j].property.getValue(), writes[j].oldValue)) throw new Error("복원값 불일치");
+        } catch (restoreError) { rollbackError += " / " + writes[j].name + " 복원 실패: " + restoreError; }
+      }
+      throw new Error(String(error) + rollbackError + (ensured.added ? " / 추가된 Transform 효과는 타임라인에 남아 있습니다." : ""));
+    }
+    var applied = utilityZoomSnapshot(target);
+    applied.transformAdded = ensured.added;
+    return applied;
+  }
+
+  function utilityZoomSeekBounds(target) {
+    var duration = sequenceFrameDurationSeconds(target.sequence);
+    var first = Math.ceil(target.clipStart / duration - 0.000001) * duration;
+    var last = (Math.ceil(target.clipEnd / duration - 0.000001) - 1) * duration;
+    if (last < first) throw new Error("선택 클립 범위에 미리보기 가능한 시퀀스 프레임이 없습니다.");
+    return { first: first, last: last, duration: duration };
+  }
+
+  function seekUtilityZoomTarget(payload) {
+    var target = utilityZoomTarget(payload, true);
+    var bounds = utilityZoomSeekBounds(target);
+    var offset = Number(payload.offsetSeconds);
+    if (!isFinite(offset)) throw new Error("미리보기 위치가 올바르지 않습니다.");
+    var maxOffset = bounds.last - target.clipStart;
+    var seconds = Math.max(bounds.first, Math.min(bounds.last, Math.round((target.clipStart + offset) / bounds.duration) * bounds.duration));
+    offset = seconds - target.clipStart;
+    var time = new Time();
+    time.seconds = seconds;
+    var result = target.sequence.setPlayerPosition(String(time.ticks));
+    if (result !== undefined && result !== 0 && result !== true) throw new Error("타임라인 미리보기 이동 실패: " + result);
+    return { playheadTime: time.seconds, offsetSeconds: offset, maxOffsetSeconds: maxOffset };
+  }
+
   function inspectZoomInTarget() {
     var sequence = requireActiveSequence();
     var target = zoomInPlayheadTarget(sequence);
@@ -8291,7 +8546,7 @@
     return name === "transform" || name === "변형" || name === "トランスフォーム";
   }
 
-  function addZoomInTransformFromCatalog(sequence, target) {
+  function addZoomInTransformFromCatalog(sequence, target, findComponent) {
     var module;
     var catalog;
     var effects;
@@ -8320,7 +8575,7 @@
         errors.push(name + ": " + String(applyError));
       }
       clip = refreshZoomInTargetClip(sequence, target);
-      component = zoomInTransformComponent(clip);
+      component = (findComponent || zoomInTransformComponent)(clip);
       if (component) {
         return { component: component, errors: errors };
       }
@@ -8328,9 +8583,9 @@
     return { component: null, errors: errors };
   }
 
-  function addZoomInTransformComponent(sequence, target) {
+  function addZoomInTransformComponent(sequence, target, findComponent) {
     var qeTarget = zoomInQeVideoTarget(target);
-    var names = ["Transform", "변형", "トランスフォーム"];
+    var names = ["AE.ADBE Geometry2", "ADBE Geometry2", "Transform", "변형", "トランスフォーム"];
     var catalogResult;
     var effect = null;
     var beforeCount;
@@ -8342,14 +8597,16 @@
     if (!qeTarget.ok) {
       throw new Error(qeTarget.error);
     }
-    catalogResult = addZoomInTransformFromCatalog(sequence, target);
-    if (catalogResult.component) {
-      return { component: catalogResult.component, added: true };
+    if (PREMIERE_EFFECTS_ENABLED) {
+      catalogResult = addZoomInTransformFromCatalog(sequence, target, findComponent);
+      if (catalogResult.component) {
+        return { component: catalogResult.component, added: true };
+      }
+      attempts = attempts.concat(catalogResult.errors || []);
     }
-    attempts = attempts.concat(catalogResult.errors || []);
     if (qe.project.getVideoEffectByName) {
       for (i = 0; i < names.length; i += 1) {
-        effect = safeValue(function () { return qe.project.getVideoEffectByName(names[i]); }, null);
+        effect = safeValue(function () { return i < 2 ? qe.project.getVideoEffectByName(names[i], true) : qe.project.getVideoEffectByName(names[i]); }, null);
         if (!effect) {
           attempts.push(names[i] + ": 찾지 못함");
           continue;
@@ -8368,8 +8625,8 @@
           continue;
         }
         clip = refreshZoomInTargetClip(sequence, target);
-        component = zoomInTransformComponent(clip);
-        if (!component && componentCountForClip(clip) > beforeCount) {
+        component = (findComponent || zoomInTransformComponent)(clip);
+        if (!component && !findComponent && componentCountForClip(clip) > beforeCount) {
           component = componentAtClip(clip, componentCountForClip(clip) - 1);
           if (!findZoomInProperty(component, "position") || !findZoomInProperty(component, "scale")) {
             component = null;
@@ -8384,9 +8641,9 @@
     throw new Error("Premiere가 Transform 효과를 추가하지 않았습니다. 시도: " + attempts.join(" / "));
   }
 
-  function ensureZoomInTransformComponent(sequence, target) {
-    var component = zoomInTransformComponent(target.clip);
-    return component ? { component: component, added: false } : addZoomInTransformComponent(sequence, target);
+  function ensureZoomInTransformComponent(sequence, target, findComponent) {
+    var component = (findComponent || zoomInTransformComponent)(target.clip);
+    return component ? { component: component, added: false } : addZoomInTransformComponent(sequence, target, findComponent);
   }
 
   function zoomInNativeComponent(clip) {
@@ -10992,6 +11249,64 @@
     return String(source.length) + ":" + String(hash >>> 0);
   }
 
+  function exportTimelineCaptionSnapshot(payload) {
+    var sequence = requireActiveSequence();
+    var project = activeProject();
+    var identity = sequenceIdentity(sequence);
+    var expectedKey = String(firstValue(payload || {}, ["sequenceKey"], "") || "");
+    var projectPath = safeValue(function () { return String(project.path || ""); }, "");
+    var documentID = safeValue(function () { return String(project.documentID || ""); }, "");
+    var outputPath = trimText(firstValue(payload || {}, ["outputPath"], ""));
+    var file;
+    var exported;
+    var currentProject;
+    var currentSequence;
+    if (!trimText(projectPath)) {
+      throw new Error("먼저 Premiere 프로젝트를 저장해 주세요. 저장 후 타임라인 캡션을 다시 가져오세요.");
+    }
+    if (!expectedKey || expectedKey !== identity.sequenceKey) {
+      throw new Error("Active sequence changed. Refresh subtitle ranges and try again.");
+    }
+    if (!/\.prproj$/i.test(outputPath)) {
+      throw new Error("캡션을 읽을 임시 프로젝트 경로가 필요합니다.");
+    }
+    file = new File(outputPath);
+    if (projectPath && sequenceVaultPathKey(file.fsName) === sequenceVaultPathKey(new File(projectPath).fsName)) {
+      throw new Error("원본 프로젝트를 캡션 임시 파일로 사용할 수 없습니다.");
+    }
+    if (file.exists) {
+      throw new Error("캡션 임시 프로젝트가 이미 존재합니다: " + file.fsName);
+    }
+    if (typeof sequence.exportAsProject !== "function") {
+      throw new Error("이 Premiere 버전에서는 타임라인 캡션 바로 가져오기를 지원하지 않습니다.");
+    }
+    if (file.parent && !file.parent.exists && !file.parent.create()) {
+      throw new Error("캡션 임시 폴더를 만들지 못했습니다: " + file.parent.fsName);
+    }
+    exported = sequence.exportAsProject(file.fsName);
+    if (exported === false || !nonEmptyFile(new File(file.fsName))) {
+      throw new Error("Premiere가 캡션 임시 프로젝트를 생성하지 못했습니다: " + file.fsName);
+    }
+    currentProject = activeProject();
+    currentSequence = activeSequence(currentProject);
+    if (!currentProject || !currentSequence ||
+        sequenceVaultPathKey(safeValue(function () { return String(currentProject.path || ""); }, "")) !== sequenceVaultPathKey(projectPath) ||
+        (documentID && safeValue(function () { return String(currentProject.documentID || ""); }, "") !== documentID) ||
+        sequenceIdentity(currentSequence).sequenceKey !== identity.sequenceKey) {
+      throw new Error("Active project or sequence changed while reading timeline captions. Try again.");
+    }
+    return {
+      projectPath: projectPath,
+      snapshotPath: file.fsName,
+      sequenceID: identity.sequenceID,
+      sequenceKey: identity.sequenceKey,
+      sequenceName: identity.sequenceName,
+      sequenceTimebase: identity.sequenceTimebase,
+      sequenceZeroPoint: identity.sequenceZeroPoint,
+      sequenceEnd: identity.sequenceEnd
+    };
+  }
+
   function readSequenceCaptions(payload) {
     var sequence = requireActiveSequence();
     var identity = sequenceIdentity(sequence);
@@ -11115,6 +11430,10 @@
 
   function createCaptionTrack(action) {
     var sequence = requireActiveSequence();
+    var expectedKey = String(firstValue(action, ["sequenceKey"], "") || "");
+    if (expectedKey && expectedKey !== sequenceIdentity(sequence).sequenceKey) {
+      throw new Error("Active sequence changed. Refresh timeline captions and try again.");
+    }
     var path = String(firstValue(action, ["path", "srtPath", "file"], ""));
     var imported;
     var item;
@@ -17321,6 +17640,14 @@
       }
     },
 
+    exportTimelineCaptionSnapshot: function (jsonString) {
+      try {
+        return ok(exportTimelineCaptionSnapshot(parseJson(jsonString || "{}")));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+
     readSequenceCaptions: function (jsonString) {
       try {
         return ok(readSequenceCaptions(parseJson(jsonString || "{}")));
@@ -17395,6 +17722,21 @@
       } catch (error) {
         return fail(error);
       }
+    },
+
+    inspectUtilityZoomTarget: function (jsonString) {
+      try { return ok(inspectUtilityZoomTarget(parseJson(jsonString || "{}"))); }
+      catch (error) { return fail(error); }
+    },
+
+    applyUtilityZoomTransform: function (jsonString) {
+      try { return ok(applyUtilityZoomTransform(parseJson(jsonString || "{}"))); }
+      catch (error) { return fail(error); }
+    },
+
+    seekUtilityZoomTarget: function (jsonString) {
+      try { return ok(seekUtilityZoomTarget(parseJson(jsonString || "{}"))); }
+      catch (error) { return fail(error); }
     },
 
     inspectZoomInTarget: function () {

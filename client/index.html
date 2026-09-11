@@ -7,22 +7,30 @@
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./settings-layout.css" />
     <link rel="stylesheet" href="./cutout.css?v=20260823-1" />
+    <link rel="stylesheet" href="./utility-zoom.css" />
     <link rel="stylesheet" href="./button-system.css?v=20260823-1" />
     <script src="./lib/CSInterface.js"></script>
     <script defer src="./i18n.js"></script>
     <script defer src="./silence-ui-model.js"></script>
+    <script defer src="./silence-caption-context.js"></script>
+    <script defer src="./silence-caption-source.js"></script>
+    <script defer src="./silence-review-workspace.js"></script>
+    <link rel="stylesheet" href="./silence-review-workspace.css" />
     <script defer src="./silence-range-keep-model.js"></script>
     <script defer src="./silence-range-keep-controller.js"></script>
     <link rel="stylesheet" href="./silence-range-keep.css" />
     <script defer src="./media-search-model.js"></script>
     <script defer src="./sentence-clip-virtual-list.js"></script>
     <script defer src="./subtitle-ng-model.js"></script>
+    <script defer src="./subtitle-word-navigation.js"></script>
     <script defer src="./subtitle-codex-model.js"></script>
     <script defer src="./subtitle-history-model.js"></script>
-    <script defer src="./subtitle-managed-srt.js"></script>
+    <script defer src="./subtitle-project-captions.js"></script>
+    <script defer src="./subtitle-timeline-import.js"></script>
     <script defer src="./subtitle-source-model.js"></script>
     <script defer src="./subtitle-rich-text-model.js"></script>
     <script defer src="./subtitle-rich-text-renderer.js"></script>
+    <script defer src="./subtitle-preview-workspace.js"></script>
     <script defer src="./tts-text-model.js"></script>
     <script defer src="./tts-project-model.js"></script>
     <script defer src="./tts-voice-catalog-model.js"></script>
@@ -63,6 +71,9 @@
     <script defer src="./mask-to-motion-model.js"></script>
     <script defer src="./mask-to-motion-workflow.js"></script>
     <script defer src="./zoom-in-model.js"></script>
+    <script defer src="./utility-zoom-model.js"></script>
+    <script defer src="./utility-zoom-view.js"></script>
+    <script defer src="./utility-zoom-controller.js"></script>
     <script defer src="./zoom-template-model.js"></script>
     <script defer src="./zoom-template-view.js"></script>
     <script defer src="./zoom-template-ui.js"></script>
@@ -76,8 +87,8 @@
     <section id="licenseAccessScreen" class="license-access-screen" aria-labelledby="licenseAccessTitle">
       <div class="license-access-content">
         <header class="license-access-heading">
-          <h1 id="licenseAccessTitle" tabindex="-1">TF agent 계정 연결</h1>
-          <p>사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>
+          <h1 id="licenseAccessTitle" tabindex="-1" aria-live="polite">TF agent 계정 연결</h1>
+          <p id="licenseAccessIntro">사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>
         </header>
         <button id="licenseStopTasksButton" type="button" hidden>진행 중인 작업 중지</button>
         <div id="licenseAccessFormHost">
@@ -110,6 +121,7 @@
                 <div class="license-settings-actions">
                   <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>
                   <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>
+                  <span id="licenseRefreshFeedback" class="license-refresh-feedback" role="status" aria-live="polite" data-i18n-dynamic hidden></span>
                   <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>
                 </div>
               </form>
@@ -151,11 +163,12 @@
         <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">
           <div class="tool-sidebar-scroll">
             <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>
-          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">
-            <span class="tool-nav-icon" aria-hidden="true">IMG</span>
+
+          <button id="libraryToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">Lib</span>
             <span class="tool-nav-copy">
-              <strong>Frame AI</strong>
-              <small>imagegen2</small>
+              <strong>라이브러리</strong>
+              <small>자산</small>
             </span>
           </button>
           <button id="autoEditToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="시퀀스를 분석하고 Codex 기반 자동 편집안을 생성·적용합니다." data-i18n-description="nav.autoEdit.description" data-i18n-nav-title="nav.autoEdit.title" hidden>
@@ -165,20 +178,8 @@
               <small>Codex</small>
             </span>
           </button>
-          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
-            <span class="tool-nav-icon" aria-hidden="true">AI</span>
-            <span class="tool-nav-copy">
-              <strong data-i18n="nav.videoAnalysis.title">분석</strong>
-              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>
-            </span>
-          </button>
-          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-codex-required-label="누끼 탭만 GPT 연결 필요" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
-            <span class="tool-nav-icon" aria-hidden="true">Ut</span>
-            <span class="tool-nav-copy">
-              <strong>유틸리티</strong>
-              <small>정리 도구</small>
-            </span>
-          </button>
+
+
           <button id="subtitleToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="WhisperX로 음성을 전사하고 자막을 보정·내보냅니다." data-i18n-description="nav.subtitle.description" data-i18n-nav-title="nav.subtitle.title">
             <span class="tool-nav-icon" aria-hidden="true">CC</span>
             <span class="tool-nav-copy">
@@ -186,20 +187,14 @@
               <small>WhisperX</small>
             </span>
           </button>
-          <button id="silenceToolButton" class="tool-nav-button active" type="button" aria-pressed="true" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">
+          <button id="silenceToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="오디오의 무음 구간을 찾아 타임라인에서 자동으로 제거합니다." data-i18n-description="nav.silence.description" data-i18n-nav-title="nav.silence.title" data-i18n-nav-subtitle="nav.silence.subtitle">
             <span class="tool-nav-icon" aria-hidden="true">dB</span>
             <span class="tool-nav-copy">
               <strong>무음 제거</strong>
               <small>첫 기능</small>
             </span>
           </button>
-          <button id="libraryToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="로컬 폴더의 영상·이미지·오디오 자산을 검색하고 추가합니다." data-i18n-description="nav.library.description" data-i18n-nav-title="nav.library.title" data-i18n-nav-subtitle="nav.library.subtitle">
-            <span class="tool-nav-icon" aria-hidden="true">Lib</span>
-            <span class="tool-nav-copy">
-              <strong>라이브러리</strong>
-              <small>자산</small>
-            </span>
-          </button>
+
           <button id="projectMediaToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-tool-description="Premiere 프로젝트의 영상·이미지·디자인 미디어를 검색하고 위치, 상태, 확장자별로 필터링합니다." data-i18n-description="nav.projectMedia.description" data-i18n-nav-title="nav.projectMedia.title" data-i18n-nav-subtitle="nav.projectMedia.subtitle">
             <span class="tool-nav-icon project-media-nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" focusable="false">
@@ -252,6 +247,27 @@
             <span class="tool-nav-copy">
               <strong>사진/미디어</strong>
               <small>검색</small>
+            </span>
+          </button>
+          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">
+            <span class="tool-nav-icon" aria-hidden="true">IMG</span>
+            <span class="tool-nav-copy">
+              <strong>Frame AI</strong>
+              <small>imagegen2</small>
+            </span>
+          </button>
+          <button id="videoAnalysisToolButton" class="tool-nav-button video-analysis-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="영상 파일과 폴더를 프레임 단위로 분석하고 의미 장면을 바로 재생합니다." data-i18n-description="nav.videoAnalysis.description">
+            <span class="tool-nav-icon" aria-hidden="true">AI</span>
+            <span class="tool-nav-copy">
+              <strong data-i18n="nav.videoAnalysis.title">분석</strong>
+              <small data-i18n="nav.videoAnalysis.subtitle">영상 의미</small>
+            </span>
+          </button>
+          <button id="utilityToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-codex-required-label="누끼 탭만 GPT 연결 필요" data-tool-description="프로젝트 폴더 정리, 오디오 변환, 이미지 누끼 도구를 엽니다." data-i18n-description="nav.utility.description" data-i18n-nav-title="nav.utility.title" data-i18n-nav-subtitle="nav.utility.subtitle">
+            <span class="tool-nav-icon" aria-hidden="true">Ut</span>
+            <span class="tool-nav-copy">
+              <strong>유틸리티</strong>
+              <small>정리 도구</small>
             </span>
           </button>
           <button id="pasteToolButton" class="tool-nav-button paste-action-button" type="button" aria-pressed="false" aria-label="최근 스크린샷 선택" data-tool-description="최근 스크린샷을 선택해 현재 타임라인에 추가합니다." data-i18n-aria-label="nav.paste.label" data-i18n-description="nav.paste.description" data-i18n-nav-subtitle="nav.paste.subtitle">
@@ -565,17 +581,18 @@
                 </div>
                 <div class="utility-subtab-strip" role="tablist" aria-label="유틸리티 도구">
                   <button id="utilityFolderTabButton" class="utility-subtab active" type="button" role="tab" aria-controls="utilityFolderPanel" aria-selected="true" tabindex="0">
-                    <span class="utility-subtab-index" aria-hidden="true">01</span>
+                    <span class="utility-subtab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 6.5h6l2 2H21v11H3z"/><path d="M3 6.5v-2h6l2 2h7v2"/></svg></span>
                     <span class="utility-subtab-copy"><strong>폴더 정리</strong><small>Project 패널 구조 정돈</small></span>
                     <span class="utility-subtab-arrow" aria-hidden="true"></span>
                   </button>
                   <button id="utilityAudioTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityAudioPanel" aria-selected="false" tabindex="-1">
-                    <span class="utility-subtab-index" aria-hidden="true">02</span>
+                    <span class="utility-subtab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 10v4M7.5 6.5v11M12 3v18M16.5 7v10M21 10v4"/></svg></span>
                     <span class="utility-subtab-copy"><strong>오디오</strong><small>속도와 피치 일괄 적용</small></span>
                     <span class="utility-subtab-arrow" aria-hidden="true"></span>
                   </button>
+                  <button id="utilityZoomTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityZoomPanel" aria-selected="false" tabindex="-1"><span class="utility-subtab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M3 3l6 6M21 21l-6-6"/></svg></span><span class="utility-subtab-copy"><strong>확대/축소</strong><small>선택 클립 배율과 위치 조절</small></span><span class="utility-subtab-arrow" aria-hidden="true"></span></button>
                   <button id="utilityCutoutTabButton" class="utility-subtab" type="button" role="tab" aria-controls="utilityCutoutPanel" aria-selected="false" data-codex-required="true" aria-label="누끼, GPT 연결 필요" tabindex="-1">
-                    <span class="utility-subtab-index" aria-hidden="true">03</span>
+                    <span class="utility-subtab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-2.5a7.5 7.5 0 0 1 15 0V21z"/></svg></span>
                     <span class="utility-subtab-copy"><strong>누끼</strong><small>GPT 연결 필요 · <span class="utility-subtab-nowrap">배경 제거</span></small></span>
                     <span class="utility-subtab-arrow" aria-hidden="true"></span>
                   </button>
@@ -583,6 +600,75 @@
               </aside>
 
               <div class="utility-panel-stack">
+
+              <section id="utilityZoomPanel" class="utility-zoom-panel" role="tabpanel" aria-labelledby="utilityZoomTabButton" style="display:none" aria-busy="false">
+                <header class="uz-header"><h2>확대/축소</h2><span class="uz-meta">변형 효과 · 중앙 기준점</span></header>
+                <div class="uz-sequence">
+                  <label for="uzSequence">작업 시퀀스<select id="uzSequence"><option value="">시퀀스를 새로고침하세요</option></select></label>
+                  <button id="uzRefreshSequences" type="button">시퀀스 새로고침</button>
+                  <button id="uzUseSequence" type="button" disabled>시퀀스 사용</button>
+                </div>
+                <div class="uz-toolbar">
+                  <div id="uzClip" class="uz-clip">선택 클립 없음</div>
+                  <div class="uz-actions"><button id="uzCapture" type="button" disabled>현재 프레임 가져오기</button><button id="uzRefreshClip" type="button" disabled>선택 클립 새로고침</button><button id="uzApply" class="primary-action" type="button" disabled>선택 클립에 적용</button></div>
+                  <p id="uzStatus" class="uz-status" role="status" aria-live="polite">시퀀스 새로고침으로 시작하세요.</p>
+                </div>
+                <div class="uz-workspace">
+                  <section class="uz-preview" aria-label="클립 위치 미리보기">
+                    <div class="uz-stage-heading"><strong>위치 미리보기</strong><span id="uzFormat">시퀀스 연결 전</span></div>
+                    <div id="uzStage" class="uz-stage">
+                      <div id="uzFrame" class="uz-frame" hidden>
+                        <img id="uzImage" class="uz-image" alt="현재 Premiere 프레임 참고 이미지" hidden />
+                        <div id="uzRectangle" class="uz-rectangle" tabindex="0" role="group" aria-label="클립 위치. 방향키로 이동, Shift로 10픽셀 이동">
+                          <span class="uz-anchor" aria-label="중앙 앵커 고정"></span>
+                          <button class="uz-handle" type="button" data-handle="nw" style="left:0%;top:0%" aria-label="왼쪽 위 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="n" style="left:50%;top:0%" aria-label="위 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="ne" style="left:100%;top:0%" aria-label="오른쪽 위 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="e" style="left:100%;top:50%" aria-label="오른쪽 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="se" style="left:100%;top:100%" aria-label="오른쪽 아래 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="s" style="left:50%;top:100%" aria-label="아래 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="sw" style="left:0%;top:100%" aria-label="왼쪽 아래 크기 조절" tabindex="-1"></button>
+<button class="uz-handle" type="button" data-handle="w" style="left:0%;top:50%" aria-label="왼쪽 크기 조절" tabindex="-1"></button>
+                        </div>
+                      </div>
+                      <div id="uzEmpty" class="uz-empty">시퀀스를 연결하고 타임라인에서<br />비디오 클립 하나를 선택하세요.</div>
+                    </div>
+                    <p class="uz-help">네모를 끌어 이동 · 외곽선 핸들로 크기 조절 · 앵커는 중앙 고정</p>
+                    <div class="uz-seek">
+                      <div class="uz-seek-label"><label for="uzSeek">클립 안에서 확인</label><output id="uzSeekValue" for="uzSeek">0.00 / 0.00초</output></div>
+                      <input id="uzSeek" class="uz-range" type="range" min="0" max="0" step="0.01" value="0" disabled />
+                      <p class="uz-help">잘린 클립 구간 안에서 Premiere 재생 헤드를 이동합니다.</p>
+                      
+                      <p id="uzFrameStatus" class="uz-help">이미지는 현재 Premiere 화면 참고용입니다. 변경한 배치는 적용 후 확인하세요.</p>
+                    </div>
+                  </section>
+                  <section class="uz-inspector" aria-label="배율과 위치 설정">
+                    <div class="uz-scale-title"><label for="uzScale">확대/축소</label><output id="uzScaleValue" for="uzScale">100%</output></div>
+                    <input id="uzScale" class="uz-range" type="range" min="50" max="200" step="1" value="100" disabled />
+                    <div class="uz-presets" role="group" aria-label="50에서 200퍼센트 배율"><button type="button" data-uz-scale="50" aria-pressed="false">50%</button>
+<button type="button" data-uz-scale="60" aria-pressed="false">60%</button>
+<button type="button" data-uz-scale="70" aria-pressed="false">70%</button>
+<button type="button" data-uz-scale="80" aria-pressed="false">80%</button>
+<button type="button" data-uz-scale="90" aria-pressed="false">90%</button>
+<button type="button" data-uz-scale="100" aria-pressed="false">100%</button>
+<button type="button" data-uz-scale="110" aria-pressed="false">110%</button>
+<button type="button" data-uz-scale="120" aria-pressed="false">120%</button>
+<button type="button" data-uz-scale="130" aria-pressed="false">130%</button>
+<button type="button" data-uz-scale="140" aria-pressed="false">140%</button>
+<button type="button" data-uz-scale="150" aria-pressed="false">150%</button>
+<button type="button" data-uz-scale="160" aria-pressed="false">160%</button>
+<button type="button" data-uz-scale="170" aria-pressed="false">170%</button>
+<button type="button" data-uz-scale="180" aria-pressed="false">180%</button>
+<button type="button" data-uz-scale="190" aria-pressed="false">190%</button>
+<button type="button" data-uz-scale="200" aria-pressed="false">200%</button></div>
+                    <div class="uz-position"><label for="uzX">X 위치 (px)<input id="uzX" type="number" step="1" disabled /></label><label for="uzY">Y 위치 (px)<input id="uzY" type="number" step="1" disabled /></label></div>
+                    <label class="uz-protect"><input id="uzProtect" type="checkbox" checked />여백 방지</label>
+                    <p class="uz-help">이동 위치에 맞춰 배율을 자동으로 높입니다. 200% 한계에서는 이동 범위를 제한합니다. 원본 안의 검은 테두리나 투명 영역은 제외됩니다.</p>
+                    <button id="uzCenter" type="button" disabled>화면 중앙으로</button>
+                  </section>
+                </div>
+
+              </section>
 
               <section id="utilityFolderPanel" class="utility-folder-panel" role="tabpanel" aria-labelledby="utilityFolderTabButton">
                 <section class="silence-block utility-status-block utility-folder-hero" aria-label="폴더 정리 프로젝트 상태">
@@ -1056,7 +1142,7 @@
             </div>
           </div>
 
-          <div id="libraryDetail" class="tool-detail asset-library-detail library-catalog-view">
+          <div id="libraryDetail" class="tool-detail asset-library-detail library-catalog-view active">
             <div class="asset-library-layout">
               <aside id="libraryFolderPanel" class="library-folder-panel" aria-label="소스 폴더 및 드라이브">
                 <div class="library-sidebar-header">
@@ -1616,26 +1702,29 @@
                         <span>캡션 트랙</span>
                         <select id="subtitleTimelineTrackSelect"></select>
                       </label>
-                      <button id="refreshTimelineCaptionsButton" type="button">타임라인 캡션 새로고침</button>
                     </div>
                     <p id="subtitleReviewSourceStatus" class="subtitle-review-source-status" role="status" aria-live="polite">분석으로 만든 자막을 검수합니다.</p>
+                    <div id="subtitleGeneratedEmptyActions" class="subtitle-generated-empty-actions" hidden>
+                      <button id="goToSubtitleCreateButton" class="tf-button tf-button-primary" type="button">1번 자막 만들기로 이동</button>
+                    </div>
                   </section>
                   <div id="subtitleReviewResultWorkspace" class="subtitle-review-result-workspace" hidden>
                   <nav class="subtitle-subtabs" role="tablist" aria-label="자막 검수">
-                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel subtitleActionsPanel" aria-selected="true" data-subtitle-subtab="preview">자막 미리보기</button>
+                    <button id="subtitlePreviewTab" class="subtitle-subtab active" type="button" role="tab" aria-controls="subtitlePreviewPanel" aria-selected="true" data-subtitle-subtab="preview">자막 미리보기</button>
                     <button id="subtitleWordsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleWordsPanel" aria-selected="false" data-subtitle-subtab="words">단어 목록</button>
+                    <button id="subtitleActionsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleActionsPanel" aria-selected="false" data-subtitle-subtab="actions">검수·보정</button>
                     <button id="subtitleInsightsTab" class="subtitle-subtab" type="button" role="tab" aria-controls="subtitleInsightsPanel" aria-selected="false" data-subtitle-subtab="insights">제목/설명</button>
                   </nav>
 
                   <section id="subtitlePreviewPanel" class="subtitle-subpanel active" role="tabpanel" aria-labelledby="subtitlePreviewTab" data-subtitle-panel="preview">
                     <div class="section-heading">
                       <div>
-                        <strong>결과 미리보기</strong>
+                        <strong id="subtitlePreviewTitle">결과 미리보기</strong>
                         <span id="subtitleResultSummary">생성된 SRT가 여기에 표시됩니다.</span>
                         <span id="subtitlePreviewHint" class="subtitle-preview-hint">Enter: 커서 위치에서 분할 · Shift+Enter: 다음 자막과 병합</span>
                       </div>
                       <div class="subtitle-result-heading-actions">
-                        <button id="showSubtitleCorrectionDiffButton" type="button">보정 내용 보기</button>
+                        <button id="toggleSubtitleFullviewButton" class="subtitle-fullview-button" type="button" aria-haspopup="dialog" aria-controls="subtitlePreviewFullscreen" aria-expanded="false" disabled><span data-fullview-open data-i18n="subtitle.preview.fullview">전체보기</span><span data-fullview-close data-i18n="subtitle.preview.closeFullview" hidden>전체보기 닫기</span></button>
                       </div>
                     </div>
                     <div class="subtitle-preview-toolbar" aria-label="미리보기 표시 및 편집 도구">
@@ -1725,45 +1814,7 @@
                     <div id="subtitleWordList" class="subtitle-word-list empty">자막 생성 후 명사 목록이 표시됩니다.</div>
                   </section>
 
-                  <section id="subtitleInsightsPanel" class="subtitle-subpanel subtitle-insight-panel" role="tabpanel" aria-labelledby="subtitleInsightsTab" data-subtitle-panel="insights" hidden>
-                    <div class="section-heading subtitle-insight-heading">
-                      <div>
-                        <strong>제목/설명</strong>
-                        <span id="subtitleInsightStatus">현재 결과를 분석하면 제목과 설명 핵심이 표시됩니다.</span>
-                      </div>
-                      <div class="subtitle-insight-actions">
-                        <button id="analyzeSubtitleInsightsButton" class="primary-action" type="button">현재 결과 분석</button>
-                      </div>
-                    </div>
-                    <div id="subtitleInsightCommonMessage" class="subtitle-insight-common empty">분석 후 공통 핵심 메시지가 표시됩니다.</div>
-                    <div class="subtitle-insight-grid">
-                      <section class="subtitle-insight-card">
-                        <div class="subtitle-insight-card-head">
-                          <strong>제목 리스트</strong>
-                          <button id="copySubtitleInsightTitlesButton" type="button">복사</button>
-                        </div>
-                        <ol id="subtitleInsightTitleList" class="subtitle-insight-title-list empty">분석 결과가 없습니다.</ol>
-                      </section>
-                      <section class="subtitle-insight-card">
-                        <div class="subtitle-insight-card-head">
-                          <strong>설명 핵심</strong>
-                          <button id="copySubtitleInsightDescriptionButton" type="button">복사</button>
-                        </div>
-                        <div id="subtitleInsightDescription" class="subtitle-insight-description empty">설명 핵심이 여기에 표시됩니다.</div>
-                      </section>
-                    </div>
-                    <div id="subtitleInsightKeywordList" class="subtitle-insight-keywords empty">키워드가 여기에 표시됩니다.</div>
-                    <nav id="subtitleInsightPlatformTabs" class="subtitle-insight-platform-tabs" role="tablist" aria-label="플랫폼별 제목 설명">
-                      <button class="active" type="button" role="tab" aria-selected="true" data-subtitle-insight-platform="all">전체</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="youtube">YouTube</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="shorts">Shorts</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="instagram">Instagram</button>
-                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="tiktok">TikTok</button>
-                    </nav>
-                    <div id="subtitleInsightPlatformOutput" class="subtitle-insight-platform-output empty">플랫폼별 제목, 설명, 캡션, 해시태그가 여기에 표시됩니다.</div>
-                  </section>
-
-                  <aside id="subtitleActionsPanel" class="subtitle-subpanel subtitle-next-actions subtitle-actions-panel" aria-label="자막 검수 및 보정" data-subtitle-panel="preview">
+                  <aside id="subtitleActionsPanel" class="subtitle-subpanel subtitle-next-actions subtitle-actions-panel" role="tabpanel" aria-labelledby="subtitleActionsTab" data-subtitle-panel="actions" hidden>
                   <section class="silence-block subtitle-codex-block" aria-label="자막 검수 및 보정">
                     <div class="subtitle-codex-layout">
                       <div class="subtitle-codex-copy">
@@ -1772,6 +1823,7 @@
                           <span>문맥 보정이나 번역이 필요할 때만 적용하세요.</span>
                         </div>
                         <span id="subtitleCodexStatus">Codex CLI 확인 전</span>
+                        <button id="showSubtitleCorrectionDiffButton" type="button">보정 내용 보기</button>
                       </div>
                       <div class="subtitle-next-action-grid subtitle-review-action-grid">
                         <section class="subtitle-action-section subtitle-refine-section" aria-label="AI 다듬기">
@@ -1811,6 +1863,45 @@
                     </div>
                   </section>
                   </aside>
+
+                  <section id="subtitleInsightsPanel" class="subtitle-subpanel subtitle-insight-panel" role="tabpanel" aria-labelledby="subtitleInsightsTab" data-subtitle-panel="insights" hidden>
+                    <div class="section-heading subtitle-insight-heading">
+                      <div>
+                        <strong>제목/설명</strong>
+                        <span id="subtitleInsightStatus">현재 결과를 분석하면 제목과 설명 핵심이 표시됩니다.</span>
+                      </div>
+                      <div class="subtitle-insight-actions">
+                        <button id="analyzeSubtitleInsightsButton" class="primary-action" type="button">현재 결과 분석</button>
+                      </div>
+                    </div>
+                    <div id="subtitleInsightCommonMessage" class="subtitle-insight-common empty">분석 후 공통 핵심 메시지가 표시됩니다.</div>
+                    <div class="subtitle-insight-grid">
+                      <section class="subtitle-insight-card">
+                        <div class="subtitle-insight-card-head">
+                          <strong>제목 리스트</strong>
+                          <button id="copySubtitleInsightTitlesButton" type="button">복사</button>
+                        </div>
+                        <ol id="subtitleInsightTitleList" class="subtitle-insight-title-list empty">분석 결과가 없습니다.</ol>
+                      </section>
+                      <section class="subtitle-insight-card">
+                        <div class="subtitle-insight-card-head">
+                          <strong>설명 핵심</strong>
+                          <button id="copySubtitleInsightDescriptionButton" type="button">복사</button>
+                        </div>
+                        <div id="subtitleInsightDescription" class="subtitle-insight-description empty">설명 핵심이 여기에 표시됩니다.</div>
+                      </section>
+                    </div>
+                    <div id="subtitleInsightKeywordList" class="subtitle-insight-keywords empty">키워드가 여기에 표시됩니다.</div>
+                    <nav id="subtitleInsightPlatformTabs" class="subtitle-insight-platform-tabs" role="tablist" aria-label="플랫폼별 제목 설명">
+                      <button class="active" type="button" role="tab" aria-selected="true" data-subtitle-insight-platform="all">전체</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="youtube">YouTube</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="shorts">Shorts</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="instagram">Instagram</button>
+                      <button type="button" role="tab" aria-selected="false" data-subtitle-insight-platform="tiktok">TikTok</button>
+                    </nav>
+                    <div id="subtitleInsightPlatformOutput" class="subtitle-insight-platform-output empty">플랫폼별 제목, 설명, 캡션, 해시태그가 여기에 표시됩니다.</div>
+                  </section>
+
                   </div><!-- subtitleReviewResultWorkspace -->
                 </section>
               </div>
@@ -2797,7 +2888,7 @@
             </div>
           </div>
 
-          <div id="silenceDetail" class="tool-detail silence-detail active sequence-workflow-pending">
+          <div id="silenceDetail" class="tool-detail silence-detail sequence-workflow-pending">
             <div class="silence-workspace">
               <section id="silenceSequenceController" class="subtitle-refresh-gate subtitle-sequence-link subtitle-sequence-controller" aria-label="무음 제거 작업 시퀀스">
                 <label class="field subtitle-sequence-picker auto-edit-sequence-picker">
@@ -2868,7 +2959,7 @@
                     <div class="silence-default-bar">
                       <div class="silence-default-copy">
                         <strong>무음 기준</strong>
-                        <span id="silenceDefaultSummary">-30 dB · 0.30초 이상 · 앞뒤 0.08초 유지</span>
+                        <span id="silenceDefaultSummary">-35 dB · 0.30초 이상 · 앞뒤 0.10초 유지</span>
                       </div>
                       <button id="toggleSilenceAdvancedButton" type="button" aria-expanded="false" aria-controls="silenceAdvancedPanel">세부 설정</button>
                     </div>
@@ -2877,12 +2968,12 @@
                       <div class="db-head silence-threshold-strip">
                         <label class="field db-field silence-threshold-field">
                           <span>감지 기준</span>
-                          <strong id="silenceDbLabel">-30 dB</strong>
-                          <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-30" />
+                          <strong id="silenceDbLabel">-35 dB</strong>
+                          <input id="silenceDbRange" type="range" min="-70" max="-10" step="1" value="-35" />
                         </label>
                         <label class="field compact-field silence-threshold-input">
                           <span>직접 입력</span>
-                          <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-30" />
+                          <input id="silenceDbInput" type="number" min="-70" max="-10" step="1" value="-35" />
                         </label>
                       </div>
                       <div class="db-ruler" aria-hidden="true">
@@ -2914,7 +3005,7 @@
 
                         <label class="field">
                           <span>앞뒤 여유(초)</span>
-                          <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.08" />
+                          <input id="silencePaddingInput" type="number" min="0" max="3" step="0.01" value="0.1" />
                         </label>
 
                         <label class="checkbox-field inline-check">
@@ -2935,6 +3026,7 @@
                       <div class="segmented-actions silence-review-actions">
                         <button id="toggleSilenceReviewCollapsedButton" type="button" aria-expanded="false" aria-controls="silenceRangeKeep silenceTargetInfo silenceRangeList">펼치기</button>
                         <button id="toggleSilenceListExpandedButton" class="silence-review-detail-action" type="button" aria-pressed="false">넓게 보기</button>
+                        <button id="openSilenceFullscreenButton" class="silence-review-detail-action tf-button tf-button-secondary" type="button" aria-expanded="false">전체화면</button>
                         <div class="silence-context-toggles" aria-label="자막 맥락 표시" hidden>
                           <label title="무음 구간 앞의 가장 가까운 자막 표시">
                             <input id="silenceContextBeforeCheck" type="checkbox" checked />
@@ -3062,33 +3154,7 @@
       </section>
     </div>
 
-    <div id="subtitleTimelineSrtModal" class="subtitle-timeline-srt-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subtitleTimelineSrtModalTitle" aria-describedby="subtitleTimelineSrtModalDescription" hidden>
-      <section class="subtitle-timeline-srt-modal" tabindex="-1">
-        <header class="subtitle-timeline-srt-modal-header">
-          <div>
-            <h2 id="subtitleTimelineSrtModalTitle">타임라인 캡션 SRT 관리</h2>
-            <p id="subtitleTimelineSrtModalDescription">TF agent가 내보내는 중은 아닙니다. Premiere에서 아래 경로로 SRT 저장을 마치면 자동으로 불러옵니다.</p>
-          </div>
-          <button id="closeSubtitleTimelineSrtModalButton" type="button" aria-label="타임라인 캡션 SRT 관리 닫기">닫기</button>
-        </header>
-        <dl class="subtitle-timeline-srt-meta">
-          <div><dt>프로젝트</dt><dd id="subtitleTimelineSrtProjectName">-</dd></div>
-          <div><dt>시퀀스</dt><dd id="subtitleTimelineSrtSequenceName">-</dd></div>
-          <div><dt>파일 상태</dt><dd id="subtitleTimelineSrtFileState">-</dd></div>
-        </dl>
-        <div class="subtitle-timeline-srt-path-block">
-          <span>내보낼 경로</span>
-          <output id="subtitleTimelineSrtPath"></output>
-        </div>
-        <p id="subtitleTimelineSrtGuidance" class="subtitle-timeline-srt-guidance" role="status" aria-live="polite"></p>
-        <footer class="subtitle-timeline-srt-actions">
-          <button id="cancelSubtitleTimelineSrtWaitButton" type="button" hidden>대기 취소</button>
-          <button id="openSubtitleTimelineSrtFolderButton" type="button">프로젝트 폴더 열기</button>
-          <button id="loadExistingSubtitleTimelineSrtButton" type="button" hidden>기존 파일 불러오기</button>
-          <button id="waitSubtitleTimelineSrtButton" class="primary-action" type="button">내보내기 대기 시작</button>
-        </footer>
-      </section>
-    </div>
+    <div id="subtitlePreviewFullscreen" class="subtitle-preview-fullscreen" role="dialog" aria-modal="true" aria-labelledby="subtitlePreviewTitle" hidden></div>
 
     <div id="subtitleStatusModal" class="subtitle-status-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="subtitleStatusModalTitle" hidden>
       <section class="subtitle-status-modal" aria-describedby="subtitleStatusModalDescription" tabindex="-1">

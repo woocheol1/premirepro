@@ -1,0 +1,147 @@
+✔ no explicit selection never falls back to playhead (10.0733ms)
+✔ inspection creates no effect and exposes identity Transform baseline (5.2429ms)
+✔ apply creates Transform once and preserves every intrinsic Motion property (6.4749ms)
+✔ existing static Transform is reused with centered anchor and compensated visual center (3.8373ms)
+✔ centered static intrinsic scaling is preserved and position compensation is applied (3.6217ms)
+✔ margin prevention defaults on and accounts for preserved Motion scale (4.2796ms)
+✔ explicit margin toggle off permits fifty percent (5.2356ms)
+✔ animated Motion or Transform are rejected without writes or key removal (6.931ms)
+✔ 4K source in HD sequence is inspected without requiring nesting (3.8631ms)
+✔ matching portrait source and sequence inspect correctly (4.6045ms)
+✔ stale selected identity or trim rejects before effect creation (10.0783ms)
+✔ trimmed seek clamps to last included absolute sequence frame even offgrid (4.0599ms)
+✔ setter failure restores earlier Transform values without modifying Motion (3.8583ms)
+✔ preflight missing setter leaves existing Transform untouched (2.8659ms)
+✔ multiple Transform and skewed Transform reject instead of overwrite (6.2604ms)
+✔ multiple selected videos reject even on separate tracks (4.1324ms)
+✔ invalid or uncoverable scale creates no Transform (2.994ms)
+✔ sequence format changes invalidate cached placement and seeking (3.6498ms)
+✔ numeric boolean uniform scale readback is accepted (3.8784ms)
+✔ normal Premiere intrinsic Opacity and Time Remapping prefixes do not block Transform (6.8038ms)
+✔ Transform separate Scale Height and Scale Width both receive uniform percentage (3.79ms)
+✔ failed Position write restores both Transform scale dimensions (4.0385ms)
+✔ landscape pixel Motion and Transform coordinates preserve centered anchor (6.8301ms)
+✔ portrait pixel Motion and Transform coordinates normalize to sequence display (5.4988ms)
+✔ offcenter pixel Transform anchor compensates without changing visual center (4.7468ms)
+✔ normalized offscreen Position uses center Anchor units even beyond two (6.9557ms)
+✔ Motion scale compensation exceeding two remains normalized after apply (4.6839ms)
+✔ pixel Position at zero retains Anchor pixel units when recentering (7.001ms)
+✔ source 2560x1440 maps to sequence 1920x1080 (5.3868ms)
+✔ source 3840x2160 maps to sequence 1920x1080 (5.2725ms)
+✔ source 1920x1080 maps to sequence 3840x2160 (6.636ms)
+✔ source 1280x720 maps to sequence 1920x1080 (5.7094ms)
+✔ source 1920x1080 maps to sequence 1080x1920 (4.2647ms)
+✔ QHD pixels use source anchor but sequence Motion position units (5.6419ms)
+✔ QHD source fitted by existing seventy-five percent Motion retains that Motion (6.438ms)
+✔ native QHD coverage permits seventy-five percent with default gap guard (4.305ms)
+✔ static existing Motion placement is compensated without changing it (8.6474ms)
+✔ anamorphic source pixel aspect affects horizontal coverage only (7.0953ms)
+✔ missing source metadata reports missing dimensions, not a size mismatch (6.0208ms)
+✔ Premiere RDF attribute VideoInfo accepts comma-separated QHD dimensions (5.6027ms)
+✔ project columns provide source dimensions when private XML omits VideoInfo (6.5664ms)
+✔ XMP frame size supplies missing project dimensions without guessing sequence size (16.2852ms)
+✔ different-resolution pixel Transform returns from offscreen to source center (6.7587ms)
+✔ all SD HD QHD 4K 8K landscape and portrait directions preserve geometry and gap limits (4280.3042ms)
+✔ pixel aspect ratio conversion works in both directions without assuming square pixels (23.034ms)
+✔ default intrinsic variants do not count as unsupported user effects (4.1301ms)
+✔ color and custom effects remain untouched when Transform is added (2.9917ms)
+✔ third-party Transform names cannot be mistaken for the built-in Transform (7.4001ms)
+✔ Adobe rounded fractional trim times permit both seek and apply (6.1264ms)
+✖ Given ambiguous ko Transform names, When applying utility zoom, Then modern match identity adds and updates the effect (3.7972ms)
+✖ Given ambiguous en Transform names, When applying utility zoom, Then modern match identity adds and updates the effect (3.5816ms)
+✖ Given ambiguous ja Transform names, When applying utility zoom, Then modern match identity adds and updates the effect (3.7192ms)
+✖ Given unavailable Transform, When applying utility zoom, Then failure excludes the disabled optional effects feature (2.9239ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 49
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4684.3283
+
+✖ failing tests:
+
+test at tests\utility-zoom-host.test.js:323:3
+✖ Given ambiguous ko Transform names, When applying utility zoom, Then modern match identity adds and updates the effect (3.7972ms)
+  AssertionError [ERR_ASSERTION]: Error: Premiere가 Transform 효과를 추가하지 않았습니다. 시도: Error: Effects feature is disabled. / Transform: 찾지 못함 / 변형: 반환값 true, 컴포넌트 변화 없음 / トランスフォーム: 찾지 못함
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:336:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:323:3
+✖ Given ambiguous en Transform names, When applying utility zoom, Then modern match identity adds and updates the effect (3.5816ms)
+  AssertionError [ERR_ASSERTION]: Error: Premiere가 Transform 효과를 추가하지 않았습니다. 시도: Error: Effects feature is disabled. / Transform: 반환값 true, 컴포넌트 변화 없음 / 변형: 찾지 못함 / トランスフォーム: 찾지 못함
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:336:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:323:3
+✖ Given ambiguous ja Transform names, When applying utility zoom, Then modern match identity adds and updates the effect (3.7192ms)
+  AssertionError [ERR_ASSERTION]: Error: Premiere가 Transform 효과를 추가하지 않았습니다. 시도: Error: Effects feature is disabled. / Transform: 찾지 못함 / 변형: 찾지 못함 / トランスフォーム: 반환값 true, 컴포넌트 변화 없음
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:336:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:347:1
+✖ Given unavailable Transform, When applying utility zoom, Then failure excludes the disabled optional effects feature (2.9239ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Effects feature is disabled/. Input:
+  
+  'Error: Premiere가 Transform 효과를 추가하지 않았습니다. 시도: Error: Effects feature is disabled. / Transform: 찾지 못함 / 변형: 찾지 못함 / トランスフォーム: 찾지 못함'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:352:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Error: Premiere가 Transform 효과를 추가하지 않았습니다. 시도: Error: Effects feature is disabled. / Transform: 찾지 못함 / 변형: 찾지 못함 / トランスフォーム: 찾지 못함',
+    expected: /Effects feature is disabled/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }

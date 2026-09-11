@@ -1,0 +1,40 @@
+﻿{
+    "installRoot":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent",
+    "backupRoot":  "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\subtitle-silence-review-20260909\\installed-backup-20260909-210236-705",
+    "verified":  [
+                     {
+                         "file":  "client\\index.js",
+                         "sha256":  "41D36E5B11049062F2E6172853081BB05213F2B7735AF90EB9CC4C193FA92A32"
+                     },
+                     {
+                         "file":  "client\\index.html",
+                         "sha256":  "7DA5A1D49A1DB29E6E7AAADEB093FD793D8F8DE1649E73FAEF53138DE490F42D"
+                     },
+                     {
+                         "file":  "client\\styles.css",
+                         "sha256":  "53AF1694598B9365E9A01540C13A2905410CAE12A16BCEDA218E0818F469D1B2"
+                     },
+                     {
+                         "file":  "client\\silence-caption-context.js",
+                         "sha256":  "69F030C6C19DDBCF7109B4335C6D94440F6702100536196EE2F8B29690AC4C58"
+                     },
+                     {
+                         "file":  "client\\silence-caption-source.js",
+                         "sha256":  "7DDD05B31B9F66A49D06A8116D5C0CB91142C91DFDF4A53FAEA2F863D6FFFFE9"
+                     },
+                     {
+                         "file":  "client\\silence-review-workspace.js",
+                         "sha256":  "A50C9BC0E71FC944B678594C767C187C81286F75CF8A6D547F5754C5B8CFC97E"
+                     },
+                     {
+                         "file":  "client\\silence-review-workspace.css",
+                         "sha256":  "AF7CC9BFBC70259CE23E9EA706E5DAD7912C87B742C1876B0C5198AF6422FE75"
+                     },
+                     {
+                         "file":  "client\\subtitle-word-navigation.js",
+                         "sha256":  "A1F82B5A6ED396E5478015AAE8F456020817BF278CDBE3E5C8FFCB673306579F"
+                     }
+                 ],
+    "scope":  "Subtitle/silence review feature update only; no runtime or public installer build",
+    "reload":  "Close and reopen TF agent panel"
+}

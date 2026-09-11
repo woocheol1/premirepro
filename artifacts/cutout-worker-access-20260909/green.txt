@@ -1,0 +1,49 @@
+✔ zero-pixel edge refinement preserves the original RGBA bytes (1.9842ms)
+✔ edge refinement removes progressively more alpha pixels (1.2868ms)
+✔ cutout output paths are managed opaque names with a stable sidecar (1.6464ms)
+✔ playhead capture path is a managed PNG input (0.677ms)
+✔ nested rembg model path resolves to the runtime model home (0.8011ms)
+✔ Codex prompt delegates only the deterministic local cutout worker (0.2409ms)
+✔ cutout command maps all quality and selection modes to explicit worker arguments (0.1581ms)
+✔ verification report requires real RGBA transparency (0.338ms)
+✔ timeline payload inserts a verified PNG at the current playhead (0.5593ms)
+✖ cutout expert settings keep optimal defaults without occupying the panel (0.8586ms)
+✔ cutout runtime resolves worker paths without an undefined browser root (3.2298ms)
+✔ cutout runtime reports every precision and fast model path separately (0.7186ms)
+✔ cutout stages a complete worker bundle inside each job without granting CEP access (13.5562ms)
+✔ cutout stops before Codex when its worker bundle is incomplete (3.4352ms)
+✔ cutout worker is deterministic, alpha-verifying, and sidecar-backed (1.0917ms)
+✔ cutout worker checks the nested model path produced by rembg 2.0.81 (0.736ms)
+✔ cutout runtime is pinned, isolated, packaged, and visible to setup (0.7779ms)
+✔ Codex workspace includes the managed model, environment, and output roots (0.2844ms)
+✔ cutout controller reuses Premiere playhead capture without exposing runtime repair (0.2442ms)
+✔ CEP Node process module anchors the managed Windows cutout paths (4.6021ms)
+✔ cutout foreground editor exposes brush, eraser, zoom, and a managed keep mask (2.977ms)
+✔ cutout result editor exposes real-time zero-to-twenty pixel edge refinement (1.2064ms)
+✔ cutout precision controls expose optional brush selection and worker-backed progress (1.4734ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 22
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 113.4627
+
+✖ failing tests:
+
+test at tests\cutout-optimal-defaults.test.js:9:1
+✖ cutout expert settings keep optimal defaults without occupying the panel (0.8586ms)
+  AssertionError [ERR_ASSERTION]: cutout settings are missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\cutout-optimal-defaults.test.js:11:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

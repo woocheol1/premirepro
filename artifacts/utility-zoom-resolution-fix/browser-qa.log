@@ -1,0 +1,23 @@
+[
+  {
+    "width": 375,
+    "errors": [],
+    "overflow": false,
+    "applyCount": 1,
+    "portraitRatio": 0.562389770723104
+  },
+  {
+    "width": 768,
+    "errors": [],
+    "overflow": false,
+    "applyCount": 1,
+    "portraitRatio": 0.5625
+  },
+  {
+    "width": 1280,
+    "errors": [],
+    "overflow": false,
+    "applyCount": 1,
+    "portraitRatio": 0.5625
+  }
+]

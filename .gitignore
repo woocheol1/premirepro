@@ -1,15 +1,19 @@
 # Operating-system metadata
 .DS_Store
 Thumbs.db
+ehthumbs.db
 Desktop.ini
 
-# Editors and local code indexes
+# Editors, IDE, and local code indexes
 .idea/
 .vscode/
+.cursor/
 .codegraph/
 *.swp
 *.swo
 *~
+*.orig
+*.rej
 
 # Local environment and secrets
 .env
@@ -51,13 +55,15 @@ native/zoom-effect/build/
 # Local development state
 .debug
 .debug-journal.md
+.codex/lsp-client.json
+tmp/
+.worktrees/
+
+# OMO workspace scratch (evidence markdown and QA captures stay tracked)
 .omo/*.log
 .omo/lsp.json
 .omo/lsp-runtime/
 .omo/tmp-*/
-.codex/lsp-client.json
-tmp/
-.worktrees/
 
 # Generic temporary files
 *.tmp

@@ -84,8 +84,11 @@
   var SUBTITLE_RESOLVE_TIMEOUT_MS = 30 * 1000;
   var SUBTITLE_TRANSCRIBE_TIMEOUT_MS = 90 * 60 * 1000;
   var silenceRangeKeepController = null;
+  var silenceReviewWorkspace = null;
+  var silenceCaptionSource = null;
+  var subtitlePreviewWorkspace = null;
   var silenceUiModel = window.PremiereSilenceUiModel || {
-    DEFAULTS: { silenceDb: -30, minSilence: 0.3, silencePadding: 0.08 },
+    DEFAULTS: { silenceDb: -35, minSilence: 0.3, silencePadding: 0.1 },
     summarizeRanges: null,
     groupRangesByTarget: null,
     groupSilenceTargetsBySource: null,
@@ -97,8 +100,11 @@
   var subtitleNgModel = window.TFAgentSubtitleNgModel || requireOptionalSubtitleNgModel();
   var subtitleCodexModel = window.TFAgentSubtitleCodexModel || requireOptionalSubtitleCodexModel();
   var subtitleHistoryModel = window.TFAgentSubtitleHistoryModel || requireOptionalSubtitleHistoryModel();
+  var subtitleWordNavigation = window.TFAgentSubtitleWordNavigation.create({ buildWordList: subtitleNgModel.buildSubtitleWordList });
+  var subtitleWordSeekQueue = Promise.resolve();
   var subtitleSourceModel = window.TFAgentSubtitleSourceModel || {};
-  var subtitleManagedSrt = window.TFAgentSubtitleManagedSrt || {};
+  var subtitleTimelineImport = window.TFAgentSubtitleTimelineImport || {};
+  var subtitleProjectCaptions = window.TFAgentSubtitleProjectCaptions || {};
   var subtitleRichTextModel = window.subtitleRichTextModel || {};
   var subtitleRichTextRenderer = window.TFAgentSubtitleRichTextRenderer || {};
   var subtitleReferenceModel = window.TFAgentSubtitleReferenceModel || {};
@@ -141,6 +147,7 @@
   var zoomTemplateController = null;
   var sequenceVaultController = null;
   var cutoutController = null;
+  var utilityZoomController = null;
   var videoAnalysisController = null;
   var videoSceneSplitController = null;
   var sentenceClipVirtualController = null;
@@ -253,7 +260,7 @@
   var state = {
     extensionRoot: normalizePath(extensionRootPath()),
     hostPremiere: null,
-    activeTool: "silence",
+    activeTool: "library",
     codexRunner: null,
     runtimeSetupBusy: false,
     runtimeSetupStatus: null,
@@ -496,11 +503,7 @@
     subtitleTimelineCaptionData: null,
     subtitleTimelineBusy: false,
     subtitleTimelineLoadPromise: null,
-    subtitleTimelineManagedSnapshot: null,
-    subtitleTimelineManagedWait: null,
-    subtitleTimelineManagedWaitStartedAt: 0,
-    subtitleTimelineManagedElapsedTimer: null,
-    subtitleTimelineManagedModalOpen: false,
+    subtitleTimelineLoadVersion: 0,
     subtitleTimelineStatusText: "타임라인 캡션을 선택하면 현재 시퀀스의 캡션 트랙을 불러옵니다.",
     subtitleTimelineStatusError: false,
     subtitleCaptionApplied: false,
@@ -670,6 +673,7 @@
       applyAudioPitchGuideCollapsedState();
       renderAudioResult(null);
       initializeCutout();
+      initializeUtilityZoom();
       renderMulticamTracks();
       renderMulticamSpeakerMappings();
       renderMulticamSegments();
@@ -679,7 +683,7 @@
       renderUtilityOrganizationPreview();
       setUtilityBusy(false);
       setWorkspaceTab("tools");
-      setToolDetail("silence");
+      setToolDetail("library");
       renderSilenceRefreshGate();
       setSubtitleBusy(false);
       setSubtitleEngineBusy(false);
@@ -1532,6 +1536,8 @@
       "utilityFolderTabButton",
       "utilityAudioTabButton",
       "utilityCutoutTabButton",
+      "utilityZoomTabButton",
+      "utilityZoomPanel",
       "utilityFolderPanel",
       "utilityAudioPanel",
       "utilityCutoutPanel",
@@ -1633,6 +1639,7 @@
       "silencePanelResizer",
       "toggleSilenceReviewCollapsedButton",
       "toggleSilenceListExpandedButton",
+      "openSilenceFullscreenButton",
       "silenceContextBeforeCheck",
       "silenceContextAfterCheck",
       "silenceTargetSummary",
@@ -1706,6 +1713,9 @@
       "openSubtitleDeliveryButton",
       "subtitleResultSummary",
       "subtitlePreviewHint",
+      "subtitlePreviewPanel",
+      "subtitlePreviewFullscreen",
+      "toggleSubtitleFullviewButton",
       "subtitlePreviewVariantTabs",
       "subtitlePreviewModeSwitch",
       "subtitleTextFormatToolbar",
@@ -1753,21 +1763,9 @@
       "subtitleReviewResultWorkspace",
       "subtitleTimelineSourceTools",
       "subtitleTimelineTrackSelect",
-      "refreshTimelineCaptionsButton",
-      "subtitleTimelineSrtModal",
-      "subtitleTimelineSrtModalTitle",
-      "subtitleTimelineSrtModalDescription",
-      "closeSubtitleTimelineSrtModalButton",
-      "subtitleTimelineSrtProjectName",
-      "subtitleTimelineSrtSequenceName",
-      "subtitleTimelineSrtFileState",
-      "subtitleTimelineSrtPath",
-      "subtitleTimelineSrtGuidance",
-      "cancelSubtitleTimelineSrtWaitButton",
-      "openSubtitleTimelineSrtFolderButton",
-      "loadExistingSubtitleTimelineSrtButton",
-      "waitSubtitleTimelineSrtButton",
       "subtitleReviewSourceStatus",
+      "subtitleGeneratedEmptyActions",
+      "goToSubtitleCreateButton",
       "subtitleDeliveryCaptionDescription",
       "applySubtitleCaptionButton",
       "applySubtitleGraphicButton",
@@ -2943,6 +2941,8 @@
     on(els.utilityFolderTabButton, "keydown", handleUtilitySubtabKeydown);
     on(els.utilityAudioTabButton, "keydown", handleUtilitySubtabKeydown);
     on(els.utilityCutoutTabButton, "keydown", handleUtilitySubtabKeydown);
+    on(els.utilityZoomTabButton, "click", function () { setUtilitySubtab("zoom"); });
+    on(els.utilityZoomTabButton, "keydown", handleUtilitySubtabKeydown);
     on(els.utilityFolderCriteriaTabButton, "click", function () { setUtilityFolderTab("criteria"); });
     on(els.utilityFolderPreviewTabButton, "click", function () { setUtilityFolderTab("preview"); });
     on(els.utilityCreatedFoldersPreviewTabButton, "click", function () { setUtilityPreviewTab("folders"); });
@@ -3057,6 +3057,14 @@
     on(els.silencePanelResizer, "mousedown", beginSilencePanelResize);
     on(els.toggleSilenceReviewCollapsedButton, "click", toggleSilenceReviewCollapsed);
     on(els.toggleSilenceListExpandedButton, "click", toggleSilenceListExpanded);
+    silenceReviewWorkspace = window.TFAgentSilenceReviewWorkspace.create({
+      reviewBlock: els.silenceReviewBlock, commandDock: els.silenceActions,
+      openButton: els.openSilenceFullscreenButton, document: document
+    });
+    on(els.openSilenceFullscreenButton, "click", function () {
+      setSilenceReviewCollapsed(false);
+      silenceReviewWorkspace.open();
+    });
     on(els.silenceContextBeforeCheck, "change", handleSilenceContextToggleChange);
     on(els.silenceContextAfterCheck, "change", handleSilenceContextToggleChange);
     on(els.silenceRangeList, "keydown", handleSilenceRangeListKeydown);
@@ -3065,6 +3073,17 @@
       sequenceKey: silenceSequenceKeyFromTargets, validated: silenceTargetsValidatedForSelection,
       setBusy: setSilenceBusy, renderRanges: renderSilenceRanges,
       formatTime: formatTimeLabel, errorMessage: errorMessage, timeout: HOST_SEEK_TIMEOUT_MS
+    });
+    silenceCaptionSource = window.TFAgentSilenceCaptionSource.create({
+      getSelection: function () { return { sequenceKey: silenceSelectedSequenceKey(), sequenceID: state.silenceSelectedSequenceID }; },
+      getPreview: function () { return state.silencePreview; },
+      isActive: function () { return state.activeTool === "silence" && silenceTargetsValidatedForSelection(); },
+      isBusy: function () { return !!state.silenceBusy; },
+      readSnapshot: readCaptionSnapshotForSelection,
+      getTimelineData: function () { return state.subtitleTimelineCaptionData; },
+      getGeneratedResult: function () { return state.subtitleReviewStore && state.subtitleReviewStore.generated; },
+      contextForRange: window.TFAgentSilenceCaptionContext.forRange,
+      render: refreshSilenceRangeCaptionRows
     });
     wireSilenceStepTabs();
     on(els.selectAllSilenceRangesButton, "click", function () { setAllSilenceRangeChecks(true); });
@@ -3085,17 +3104,8 @@
     on(els.generateSubtitleButton, "click", generateSubtitleFromSelection);
     on(els.cancelSubtitleGenerationButton, "click", cancelSubtitleGeneration);
     on(els.subtitleReviewSourceSwitch, "click", handleSubtitleReviewSourceClick);
+    on(els.goToSubtitleCreateButton, "click", function () { setSubtitleStagePanel("create"); });
     on(els.subtitleTimelineTrackSelect, "change", handleTimelineCaptionTrackChange);
-    on(els.refreshTimelineCaptionsButton, "click", refreshTimelineCaptionsImmediately);
-    on(els.closeSubtitleTimelineSrtModalButton, "click", closeSubtitleTimelineSrtModal);
-    on(els.openSubtitleTimelineSrtFolderButton, "click", openSubtitleTimelineSrtFolder);
-    on(els.loadExistingSubtitleTimelineSrtButton, "click", loadExistingSubtitleTimelineSrt);
-    on(els.waitSubtitleTimelineSrtButton, "click", function () {
-      startSubtitleTimelineSrtWait(state.subtitleTimelineManagedSnapshot);
-    });
-    on(els.cancelSubtitleTimelineSrtWaitButton, "click", function () { cancelSubtitleTimelineSrtWait("사용자가 대기를 취소했습니다."); });
-    on(els.subtitleTimelineSrtModal, "click", handleSubtitleTimelineSrtModalOverlayClick);
-    document.addEventListener("keydown", handleSubtitleTimelineSrtModalKeydown);
     on(els.applySubtitleCaptionButton, "click", importGeneratedSubtitle);
     on(els.applySubtitleGraphicButton, "click", applyStyledSubtitleGraphics);
     on(els.openSubtitleDeliveryButton, "click", openSubtitleDeliveryFromReview);
@@ -3106,7 +3116,7 @@
     on(els.subtitleSplitModeInput, "change", handleSubtitleSplitSettingChange);
     on(els.subtitleMaxCharsInput, "input", handleSubtitleMaxCharsInput);
     on(els.subtitleMaxCharsInput, "change", handleSubtitleMaxCharsChange);
-    on(els.subtitleFillGapsCheck, "change", handleSubtitleSplitSettingChange);
+    on(els.subtitleFillGapsCheck, "change", handleSubtitleFillGapsChange);
     on(els.subtitleReviewFillGapsCheck, "change", handleSubtitleReviewFillGapsChange);
     on(els.correctSubtitleButton, "click", correctCurrentSubtitleWithCodex);
     on(els.subtitleCorrectionLanguageInput, "change", handleSubtitleCorrectionLanguageChange);
@@ -3157,6 +3167,15 @@
     on(els.subtitlePreview, "keydown", handleSubtitlePreviewKeydown);
     wireSubtitleStageTabs();
     wireSubtitleSubtabs();
+    if (window.TFAgentSubtitlePreviewWorkspace) {
+      subtitlePreviewWorkspace = window.TFAgentSubtitlePreviewWorkspace.create({
+        panel: els.subtitlePreviewPanel,
+        preview: els.subtitlePreview,
+        dialog: els.subtitlePreviewFullscreen,
+        button: els.toggleSubtitleFullviewButton,
+        beforeMove: function () { syncFocusedSubtitlePreviewEdit(true); }
+      });
+    }
     wireSubtitlePunctuationControls();
     on(els.refreshTtsEngineButton, "click", refreshTtsEngineStatus);
     on(els.installTtsEngineButton, "click", installTtsEngineFromPanel);
@@ -3550,6 +3569,7 @@
     var panels = document.querySelectorAll("[data-subtitle-stage-panel]");
     var active;
     var i;
+    if (target !== "review" && subtitlePreviewWorkspace) { subtitlePreviewWorkspace.close(false); }
     state.activeSubtitleStage = target;
     if (!(options && options.preserveWorkflowStep)) {
       state.activeSubtitleWorkflowStep = target;
@@ -3601,11 +3621,12 @@
   }
 
   function setSubtitleSubtab(target) {
-    var tab = /^(preview|words|insights)$/.test(String(target || "")) ? String(target || "") : "preview";
+    var tab = /^(preview|words|actions|insights)$/.test(String(target || "")) ? String(target || "") : "preview";
     var buttons = document.querySelectorAll("[data-subtitle-subtab]");
     var panels = document.querySelectorAll("[data-subtitle-panel]");
     var active;
     var i;
+    if (tab !== "preview" && subtitlePreviewWorkspace) { subtitlePreviewWorkspace.close(false); }
     state.activeSubtitleSubtab = tab;
     for (i = 0; i < buttons.length; i += 1) {
       active = buttons[i].getAttribute("data-subtitle-subtab") === tab;
@@ -12305,6 +12326,30 @@
     return state.codexRunner;
   }
 
+  function initializeUtilityZoom() {
+    if (!window.TFAgentUtilityZoomController) return;
+    utilityZoomController = window.TFAgentUtilityZoomController.create({
+      document: document,
+      call: async function (name, payload) {
+        var result = parseHostResult(await hostJsonCall(name, payload, HOST_ACTION_TIMEOUT_MS));
+        if (!result || !result.ok) throw new Error(result && result.error || "Premiere 작업에 실패했습니다.");
+        return result.data;
+      },
+      capture: async function (target) {
+        var outputPath = "";
+        if (!window.__TF_AGENT_DEV_PREVIEW__) {
+          if (!node.available || !target.projectPath) throw new Error("프로젝트를 저장한 뒤 프레임을 가져오세요.");
+          var directory = node.path.join(node.path.dirname(target.projectPath), ".tf-agent", "cache");
+          node.fs.mkdirSync(directory, { recursive: true });
+          outputPath = node.path.join(directory, "tf-utility-zoom-preview.png");
+        }
+        var result = parseHostResult(await hostJsonCall("captureCurrentFrameImage", { outputPath: outputPath }, HOST_ACTION_TIMEOUT_MS));
+        if (!result || !result.ok) throw new Error(result && result.error || "프레임을 가져오지 못했습니다.");
+        return zoomInPreviewSource(result.data);
+      }
+    });
+  }
+
   function initializeCutout() {
     var controller;
     if (!node.available || typeof cutoutControllerApi.create !== "function" || typeof cutoutRuntimeApi.create !== "function" || typeof cutoutMaskEditorApi.create !== "function" || typeof cutoutEdgeRefinerApi.create !== "function") {
@@ -12398,11 +12443,14 @@
   }
 
   function setToolDetail(tool) {
-    var active = tool || "silence";
+    var active = tool || "library";
+    var previousTool = state.activeTool;
+    if (active !== "silence" && silenceReviewWorkspace) silenceReviewWorkspace.close(false);
+    if (active !== "silence" && silenceCaptionSource) silenceCaptionSource.invalidate();
+    if (active !== "subtitle" && subtitlePreviewWorkspace) { subtitlePreviewWorkspace.close(false); }
     state.activeTool = active;
     if (active !== "subtitle") {
-      cancelSubtitleTimelineSrtWait("자막 탭을 닫아 관리 SRT 대기를 취소했습니다.");
-      closeSubtitleTimelineSrtModal();
+      state.subtitleTimelineLoadVersion += 1;
     }
     if (active !== "utility") {
       stopAudioSelectionWatcher();
@@ -12438,6 +12486,7 @@
     toggleToolDetail(els.multicamDetail, active === "multicam");
     toggleToolDetail(els.projectMediaDetail, active === "projectMedia");
     toggleToolDetail(els.ttsDetail, active === "tts");
+    if (active === "silence" && previousTool !== active && silenceCaptionSource) silenceCaptionSource.refresh();
   }
 
   function syncSilenceTargetsOnTabOpen() {
@@ -12752,6 +12801,7 @@
   }
 
   function setSilenceReviewCollapsed(isCollapsed) {
+    if (isCollapsed && silenceReviewWorkspace) silenceReviewWorkspace.close(false);
     state.silenceReviewCollapsed = !!isCollapsed;
     applySilenceReviewCollapsedState();
   }
@@ -18331,7 +18381,7 @@
   }
 
   function setUtilitySubtab(tab) {
-    state.activeUtilitySubtab = tab === "audio" ? "audio" : (tab === "cutout" ? "cutout" : "folder");
+    state.activeUtilitySubtab = tab === "zoom" ? "zoom" : (tab === "audio" ? "audio" : (tab === "cutout" ? "cutout" : "folder"));
     if (els.utilityFolderTabButton) {
       els.utilityFolderTabButton.classList.toggle("active", state.activeUtilitySubtab === "folder");
       els.utilityFolderTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "folder" ? "true" : "false");
@@ -18347,6 +18397,13 @@
       els.utilityCutoutTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "cutout" ? "true" : "false");
       els.utilityCutoutTabButton.tabIndex = state.activeUtilitySubtab === "cutout" ? 0 : -1;
     }
+    if (els.utilityZoomTabButton) {
+      els.utilityZoomTabButton.classList.toggle("active", state.activeUtilitySubtab === "zoom");
+      els.utilityZoomTabButton.setAttribute("aria-selected", state.activeUtilitySubtab === "zoom" ? "true" : "false");
+      els.utilityZoomTabButton.tabIndex = state.activeUtilitySubtab === "zoom" ? 0 : -1;
+    }
+    if (els.utilityZoomPanel) els.utilityZoomPanel.style.display = state.activeUtilitySubtab === "zoom" ? "" : "none";
+    if (utilityZoomController) utilityZoomController.setActive(state.activeUtilitySubtab === "zoom");
     if (els.utilityFolderPanel) {
       els.utilityFolderPanel.style.display = state.activeUtilitySubtab === "folder" ? "" : "none";
     }
@@ -18374,8 +18431,8 @@
   }
 
   function handleUtilitySubtabKeydown(event) {
-    var tabs = ["folder", "audio", "cutout"];
-    var targets = [els.utilityFolderTabButton, els.utilityAudioTabButton, els.utilityCutoutTabButton];
+    var tabs = ["folder", "audio", "zoom", "cutout"];
+    var targets = [els.utilityFolderTabButton, els.utilityAudioTabButton, els.utilityZoomTabButton, els.utilityCutoutTabButton];
     var current = tabs.indexOf(state.activeUtilitySubtab);
     var next;
     var target;
@@ -19633,32 +19690,32 @@
     var rawEnd;
     var touchesStart;
     var touchesEnd;
-    var paddingSides;
-    var effectivePadding;
     var mappedStart;
     var mappedEnd;
     var i;
     if (isNaN(frameDuration) || frameDuration <= 0) {
       frameDuration = 0.04;
     }
-    minimumSourceRemoval = Math.max(frameDuration / sourceToTimelineScale, minDuration);
+    minimumSourceRemoval = frameDuration / sourceToTimelineScale;
     for (i = 0; i < sourceRanges.length; i += 1) {
       source = sourceRanges[i] || {};
       rawStart = Math.max(sourceIn, Number(source.start));
       rawEnd = source.end === null || source.end === undefined ? sourceOut : Math.min(sourceOut, Number(source.end));
-      touchesStart = rawStart <= sourceIn + 0.03;
-      touchesEnd = source.end === null || source.end === undefined || rawEnd >= sourceOut - 0.03;
-      paddingSides = (touchesStart ? 0 : 1) + (touchesEnd ? 0 : 1);
-      effectivePadding = paddingSides > 0
-        ? Math.min(padding, Math.max(0, (rawEnd - rawStart - minimumSourceRemoval) / paddingSides))
-        : 0;
-      start = rawStart + (touchesStart ? 0 : effectivePadding);
-      end = rawEnd - (touchesEnd ? 0 : effectivePadding);
+      touchesStart = rawStart <= sourceIn + 0.000001;
+      touchesEnd = source.end === null || source.end === undefined || rawEnd >= sourceOut - 0.000001;
+      if (rawEnd - rawStart < minDuration - 0.000001) {
+        continue;
+      }
+      start = rawStart + (touchesStart ? 0 : padding);
+      end = rawEnd - (touchesEnd ? 0 : padding);
       if (isNaN(start) || isNaN(end) || end <= start || end - start < minimumSourceRemoval - 0.000001) {
         continue;
       }
       mappedStart = timelineStart + ((start - sourceIn) * sourceToTimelineScale);
       mappedEnd = timelineStart + ((end - sourceIn) * sourceToTimelineScale);
+      if (Math.floor(mappedEnd / frameDuration + 0.0000001) <= Math.ceil(mappedStart / frameDuration - 0.0000001)) {
+        continue;
+      }
       if (mappedEnd > mappedStart && mappedStart >= timelineStart - 0.02 && mappedEnd <= timelineEnd + 0.02) {
         ranges.push({
           start: mappedStart,
@@ -19798,7 +19855,12 @@
   }
 
   function setSilenceBusy(isBusy) {
+    var wasBusy = !!state.silenceBusy;
     state.silenceBusy = !!isBusy;
+    if (!wasBusy && isBusy && silenceCaptionSource) {
+      silenceCaptionSource.invalidate();
+      refreshSilenceRangeCaptionRows();
+    }
     if (els.confirmSilenceClipSelectionButton) {
       els.confirmSilenceClipSelectionButton.disabled = !!isBusy || state.hostPremiere === false;
     }
@@ -19819,6 +19881,7 @@
         !!(state.silenceScanCancelToken && state.silenceScanCancelToken.cancelled);
     }
     updateSilenceActionAvailability();
+    if (wasBusy && !isBusy && silenceCaptionSource) silenceCaptionSource.refresh();
   }
 
   function setSilenceCurrentClipRefreshBusy(isBusy) {
@@ -19910,6 +19973,7 @@
       });
     }
     var hasRanges = !!(state.silencePreview && state.silencePreview.ranges && state.silencePreview.ranges.length);
+    if (els.openSilenceFullscreenButton) els.openSilenceFullscreenButton.disabled = !hasRanges;
     var removableCount = hasRanges ? selectedSilenceRanges().length : 0;
     var canScan = silenceTargetsValidatedForSelection() && selectedSilenceTargets().length > 0;
     var canRestart = !!(state.silenceApplyRestartReady && state.silenceApplyResumeState &&
@@ -20927,6 +20991,7 @@
   }
 
   function clearSilenceTargetsForSequenceChange(options) {
+    if (silenceCaptionSource) silenceCaptionSource.invalidate();
     var settings = options || {};
     if (!settings.keepClipSelection) {
       state.silenceClipSelection = null;
@@ -21546,6 +21611,7 @@
       setSilenceStatus("무음 제거 전에 작업 시퀀스를 선택하고 적용하세요. 이전 시퀀스의 클립 목록으로는 진행하지 않습니다.", true);
       return;
     }
+    if (silenceCaptionSource) silenceCaptionSource.invalidate();
     state.silenceApplyRestartReady = false;
     scanCancelToken = { cancelled: false, child: null, cancelListeners: [], runId: state.silenceScanRunId + 1 };
     state.silenceScanRunId = scanCancelToken.runId;
@@ -21762,54 +21828,19 @@
     }
   }
 
-  function subtitleContextEntryText(entry) {
-    return String(entry && entry.text ? entry.text : "").replace(/\s+/g, " ").trim();
+  function silenceSubtitleContextForRange(range) {
+    return silenceCaptionSource ? silenceCaptionSource.forRange(range) : { hasSubtitles: false, previous: null, next: null };
   }
 
-  function silenceSubtitleContextForRange(range) {
-    var result = state.subtitleResult;
-    var entries = result && Array.isArray(result.processedEntries) ? result.processedEntries : [];
-    var target = result && result.target ? result.target : {};
-    var targetOffset = Number(target.timelineStart || 0);
-    var rangeStart = Number(range && range.timelineStart ? range.timelineStart : 0);
-    var rangeEnd = Number(range && range.timelineEnd ? range.timelineEnd : rangeStart);
-    var previous = null;
-    var next = null;
-    var i;
-    var entry;
-    var entryStart;
-    var entryEnd;
-    var text;
-    for (i = 0; i < entries.length; i += 1) {
-      entry = entries[i] || {};
-      entryStart = Number(entry.start || 0) + targetOffset;
-      entryEnd = Number(entry.end || entry.start || 0) + targetOffset;
-      text = subtitleContextEntryText(entry);
-      if (!text) {
-        continue;
-      }
-      if (entryEnd <= rangeStart && (!previous || entryEnd > previous.timelineEnd)) {
-        previous = {
-          entry: entry,
-          text: text,
-          timelineStart: entryStart,
-          timelineEnd: entryEnd
-        };
-      }
-      if (entryStart >= rangeEnd && (!next || entryStart < next.timelineStart)) {
-        next = {
-          entry: entry,
-          text: text,
-          timelineStart: entryStart,
-          timelineEnd: entryEnd
-        };
-      }
-    }
-    return {
-      hasSubtitles: entries.length > 0,
-      previous: previous,
-      next: next
-    };
+  function refreshSilenceRangeCaptionRows() {
+    Array.prototype.forEach.call(silenceRangeRows(), function (row) {
+      var range = silenceRangeById(row.getAttribute("data-silence-range-row-id"));
+      var main = row.querySelector(".silence-row-main");
+      var previous = main && main.querySelector(".silence-row-context");
+      if (!range || !main) return;
+      if (previous) main.removeChild(previous);
+      appendSilenceSubtitleContext(main, range);
+    });
   }
 
   function appendSilenceSubtitleContext(parent, range) {
@@ -21817,9 +21848,9 @@
     var context = silenceSubtitleContextForRange(range);
     var hasLines = false;
     contextWrap.className = "silence-row-context";
-    if (!context.hasSubtitles) {
+    if (!context.hasSubtitles || (!context.previous && !context.next)) {
       contextWrap.classList.add("silence-context-empty");
-      contextWrap.textContent = "자막 생성 후 맥락 표시 가능";
+      contextWrap.textContent = context.message || "이 구간 근처에 자막이 없습니다.";
       parent.appendChild(contextWrap);
       return;
     }
@@ -23264,6 +23295,9 @@
     var captionModeInputs;
     var i;
     renderSubtitleRefreshGate();
+    if (els.toggleSubtitleFullviewButton) {
+      els.toggleSubtitleFullviewButton.disabled = !subtitlePreviewWorkspace || (!hasSubtitleContent && els.toggleSubtitleFullviewButton.getAttribute("aria-expanded") !== "true");
+    }
     if (els.generateSubtitleButton) {
       els.generateSubtitleButton.hidden = generationRunning;
       els.generateSubtitleButton.disabled = subtitleBusy || !!generateDisabledReason;
@@ -26685,11 +26719,51 @@
     }
   }
 
+  function handleSubtitleFillGapsChange() {
+    var result = state.subtitleResult;
+    var settings = subtitleNgModel.normalizeSubtitleSplitSettings(result && result.splitSettings || state.subtitleSplitSettings);
+    var variants;
+    settings.fillGaps = !!(els.subtitleFillGapsCheck && els.subtitleFillGapsCheck.checked);
+    state.subtitleSplitSettings = settings;
+    applySubtitleSplitControls(settings);
+    persistSubtitleSplitSettings();
+    if (!result) {
+      return;
+    }
+    variants = ensureSubtitleVariants(result);
+    try {
+      Object.keys(variants).forEach(function (kind) {
+        var variant = variants[kind];
+        var entries = subtitleNgModel.applySubtitleGapFill(subtitleEntriesForVariant(result, kind), settings.fillGaps);
+        var srt = subtitleNgModel.formatSrtEntries(entries);
+        var outputPath = kind === "processed"
+          ? writeProcessedSubtitleSrt(result, srt)
+          : writeSubtitleCodexVariantSrt(result, kind, srt, { language: variant.language });
+        variant.entries = entries;
+        variant.srt = srt;
+        variant.path = outputPath || variant.path;
+        if (kind === "processed") {
+          result.processedEntries = cloneSubtitleEntries(entries);
+          result.processedSrt = srt;
+          result.processedSrtPath = outputPath || result.processedSrtPath;
+          result.srtPath = outputPath || result.srtPath;
+        }
+      });
+      result.splitSettings = settings;
+      state.subtitleCaptionApplied = false;
+      persistCurrentSubtitleHistoryRecord();
+      renderSubtitlePreviewForSelectedVariant();
+      setSubtitleStatus("편집한 자막을 유지하고 자막 사이 빈 공간 설정을 반영했습니다.");
+    } catch (error) {
+      setSubtitleStatus("자막 사이 빈 공간 설정 저장에 실패했습니다: " + errorMessage(error), true);
+    }
+  }
+
   function handleSubtitleReviewFillGapsChange() {
     if (els.subtitleFillGapsCheck && els.subtitleReviewFillGapsCheck) {
       els.subtitleFillGapsCheck.checked = els.subtitleReviewFillGapsCheck.checked;
     }
-    handleSubtitleSplitSettingChange();
+    handleSubtitleFillGapsChange();
   }
 
   function subtitlePayload() {
@@ -30471,6 +30545,7 @@
   }
 
   function clearLoadedSubtitleForSequenceChange() {
+    state.subtitleTimelineLoadVersion += 1;
     state.subtitleResult = null;
     state.subtitleReviewStore = subtitleSourceModel.createStore();
     state.subtitleReviewSource = "generated";
@@ -30740,8 +30815,7 @@
   }
 
   function clearSubtitleTargetsForSequenceChange(options) {
-    cancelSubtitleTimelineSrtWait("활성 시퀀스가 변경되어 관리 SRT 대기를 취소했습니다.");
-    closeSubtitleTimelineSrtModal();
+    state.subtitleTimelineLoadVersion += 1;
     state.subtitleTargets = [];
     state.subtitleDefaultTargetIds = [];
     state.subtitleTargetSequenceKey = "";
@@ -35166,7 +35240,7 @@
       chip.type = "button";
       chip.className = "subtitle-word-chip";
       chip.textContent = words[i].word + "(" + words[i].count + ")";
-      chip.title = words[i].word + " · " + words[i].count + "회";
+      chip.title = words[i].word + " · " + words[i].count + "회 · 누를 때마다 다음 위치로 이동";
       chip.setAttribute("data-subtitle-word", words[i].word);
       chip.addEventListener("click", (function (word) {
         return function () {
@@ -35178,31 +35252,50 @@
   }
 
   function subtitleWordTimelineTime(word) {
-    return subtitlePreviewEntryTimelineTime({ start: Number(word && word.start || 0) });
+    var target = state.subtitleResult && state.subtitleResult.target ? state.subtitleResult.target : {};
+    return Math.max(0, Number(target.timelineStart || 0) + Number(word && word.start || 0));
   }
 
   async function seekSubtitleWord(word) {
-    var raw;
-    var result;
-    if (!word || state.subtitleBusy) {
-      return;
-    }
-    setSubtitleStatus("명사 위치로 이동 중: " + word.word);
-    try {
-      raw = await hostJsonCall("seekTimeline", {
-        time: subtitleWordTimelineTime(word),
-        targetId: "subtitle-word-" + String(word.word || "")
-      }, HOST_SEEK_TIMEOUT_MS);
-      result = parseHostResult(raw);
-      if (result && result.ok) {
-        setSubtitleStatus("명사 위치로 이동했습니다: " + word.word + " · " + formatTimeLabel(result.data.time));
-        blurActiveElementForPremiereKeys();
-      } else {
-        setSubtitleStatus(result && result.error ? result.error : "명사 위치 이동에 실패했습니다.", true);
+    if (!word || state.subtitleBusy || !state.subtitleResult) return;
+    var owner = state.subtitleResult;
+    var variant = state.subtitlePreviewVariant;
+    var run = async function () {
+      if (state.subtitleResult !== owner || state.subtitlePreviewVariant !== variant || state.subtitleBusy) return;
+      try {
+        var entries = subtitleWordSource() || [];
+        var signature = JSON.stringify(entries);
+        var hit = subtitleWordNavigation.next({ owner: owner, variant: variant, entries: entries, word: word.word });
+        if (!hit) return;
+        var position = String(hit.occurrenceIndex + 1) + "/" + String(hit.total);
+        setSubtitleStatus("명사 위치로 이동 중: " + hit.word + " · " + position);
+        var raw = await hostJsonCall("seekTimeline", {
+          time: subtitleWordTimelineTime(hit),
+          targetId: "subtitle-word-" + String(hit.word)
+        }, HOST_SEEK_TIMEOUT_MS);
+        if (state.subtitleResult !== owner || state.subtitlePreviewVariant !== variant || JSON.stringify(subtitleWordSource() || []) !== signature) return;
+        var result = parseHostResult(raw);
+        if (result && result.ok) {
+          if (!subtitleWordNavigation.commit(hit)) return;
+          setActiveSubtitlePreviewIndex(hit.entryIndex);
+          setSubtitleStatus("명사 위치로 이동했습니다: " + hit.word + " · " + position + " · " + formatTimeLabel(result.data.time));
+          Array.prototype.forEach.call(els.subtitleWordList.querySelectorAll("[data-subtitle-word]"), function (chip) {
+            if (chip.getAttribute("data-subtitle-word") === hit.word) {
+              chip.title = hit.word + " · " + position + " 위치 · 누르면 다음 위치로 이동";
+              chip.setAttribute("aria-label", chip.title);
+            }
+          });
+        } else {
+          setSubtitleStatus(result && result.error ? result.error : "명사 위치 이동에 실패했습니다.", true);
+        }
+      } catch (error) {
+        if (state.subtitleResult === owner && state.subtitlePreviewVariant === variant) {
+          setSubtitleStatus("명사 위치 이동에 실패했습니다: " + errorMessage(error), true);
+        }
       }
-    } catch (error) {
-      setSubtitleStatus("명사 위치 이동에 실패했습니다: " + errorMessage(error), true);
-    }
+    };
+    subtitleWordSeekQueue = subtitleWordSeekQueue.then(run, run);
+    return subtitleWordSeekQueue;
   }
 
   function refreshSubtitleNgCandidates() {
@@ -36751,6 +36844,9 @@
         end: Number(entry && entry.end ? entry.end : 0),
         text: trimText(entry && (entry.text || entry.caption || entry.label) ? (entry.text || entry.caption || entry.label) : "")
       };
+      if (entry && entry.gapFillEnd !== undefined) {
+        clone.gapFillEnd = Number(entry.gapFillEnd);
+      }
       if (entry && Array.isArray(entry.styleRuns) && typeof subtitleRichTextModel.normalizeRuns === "function") {
         clone.styleRuns = subtitleRichTextModel.normalizeRuns(clone.text, entry.styleRuns);
       }
@@ -37321,7 +37417,7 @@
     }
   }
 
-  function syncFocusedSubtitlePreviewEdit() {
+  function syncFocusedSubtitlePreviewEdit(persist) {
     var active = typeof document !== "undefined" ? document.activeElement : null;
     var element;
     if (!active || !els.subtitlePreview || !els.subtitlePreview.contains || !els.subtitlePreview.contains(active)) {
@@ -37331,7 +37427,7 @@
     if (!element) {
       return false;
     }
-    return syncSubtitlePreviewEditFromElement(element, { status: false });
+    return syncSubtitlePreviewEditFromElement(element, { status: false, persist: persist === true });
   }
 
   function syncSubtitlePreviewForCaptionImport(result) {
@@ -37425,6 +37521,7 @@
     if (mode === "translated") {
       return [{
         type: "createCaptionTrack",
+        sequenceKey: target.sequenceKey,
         captions: translatedCaptionEntriesForImport(result),
         startAtTime: startAtTime,
         name: subtitleCaptionTrackName(result, "translated")
@@ -37433,6 +37530,7 @@
     if (mode === "bilingual") {
       return [{
         type: "createCaptionTrack",
+        sequenceKey: target.sequenceKey,
         captions: bilingualCaptionEntriesForImport(result),
         startAtTime: startAtTime,
         name: subtitleCaptionTrackName(result, "bilingual")
@@ -37440,6 +37538,7 @@
     }
     return [{
       type: "createCaptionTrack",
+        sequenceKey: target.sequenceKey,
       captions: koreanEntries,
       startAtTime: startAtTime,
       name: subtitleCaptionTrackName(result, "korean")
@@ -37506,26 +37605,14 @@
   }
 
   async function verifyTimelineCaptionSourceUnchanged(result) {
-    var source = result && result.timelineCaptionSource ? result.timelineCaptionSource : null;
-    var current;
-    if (!source || source.kind !== "managed-srt") {
-      return null;
+    var source = result && result.timelineCaptionSource;
+    if (!source || source.kind !== "project-snapshot") return null;
+    var snapshot = await readTimelineCaptionSnapshot();
+    var track = snapshot.data.tracks.filter(function (item) { return Number(item.index) === source.trackIndex; })[0];
+    if (snapshot.data.sequenceKey !== source.sequenceKey || !track || track.fingerprint !== source.fingerprint) {
+      throw new Error("타임라인 캡션이 변경되었습니다. 다시 가져온 뒤 수정 내용을 확인하세요.");
     }
-    if (!node.available || !node.fs || !source.path) {
-      throw new Error("관리 SRT 원본을 다시 확인할 수 없습니다. 타임라인 캡션을 새로고침하세요.");
-    }
-    try {
-      current = subtitleManagedSrt.fileSignature(node.fs.statSync(source.path));
-    } catch (error) {
-      if (error && error.code === "ENOENT") {
-        throw new Error("관리 SRT 파일이 없어졌습니다. Premiere에서 다시 내보낸 뒤 새로고침하세요.");
-      }
-      throw new Error("관리 SRT 파일을 확인하지 못했습니다: " + errorMessage(error));
-    }
-    if (subtitleManagedSrt.signatureChanged(source.signature, current)) {
-      throw new Error("관리 SRT가 변경되었습니다. 타임라인 캡션을 새로고침한 뒤 편집 내용을 다시 확인하세요.");
-    }
-    return current;
+    return track;
   }
 
   async function createCaptionTrackFromSubtitleResult(result) {
@@ -37783,6 +37870,8 @@
   function prepareTimelineCaptionResult(result, data, track) {
     var entries;
     result.timelineCaptionSource = {
+      kind: data.kind,
+      loadedAt: data.loadedAt,
       sequenceKey: subtitleReviewSequenceKey(data),
       sequenceID: trimText(data && data.sequenceID),
       sequenceName: trimText(data && data.sequenceName),
@@ -37848,372 +37937,39 @@
     refreshSubtitleActionAvailability();
   }
 
-  function formatSubtitleTimelineSrtTime(value) {
-    var date = new Date(Number(value || 0));
-    if (!value || isNaN(date.getTime())) {
-      return "시간 확인 불가";
+  async function readCaptionSnapshotForSelection(selection) {
+    if (state.hostPremiere === false || !node.available || !node.fs || !node.path || !node.zlib) {
+      throw new Error("Premiere Pro에서 패널을 열어 타임라인 캡션을 가져오세요.");
     }
-    return date.toLocaleString("ko-KR");
-  }
-
-  function formatSubtitleTimelineSrtElapsed(startedAt) {
-    var seconds = Math.max(0, Math.floor((Date.now() - Number(startedAt || Date.now())) / 1000));
-    var minutes = Math.floor(seconds / 60);
-    return String(minutes) + "분 " + String(seconds % 60) + "초 경과";
-  }
-
-  function stopSubtitleTimelineSrtElapsedTimer() {
-    if (state.subtitleTimelineManagedElapsedTimer) {
-      clearInterval(state.subtitleTimelineManagedElapsedTimer);
-    }
-    state.subtitleTimelineManagedElapsedTimer = null;
-    state.subtitleTimelineManagedWaitStartedAt = 0;
-  }
-
-  function formatSubtitleTimelineSrtFileState(snapshot) {
-    if (!snapshot) {
-      return "확인 중";
-    }
-    return snapshot.exists
-      ? "기존 파일 있음 · " + formatSubtitleTimelineSrtTime(snapshot.signature && snapshot.signature.mtimeMs) + " · " + String(snapshot.signature && snapshot.signature.size ? snapshot.signature.size : 0) + " bytes"
-      : "아직 내보내지 않음";
-  }
-
-  async function resolveSubtitleTimelineManagedSnapshot() {
-    var context;
-    var activeSequence;
-    var sequenceKey;
-    var selectedKey;
-    var projectPath;
-    var sequenceName;
-    var filePath;
-    var signature = null;
-    if (state.hostPremiere === false) {
-      throw new Error("Premiere Pro 호스트가 감지되지 않았습니다.");
-    }
-    if (!node.available || !node.fs || !node.path || typeof subtitleManagedSrt.managedSrtPath !== "function") {
-      throw new Error("CEP Node 연동을 사용할 수 없어 관리 SRT 경로를 확인하지 못했습니다.");
-    }
-    context = await fetchSubtitleProjectContext();
-    activeSequence = context && context.activeSequence ? context.activeSequence : null;
-    sequenceKey = subtitleSequenceKeyFromContext(context);
-    selectedKey = subtitleSelectedSequenceKey();
-    state.subtitleProjectContext = context;
-    state.subtitleProjectKey = subtitleProjectKeyFromContext(context);
-    setSubtitleCurrentSequenceFromData(activeSequence);
-    if (!activeSequence || !sequenceKey) {
-      throw new Error("현재 열린 Premiere 시퀀스를 확인하지 못했습니다.");
-    }
-    if ((selectedKey && selectedKey !== sequenceKey) || !subtitleTargetsValidatedForSelection()) {
-      throw new Error("선택한 시퀀스를 현재 타임라인에 먼저 연결하세요.");
-    }
-    projectPath = normalizePath(context && context.projectPath ? context.projectPath : "");
-    sequenceName = subtitleSequenceNameFromParts(activeSequence) || "Active Sequence";
-    filePath = subtitleManagedSrt.managedSrtPath(projectPath, sequenceName, node.path);
-    try {
-      signature = subtitleManagedSrt.fileSignature(node.fs.statSync(filePath));
-    } catch (error) {
-      if (!error || error.code !== "ENOENT") {
-        throw error;
+    return subtitleTimelineImport.load({
+      fs: node.fs,
+      path: node.path,
+      zlib: node.zlib,
+      getContext: fetchSubtitleProjectContext,
+      extractCaptions: subtitleProjectCaptions.extractSequenceCaptions,
+      exportSnapshot: async function (request) {
+        var raw = await hostJsonCall("exportTimelineCaptionSnapshot", request, HOST_ACTION_TIMEOUT_MS);
+        var parsed = parseHostResult(raw);
+        if (!parsed || !parsed.ok) {
+          throw new Error(parsed && parsed.error ? parsed.error : "Premiere에서 캡션을 가져오지 못했습니다.");
+        }
+        return parsed.data;
       }
-    }
-    return {
-      context: context,
-      projectPath: projectPath,
-      projectName: trimText(context && context.projectName) || node.path.basename(projectPath),
-      sequenceKey: sequenceKey,
-      sequenceID: trimText(activeSequence.sequenceID || activeSequence.id),
-      sequenceName: sequenceName,
-      filePath: filePath,
-      exists: !!signature,
-      signature: signature
-    };
+    }, selection);
   }
 
-  function renderSubtitleTimelineSrtModal() {
-    var snapshot = state.subtitleTimelineManagedSnapshot;
-    var waiting = !!state.subtitleTimelineManagedWait;
-    if (!els.subtitleTimelineSrtModal) {
-      return;
-    }
-    if (els.subtitleTimelineSrtProjectName) {
-      els.subtitleTimelineSrtProjectName.textContent = snapshot ? snapshot.projectName : "확인 중";
-    }
-    if (els.subtitleTimelineSrtSequenceName) {
-      els.subtitleTimelineSrtSequenceName.textContent = snapshot ? snapshot.sequenceName : "확인 중";
-    }
-    if (els.subtitleTimelineSrtFileState) {
-      els.subtitleTimelineSrtFileState.textContent = formatSubtitleTimelineSrtFileState(snapshot);
-    }
-    if (els.subtitleTimelineSrtPath) {
-      els.subtitleTimelineSrtPath.textContent = snapshot ? snapshot.filePath : "프로젝트와 시퀀스를 확인하고 있습니다.";
-    }
-    if (els.subtitleTimelineSrtGuidance && !els.subtitleTimelineSrtGuidance.getAttribute("data-explicit")) {
-      els.subtitleTimelineSrtGuidance.textContent = waiting
-        ? node.path.basename(snapshot.filePath) + " · " + formatSubtitleTimelineSrtElapsed(state.subtitleTimelineManagedWaitStartedAt) +
-          ". TF agent가 내보내는 중은 아닙니다. Premiere에서 같은 경로로 SRT 저장을 마치면 자동으로 불러옵니다."
-        : (snapshot && snapshot.exists
-          ? "기존 파일을 바로 불러오거나, Premiere에서 같은 경로로 덮어쓴 뒤 자동 감시할 수 있습니다."
-          : "Premiere의 캡션 내보내기에서 아래 파일 경로를 지정한 뒤 내보내기 대기를 시작하세요.");
-    }
-    if (els.cancelSubtitleTimelineSrtWaitButton) {
-      els.cancelSubtitleTimelineSrtWaitButton.hidden = !waiting;
-    }
-    if (els.openSubtitleTimelineSrtFolderButton) {
-      els.openSubtitleTimelineSrtFolderButton.disabled = !snapshot;
-    }
-    if (els.loadExistingSubtitleTimelineSrtButton) {
-      els.loadExistingSubtitleTimelineSrtButton.hidden = !snapshot || !snapshot.exists || waiting;
-    }
-    if (els.waitSubtitleTimelineSrtButton) {
-      els.waitSubtitleTimelineSrtButton.hidden = waiting;
-      els.waitSubtitleTimelineSrtButton.disabled = !snapshot;
-      els.waitSubtitleTimelineSrtButton.textContent = snapshot && snapshot.exists ? "덮어쓰기 대기 시작" : "첫 내보내기 대기 시작";
-    }
-  }
-
-  async function refreshTimelineCaptionsImmediately() {
-    var snapshot;
-    if (state.subtitleTimelineBusy) {
-      return null;
-    }
-    state.subtitleReviewSource = "timeline";
-    state.subtitleTimelineBusy = true;
-    state.subtitleTimelineStatusError = false;
-    state.subtitleTimelineStatusText = "관리 SRT 위치를 확인 중입니다.";
-    refreshSubtitleActionAvailability();
-    try {
-      snapshot = await resolveSubtitleTimelineManagedSnapshot();
-    } catch (error) {
-      state.subtitleTimelineBusy = false;
-      state.subtitleTimelineStatusError = true;
-      state.subtitleTimelineStatusText = "관리 SRT 확인 실패: " + errorMessage(error);
-      setSubtitleStatus(state.subtitleTimelineStatusText, true);
-      refreshSubtitleActionAvailability();
-      return null;
-    }
-    state.subtitleTimelineManagedSnapshot = snapshot;
-    state.subtitleTimelineBusy = false;
-    await openSubtitleTimelineSrtModal(snapshot);
-    if (!snapshot.exists) {
-      return startSubtitleTimelineSrtWait(snapshot);
-    }
-    refreshSubtitleActionAvailability();
-    return null;
-  }
-
-  async function openSubtitleTimelineSrtModal(snapshot) {
-    if (!els.subtitleTimelineSrtModal) {
-      return;
-    }
-    state.subtitleTimelineManagedModalOpen = true;
-    state.subtitleTimelineManagedSnapshot = snapshot || null;
-    els.subtitleTimelineSrtModal.hidden = false;
-    document.querySelector("main.shell").setAttribute("inert", "");
-    document.querySelector("main.shell").setAttribute("aria-hidden", "true");
-    if (els.subtitleTimelineSrtGuidance) {
-      els.subtitleTimelineSrtGuidance.removeAttribute("data-explicit");
-    }
-    renderSubtitleTimelineSrtModal();
-    if (els.closeSubtitleTimelineSrtModalButton && typeof els.closeSubtitleTimelineSrtModalButton.focus === "function") {
-      els.closeSubtitleTimelineSrtModalButton.focus();
-    }
-    if (snapshot) {
-      return;
-    }
-    try {
-      state.subtitleTimelineManagedSnapshot = await resolveSubtitleTimelineManagedSnapshot();
-      renderSubtitleTimelineSrtModal();
-    } catch (error) {
-      state.subtitleTimelineStatusError = true;
-      state.subtitleTimelineStatusText = "관리 SRT 확인 실패: " + errorMessage(error);
-      if (els.subtitleTimelineSrtGuidance) {
-        els.subtitleTimelineSrtGuidance.setAttribute("data-explicit", "true");
-        els.subtitleTimelineSrtGuidance.textContent = state.subtitleTimelineStatusText;
-      }
-      renderSubtitleReviewSourceControls();
-    }
-  }
-
-  function closeSubtitleTimelineSrtModal() {
-    if (!els.subtitleTimelineSrtModal || els.subtitleTimelineSrtModal.hidden) {
-      return;
-    }
-    cancelSubtitleTimelineSrtWait("관리 SRT 창을 닫아 대기를 취소했습니다.");
-    state.subtitleTimelineManagedModalOpen = false;
-    els.subtitleTimelineSrtModal.hidden = true;
-    document.querySelector("main.shell").removeAttribute("inert");
-    document.querySelector("main.shell").removeAttribute("aria-hidden");
-    if (els.refreshTimelineCaptionsButton && typeof els.refreshTimelineCaptionsButton.focus === "function") {
-      els.refreshTimelineCaptionsButton.focus();
-    }
-  }
-
-  function handleSubtitleTimelineSrtModalOverlayClick(event) {
-    if (event && event.target === els.subtitleTimelineSrtModal) {
-      closeSubtitleTimelineSrtModal();
-    }
-  }
-
-  function handleSubtitleTimelineSrtModalKeydown(event) {
-    var dialog;
-    var focusable;
-    var first;
-    var last;
-    if (!event || !els.subtitleTimelineSrtModal || els.subtitleTimelineSrtModal.hidden) {
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeSubtitleTimelineSrtModal();
-      return;
-    }
-    if (event.key !== "Tab") {
-      return;
-    }
-    dialog = els.subtitleTimelineSrtModal.querySelector(".subtitle-timeline-srt-modal");
-    focusable = Array.prototype.filter.call(
-      dialog.querySelectorAll("button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"),
-      function (element) { return !element.hidden && element.getClientRects().length; }
-    );
-    if (!focusable.length) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    first = focusable[0];
-    last = focusable[focusable.length - 1];
-    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  function openSubtitleTimelineSrtFolder() {
-    var snapshot = state.subtitleTimelineManagedSnapshot;
-    if (!snapshot || !node.path) {
-      return;
-    }
-    openFolderInExplorer(node.path.dirname(snapshot.filePath), function (message, isError) {
-      if (els.subtitleTimelineSrtGuidance) {
-        els.subtitleTimelineSrtGuidance.setAttribute("data-explicit", "true");
-        els.subtitleTimelineSrtGuidance.textContent = isError ? message : "프로젝트 폴더를 열었습니다. Premiere에서 안내된 파일명으로 SRT를 내보내세요.";
-      }
-    });
-  }
-
-  function cancelSubtitleTimelineSrtWait(reason) {
-    var watcher = state.subtitleTimelineManagedWait;
-    if (!watcher) {
-      stopSubtitleTimelineSrtElapsedTimer();
-      return false;
-    }
-    state.subtitleTimelineManagedWait = null;
-    watcher.cancel();
-    stopSubtitleTimelineSrtElapsedTimer();
-    state.subtitleTimelineBusy = false;
-    state.subtitleTimelineStatusError = false;
-    state.subtitleTimelineStatusText = trimText(reason) || "관리 SRT 내보내기 대기를 취소했습니다.";
-    if (els.subtitleTimelineSrtGuidance && state.subtitleTimelineManagedModalOpen) {
-      els.subtitleTimelineSrtGuidance.setAttribute("data-explicit", "true");
-      els.subtitleTimelineSrtGuidance.textContent = state.subtitleTimelineStatusText;
-    }
-    renderSubtitleTimelineSrtModal();
-    refreshSubtitleActionAvailability();
-    return true;
-  }
-
-  async function startSubtitleTimelineSrtWait(snapshot) {
-    var target = snapshot || state.subtitleTimelineManagedSnapshot;
-    var watcher;
-    var refreshed;
-    var result;
-    if (!target) {
-      target = await resolveSubtitleTimelineManagedSnapshot();
-      state.subtitleTimelineManagedSnapshot = target;
-    }
-    cancelSubtitleTimelineSrtWait();
-    watcher = subtitleManagedSrt.waitForSrtChange(node.fs, target.filePath, target.signature, {
-      intervalMs: 750,
-      settleMs: 750,
-      timeoutMs: 120000
-    });
-    state.subtitleTimelineManagedWait = watcher;
-    stopSubtitleTimelineSrtElapsedTimer();
-    state.subtitleTimelineManagedWaitStartedAt = Date.now();
-    state.subtitleTimelineManagedElapsedTimer = setInterval(renderSubtitleTimelineSrtModal, 1000);
-    state.subtitleTimelineBusy = true;
-    state.subtitleTimelineStatusError = false;
-    state.subtitleTimelineStatusText = target.exists ? "Premiere SRT 덮어쓰기를 기다리는 중입니다." : "Premiere에서 첫 SRT 저장을 기다리는 중입니다.";
-    if (els.subtitleTimelineSrtGuidance) {
-      els.subtitleTimelineSrtGuidance.removeAttribute("data-explicit");
-    }
-    renderSubtitleTimelineSrtModal();
-    refreshSubtitleActionAvailability();
-    try {
-      await watcher.promise;
-      if (state.subtitleTimelineManagedWait !== watcher) {
-        return null;
-      }
-      state.subtitleTimelineManagedWait = null;
-      refreshed = await resolveSubtitleTimelineManagedSnapshot();
-      if (refreshed.sequenceKey !== target.sequenceKey || refreshed.filePath !== target.filePath) {
-        throw new Error("대기 중 활성 시퀀스가 변경되었습니다. 새 시퀀스에서 다시 새로고침하세요.");
-      }
-      state.subtitleTimelineManagedSnapshot = refreshed;
-      result = await loadTimelineCaptionSource({ force: true, snapshot: refreshed });
-      if (result) {
-        closeSubtitleTimelineSrtModal();
-      }
-      return result;
-    } catch (error) {
-      if (error && error.code === "TIMELINE_SRT_WAIT_CANCELLED") {
-        return null;
-      }
-      state.subtitleTimelineStatusError = true;
-      state.subtitleTimelineStatusText = error && error.code === "TIMELINE_SRT_WAIT_TIMEOUT"
-        ? "관리 SRT 내보내기 대기 시간이 초과되었습니다. 준비가 끝나면 대기를 다시 시작하세요."
-        : "관리 SRT 대기 실패: " + errorMessage(error);
-      if (els.subtitleTimelineSrtGuidance) {
-        els.subtitleTimelineSrtGuidance.setAttribute("data-explicit", "true");
-        els.subtitleTimelineSrtGuidance.textContent = state.subtitleTimelineStatusText;
-      }
-      setSubtitleStatus(state.subtitleTimelineStatusText, true);
-      return null;
-    } finally {
-      if (state.subtitleTimelineManagedWait === watcher) {
-        state.subtitleTimelineManagedWait = null;
-      }
-      stopSubtitleTimelineSrtElapsedTimer();
-      state.subtitleTimelineBusy = false;
-      renderSubtitleTimelineSrtModal();
-      refreshSubtitleActionAvailability();
-    }
-  }
-
-  async function loadExistingSubtitleTimelineSrt() {
-    var snapshot = state.subtitleTimelineManagedSnapshot;
-    var result;
-    if (!snapshot || !snapshot.exists) {
-      return null;
-    }
-    result = await loadTimelineCaptionSource({ force: true, snapshot: snapshot });
-    if (result) {
-      closeSubtitleTimelineSrtModal();
-    }
-    return result;
+  async function readTimelineCaptionSnapshot() {
+    if (!subtitleTargetsValidatedForSelection()) throw new Error("먼저 작업 시퀀스를 연결하세요.");
+    return readCaptionSnapshotForSelection({ sequenceKey: subtitleSelectedSequenceKey(), sequenceID: state.subtitleSelectedSequenceID });
   }
 
   function activateSubtitleReviewSource(source, options) {
-    var settings = options || {};
     var normalized = subtitleSourceModel.normalizeSource(source);
     var sequenceKey = subtitleReviewSequenceKey(state.subtitleTimelineCaptionData);
     var result;
     rememberActiveSubtitleReviewPresentation();
     state.subtitleReviewSource = normalized;
+    if (normalized !== "timeline") state.subtitleTimelineLoadVersion += 1;
     state.subtitleReviewStore = subtitleSourceModel.activate(
       state.subtitleReviewStore,
       normalized,
@@ -38223,9 +37979,22 @@
     result = subtitleSourceModel.activeResult(state.subtitleReviewStore);
     if (normalized === "timeline" && !result) {
       state.subtitleTimelineStatusError = false;
-      state.subtitleTimelineStatusText = "타임라인 캡션 새로고침을 눌러 프로젝트 옆 관리 SRT를 확인하세요.";
+      state.subtitleTimelineStatusText = "현재 시퀀스의 캡션을 가져옵니다.";
     }
     displayActiveSubtitleReviewResult(result);
+    if (normalized === "generated" && !result) {
+      setSubtitleStatus("분석 생성 자막이 없습니다. 1번 자막 만들기에서 새 자막을 생성하세요.");
+    }
+    if (normalized === "timeline" && !result) {
+      if (state.subtitleTimelineLoadPromise) {
+        var activationVersion = state.subtitleTimelineLoadVersion;
+        return state.subtitleTimelineLoadPromise.then(function () {
+          if (activationVersion !== state.subtitleTimelineLoadVersion || state.subtitleReviewSource !== "timeline") return null;
+          return subtitleSourceModel.activeResult(state.subtitleReviewStore) || loadTimelineCaptionSource();
+        });
+      }
+      return loadTimelineCaptionSource();
+    }
     return Promise.resolve(result);
   }
 
@@ -38236,7 +38005,14 @@
     if (!button || (els.subtitleReviewSourceSwitch && !els.subtitleReviewSourceSwitch.contains(button))) {
       return;
     }
-    activateSubtitleReviewSource(button.getAttribute("data-subtitle-review-source"));
+    var source = button.getAttribute("data-subtitle-review-source");
+    if (source === "timeline" && state.subtitleReviewSource === "timeline") {
+      if (state.subtitleTimelineBusy) return;
+      rememberActiveSubtitleReviewPresentation();
+      loadTimelineCaptionSource();
+      return;
+    }
+    activateSubtitleReviewSource(source);
   }
 
   function renderSubtitleReviewSourceControls() {
@@ -38255,13 +38031,15 @@
         var choiceState = buttons[i].querySelector(".subtitle-review-source-choice-state");
         buttons[i].classList.toggle("active", active);
         buttons[i].setAttribute("aria-pressed", active ? "true" : "false");
+        buttons[i].disabled = active && source === "timeline" && !!state.subtitleTimelineBusy;
         if (choiceState) {
-          choiceState.textContent = active ? "선택됨" : "선택";
+          choiceState.textContent = active && source === "timeline" && state.subtitleTimelineBusy
+            ? "가져오는 중..." : (active ? "선택됨" : "선택");
         }
       }
     }
     if (els.subtitleTimelineSourceTools) {
-      els.subtitleTimelineSourceTools.hidden = source !== "timeline";
+      els.subtitleTimelineSourceTools.hidden = source !== "timeline" || tracks.length < 2;
     }
     if (els.subtitleTimelineTrackSelect) {
       signature = tracks.map(function (track) {
@@ -38283,12 +38061,7 @@
         els.subtitleTimelineTrackSelect.value = String(state.subtitleTimelineTrackIndex);
       }
       els.subtitleTimelineTrackSelect.disabled = !!state.subtitleTimelineBusy || !tracks.length;
-    }
-    if (els.refreshTimelineCaptionsButton) {
-      els.refreshTimelineCaptionsButton.disabled = !!state.subtitleTimelineBusy || state.hostPremiere === false || !subtitleTargetsValidatedForSelection();
-      els.refreshTimelineCaptionsButton.textContent = state.subtitleTimelineManagedWait
-        ? "Premiere SRT 저장 대기 중..."
-        : (state.subtitleTimelineBusy ? "관리 SRT 확인 중..." : "타임라인 캡션 새로고침");
+      els.subtitleTimelineTrackSelect.closest(".field").hidden = tracks.length < 2;
     }
     if (els.subtitleReviewSourceStatus) {
       generated = state.subtitleReviewStore && state.subtitleReviewStore.generated;
@@ -38299,10 +38072,13 @@
       }
       els.subtitleReviewSourceStatus.textContent = source === "timeline"
         ? state.subtitleTimelineStatusText
-        : (generatedCount ? "분석으로 만든 자막 " + String(generatedCount) + "개를 검수합니다." : "분석으로 만든 자막이 아직 없습니다.");
+        : (generatedCount ? "분석으로 만든 자막 " + String(generatedCount) + "개를 검수합니다." : "분석 생성 자막이 없습니다. 새로 만들려면 1번 ‘자막 만들기’ 단계로 이동해 분석을 시작하세요.");
       els.subtitleReviewSourceStatus.setAttribute("data-state", source === "timeline"
         ? (state.subtitleTimelineBusy ? "busy" : (state.subtitleTimelineStatusError ? "error" : "ready"))
         : "ready");
+    }
+    if (els.subtitleGeneratedEmptyActions) {
+      els.subtitleGeneratedEmptyActions.hidden = source !== "generated" || generatedCount > 0;
     }
     if (els.subtitleDeliveryCaptionDescription) {
       els.subtitleDeliveryCaptionDescription.textContent = source === "timeline"
@@ -38315,79 +38091,48 @@
   }
 
   async function loadTimelineCaptionSource(options) {
-    var settings = options || {};
-    if (state.subtitleTimelineLoadPromise) {
-      return state.subtitleTimelineLoadPromise;
-    }
+    if (state.subtitleTimelineLoadPromise) return state.subtitleTimelineLoadPromise;
+    var version = ++state.subtitleTimelineLoadVersion;
     state.subtitleReviewSource = "timeline";
     state.subtitleTimelineBusy = true;
     state.subtitleTimelineStatusError = false;
-    state.subtitleTimelineStatusText = "프로젝트 옆 관리 SRT를 불러오는 중입니다.";
+    state.subtitleTimelineStatusText = "현재 타임라인의 캡션을 가져오는 중입니다.";
     refreshSubtitleActionAvailability();
     state.subtitleTimelineLoadPromise = (async function () {
-      var snapshot;
-      var context;
-      var sequenceKey;
-      var sourceText;
-      var entries;
-      var data;
-      var track;
-      var payload;
-      var runDir;
-      var result;
       try {
-        snapshot = await resolveSubtitleTimelineManagedSnapshot();
-        if (settings.snapshot && (settings.snapshot.sequenceKey !== snapshot.sequenceKey || settings.snapshot.filePath !== snapshot.filePath)) {
-          throw new Error("활성 시퀀스가 변경되었습니다. 새 시퀀스에서 다시 새로고침하세요.");
+        var snapshot = await readTimelineCaptionSnapshot();
+        if (version !== state.subtitleTimelineLoadVersion) return null;
+        var data = snapshot.data;
+        var tracks = data.tracks.filter(function (item) { return item.captions.length > 0; });
+        var track = tracks.filter(function (item) { return item.index === state.subtitleTimelineTrackIndex; })[0] || tracks[0];
+        var result = null;
+        if (track) {
+          var payload = Object.assign({}, data, { captions: track.captions, target: null });
+          result = captionResultFromSequence(payload, snapshot.context, snapshot.runDir);
+          result = prepareTimelineCaptionResult(result, data, track);
         }
-        if (!snapshot.exists) {
-          throw new Error("관리 SRT 파일이 없습니다. Premiere에서 안내된 경로로 먼저 내보내세요.");
-        }
-        context = snapshot.context;
-        sequenceKey = snapshot.sequenceKey;
-        sourceText = subtitleManagedSrt.normalizeSrtText(node.fs.readFileSync(snapshot.filePath, "utf8"));
-        entries = subtitleNgModel.parseSrtEntries(sourceText);
-        if (!entries.length) {
-          throw new Error("관리 SRT에 읽을 수 있는 자막 구간이 없습니다.");
-        }
-        track = {
-          index: 0,
-          name: "관리 SRT",
-          captionCount: entries.length,
-          captions: entries,
-          fingerprint: String(snapshot.signature.size) + ":" + String(snapshot.signature.mtimeMs)
-        };
-        data = {
-          sequenceKey: sequenceKey,
-          sequenceID: snapshot.sequenceID,
-          sequenceName: snapshot.sequenceName,
-          captions: entries,
-          tracks: [track]
-        };
-        state.subtitleTimelineManagedSnapshot = snapshot;
+        state.subtitleProjectContext = snapshot.context;
+        state.subtitleProjectKey = subtitleProjectKeyFromContext(snapshot.context);
         state.subtitleTimelineCaptionData = data;
-        state.subtitleTimelineTracks = [track];
-        state.subtitleTimelineTrackIndex = 0;
-        payload = Object.assign({}, data, { target: null });
-        runDir = createSubtitleRunDir();
-        result = captionResultFromSequence(payload, context, runDir);
-        result = prepareTimelineCaptionResult(result, data, track);
-        result.timelineCaptionSource.kind = "managed-srt";
-        result.timelineCaptionSource.path = snapshot.filePath;
-        result.timelineCaptionSource.signature = snapshot.signature;
-        result.timelineCaptionSource.loadedAt = new Date().toISOString();
-        state.subtitleReviewStore = subtitleSourceModel.rememberTimeline(state.subtitleReviewStore, sequenceKey, track.index, result);
-        state.subtitleReviewStore = subtitleSourceModel.activate(state.subtitleReviewStore, "timeline", sequenceKey, track.index);
-        state.subtitleTimelineStatusText = "관리 SRT · " + String(entries.length) + "개 · " + formatSubtitleTimelineSrtTime(snapshot.signature.mtimeMs) +
-          " 파일을 불러왔습니다. 같은 경로로 덮어쓴 뒤 새로고침할 수 있습니다.";
+        state.subtitleTimelineTracks = tracks;
+        state.subtitleTimelineTrackIndex = track ? Number(track.index) : -1;
+        state.subtitleReviewStore = Object.assign({}, state.subtitleReviewStore, { timelines: {} });
+        if (result) {
+          state.subtitleReviewStore = subtitleSourceModel.rememberTimeline(state.subtitleReviewStore, data.sequenceKey, track.index, result);
+        }
+        state.subtitleReviewStore = subtitleSourceModel.activate(state.subtitleReviewStore, "timeline", data.sequenceKey, state.subtitleTimelineTrackIndex);
+        state.subtitleTimelineStatusText = track
+          ? track.name + " · 캡션 " + String(track.captions.length) + "개를 가져왔습니다."
+          : "현재 시퀀스에 캡션이 없습니다.";
         state.subtitleTimelineStatusError = false;
         displayActiveSubtitleReviewResult(result);
         setSubtitleStagePanel("review");
-        setSubtitleStatus("관리 SRT를 불러왔습니다. 수정·분할·결합·보정·번역 기능을 그대로 사용할 수 있습니다.");
+        setSubtitleStatus(state.subtitleTimelineStatusText);
         return result;
       } catch (error) {
+        if (version !== state.subtitleTimelineLoadVersion) return null;
         state.subtitleTimelineStatusError = true;
-        state.subtitleTimelineStatusText = "관리 SRT 불러오기 실패: " + errorMessage(error);
+        state.subtitleTimelineStatusText = "타임라인 캡션 가져오기 실패: " + errorMessage(error);
         setSubtitleStatus(state.subtitleTimelineStatusText, true);
         return null;
       } finally {
@@ -38407,7 +38152,7 @@
     var result;
     var payload;
     if (!track || !data) {
-      openSubtitleTimelineSrtModal();
+      loadTimelineCaptionSource();
       return;
     }
     rememberActiveSubtitleReviewPresentation();

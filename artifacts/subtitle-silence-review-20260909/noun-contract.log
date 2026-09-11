@@ -1,0 +1,71 @@
+✖ subtitle noun chips cycle occurrences on the active timeline (8.9576ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.2999
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:4824:1
+✖ subtitle noun chips cycle occurrences on the active timeline (8.9576ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /time:\s*subtitleWordTimelineTime\(word\)/. Input:
+  
+  '\r\n' +
+    '    if (!word || state.subtitleBusy || !state.subtitleResult) return;\r\n' +
+    '    var owner = state.subtitleResult;\r\n' +
+    '    var variant = state.subtitlePreviewVariant;\r\n' +
+    '    var run = async function () {\r\n' +
+    '      if (state.subtitleResult !== owner || state.subtitlePreviewVariant !== variant || state.subtitleBusy) return;\r\n' +
+    '      try {\r\n' +
+    '        var entries = subtitleWordSource() || [];\r\n' +
+    '        var signature = JSON.stringify(entries);\r\n' +
+    '        var hit = subtitleWordNavigation.next({ owner: owner, variant: variant, entries: entries, word: word.word });\r\n' +
+    '        if (!hit) return;\r\n' +
+    '        var position = String(hit.occurrenceIndex + 1) + "/" + String(hit.total);\r\n' +
+    '        setSubtitleStatus("명사 위치로 이동 중: " + hit.word + " · " + position);\r\n' +
+    '        var raw = await hostJsonCall("seekTimeline", {\r\n' +
+    '          time: subtitleWordTimelineTime(hit),\r\n' +
+    '          targetId: "subtitle-word-" + String(hit.word)\r\n' +
+    '        }, HOST_SEEK_TIMEOUT_MS);\r\n' +
+    '        if (state.subtitleResult !== owner || state.subtitlePreviewVariant !== variant || JSON.stringify(subtitleWordSource() || []) !== signature) return;\r\n' +
+    '        var result = parseHostResult(raw);\r\n' +
+    '        if (result && result.ok) {\r\n' +
+    '          if (!subtitleWordNavigation.commit(hit)) return;\r\n' +
+    '          setActiveSubtitlePreviewIndex(hit.entryIndex);\r\n' +
+    '          setSubtitleStatus("명사 위치로 이동했습니다: " + hit.word + " · " + position + " · " + formatTimeLabel(result.data.time));\r\n' +
+    '          Array.prototype.forEach.call(els.subtitleWordList.querySelectorAll("[data-subtitle-word]"), function (chip) {\r\n' +
+    '            if (chip.getAttribute("data-subtitle-word") === hit.word) {\r\n' +
+    '              chip.title = hit.word + " · " + position + " 위치 · 누르면 다음 위치로 이동";\r\n' +
+    '              chip.setAttribute("aria-label", chip.title);\r\n' +
+    '            }\r\n' +
+    '          });\r\n' +
+    '        } else {\r\n' +
+    '          setSubtitleStatus(result && result.error ? result.error : "명사 위치 이동에 실패했습니다.", true);\r\n' +
+    '        }\r\n' +
+    '      } catch (error) {\r\n' +
+    '        if (state.subtitleResult === owner && state.subtitlePreviewVariant === variant) {\r\n' +
+    '          setSubtitleStatus("명사 위치 이동에 실패했습니다: " + errorMessage(error), true);\r\n' +
+    '        }\r\n' +
+    '      }\r\n' +
+    '    };\r\n' +
+    '    subtitleWordSeekQueue = subtitleWordSeekQueue.then(run, run);\r\n' +
+    '    return subtitleWordSeekQueue;\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:4838:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\r\n    if (!word || state.subtitleBusy || !state.subtitleResult) return;\r\n    var owner = state.subtitleResult;\r\n    var variant = state.subtitlePreviewVariant;\r\n    var run = async function () {\r\n      if (state.subtitleResult !== owner || state.subtitlePreviewVariant !== variant || state.subtitleBusy) return;\r\n      try {\r\n        var entries = subtitleWordSource() || [];\r\n        var signature = JSON.stringify(entries);\r\n        var hit = subtitleWordNavigation.next({ owner: owner, variant: variant, entries: entries, word: word.word });\r\n        if (!hit) return;\r\n        var position = String(hit.occurrenceIndex + 1) + "/" + String(hit.total);\r\n        setSubtitleStatus("명사 위치로 이동 중: " + hit.word + " · " + position);\r\n        var raw = await hostJsonCall("seekTimeline", {\r\n          time: subtitleWordTimelineTime(hit),\r\n          targetId: "subtitle-word-" + String(hit.word)\r\n        }, HOST_SEEK_TIMEOUT_MS);\r\n        if (state.subtitleResult !== owner || state.subtitlePreviewVariant !== variant || JSON.stringify(subtitleWordSource() || []) !== signature) return;\r\n        var result = parseHostResult(raw);\r\n        if (result && result.ok) {\r\n          if (!subtitleWordNavigation.commit(hit)) return;\r\n          setActiveSubtitlePreviewIndex(hit.entryIndex);\r\n          setSubtitleStatus("명사 위치로 이동했습니다: " + hit.word + " · " + position + " · " + formatTimeLabel(result.data.time));\r\n          Array.prototype.forEach.call(els.subtitleWordList.querySelectorAll("[data-subtitle-word]"), function (chip) {\r\n            if (chip.getAttribute("data-subtitle-word") === hit.word) {\r\n              chip.title = hit.word + " · " + position + " 위치 · 누르면 다음 위치로 이동";\r\n              chip.setAttribute("aria-label", chip.title);\r\n            }\r\n          });\r\n        } else {\r\n          setSubtitleStatus(result && result.error ? result.error : "명사 위치 이동에 실패했습니다.", true);\r\n        }\r\n      } catch (error) {\r\n        if (state.subtitleResult === owner && state.subtitlePreviewVariant === variant) {\r\n          setSubtitleStatus("명사 위치 이동에 실패했습니다: " + errorMessage(error), true);\r\n        }\r\n      }\r\n    };\r\n    subtitleWordSeekQueue = subtitleWordSeekQueue.then(run, run);\r\n    return subtitleWordSeekQueue;\r\n  }\r\n\r',
+    expected: /time:\s*subtitleWordTimelineTime\(word\)/,
+    operator: 'match',
+    diff: 'simple'
+  }

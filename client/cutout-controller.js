@@ -292,7 +292,8 @@
         fsRef.mkdirSync(outputs.directory, { recursive: true });
         fsRef.copyFileSync(sourcePath, outputs.sourceCopyPath);
         if (selectionMode === "brush") maskEditor.saveMask(fsRef, outputs.keepMaskPath, BufferRef, outputs.keepRegionsPath);
-        var prompt = options.model.buildCodexPrompt({ pythonPath: paths.python, workerPath: paths.worker, inputPath: outputs.sourceCopyPath, outputPath: outputs.outputPath, keepMaskPath: outputs.keepMaskPath, keepRegionsPath: outputs.keepRegionsPath, progressPath: outputs.progressPath, modelHome: paths.modelHome, qualityMode: qualityMode, selectionMode: selectionMode });
+        var workerPath = runtime.prepareWorker(paths.worker, outputs.directory);
+        var prompt = options.model.buildCodexPrompt({ pythonPath: paths.python, workerPath: workerPath, inputPath: outputs.sourceCopyPath, outputPath: outputs.outputPath, keepMaskPath: outputs.keepMaskPath, keepRegionsPath: outputs.keepRegionsPath, progressPath: outputs.progressPath, modelHome: paths.modelHome, qualityMode: qualityMode, selectionMode: selectionMode });
         cancelToken = {};
         startProgressPolling(outputs.progressPath);
         var codexRun = await adapter.runCodexCli(runner, prompt, {

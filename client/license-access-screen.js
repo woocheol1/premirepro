@@ -17,6 +17,9 @@
   function create(options) {
     var documentRef = options.document;
     var deadlineTimer = null;
+    var successTimer = null;
+    var successReady = false;
+    var latestStatus = null;
     var recoveryTargets = [];
     var recoveryBound = false;
     var cancelIds = ["cancelAutoEditAnalysisButton", "stopAutoEditApplyButton", "cancelVideoAnalysisButton", "cancelSubtitleGenerationButton", "cancelSilenceScanButton", "cancelSubtitleTimelineSrtWaitButton"];
@@ -34,6 +37,29 @@
       var offlineEnds = Date.parse(status && status.offlineGraceEndsAt);
       var deadline = status && status.state === "ACTIVE_OFFLINE" ? Math.min(expiresAt, offlineEnds) : expiresAt;
       if (Number.isNaN(deadline) || deadline <= now()) { allowed = false; }
+      latestStatus = status;
+      var title = documentRef.getElementById("licenseAccessTitle");
+      var formHost = documentRef.getElementById("licenseAccessFormHost");
+      var intro = documentRef.getElementById("licenseAccessIntro");
+      if (!allowed) {
+        if (successTimer !== null) { clearTimer(successTimer); successTimer = null; }
+        successReady = false;
+        title.textContent = "TF agent 계정 연결";
+        if (formHost) { formHost.hidden = false; }
+        if (intro) { intro.textContent = "사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다."; }
+      } else if (documentRef.body.dataset.licenseAccess === "locked" && !successReady) {
+        title.textContent = "인증 완료";
+        if (intro) { intro.textContent = "잠시 후 편집 도구가 열립니다."; }
+        if (formHost) { formHost.hidden = true; }
+        if (successTimer === null) {
+          successTimer = setTimer(function () {
+            successTimer = null;
+            successReady = true;
+            render(latestStatus);
+          }, 2000);
+        }
+        return;
+      }
       if (deadlineTimer !== null) { clearTimer(deadlineTimer); deadlineTimer = null; }
       var target = documentRef.getElementById(allowed ? "settingsAccountPanel" : "licenseAccessFormHost");
       var wasLocked = documentRef.body.dataset.licenseAccess === "locked";

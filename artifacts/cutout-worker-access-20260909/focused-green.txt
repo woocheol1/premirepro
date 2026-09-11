@@ -1,0 +1,30 @@
+✔ zero-pixel edge refinement preserves the original RGBA bytes (1.966ms)
+✔ edge refinement removes progressively more alpha pixels (1.3588ms)
+✔ cutout output paths are managed opaque names with a stable sidecar (0.9498ms)
+✔ playhead capture path is a managed PNG input (0.1808ms)
+✔ nested rembg model path resolves to the runtime model home (0.8942ms)
+✔ Codex prompt delegates only the deterministic local cutout worker (0.3801ms)
+✔ cutout command maps all quality and selection modes to explicit worker arguments (0.3063ms)
+✔ verification report requires real RGBA transparency (0.3671ms)
+✔ timeline payload inserts a verified PNG at the current playhead (0.5513ms)
+✔ cutout runtime resolves worker paths without an undefined browser root (2.2527ms)
+✔ cutout runtime reports every precision and fast model path separately (0.7916ms)
+✔ cutout stages a complete worker bundle inside each job without granting CEP access (17.6843ms)
+✔ cutout stops before Codex when its worker bundle is incomplete (5.3428ms)
+✔ cutout worker is deterministic, alpha-verifying, and sidecar-backed (1.5164ms)
+✔ cutout worker checks the nested model path produced by rembg 2.0.81 (0.8773ms)
+✔ cutout runtime is pinned, isolated, packaged, and visible to setup (0.7894ms)
+✔ Codex workspace includes the managed model, environment, and output roots (0.3629ms)
+✔ cutout controller reuses Premiere playhead capture without exposing runtime repair (0.2303ms)
+✔ CEP Node process module anchors the managed Windows cutout paths (5.7645ms)
+✔ cutout foreground editor exposes brush, eraser, zoom, and a managed keep mask (6.9ms)
+✔ cutout result editor exposes real-time zero-to-twenty pixel edge refinement (1.9114ms)
+✔ cutout precision controls expose optional brush selection and worker-backed progress (1.7665ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.6371

@@ -1,0 +1,43 @@
+✔ timeline context is independent of subtitle review source and keeps absolute seconds (1.1276ms)
+✔ unrelated timeline and generated results are never displayed (0.1067ms)
+✔ refresh deduplicates in-flight work and uses fresh captions without mutating source UI (1.7987ms)
+✔ failed refresh suppresses stale cache and subsequent refresh can retry (0.5155ms)
+✔ preview, sequence, active and busy changes discard pending responses (0.5415ms)
+✔ invalidating cancels acceptance while a new request can finish independently (0.2694ms)
+✔ a fresh empty timeline can use matching generated subtitles instead of old timeline cache (0.2966ms)
+✔ out-of-coverage screenshot ranges display no nearby caption rather than the last line (0.2239ms)
+✔ snapshot identity mismatch fails without installing its captions (12.0185ms)
+✔ returning to the same sequence after leaving permits a fresh request (0.8255ms)
+✔ track-only cached snapshots are read without modifying their caption arrays (0.3547ms)
+✖ apply preflight invalidates pending context and idle restarts the read for surviving preview (7.9009ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.1935
+
+✖ failing tests:
+
+test at tests\silence-caption-source.test.js:149:1
+✖ apply preflight invalidates pending context and idle restarts the read for surviving preview (7.9009ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-caption-source.test.js:161:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

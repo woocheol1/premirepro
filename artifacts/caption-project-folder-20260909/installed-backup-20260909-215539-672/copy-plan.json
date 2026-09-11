@@ -1,0 +1,26 @@
+﻿[
+    {
+        "relative":  "client/index.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.js",
+        "sourceHash":  "514B26749FF8BD01266EA882B08F9F70B82FD221F9A763506E31278E4FB8AE23",
+        "beforeHash":  "514B26749FF8BD01266EA882B08F9F70B82FD221F9A763506E31278E4FB8AE23",
+        "changed":  false
+    },
+    {
+        "relative":  "client/subtitle-timeline-import.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\subtitle-timeline-import.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\subtitle-timeline-import.js",
+        "sourceHash":  "AE75B179EAD313B1F00CF74E7FB3AAFA6F694F9CE16B2791CDF20E244DFF5242",
+        "beforeHash":  "EAE3B45B7C8B9C8F51D0FCDBFFECED688EE499809102F981943B7A5449D189BF",
+        "changed":  true
+    },
+    {
+        "relative":  "host/index.jsx",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\host\\index.jsx",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\host\\index.jsx",
+        "sourceHash":  "9AAC01B4824BB9AB377F03965972EDCBED48F7D978F030650389397D015E0228",
+        "beforeHash":  "44C58B5D0DE6774D174AAE3EFF83A90C94D006CB9EB12B264AABD23B183F3E70",
+        "changed":  true
+    }
+]

@@ -1,0 +1,26 @@
+﻿[
+    {
+        "relative":  "client\\index.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.js",
+        "sourceHash":  "43738531143887616EFC16F5086181BE17CBC2ED4A815E0D6EB2051134CA9898",
+        "beforeHash":  "F900FCAEBD51B893A8B0540870F1F6A1A4BC74F4EBA8209A54741B32328C61D6",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\index.html",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.html",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.html",
+        "sourceHash":  "C4CBA7E075E49D9443E0D0DE62833188BC9B8032C1ABC1B60FB657A8B27CD418",
+        "beforeHash":  "78FDDA7177CCE1DE0ECAD994B7C9BD9795FB8506E3EE5706231F03D413B8A817",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\styles.css",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\styles.css",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\styles.css",
+        "sourceHash":  "BEB89CEEBFB6BDC6626866D74B7B2034D3C793B9922614606125002BF74635ED",
+        "beforeHash":  "E5629A468B9B7F72EAED4A1767E9015BF98C9A481D46F574964D0E7E0AB2AF95",
+        "changed":  true
+    }
+]

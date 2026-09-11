@@ -1,0 +1,291 @@
+✔ no explicit selection never falls back to playhead (10.3211ms)
+✔ inspection creates no effect and exposes identity Transform baseline (4.5857ms)
+✔ apply creates Transform once and preserves every intrinsic Motion property (6.2785ms)
+✔ existing static Transform is reused with centered anchor and compensated visual center (3.5343ms)
+✔ centered static intrinsic scaling is preserved and position compensation is applied (3.5949ms)
+✔ margin prevention defaults on and accounts for preserved Motion scale (2.8745ms)
+✔ explicit margin toggle off permits fifty percent (3.8276ms)
+✔ animated Motion or Transform are rejected without writes or key removal (6.6801ms)
+✖ 4K source in HD sequence is inspected without requiring nesting (3.9222ms)
+✔ matching portrait source and sequence inspect correctly (3.3968ms)
+✔ stale selected identity or trim rejects before effect creation (9.4449ms)
+✔ trimmed seek clamps to last included absolute sequence frame even offgrid (3.0066ms)
+✔ setter failure restores earlier Transform values without modifying Motion (2.8387ms)
+✔ preflight missing setter leaves existing Transform untouched (4.161ms)
+✔ multiple Transform and skewed Transform reject instead of overwrite (5.8074ms)
+✔ multiple selected videos reject even on separate tracks (2.2605ms)
+✔ invalid or uncoverable scale creates no Transform (3.4264ms)
+✔ sequence format changes invalidate cached placement and seeking (3.6548ms)
+✔ numeric boolean uniform scale readback is accepted (4.3361ms)
+✔ normal Premiere intrinsic Opacity and Time Remapping prefixes do not block Transform (3.313ms)
+✔ Transform separate Scale Height and Scale Width both receive uniform percentage (3.7543ms)
+✔ failed Position write restores both Transform scale dimensions (3.5334ms)
+✔ landscape pixel Motion and Transform coordinates preserve centered anchor (3.5697ms)
+✔ portrait pixel Motion and Transform coordinates normalize to sequence display (2.7485ms)
+✔ offcenter pixel Transform anchor compensates without changing visual center (3.2955ms)
+✔ normalized offscreen Position uses center Anchor units even beyond two (2.4376ms)
+✔ Motion scale compensation exceeding two remains normalized after apply (3.6733ms)
+✔ pixel Position at zero retains Anchor pixel units when recentering (4.3712ms)
+✖ source 2560x1440 maps to sequence 1920x1080 (5.6221ms)
+✖ source 3840x2160 maps to sequence 1920x1080 (2.5716ms)
+✖ source 1920x1080 maps to sequence 3840x2160 (3.429ms)
+✖ source 1280x720 maps to sequence 1920x1080 (3.0624ms)
+✖ source 1920x1080 maps to sequence 1080x1920 (3.9969ms)
+✖ QHD pixels use source anchor but sequence Motion position units (3.071ms)
+✖ QHD source fitted by existing seventy-five percent Motion retains that Motion (2.8978ms)
+✖ native QHD coverage permits seventy-five percent with default gap guard (4.381ms)
+✖ static existing Motion placement is compensated without changing it (2.6414ms)
+✖ anamorphic source pixel aspect affects horizontal coverage only (2.6947ms)
+✖ missing source metadata reports missing dimensions, not a size mismatch (3.1086ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 27
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 288.4029
+
+✖ failing tests:
+
+test at tests\utility-zoom-host.test.js:66:1
+✖ 4K source in HD sequence is inspected without requiring nesting (3.9222ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:67:89)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:166:3
+✖ source 2560x1440 maps to sequence 1920x1080 (5.6221ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:169:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:166:3
+✖ source 3840x2160 maps to sequence 1920x1080 (2.5716ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:169:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:166:3
+✖ source 1920x1080 maps to sequence 3840x2160 (3.429ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:169:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:166:3
+✖ source 1280x720 maps to sequence 1920x1080 (3.0624ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:169:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:166:3
+✖ source 1920x1080 maps to sequence 1080x1920 (3.9969ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:169:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:177:1
+✖ QHD pixels use source anchor but sequence Motion position units (3.071ms)
+  AssertionError [ERR_ASSERTION]: Error: 시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:181:70)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:187:1
+✖ QHD source fitted by existing seventy-five percent Motion retains that Motion (2.8978ms)
+  TypeError: Cannot read properties of undefined (reading 'coverageWidth')
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:189:32)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at tests\utility-zoom-host.test.js:193:1
+✖ native QHD coverage permits seventy-five percent with default gap guard (4.381ms)
+  AssertionError [ERR_ASSERTION]: Error: 시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:195:69)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:198:1
+✖ static existing Motion placement is compensated without changing it (2.6414ms)
+  AssertionError [ERR_ASSERTION]: Error: 시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:200:91)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:205:1
+✖ anamorphic source pixel aspect affects horizontal coverage only (2.6947ms)
+  AssertionError [ERR_ASSERTION]: Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:207:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:209:1
+✖ missing source metadata reports missing dimensions, not a size mismatch (3.1086ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /원본.*해상도.*읽/. Input:
+  
+  'Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:210:103)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Error: 원본과 시퀀스 크기·픽셀 비율이 달라 Transform 좌표를 확정할 수 없습니다. 선택 클립을 시퀀스 크기로 중첩한 뒤 다시 사용해 주세요.',
+    expected: /원본.*해상도.*읽/,
+    operator: 'match',
+    diff: 'simple'
+  }

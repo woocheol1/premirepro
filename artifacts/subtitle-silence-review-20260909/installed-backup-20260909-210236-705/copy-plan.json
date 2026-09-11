@@ -1,0 +1,66 @@
+﻿[
+    {
+        "relative":  "client\\index.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.js",
+        "sourceHash":  "41D36E5B11049062F2E6172853081BB05213F2B7735AF90EB9CC4C193FA92A32",
+        "beforeHash":  "43738531143887616EFC16F5086181BE17CBC2ED4A815E0D6EB2051134CA9898",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\index.html",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\index.html",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\index.html",
+        "sourceHash":  "7DA5A1D49A1DB29E6E7AAADEB093FD793D8F8DE1649E73FAEF53138DE490F42D",
+        "beforeHash":  "C4CBA7E075E49D9443E0D0DE62833188BC9B8032C1ABC1B60FB657A8B27CD418",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\styles.css",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\styles.css",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\styles.css",
+        "sourceHash":  "53AF1694598B9365E9A01540C13A2905410CAE12A16BCEDA218E0818F469D1B2",
+        "beforeHash":  "BEB89CEEBFB6BDC6626866D74B7B2034D3C793B9922614606125002BF74635ED",
+        "changed":  true
+    },
+    {
+        "relative":  "client\\silence-caption-context.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\silence-caption-context.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\silence-caption-context.js",
+        "sourceHash":  "69F030C6C19DDBCF7109B4335C6D94440F6702100536196EE2F8B29690AC4C58",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "client\\silence-caption-source.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\silence-caption-source.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\silence-caption-source.js",
+        "sourceHash":  "7DDD05B31B9F66A49D06A8116D5C0CB91142C91DFDF4A53FAEA2F863D6FFFFE9",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "client\\silence-review-workspace.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\silence-review-workspace.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\silence-review-workspace.js",
+        "sourceHash":  "A50C9BC0E71FC944B678594C767C187C81286F75CF8A6D547F5754C5B8CFC97E",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "client\\silence-review-workspace.css",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\silence-review-workspace.css",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\silence-review-workspace.css",
+        "sourceHash":  "AF7CC9BFBC70259CE23E9EA706E5DAD7912C87B742C1876B0C5198AF6422FE75",
+        "beforeHash":  null,
+        "changed":  true
+    },
+    {
+        "relative":  "client\\subtitle-word-navigation.js",
+        "source":  "F:\\CursorDevelopment\\app\\premirepro\\client\\subtitle-word-navigation.js",
+        "target":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent\\client\\subtitle-word-navigation.js",
+        "sourceHash":  "A1F82B5A6ED396E5478015AAE8F456020817BF278CDBE3E5C8FFCB673306579F",
+        "beforeHash":  null,
+        "changed":  true
+    }
+]

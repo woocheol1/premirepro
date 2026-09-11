@@ -1,0 +1,20 @@
+﻿{
+    "installRoot":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent",
+    "backupRoot":  "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\timeline-caption-direct-20260909\\installed-controls-backup-20260909-202925-058",
+    "verified":  [
+                     {
+                         "file":  "client\\index.js",
+                         "sha256":  "43738531143887616EFC16F5086181BE17CBC2ED4A815E0D6EB2051134CA9898"
+                     },
+                     {
+                         "file":  "client\\index.html",
+                         "sha256":  "C4CBA7E075E49D9443E0D0DE62833188BC9B8032C1ABC1B60FB657A8B27CD418"
+                     },
+                     {
+                         "file":  "client\\styles.css",
+                         "sha256":  "BEB89CEEBFB6BDC6626866D74B7B2034D3C793B9922614606125002BF74635ED"
+                     }
+                 ],
+    "scope":  "Existing development panel controls only; no installer/runtime/project changes",
+    "reload":  "Running CEP panel must reload to use new client code"
+}

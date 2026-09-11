@@ -1,0 +1,15 @@
+{
+  "verifiedAt": "2026-09-10T03:48:36.946Z",
+  "scope": "local host repair; no installer candidate",
+  "files": [
+    {
+      "file": "host/index.jsx",
+      "sha256": "f0a4fa8aa00035ab078af2cad94de2825ef051a3b936681c79d57ec8a3fb32d0"
+    },
+    {
+      "file": "tests/utility-zoom-host.test.js",
+      "sha256": "86535ca31a16a9b3d2cd192ef15cf1b6a3ceda73f190d1192c327a26bd9e69e6"
+    }
+  ],
+  "liveQa": "pending native control recovery or user observed panel test"
+}

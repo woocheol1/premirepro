@@ -1,0 +1,20 @@
+﻿{
+    "installRoot":  "C:\\Users\\PC\\AppData\\Roaming\\Adobe\\CEP\\extensions\\com.dnal.premiereagent",
+    "backupRoot":  "F:\\CursorDevelopment\\app\\premirepro\\artifacts\\caption-project-folder-20260909\\installed-backup-20260909-215632-729",
+    "verified":  [
+                     {
+                         "file":  "client/index.js",
+                         "sha256":  "7DB24D87FC8F486C94BF5B428F8353495E606DC14A0ED0BBB7C57B6C49FEF4D4"
+                     },
+                     {
+                         "file":  "client/subtitle-timeline-import.js",
+                         "sha256":  "AE75B179EAD313B1F00CF74E7FB3AAFA6F694F9CE16B2791CDF20E244DFF5242"
+                     },
+                     {
+                         "file":  "host/index.jsx",
+                         "sha256":  "9AAC01B4824BB9AB377F03965972EDCBED48F7D978F030650389397D015E0228"
+                     }
+                 ],
+    "scope":  "Project-relative timeline caption workspace update only; no runtime or public installer build",
+    "reload":  "Close and reopen TF agent panel"
+}

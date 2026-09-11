@@ -34,7 +34,7 @@ test("subtitle guided workbench waits for explicit sequence apply", () => {
   assert.doesNotMatch(openMatch[1], /syncSubtitleToActiveSequence/);
 });
 
-test("subtitle review integrates actions with preview and isolates secondary tabs", () => {
+test("subtitle review separates correction into the penultimate tab", () => {
   const html = read("client/index.html");
   const js = read("client/index.js");
   const reviewMatch = html.match(/<section class="subtitle-stage-panel"[^>]*data-subtitle-stage-panel="review"[\s\S]*?<section class="subtitle-stage-panel subtitle-delivery-stage"/);
@@ -44,12 +44,12 @@ test("subtitle review integrates actions with preview and isolates secondary tab
   assert.match(reviewMatch[0], /data-subtitle-subtab="words"/);
   assert.match(reviewMatch[0], /data-subtitle-subtab="insights"/);
   assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="history"|id="subtitleHistoryPanel"/);
-  assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="actions"/);
+  assert.match(reviewMatch[0], /data-subtitle-subtab="actions"/);
   assert.doesNotMatch(reviewMatch[0], /data-subtitle-subtab="ngCandidates"/);
-  assert.match(reviewMatch[0], /id="subtitlePreviewTab"[^>]*aria-controls="subtitlePreviewPanel subtitleActionsPanel"/);
-  assert.match(reviewMatch[0], /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview">/);
+  assert.match(reviewMatch[0], /id="subtitlePreviewTab"[^>]*aria-controls="subtitlePreviewPanel"/);
+  assert.match(reviewMatch[0], /id="subtitleActionsPanel"[^>]*data-subtitle-panel="actions" hidden>/);
   assert.doesNotMatch(reviewMatch[0], /id="importSubtitleButton"|id="exportSubtitleSrtButton"/);
-  assert.match(js, /\^\(preview\|words\|insights\)\$/);
+  assert.ok(js.includes("preview|words|actions|insights"));
   assert.doesNotMatch(js, /tab === "ngCandidates"/);
 });
 

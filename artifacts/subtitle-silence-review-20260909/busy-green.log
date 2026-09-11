@@ -1,0 +1,20 @@
+✔ timeline context is independent of subtitle review source and keeps absolute seconds (0.763ms)
+✔ unrelated timeline and generated results are never displayed (0.0959ms)
+✔ refresh deduplicates in-flight work and uses fresh captions without mutating source UI (0.6832ms)
+✔ failed refresh suppresses stale cache and subsequent refresh can retry (0.2428ms)
+✔ preview, sequence, active and busy changes discard pending responses (0.2076ms)
+✔ invalidating cancels acceptance while a new request can finish independently (0.1318ms)
+✔ a fresh empty timeline can use matching generated subtitles instead of old timeline cache (0.1308ms)
+✔ out-of-coverage screenshot ranges display no nearby caption rather than the last line (0.0945ms)
+✔ snapshot identity mismatch fails without installing its captions (0.1187ms)
+✔ returning to the same sequence after leaving permits a fresh request (0.1335ms)
+✔ track-only cached snapshots are read without modifying their caption arrays (0.1184ms)
+✔ apply preflight invalidates pending context and idle restarts the read for surviving preview (36.6541ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107.3033

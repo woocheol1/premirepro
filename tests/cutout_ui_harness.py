@@ -86,6 +86,7 @@ def mount_fixture_controller(page: Page) -> None:
       };
       const edgeRefiner={setDisabled:()=>{},clear:()=>{},value:()=>0,save:()=>outputPath,loadResult:async()=>{document.getElementById('cutoutResultCanvas').hidden=true;document.getElementById('cutoutResultPreview').hidden=false;}};
       const runtime={
+        prepareWorker:(worker,job)=>job+"/worker/client/cutout-worker.py",
         resolveLocalRoot:()=>"C:/TFAgent",
         paths:()=>({localRoot:"C:/TFAgent",python:"C:/TFAgent/python.exe",model:"C:/TFAgent/u2net.onnx",models:{u2net:"C:/TFAgent/u2net.onnx",samEncoder:"C:/TFAgent/sam-encoder.onnx",samDecoder:"C:/TFAgent/sam-decoder.onnx",birefnetGeneralLite:"C:/TFAgent/birefnet.onnx"},worker:"F:/TF-agent/client/cutout-worker.py",modelHome:"C:/TFAgent/models"})
       };

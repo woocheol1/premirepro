@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /1번.*자막 만들기/. Input:
+
+'분석으로 만든 자막이 아직 없습니다.'
+
+    at F:\CursorDevelopment\app\premirepro\tests\subtitle-empty-generated-ui.qa.js:165:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '분석으로 만든 자막이 아직 없습니다.',
+  expected: /1번.*자막 만들기/,
+  operator: 'match',
+  diff: 'simple'
+}

@@ -121,7 +121,21 @@
       };
     }
 
-    return { resolveLocalRoot: resolveLocalRoot, paths: paths };
+    function prepareWorker(workerPath, jobDirectory) {
+      var sourceDirectory = pathRef.dirname(workerPath);
+      var bundleDirectory = pathRef.join(jobDirectory, "worker");
+      var clientDirectory = pathRef.join(bundleDirectory, "client");
+      fsRef.mkdirSync(clientDirectory, { recursive: true });
+      // Keep imports and the model lock inside the sandbox without granting access to CEP.
+      ["cutout-worker.py", "cutout_engine.py", "cutout_pipeline.py", "cutout_selection.py"].forEach(function (name) {
+        fsRef.copyFileSync(pathRef.join(sourceDirectory, name), pathRef.join(clientDirectory, name));
+      });
+      var sourceRoot = pathRef.basename(sourceDirectory).toLowerCase() === "client" ? pathRef.dirname(sourceDirectory) : sourceDirectory;
+      fsRef.copyFileSync(pathRef.join(sourceRoot, "runtime-lock.json"), pathRef.join(bundleDirectory, "runtime-lock.json"));
+      return pathRef.join(clientDirectory, "cutout-worker.py");
+    }
+
+    return { resolveLocalRoot: resolveLocalRoot, paths: paths, prepareWorker: prepareWorker };
   }
 
   return { create: create };

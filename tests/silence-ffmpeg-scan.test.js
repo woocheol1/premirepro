@@ -75,7 +75,7 @@ test("silence scan reports ffmpeg failures even when stderr contains diagnostics
   await assert.rejects(result, /1[\s\S]*Invalid data/i);
 });
 
-test("detected silence removes at least the configured minimum on a 120 percent speed clip", () => {
+test("padding preserves speech when a speed-adjusted pause is too short to cut safely", () => {
   // Given: FFmpeg detected a 0.55 second internal silence with the default 0.5 second minimum.
   const mapRanges = loadSilenceRangeMapper();
   const frameDuration = 1 / 30;
@@ -93,13 +93,8 @@ test("detected silence removes at least the configured minimum on a 120 percent 
   // When: the default 0.3 second padding is applied to both sides.
   const ranges = mapRanges(detected, target, { minDuration: 0.5, padding: 0.3 });
 
-  // Then: padding is reduced so the cut removes the requested 0.5 source seconds,
-  // instead of leaving nearly the whole silent waveform visible.
-  assert.equal(ranges.length, 1, "a confirmed below-threshold interval must remain a removal candidate");
-  assert.ok(ranges[0].sourceEnd - ranges[0].sourceStart >= 0.5 - 0.000001);
-  assert.ok(ranges[0].timelineEnd - ranges[0].timelineStart >= (0.5 / 1.2) - 0.000001);
-  assert.ok(ranges[0].sourceStart >= detected[0].start);
-  assert.ok(ranges[0].sourceEnd <= detected[0].end);
+  // Then: preserving both 300 ms edges leaves no removable interval.
+  assert.equal(ranges.length, 0, "padding must never shrink to force a deletion");
 });
 
 test("default silence profile removes a deliberate pause without cutting a 120 millisecond phoneme dip", () => {
@@ -125,7 +120,8 @@ test("default silence profile removes a deliberate pause without cutting a 120 m
   // Then: only the deliberate pause remains a removal candidate.
   assert.equal(ranges.length, 1, "the default profile must preserve a 120 ms audible dip");
   assert.ok(ranges[0].sourceStart >= detected[1].start);
-  assert.ok(ranges[0].sourceEnd - ranges[0].sourceStart >= silenceUi.DEFAULTS.minSilence - 0.000001);
+  assert.ok(Math.abs(ranges[0].sourceStart - (detected[1].start + silenceUi.DEFAULTS.silencePadding)) < 0.000001);
+  assert.ok(Math.abs(ranges[0].sourceEnd - (detected[1].end - silenceUi.DEFAULTS.silencePadding)) < 0.000001);
 });
 
 test("tight default padding keeps speech between separate silent pauses", () => {
@@ -174,4 +170,63 @@ test("silence mapping never merges across a 20 millisecond audible bridge", () =
 
   // Then: any positive audible bridge keeps the deletion ranges separate.
   assert.equal(ranges.length, 2, "above-threshold sound must never be swallowed by silence merging");
+});
+
+test("short detected pauses preserve the full configured lead-in before the next word", () => {
+  // Given: a 350 ms pause qualifies for the 300 ms detection threshold.
+  const mapRanges = loadSilenceRangeMapper();
+  const target = { sourceIn: 0, sourceOut: 2, timelineStart: 0, timelineEnd: 2, sequenceFrameDuration: 1 / 30 };
+  // When: 100 ms padding is requested on each edge.
+  const ranges = mapRanges([{ start: 0.6, end: 0.95 }], target, { minDuration: 0.3, padding: 0.1 });
+  // Then: removal stops 100 ms before the next word, even when the remaining cut is shorter than the detection minimum.
+  assert.equal(ranges.length, 1);
+  assert.ok(Math.abs(ranges[0].sourceStart - 0.7) < 0.000001);
+  assert.ok(Math.abs(ranges[0].sourceEnd - 0.85) < 0.000001, "the next word must retain its full 100 ms lead-in");
+});
+
+for (const speed of [0.8, 1, 1.2, 2]) {
+  test("speech padding survives source-to-timeline mapping at speed " + speed, () => {
+    // Given: a qualifying internal pause in a speed-adjusted clip.
+    const mapRanges = loadSilenceRangeMapper();
+    const target = { sourceIn: 1, sourceOut: 3, timelineStart: 10, timelineEnd: 10 + 2 / speed, sequenceFrameDuration: 1 / 30 };
+    // When: the pause is converted to a timeline deletion.
+    const ranges = mapRanges([{ start: 1.6, end: 1.95 }], target, { minDuration: 0.3, padding: 0.1 });
+    // Then: the source lead-in stays intact at every playback speed.
+    assert.equal(ranges.length, 1);
+    assert.ok(Math.abs(ranges[0].sourceEnd - 1.85) < 0.000001);
+    assert.ok(Math.abs(ranges[0].timelineEnd - (10 + 0.85 / speed)) < 0.000001);
+  });
+}
+
+test("leading silence preserves padding before the first word", () => {
+  // Given: the first 300 ms of the clip is detected as silence.
+  const mapRanges = loadSilenceRangeMapper();
+  const target = { sourceIn: 0, sourceOut: 2, timelineStart: 0, timelineEnd: 2, sequenceFrameDuration: 1 / 30 };
+  // When: the first word needs its configured 100 ms lead-in.
+  const ranges = mapRanges([{ start: 0, end: 0.3 }], target, { minDuration: 0.3, padding: 0.1 });
+  // Then: only the first 200 ms is removed.
+  assert.equal(ranges.length, 1);
+  assert.equal(ranges[0].sourceStart, 0);
+  assert.ok(Math.abs(ranges[0].sourceEnd - 0.2) < 0.000001);
+});
+
+test("silence near a clip edge retains padding when speech still follows", () => {
+  // Given: 20 ms of audible sound remains after detected silence.
+  const mapRanges = loadSilenceRangeMapper();
+  const target = { sourceIn: 0, sourceOut: 1, timelineStart: 0, timelineEnd: 1, sequenceFrameDuration: 1 / 60 };
+  // When: the cut is mapped with 100 ms of protection.
+  const ranges = mapRanges([{ start: 0.5, end: 0.98 }], target, { minDuration: 0.3, padding: 0.1 });
+  // Then: proximity to the clip edge must not erase that protection.
+  assert.equal(ranges.length, 1);
+  assert.ok(Math.abs(ranges[0].sourceEnd - 0.88) < 1e-7);
+});
+
+test("silence with no complete frame inside its padded bounds is kept", () => {
+  // Given: generous padding leaves 40 ms between two non-aligned frame boundaries at 25 fps.
+  const mapRanges = loadSilenceRangeMapper();
+  const target = { sourceIn: 0, sourceOut: 2, timelineStart: 0, timelineEnd: 2, sequenceFrameDuration: 0.04 };
+  // When: preserving padding leaves only 0.61 to 0.65 as a possible cut.
+  const ranges = mapRanges([{ start: 0.41, end: 0.85 }], target, { minDuration: 0.3, padding: 0.2 });
+  // Then: no candidate enters a transaction that cannot remove one whole frame safely.
+  assert.equal(ranges.length, 0);
 });

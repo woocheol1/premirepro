@@ -1,0 +1,63 @@
+{
+  "boundary": "Actual app controllers, renderer, CSS, and live controls; Premiere snapshot and seek mocked. No host media mutation executed.",
+  "viewports": [
+    {
+      "width": 375,
+      "height": 900,
+      "geometry": {
+        "listScrolls": true,
+        "listBottom": 705.609375,
+        "dockTop": 726.609375,
+        "dockBottom": 892,
+        "scrollWidth": 375,
+        "dialogWidth": 375,
+        "live": true
+      },
+      "screenshot": "fullscreen-375.png",
+      "pageErrors": []
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "geometry": {
+        "listScrolls": true,
+        "listBottom": 705.609375,
+        "dockTop": 726.609375,
+        "dockBottom": 888,
+        "scrollWidth": 768,
+        "dialogWidth": 768,
+        "live": true
+      },
+      "screenshot": "fullscreen-768.png",
+      "pageErrors": []
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "geometry": {
+        "listScrolls": true,
+        "listBottom": 705.609375,
+        "dockTop": 726.609375,
+        "dockBottom": 888,
+        "scrollWidth": 1280,
+        "dialogWidth": 1280,
+        "live": true
+      },
+      "screenshot": "fullscreen-1280.png",
+      "pageErrors": []
+    }
+  ],
+  "scenarios": [
+    "Real opener fills panel using same review/dock nodes",
+    "Manual keep survives Escape in DOM and state",
+    "Row click and ArrowDown seek 182s/187s and preserve active row focus",
+    "Enabled apply remains visible inside fullscreen; no mutation executed",
+    "Tab change closes overlay",
+    "375/768/1280 widths render bounded list and footer",
+    "No browser page errors",
+    "Timeline captions produce varied context with generated result null",
+    "Distant caption ending85s does not repeat for182s range",
+    "Caption refresh preserves original checked input node"
+  ],
+  "result": "PASS"
+}

@@ -39,6 +39,7 @@ function createHarness(request) {
     "licenseDeviceNameInput",
     "licensePairButton",
     "licenseRefreshButton",
+    "licenseRefreshFeedback",
     "licenseDisconnectButton",
     "licenseMetadata",
     "licenseExpiresAt",
@@ -169,4 +170,28 @@ test("service failure renders a locked state while preserving web recovery links
   assert.equal(harness.elements.licenseSettingsRoot.dataset.enforcement, "on");
   assert.equal(harness.elements.licenseStateTitle.textContent, "확인 실패");
   assert.equal(harness.elements.licenseOpenAccountButton.hidden, false);
+});
+
+for (const state of ["ACTIVE_ONLINE", "ACTIVE_OFFLINE", "EXPIRED"]) {
+  test("manual recheck announces its result for " + state, async () => {
+    const h = createHarness(async () => ({status: {state, enforcementEnabled: true}}));
+    await h.controller.initialize();
+    await h.controller.verify({ feedback: true });
+    assert.equal(h.elements.licenseRefreshFeedback.hidden, false);
+    assert.equal(h.elements.licenseRefreshFeedback.dataset.tone, state === "ACTIVE_ONLINE" ? "success" : "warning");
+    assert.match(h.elements.licenseRefreshFeedback.textContent, state === "ACTIVE_ONLINE" ? /확인 완료됨/ : state === "ACTIVE_OFFLINE" ? /오프라인/ : /만료/);
+  });
+}
+test("manual recheck shows progress and request errors", async () => {
+  let rejectRequest;
+  const h = createHarness(path => path.endsWith("/status") ? Promise.resolve({status: {state: "ACTIVE_ONLINE"}}) : new Promise((_, reject) => { rejectRequest = reject; }));
+  await h.controller.initialize();
+  const pending = h.controller.verify({ feedback: true });
+  assert.match(h.elements.licenseRefreshFeedback.textContent, /확인 중/);
+  assert.equal(h.elements.licenseRefreshButton.disabled, true);
+  rejectRequest(new Error("bridge unavailable"));
+  await pending;
+  assert.match(h.elements.licenseRefreshFeedback.textContent, /bridge unavailable/);
+  assert.equal(h.elements.licenseRefreshFeedback.dataset.tone, "error");
+  assert.equal(h.elements.licenseRefreshButton.disabled, false);
 });

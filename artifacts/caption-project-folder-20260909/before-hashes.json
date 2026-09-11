@@ -1,0 +1,14 @@
+[
+  {
+    "file": "client/index.js",
+    "installed": "514b26749ff8bd01266ea882b08f9f70b82fd221f9a763506e31278e4fb8ae23"
+  },
+  {
+    "file": "client/subtitle-timeline-import.js",
+    "installed": "eae3b45b7c8b9c8f51d0fcdbffeced688ee499809102f981943b7a5449d189bf"
+  },
+  {
+    "file": "host/index.jsx",
+    "installed": "44c58b5d0de6774d174aae3eff83a90c94d006cb9eb12b264aabd23b183f3e70"
+  }
+]

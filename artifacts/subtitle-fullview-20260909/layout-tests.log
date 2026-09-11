@@ -1,0 +1,18 @@
+✔ subtitle review actions and delivery controls live in separate stage panels (16.6215ms)
+✔ subtitle review keeps one generation action and a compact viewport-aware preview toolbar (3.45ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (9.095ms)
+✔ subtitle review provides a direct move to the delivery caption action (9.7802ms)
+✔ subtitle result workbench keeps preview and actions compact and responsive (9.0338ms)
+✔ subtitle review hides project history controls while preserving internal history (8.4796ms)
+✔ subtitle preview follows the viewport without restoring the oversized empty review area (1.7446ms)
+✔ subtitle full-view has a loaded controller and a uniquely named accessible dialog (2.892ms)
+✔ review tabs link one panel each and place correction directly before titles (2.2733ms)
+✔ subtitle review separates correction into the penultimate tab (10.0864ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139.0861

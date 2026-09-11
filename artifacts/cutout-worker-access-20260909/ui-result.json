@@ -1,0 +1,13 @@
+{
+  "status": "누끼 PNG 생성과 알파 검증이 완료되었습니다.",
+  "worker": "C:/TFAgent\\cutouts\\20260909123600882/worker/client/cutout-worker.py",
+  "call": {
+    "prompt": "You are the local process orchestrator for TF agent's background-removal utility.\nExecute the following deterministic local cutout command exactly once in PowerShell:\n& 'C:/TFAgent/python.exe' 'C:/TFAgent\\cutouts\\20260909123600882/worker/client/cutout-worker.py' --input 'C:/TFAgent\\cutouts\\20260909123600882\\cutout-input.png' --output 'C:/TFAgent\\cutouts\\20260909123600882\\cutout-result.png' --keep-mask 'C:/TFAgent\\cutouts\\20260909123600882\\cutout-keep-mask.png' --keep-regions 'C:/TFAgent\\cutouts\\20260909123600882\\cutout-keep-regions.json' --model-home 'C:/TFAgent/models' --quality 'precision' --selection 'brush' --progress 'C:/TFAgent\\cutouts\\20260909123600882\\cutout-progress.json' --decontaminate\nDo not use image generation, imagegen, web services, or create substitute image content.\nThe worker owns pixel processing, decontaminate edge cleanup, RGBA verification, and its JSON sidecar.\nDo not alter the input file or output path. After the command succeeds, return the worker JSON only.",
+    "options": {
+      "cwd": "C:/TFAgent",
+      "sandbox": "workspace-write",
+      "additionalDirectories": []
+    }
+  },
+  "busy": "false"
+}

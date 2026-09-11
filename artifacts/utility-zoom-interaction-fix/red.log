@@ -1,0 +1,101 @@
+✔ no explicit selection never falls back to playhead (9.8133ms)
+✔ inspection creates no effect and exposes identity Transform baseline (4.9183ms)
+✔ apply creates Transform once and preserves every intrinsic Motion property (5.0322ms)
+✔ existing static Transform is reused with centered anchor and compensated visual center (3.5816ms)
+✔ centered static intrinsic scaling is preserved and position compensation is applied (3.6652ms)
+✔ margin prevention defaults on and accounts for preserved Motion scale (3.3791ms)
+✔ explicit margin toggle off permits fifty percent (3.4368ms)
+✔ animated Motion or Transform are rejected without writes or key removal (5.3358ms)
+✔ 4K source in HD sequence is inspected without requiring nesting (3.0185ms)
+✔ matching portrait source and sequence inspect correctly (3.1413ms)
+✔ stale selected identity or trim rejects before effect creation (8.5003ms)
+✔ trimmed seek clamps to last included absolute sequence frame even offgrid (3.1242ms)
+✔ setter failure restores earlier Transform values without modifying Motion (3.4776ms)
+✔ preflight missing setter leaves existing Transform untouched (3.0139ms)
+✔ multiple Transform and skewed Transform reject instead of overwrite (5.0651ms)
+✔ multiple selected videos reject even on separate tracks (2.4814ms)
+✔ invalid or uncoverable scale creates no Transform (3.4216ms)
+✔ sequence format changes invalidate cached placement and seeking (3.0839ms)
+✔ numeric boolean uniform scale readback is accepted (3.3866ms)
+✔ normal Premiere intrinsic Opacity and Time Remapping prefixes do not block Transform (3.5566ms)
+✔ Transform separate Scale Height and Scale Width both receive uniform percentage (3.0137ms)
+✔ failed Position write restores both Transform scale dimensions (4.0158ms)
+✔ landscape pixel Motion and Transform coordinates preserve centered anchor (3.4233ms)
+✔ portrait pixel Motion and Transform coordinates normalize to sequence display (4.1376ms)
+✔ offcenter pixel Transform anchor compensates without changing visual center (3.094ms)
+✔ normalized offscreen Position uses center Anchor units even beyond two (4.0226ms)
+✔ Motion scale compensation exceeding two remains normalized after apply (3.8206ms)
+✔ pixel Position at zero retains Anchor pixel units when recentering (6.2613ms)
+✔ source 2560x1440 maps to sequence 1920x1080 (3.4873ms)
+✔ source 3840x2160 maps to sequence 1920x1080 (3.6564ms)
+✔ source 1920x1080 maps to sequence 3840x2160 (3.6229ms)
+✔ source 1280x720 maps to sequence 1920x1080 (3.4412ms)
+✔ source 1920x1080 maps to sequence 1080x1920 (3.4139ms)
+✔ QHD pixels use source anchor but sequence Motion position units (3.8535ms)
+✔ QHD source fitted by existing seventy-five percent Motion retains that Motion (3.6914ms)
+✔ native QHD coverage permits seventy-five percent with default gap guard (3.4797ms)
+✔ static existing Motion placement is compensated without changing it (2.9735ms)
+✔ anamorphic source pixel aspect affects horizontal coverage only (2.9195ms)
+✔ missing source metadata reports missing dimensions, not a size mismatch (3.9385ms)
+✔ Premiere RDF attribute VideoInfo accepts comma-separated QHD dimensions (3.2516ms)
+✔ project columns provide source dimensions when private XML omits VideoInfo (3.0382ms)
+✔ XMP frame size supplies missing project dimensions without guessing sequence size (5.4009ms)
+✔ different-resolution pixel Transform returns from offscreen to source center (3.8453ms)
+✔ all SD HD QHD 4K 8K landscape and portrait directions preserve geometry and gap limits (3224.4641ms)
+✔ pixel aspect ratio conversion works in both directions without assuming square pixels (18.719ms)
+✔ default intrinsic variants do not count as unsupported user effects (2.7824ms)
+✔ color and custom effects remain untouched when Transform is added (2.8739ms)
+✔ third-party Transform names cannot be mistaken for the built-in Transform (5.5254ms)
+✖ Adobe rounded fractional trim times permit both seek and apply (2.7015ms)
+✔ gap protection clamps shrink and pan against actual footage coverage (0.9053ms)
+✔ guard off preserves 50 percent and explicit off-center placement (0.0883ms)
+✔ conservative implicit-fit guard differs from source outline coverage (0.0669ms)
+✔ impossible fill and unknown media cannot silently enable apply (0.1073ms)
+✔ resize keeps center fixed and uniform on each edge and corner (0.8591ms)
+✔ timeline slider max excludes out-point and honors trimmed clip length (0.1161ms)
+✔ non-finite input cannot become a host transform (0.2836ms)
+✔ protected resizing preserves an off-center anchor by retaining enough scale (0.0892ms)
+✔ host frame-grid maximum is authoritative for offgrid trim boundaries (0.0818ms)
+✖ protected pan automatically grows scale to preserve requested upper right position (0.2065ms)
+ℹ tests 59
+ℹ suites 0
+ℹ pass 57
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3540.7515
+
+✖ failing tests:
+
+test at tests\utility-zoom-host.test.js:311:1
+✖ Adobe rounded fractional trim times permit both seek and apply (2.7015ms)
+  AssertionError [ERR_ASSERTION]: Error: 시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:316:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-model.test.js:44:1
+✖ protected pan automatically grows scale to preserve requested upper right position (0.2065ms)
+  TypeError: model.move is not a function
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-model.test.js:45:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)

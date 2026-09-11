@@ -11,9 +11,9 @@
   "use strict";
 
   var DEFAULTS = {
-    silenceDb: -30,
+    silenceDb: -35,
     minSilence: 0.3,
-    silencePadding: 0.08
+    silencePadding: 0.1
   };
 
   function numberValue(value, fallback) {

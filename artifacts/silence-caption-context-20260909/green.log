@@ -1,0 +1,14 @@
+✔ does not repeat the last timeline caption across unrelated later silence ranges (0.634ms)
+✔ applies the generated clip offset once and selects different nearby captions (0.129ms)
+✔ captions covering either silence boundary are valid before and after context (0.0715ms)
+✔ a caption spanning the entire silence legitimately supplies both boundaries (0.0632ms)
+✔ empty or invalid caption entries cannot claim available context (0.0896ms)
+✔ nearby context is bounded to five seconds at each silence boundary (0.0693ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.322

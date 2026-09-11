@@ -1,0 +1,47 @@
+✔ no explicit selection never falls back to playhead (10.3096ms)
+✔ inspection creates no effect and exposes identity Transform baseline (5.3489ms)
+✔ apply creates Transform once and preserves every intrinsic Motion property (5.4901ms)
+✔ existing static Transform is reused with centered anchor and compensated visual center (4.726ms)
+✔ centered static intrinsic scaling is preserved and position compensation is applied (4.5829ms)
+✔ margin prevention defaults on and accounts for preserved Motion scale (3.881ms)
+✔ explicit margin toggle off permits fifty percent (3.4753ms)
+✔ animated Motion or Transform are rejected without writes or key removal (6.8582ms)
+✔ 4K source in HD sequence is inspected without requiring nesting (3.3603ms)
+✔ matching portrait source and sequence inspect correctly (3.7574ms)
+✔ stale selected identity or trim rejects before effect creation (9.9538ms)
+✔ trimmed seek clamps to last included absolute sequence frame even offgrid (3.4368ms)
+✔ setter failure restores earlier Transform values without modifying Motion (3.9236ms)
+✔ preflight missing setter leaves existing Transform untouched (3.1224ms)
+✔ multiple Transform and skewed Transform reject instead of overwrite (7.0805ms)
+✔ multiple selected videos reject even on separate tracks (3.107ms)
+✔ invalid or uncoverable scale creates no Transform (3.0045ms)
+✔ sequence format changes invalidate cached placement and seeking (2.8913ms)
+✔ numeric boolean uniform scale readback is accepted (3.1968ms)
+✔ normal Premiere intrinsic Opacity and Time Remapping prefixes do not block Transform (4.9928ms)
+✔ Transform separate Scale Height and Scale Width both receive uniform percentage (3.7197ms)
+✔ failed Position write restores both Transform scale dimensions (3.4682ms)
+✔ landscape pixel Motion and Transform coordinates preserve centered anchor (3.1648ms)
+✔ portrait pixel Motion and Transform coordinates normalize to sequence display (4.7018ms)
+✔ offcenter pixel Transform anchor compensates without changing visual center (4.252ms)
+✔ normalized offscreen Position uses center Anchor units even beyond two (4.1311ms)
+✔ Motion scale compensation exceeding two remains normalized after apply (4.0469ms)
+✔ pixel Position at zero retains Anchor pixel units when recentering (7.1174ms)
+✔ source 2560x1440 maps to sequence 1920x1080 (3.8163ms)
+✔ source 3840x2160 maps to sequence 1920x1080 (3.09ms)
+✔ source 1920x1080 maps to sequence 3840x2160 (4.9348ms)
+✔ source 1280x720 maps to sequence 1920x1080 (4.172ms)
+✔ source 1920x1080 maps to sequence 1080x1920 (3.4447ms)
+✔ QHD pixels use source anchor but sequence Motion position units (4.0987ms)
+✔ QHD source fitted by existing seventy-five percent Motion retains that Motion (4.395ms)
+✔ native QHD coverage permits seventy-five percent with default gap guard (3.927ms)
+✔ static existing Motion placement is compensated without changing it (3.7686ms)
+✔ anamorphic source pixel aspect affects horizontal coverage only (3.6213ms)
+✔ missing source metadata reports missing dimensions, not a size mismatch (5.6935ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 253.1343

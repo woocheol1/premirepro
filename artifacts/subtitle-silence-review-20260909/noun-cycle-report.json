@@ -1,0 +1,21 @@
+{
+  "seeks": [
+    100,
+    105,
+    110,
+    100,
+    105,
+    110,
+    100,
+    105,
+    110,
+    200
+  ],
+  "wrap": true,
+  "searchPreservesCursor": true,
+  "failedSeekRetries": true,
+  "rapidClicksSerialized": true,
+  "sourceChangeResets": true,
+  "timelineCaptionOffset": true,
+  "host": "Mocked seekTimeline; real app source/model/DOM"
+}

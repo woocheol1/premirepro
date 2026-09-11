@@ -1,0 +1,17 @@
+[
+  {
+    "file": "client/index.js",
+    "source": "43738531143887616efc16f5086181be17cbc2ed4a815e0d6eb2051134ca9898",
+    "installed": "43738531143887616efc16f5086181be17cbc2ed4a815e0d6eb2051134ca9898"
+  },
+  {
+    "file": "client/index.html",
+    "source": "c4cba7e075e49d9443e0d0de62833188bc9b8032c1abc1b60fb657a8b27cd418",
+    "installed": "c4cba7e075e49d9443e0d0de62833188bc9b8032c1abc1b60fb657a8b27cd418"
+  },
+  {
+    "file": "client/styles.css",
+    "source": "beb89ceebfb6bdc6626866d74b7b2034d3c793b9922614606125002bf74635ed",
+    "installed": "beb89ceebfb6bdc6626866d74b7b2034d3c793b9922614606125002bf74635ed"
+  }
+]

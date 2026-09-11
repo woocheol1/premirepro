@@ -1,0 +1,1 @@
+Only addZoomInTransformComponent differs from installed-before.jsx.

@@ -1,0 +1,989 @@
+[
+  {
+    "name": "torch",
+    "bytes": 3757318490,
+    "files": 3170,
+    "version": "2.8.0+cu126",
+    "summary": "Tensors and Dynamic neural networks in Python with strong GPU acceleration"
+  },
+  {
+    "name": "onnxruntime-gpu",
+    "bytes": 379661163,
+    "files": 334,
+    "version": "1.26.0",
+    "summary": "ONNX Runtime is a runtime accelerator for Machine Learning models"
+  },
+  {
+    "name": "llvmlite",
+    "bytes": 121715938,
+    "files": 72,
+    "version": "0.49.0",
+    "summary": "lightweight wrapper around basic LLVM functionality"
+  },
+  {
+    "name": "scipy",
+    "bytes": 106017894,
+    "files": 1342,
+    "version": "1.17.1",
+    "summary": "Fundamental algorithms for scientific computing in Python"
+  },
+  {
+    "name": "av",
+    "bytes": 69138568,
+    "files": 258,
+    "version": "18.0.0",
+    "summary": "Pythonic bindings for FFmpeg's libraries."
+  },
+  {
+    "name": "ctranslate2",
+    "bytes": 62691318,
+    "files": 59,
+    "version": "4.8.1",
+    "summary": "Fast inference engine for Transformer models"
+  },
+  {
+    "name": "transformers",
+    "bytes": 57843323,
+    "files": 2417,
+    "version": "4.57.6",
+    "summary": "State-of-the-art Machine Learning for JAX, PyTorch and TensorFlow"
+  },
+  {
+    "name": "numpy",
+    "bytes": 38204310,
+    "files": 637,
+    "version": "2.4.6",
+    "summary": "Fundamental package for array computing in Python"
+  },
+  {
+    "name": "sympy",
+    "bytes": 31264190,
+    "files": 1309,
+    "version": "1.14.0",
+    "summary": "Computer algebra system (CAS) in Python"
+  },
+  {
+    "name": "pandas",
+    "bytes": 30670963,
+    "files": 655,
+    "version": "3.0.5",
+    "summary": "Powerful data structures for data analysis, time series, and statistics"
+  },
+  {
+    "name": "scikit-learn",
+    "bytes": 26780891,
+    "files": 807,
+    "version": "1.9.0",
+    "summary": "A set of python modules for machine learning and data mining"
+  },
+  {
+    "name": "matplotlib",
+    "bytes": 26603670,
+    "files": 590,
+    "version": "3.11.1",
+    "summary": "Python plotting package"
+  },
+  {
+    "name": "torchaudio",
+    "bytes": 22326026,
+    "files": 254,
+    "version": "2.8.0+cu126",
+    "summary": "An audio package for PyTorch"
+  },
+  {
+    "name": "scikit-image",
+    "bytes": 21940747,
+    "files": 354,
+    "version": "0.26.0",
+    "summary": "Image processing in Python"
+  },
+  {
+    "name": "torchvision",
+    "bytes": 19356706,
+    "files": 386,
+    "version": "0.23.0+cu126",
+    "summary": "image and video datasets and models for torch deep learning"
+  },
+  {
+    "name": "whisperx",
+    "bytes": 17994441,
+    "files": 39,
+    "version": "3.8.6",
+    "summary": "Time-Accurate Automatic Speech Recognition using Whisper."
+  },
+  {
+    "name": "pillow",
+    "bytes": 14757330,
+    "files": 124,
+    "version": "12.3.0",
+    "summary": "Python Imaging Library (fork)"
+  },
+  {
+    "name": "numba",
+    "bytes": 13334780,
+    "files": 603,
+    "version": "0.67.0",
+    "summary": "compiling Python code using LLVM"
+  },
+  {
+    "name": "grpcio",
+    "bytes": 12438228,
+    "files": 68,
+    "version": "1.83.0",
+    "summary": "HTTP/2-based RPC framework"
+  },
+  {
+    "name": "fonttools",
+    "bytes": 11181335,
+    "files": 366,
+    "version": "4.63.0",
+    "summary": "Tools to manipulate font files"
+  },
+  {
+    "name": "nltk",
+    "bytes": 9765603,
+    "files": 551,
+    "version": "3.10.2",
+    "summary": "Natural Language Toolkit"
+  },
+  {
+    "name": "networkx",
+    "bytes": 8908330,
+    "files": 583,
+    "version": "3.6.1",
+    "summary": "Python package for creating and manipulating graphs and networks"
+  },
+  {
+    "name": "SQLAlchemy",
+    "bytes": 8827298,
+    "files": 277,
+    "version": "2.0.51",
+    "summary": "Database Abstraction Library"
+  },
+  {
+    "name": "tokenizers",
+    "bytes": 7715601,
+    "files": 46,
+    "version": "0.22.2",
+    "summary": ""
+  },
+  {
+    "name": "torchmetrics",
+    "bytes": 7117927,
+    "files": 649,
+    "version": "1.9.0",
+    "summary": "PyTorch native Metrics"
+  },
+  {
+    "name": "pydantic_core",
+    "bytes": 5753502,
+    "files": 15,
+    "version": "2.46.4",
+    "summary": "Core functionality for Pydantic validation and serialization"
+  },
+  {
+    "name": "lightning",
+    "bytes": 5725716,
+    "files": 521,
+    "version": "2.6.5",
+    "summary": "The Deep Learning framework to train, deploy, and ship AI products Lightning fast."
+  },
+  {
+    "name": "pip",
+    "bytes": 5665160,
+    "files": 479,
+    "version": "26.2.1",
+    "summary": "The PyPA recommended tool for installing Python packages."
+  },
+  {
+    "name": "Pygments",
+    "bytes": 4846139,
+    "files": 366,
+    "version": "2.21.0",
+    "summary": "Pygments is a syntax highlighting package written in Python."
+  },
+  {
+    "name": "torchcodec",
+    "bytes": 4703072,
+    "files": 62,
+    "version": "0.7.0",
+    "summary": "A video decoder for PyTorch"
+  },
+  {
+    "name": "mpmath",
+    "bytes": 3543729,
+    "files": 110,
+    "version": "1.3.0",
+    "summary": "Python library for arbitrary-precision floating-point arithmetic"
+  },
+  {
+    "name": "huggingface_hub",
+    "bytes": 3492166,
+    "files": 223,
+    "version": "0.36.2",
+    "summary": "Client library to download and publish models, datasets and other repos on the huggingface.co hub"
+  },
+  {
+    "name": "narwhals",
+    "bytes": 3374551,
+    "files": 226,
+    "version": "2.24.0",
+    "summary": "Extremely lightweight compatibility layer between dataframe libraries"
+  },
+  {
+    "name": "PyMatting",
+    "bytes": 3220722,
+    "files": 138,
+    "version": "1.1.15",
+    "summary": "Python package for alpha matting."
+  },
+  {
+    "name": "pydantic",
+    "bytes": 2971648,
+    "files": 156,
+    "version": "2.13.4",
+    "summary": "Data validation using Python type hints"
+  },
+  {
+    "name": "pytorch-lightning",
+    "bytes": 2929381,
+    "files": 283,
+    "version": "2.6.5",
+    "summary": "PyTorch Lightning is the lightweight PyTorch wrapper for ML researchers. Scale your models. Write less boilerplate."
+  },
+  {
+    "name": "setuptools",
+    "bytes": 2786074,
+    "files": 347,
+    "version": "84.0.0",
+    "summary": "Most extensible Python build backend with support for C/C++ extension modules"
+  },
+  {
+    "name": "soundfile",
+    "bytes": 2576029,
+    "files": 17,
+    "version": "0.14.0",
+    "summary": "An audio library based on libsndfile, CFFI and NumPy"
+  },
+  {
+    "name": "optuna",
+    "bytes": 2556634,
+    "files": 333,
+    "version": "4.9.0",
+    "summary": "A hyperparameter optimization framework"
+  },
+  {
+    "name": "rich",
+    "bytes": 2413240,
+    "files": 176,
+    "version": "15.0.0",
+    "summary": "Render rich text, tables, progress bars, syntax highlighting, markdown and more to the terminal"
+  },
+  {
+    "name": "protobuf",
+    "bytes": 2191119,
+    "files": 90,
+    "version": "6.33.6",
+    "summary": ""
+  },
+  {
+    "name": "pyannote-audio",
+    "bytes": 2172550,
+    "files": 139,
+    "version": "4.0.7",
+    "summary": "State-of-the-art speaker diarization toolkit"
+  },
+  {
+    "name": "aiohttp",
+    "bytes": 1534543,
+    "files": 77,
+    "version": "3.14.3",
+    "summary": "Async http client/server framework (asyncio)"
+  },
+  {
+    "name": "faster-whisper",
+    "bytes": 1515334,
+    "files": 26,
+    "version": "1.2.1",
+    "summary": "Faster Whisper transcription with CTranslate2"
+  },
+  {
+    "name": "zstandard",
+    "bytes": 1384367,
+    "files": 15,
+    "version": "0.25.0",
+    "summary": "Zstandard bindings for Python"
+  },
+  {
+    "name": "regex",
+    "bytes": 1227686,
+    "files": 15,
+    "version": "2026.7.19",
+    "summary": "Alternative regular expression module, to replace re."
+  },
+  {
+    "name": "joblib",
+    "bytes": 1186128,
+    "files": 92,
+    "version": "1.5.3",
+    "summary": "Lightweight pipelining with Python functions"
+  },
+  {
+    "name": "ImageIO",
+    "bytes": 1166435,
+    "files": 67,
+    "version": "2.37.4",
+    "summary": "Read and write images and video across all major formats. Supports scientific and volumetric data."
+  },
+  {
+    "name": "tifffile",
+    "bytes": 1090004,
+    "files": 20,
+    "version": "2026.3.3",
+    "summary": "Read and write TIFF files"
+  },
+  {
+    "name": "alembic",
+    "bytes": 1082374,
+    "files": 105,
+    "version": "1.19.1",
+    "summary": "A database migration tool for SQLAlchemy."
+  },
+  {
+    "name": "typer",
+    "bytes": 1012950,
+    "files": 70,
+    "version": "0.27.1",
+    "summary": "Typer, build great CLIs. Easy to code. Based on Python type hints."
+  },
+  {
+    "name": "pyparsing",
+    "bytes": 1001525,
+    "files": 37,
+    "version": "3.3.2",
+    "summary": "pyparsing - Classes and methods to define and execute parsing grammars"
+  },
+  {
+    "name": "fsspec",
+    "bytes": 975185,
+    "files": 73,
+    "version": "2026.4.0",
+    "summary": "File-system specification"
+  },
+  {
+    "name": "anyio",
+    "bytes": 910258,
+    "files": 86,
+    "version": "4.14.2",
+    "summary": "High-level concurrency and networking framework on top of asyncio or Trio"
+  },
+  {
+    "name": "antlr4-python3-runtime",
+    "bytes": 887018,
+    "files": 111,
+    "version": "4.9.3",
+    "summary": "ANTLR 4.9.3 runtime for Python 3.7"
+  },
+  {
+    "name": "safetensors",
+    "bytes": 884774,
+    "files": 21,
+    "version": "0.8.0",
+    "summary": ""
+  },
+  {
+    "name": "brotli",
+    "bytes": 869103,
+    "files": 11,
+    "version": "1.2.0",
+    "summary": "Python bindings for the Brotli compression library"
+  },
+  {
+    "name": "omegaconf",
+    "bytes": 818134,
+    "files": 54,
+    "version": "2.3.1",
+    "summary": "A flexible configuration library"
+  },
+  {
+    "name": "opentelemetry-semantic-conventions",
+    "bytes": 776774,
+    "files": 144,
+    "version": "0.65b0",
+    "summary": "OpenTelemetry Semantic Conventions"
+  },
+  {
+    "name": "googleapis-common-protos",
+    "bytes": 769540,
+    "files": 202,
+    "version": "1.75.1",
+    "summary": "Common protobufs used in Google APIs"
+  },
+  {
+    "name": "httpx2",
+    "bytes": 768741,
+    "files": 63,
+    "version": "2.9.1",
+    "summary": "The next generation HTTP client."
+  },
+  {
+    "name": "PyYAML",
+    "bytes": 760269,
+    "files": 44,
+    "version": "6.0.3",
+    "summary": "YAML parser and emitter for Python"
+  },
+  {
+    "name": "python-dateutil",
+    "bytes": 750794,
+    "files": 42,
+    "version": "2.9.0.post0",
+    "summary": "Extensions to the standard Python datetime module"
+  },
+  {
+    "name": "opentelemetry-sdk",
+    "bytes": 706627,
+    "files": 87,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Python SDK"
+  },
+  {
+    "name": "cffi",
+    "bytes": 670504,
+    "files": 37,
+    "version": "2.1.1",
+    "summary": "Foreign Function Interface for Python calling C code."
+  },
+  {
+    "name": "contourpy",
+    "bytes": 590989,
+    "files": 27,
+    "version": "1.3.3",
+    "summary": "Python library for calculating contours of 2D quadrilateral grids"
+  },
+  {
+    "name": "rpds-py",
+    "bytes": 590410,
+    "files": 13,
+    "version": "2026.6.3",
+    "summary": "Python bindings to Rust's persistent data structures (rpds)"
+  },
+  {
+    "name": "tzdata",
+    "bytes": 582436,
+    "files": 636,
+    "version": "2026.3",
+    "summary": "Provider of IANA time zone data"
+  },
+  {
+    "name": "charset-normalizer",
+    "bytes": 564559,
+    "files": 24,
+    "version": "3.5.1",
+    "summary": "The Real First Universal Charset Detector. Open, modern and actively maintained alternative to Chardet."
+  },
+  {
+    "name": "packaging",
+    "bytes": 499578,
+    "files": 32,
+    "version": "26.3",
+    "summary": "Core utilities for Python packages"
+  },
+  {
+    "name": "markdown-it-py",
+    "bytes": 497982,
+    "files": 139,
+    "version": "4.2.0",
+    "summary": "Python port of markdown-it. Markdown parsing, done right!"
+  },
+  {
+    "name": "Jinja2",
+    "bytes": 497285,
+    "files": 34,
+    "version": "3.1.6",
+    "summary": "A very fast and expressive template engine."
+  },
+  {
+    "name": "jsonschema",
+    "bytes": 466500,
+    "files": 43,
+    "version": "4.26.0",
+    "summary": "An implementation of JSON Schema validation for Python"
+  },
+  {
+    "name": "attrs",
+    "bytes": 461790,
+    "files": 57,
+    "version": "26.1.0",
+    "summary": "Classes Without Boilerplate"
+  },
+  {
+    "name": "urllib3",
+    "bytes": 432780,
+    "files": 45,
+    "version": "2.7.0",
+    "summary": "HTTP library with thread-safe connection pooling, file post, and more."
+  },
+  {
+    "name": "click",
+    "bytes": 428885,
+    "files": 25,
+    "version": "8.4.2",
+    "summary": "Composable command line interface toolkit"
+  },
+  {
+    "name": "pycparser",
+    "bytes": 401179,
+    "files": 21,
+    "version": "3.0",
+    "summary": "C parser in Python"
+  },
+  {
+    "name": "tqdm",
+    "bytes": 390056,
+    "files": 55,
+    "version": "4.70.0",
+    "summary": "Fast, Extensible Progress Meter"
+  },
+  {
+    "name": "opentelemetry-api",
+    "bytes": 372412,
+    "files": 69,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Python API"
+  },
+  {
+    "name": "typing_extensions",
+    "bytes": 365953,
+    "files": 9,
+    "version": "4.16.0",
+    "summary": "Backported and Experimental Type Hints for Python 3.9+"
+  },
+  {
+    "name": "pyannote-core",
+    "bytes": 361398,
+    "files": 32,
+    "version": "6.0.1",
+    "summary": "Advanced data structures for handling temporal segments with attached labels"
+  },
+  {
+    "name": "pytorch-metric-learning",
+    "bytes": 347948,
+    "files": 122,
+    "version": "2.9.0",
+    "summary": "The easiest way to use deep metric learning in your application. Modular, flexible, and extensible. Written in PyTorch."
+  },
+  {
+    "name": "idna",
+    "bytes": 337676,
+    "files": 19,
+    "version": "3.19",
+    "summary": "Internationalized Domain Names in Applications (IDNA)"
+  },
+  {
+    "name": "pyannote-database",
+    "bytes": 307678,
+    "files": 42,
+    "version": "6.1.1",
+    "summary": "Interface to multimedia databases and experimental protocols"
+  },
+  {
+    "name": "yarl",
+    "bytes": 305001,
+    "files": 20,
+    "version": "1.24.5",
+    "summary": "Yet another URL library"
+  },
+  {
+    "name": "rembg",
+    "bytes": 303433,
+    "files": 68,
+    "version": "2.0.81",
+    "summary": "Remove image background"
+  },
+  {
+    "name": "httpcore2",
+    "bytes": 298792,
+    "files": 39,
+    "version": "2.9.1",
+    "summary": "A minimal low-level HTTP client."
+  },
+  {
+    "name": "filelock",
+    "bytes": 298024,
+    "files": 36,
+    "version": "3.29.0",
+    "summary": "A platform independent file lock."
+  },
+  {
+    "name": "torch-audiomentations",
+    "bytes": 289362,
+    "files": 73,
+    "version": "0.12.0",
+    "summary": "A Pytorch library for audio data augmentation. Inspired by audiomentations. Useful for deep learning."
+  },
+  {
+    "name": "sortedcontainers",
+    "bytes": 285288,
+    "files": 16,
+    "version": "2.4.0",
+    "summary": "Sorted Containers -- Sorted List, Sorted Dict, Sorted Set"
+  },
+  {
+    "name": "Mako",
+    "bytes": 280645,
+    "files": 42,
+    "version": "1.4.1",
+    "summary": "A super-fast templating language that borrows the best ideas from the existing templating languages."
+  },
+  {
+    "name": "pyannote-metrics",
+    "bytes": 273080,
+    "files": 35,
+    "version": "4.1",
+    "summary": "A toolkit for reproducible evaluation, diagnostic, and error analysis of speaker diarization systems"
+  },
+  {
+    "name": "opentelemetry-proto",
+    "bytes": 272874,
+    "files": 61,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Python Proto"
+  },
+  {
+    "name": "pooch",
+    "bytes": 264970,
+    "files": 25,
+    "version": "1.9.0",
+    "summary": "A friend to fetch your data files"
+  },
+  {
+    "name": "greenlet",
+    "bytes": 257446,
+    "files": 31,
+    "version": "3.5.4",
+    "summary": "Lightweight in-process concurrent programming"
+  },
+  {
+    "name": "certifi",
+    "bytes": 251739,
+    "files": 15,
+    "version": "2026.7.22",
+    "summary": "Python package for providing Mozilla's CA Bundle."
+  },
+  {
+    "name": "einops",
+    "bytes": 251713,
+    "files": 31,
+    "version": "0.8.2",
+    "summary": "A new flavour of deep learning operations"
+  },
+  {
+    "name": "h2",
+    "bytes": 245705,
+    "files": 22,
+    "version": "4.4.1",
+    "summary": "Pure-Python HTTP/2 protocol implementation"
+  },
+  {
+    "name": "supertonic",
+    "bytes": 241008,
+    "files": 28,
+    "version": "1.3.1",
+    "summary": "High-quality Text-to-Speech synthesis with ONNX Runtime"
+  },
+  {
+    "name": "requests",
+    "bytes": 234799,
+    "files": 29,
+    "version": "2.34.2",
+    "summary": "Python HTTP for Humans."
+  },
+  {
+    "name": "hpack",
+    "bytes": 220712,
+    "files": 17,
+    "version": "4.2.0",
+    "summary": "Pure-Python HPACK header encoding"
+  },
+  {
+    "name": "platformdirs",
+    "bytes": 199893,
+    "files": 21,
+    "version": "4.11.3",
+    "summary": "A small Python package for determining appropriate platform-specific dirs, e.g. a `user data dir`."
+  },
+  {
+    "name": "asteroid-filterbanks",
+    "bytes": 187489,
+    "files": 35,
+    "version": "0.4.0",
+    "summary": "Asteroid's filterbanks"
+  },
+  {
+    "name": "kiwisolver",
+    "bytes": 184213,
+    "files": 15,
+    "version": "1.5.0",
+    "summary": "A fast implementation of the Cassowary constraint solver"
+  },
+  {
+    "name": "lightning-utilities",
+    "bytes": 138562,
+    "files": 35,
+    "version": "0.15.3",
+    "summary": "Lightning toolbox for across the our ecosystem."
+  },
+  {
+    "name": "threadpoolctl",
+    "bytes": 131776,
+    "files": 9,
+    "version": "3.6.0",
+    "summary": "threadpoolctl"
+  },
+  {
+    "name": "multidict",
+    "bytes": 130353,
+    "files": 14,
+    "version": "6.7.1",
+    "summary": "multidict implementation"
+  },
+  {
+    "name": "referencing",
+    "bytes": 125125,
+    "files": 22,
+    "version": "0.37.0",
+    "summary": "JSON Referencing + Python"
+  },
+  {
+    "name": "julius",
+    "bytes": 122459,
+    "files": 24,
+    "version": "0.2.8",
+    "summary": "Nice DSP sweets: resampling, FFT Convolutions. All with PyTorch, differentiable and with CUDA support."
+  },
+  {
+    "name": "pyannote-pipeline",
+    "bytes": 118443,
+    "files": 19,
+    "version": "4.0.0",
+    "summary": "Tunable pipelines"
+  },
+  {
+    "name": "frozenlist",
+    "bytes": 109071,
+    "files": 13,
+    "version": "1.8.0",
+    "summary": "A list-like structure which implements collections.abc.MutableSequence"
+  },
+  {
+    "name": "h11",
+    "bytes": 104322,
+    "files": 20,
+    "version": "0.16.0",
+    "summary": "A pure-Python, bring-your-own-I/O implementation of HTTP/1.1"
+  },
+  {
+    "name": "propcache",
+    "bytes": 99394,
+    "files": 16,
+    "version": "0.5.2",
+    "summary": "Accelerated property cache"
+  },
+  {
+    "name": "wheel",
+    "bytes": 97429,
+    "files": 23,
+    "version": "0.48.0",
+    "summary": "Command line tool for manipulating wheel files"
+  },
+  {
+    "name": "onnxruntime",
+    "bytes": 93897,
+    "files": 10,
+    "version": "1.29.0",
+    "summary": "ONNX Runtime is a runtime accelerator for Machine Learning models"
+  },
+  {
+    "name": "opentelemetry-exporter-otlp-proto-http",
+    "bytes": 92390,
+    "files": 20,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Collector Protobuf over HTTP Exporter"
+  },
+  {
+    "name": "typing-inspection",
+    "bytes": 90809,
+    "files": 15,
+    "version": "0.4.2",
+    "summary": "Runtime typing introspection tools"
+  },
+  {
+    "name": "flatbuffers",
+    "bytes": 88405,
+    "files": 17,
+    "version": "25.12.19",
+    "summary": "The FlatBuffers serialization format for Python"
+  },
+  {
+    "name": "six",
+    "bytes": 85007,
+    "files": 10,
+    "version": "1.17.0",
+    "summary": "Python 2 and 3 compatibility utilities"
+  },
+  {
+    "name": "defusedxml",
+    "bytes": 83616,
+    "files": 22,
+    "version": "0.7.1",
+    "summary": "XML bomb protection for Python stdlib modules"
+  },
+  {
+    "name": "opentelemetry-exporter-otlp-proto-common",
+    "bytes": 72924,
+    "files": 24,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Protobuf encoding"
+  },
+  {
+    "name": "truststore",
+    "bytes": 61567,
+    "files": 14,
+    "version": "0.10.4",
+    "summary": "Verify certificates using native system trust stores"
+  },
+  {
+    "name": "opentelemetry-exporter-otlp-proto-grpc",
+    "bytes": 60100,
+    "files": 15,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Collector Protobuf over gRPC Exporter"
+  },
+  {
+    "name": "annotated-types",
+    "bytes": 56571,
+    "files": 11,
+    "version": "0.8.0",
+    "summary": "Reusable constraint types to use with typing.Annotated"
+  },
+  {
+    "name": "colorlog",
+    "bytes": 52099,
+    "files": 17,
+    "version": "6.12.0",
+    "summary": "Add colours to the output of Python's logging module."
+  },
+  {
+    "name": "colorama",
+    "bytes": 51081,
+    "files": 13,
+    "version": "0.4.6",
+    "summary": "Cross-platform colored terminal text."
+  },
+  {
+    "name": "jsonschema-specifications",
+    "bytes": 49061,
+    "files": 31,
+    "version": "2025.9.1",
+    "summary": "The JSON Schema meta-schemas and vocabularies, exposed as a Registry"
+  },
+  {
+    "name": "cycler",
+    "bytes": 48728,
+    "files": 11,
+    "version": "0.12.1",
+    "summary": "Composable style cycles"
+  },
+  {
+    "name": "mdurl",
+    "bytes": 43087,
+    "files": 20,
+    "version": "0.1.2",
+    "summary": "Markdown URL utilities"
+  },
+  {
+    "name": "hyperframe",
+    "bytes": 41292,
+    "files": 13,
+    "version": "6.1.0",
+    "summary": "Pure-Python HTTP/2 framing"
+  },
+  {
+    "name": "aiohappyeyeballs",
+    "bytes": 40429,
+    "files": 13,
+    "version": "2.7.1",
+    "summary": "Happy Eyeballs for asyncio"
+  },
+  {
+    "name": "MarkupSafe",
+    "bytes": 37428,
+    "files": 14,
+    "version": "3.0.3",
+    "summary": "Safely add untrusted strings to HTML/XML markup."
+  },
+  {
+    "name": "lazy-loader",
+    "bytes": 34332,
+    "files": 10,
+    "version": "0.5",
+    "summary": "Makes it easy to load subpackages and functions on demand."
+  },
+  {
+    "name": "pyannoteai-sdk",
+    "bytes": 26301,
+    "files": 9,
+    "version": "0.4.0",
+    "summary": "Official pyannoteAI Python SDK"
+  },
+  {
+    "name": "shellingham",
+    "bytes": 21098,
+    "files": 18,
+    "version": "1.5.4",
+    "summary": "Tool to Detect Surrounding Shell"
+  },
+  {
+    "name": "torch_pitch_shift",
+    "bytes": 19839,
+    "files": 12,
+    "version": "1.2.5",
+    "summary": ""
+  },
+  {
+    "name": "aiosignal",
+    "bytes": 17590,
+    "files": 10,
+    "version": "1.4.0",
+    "summary": "aiosignal: a list of registered asynchronous callbacks"
+  },
+  {
+    "name": "opentelemetry-exporter-otlp",
+    "bytes": 15403,
+    "files": 10,
+    "version": "1.44.0",
+    "summary": "OpenTelemetry Collector Exporters"
+  },
+  {
+    "name": "primePy",
+    "bytes": 12657,
+    "files": 11,
+    "version": "1.3",
+    "summary": "This module contains several useful functions to work with prime numbers. from primePy import primes"
+  },
+  {
+    "name": "annotated-doc",
+    "bytes": 12371,
+    "files": 13,
+    "version": "0.0.5",
+    "summary": "Document parameters, class attributes, return types, and variables inline, with Annotated."
+  },
+  {
+    "name": "Unattributed",
+    "bytes": 119,
+    "files": 1,
+    "version": "",
+    "summary": ""
+  }
+]

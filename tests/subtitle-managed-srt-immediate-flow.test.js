@@ -5,15 +5,15 @@ const path = require("node:path");
 
 const repoRoot = path.resolve(__dirname, "..");
 
-test("Given a missing managed SRT When refresh is pressed Then file watching starts without a second confirmation", () => {
+test("Given timeline captions When the source card is pressed Then it imports without a refresh button or SRT dialog", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
-  const flow = js.match(/async function refreshTimelineCaptionsImmediately\(\) \{([\s\S]*?)\n  async function openSubtitleTimelineSrtModal/);
-
-  assert.match(js, /on\(els\.refreshTimelineCaptionsButton,\s*"click",\s*refreshTimelineCaptionsImmediately\)/);
-  assert.ok(flow, "immediate managed SRT refresh flow is missing");
-  assert.match(flow[1], /snapshot\s*=\s*await resolveSubtitleTimelineManagedSnapshot\(\)/);
-  assert.match(flow[1], /await openSubtitleTimelineSrtModal\(snapshot\)/);
-  assert.match(flow[1], /if \(!snapshot\.exists\) \{[\s\S]*return startSubtitleTimelineSrtWait\(snapshot\)/);
+  const activate = js.slice(js.indexOf("function activateSubtitleReviewSource"), js.indexOf("function handleSubtitleReviewSourceClick"));
+  assert.match(activate, /normalized === "timeline" && !result/);
+  assert.match(activate, /loadTimelineCaptionSource/);
+  assert.doesNotMatch(js, /refreshTimelineCaptionsButton|refreshTimelineCaptionsImmediately/);
+  const html = fs.readFileSync(path.join(repoRoot, "client", "index.html"), "utf8");
+  assert.doesNotMatch(html, /refreshTimelineCaptionsButton/);
+  assert.doesNotMatch(js, /openSubtitleTimelineSrtModal|startSubtitleTimelineSrtWait|resolveSubtitleTimelineManagedSnapshot/);
 });
 
 test("Given no subtitle result When review opens Then result-only controls stay hidden until captions load", () => {

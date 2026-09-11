@@ -875,14 +875,21 @@
       result[i].start = roundedSeconds(result[i].start);
       result[i].end = roundedSeconds(result[i].end);
     }
-    if (normalized.fillGaps) {
-      for (i = 0; i < result.length - 1; i += 1) {
-        if (result[i].end < result[i + 1].start) {
-          result[i].end = roundedSeconds(result[i + 1].start);
-        }
+    return applySubtitleGapFill(result, normalized.fillGaps);
+  }
+
+  function applySubtitleGapFill(entries, enabled) {
+    return (entries || []).map(function (entry, index) {
+      var end = entry.gapFillEnd !== undefined ? Number(entry.gapFillEnd) : Number(entry.end);
+      var next = entries[index + 1];
+      var result = Object.assign({}, entry, {
+        end: enabled && next && end < Number(next.start) ? Number(next.start) : end
+      });
+      if (enabled || entry.gapFillEnd !== undefined) {
+        result.gapFillEnd = end;
       }
-    }
-    return result;
+      return result;
+    });
   }
 
   function parseWhisperxJsonText(text) {
@@ -1205,6 +1212,7 @@
     for (i = 0; i < plan.plans.length; i += 1) {
       entry = resultEntries[plan.plans[i].index];
       entry.end = plan.plans[i].end;
+      if (entry.gapFillEnd !== undefined) { entry.gapFillEnd = entry.end; }
       if (!subtitleDurationWordsFit(entries[plan.plans[i].index], plan.plans[i].start, plan.plans[i].end)) {
         delete entry.words;
       }
@@ -1263,6 +1271,9 @@
     next.start = roundSubtitleTime(start);
     next.end = roundSubtitleTime(end);
     next.text = trimText(text);
+    if (source.gapFillEnd !== undefined) {
+      next.gapFillEnd = Math.min(next.end, Math.max(next.start + 0.001, Number(source.gapFillEnd)));
+    }
     if (Array.isArray(source.words) && source.words.length) {
       next.words = rawWordList(source.words);
     } else {
@@ -1335,6 +1346,7 @@
       if (i === (Number(index) || 0)) {
         leftEntry = cloneSubtitleEditEntry(item, result.length + 1, start, splitTime, leftText);
         delete leftEntry.words;
+        if (item.gapFillEnd !== undefined) { leftEntry.gapFillEnd = splitTime; }
         result.push(leftEntry);
         rightEntry = cloneSubtitleEditEntry(item, result.length + 1, splitTime, end, rightText);
         delete rightEntry.words;
@@ -1399,6 +1411,7 @@
       minDuration = options && Number(options.minDuration) > 0 ? Number(options.minDuration) : 0.2;
       if (splitTime !== null && isFinite(splitTime) && splitTime >= Number(item.start) + minDuration && splitTime <= Number(item.end) - minDuration) {
         result.entries[currentIndex].end = roundSubtitleTime(splitTime);
+        if (item.gapFillEnd !== undefined) { result.entries[currentIndex].gapFillEnd = roundSubtitleTime(splitTime); }
         result.entries[currentIndex + 1].start = roundSubtitleTime(splitTime);
         result.splitTime = roundSubtitleTime(splitTime);
         result.entries[currentIndex].words = rawWordList(words.slice(0, boundary));
@@ -1470,6 +1483,9 @@
     for (i = 0; i < source.length; i += 1) {
       if (i === currentIndex) {
         current = cloneSubtitleEditEntry(current, result.length + 1, current.start, next.end, mergedText);
+        if (current.gapFillEnd !== undefined || next.gapFillEnd !== undefined) {
+          current.gapFillEnd = next.gapFillEnd !== undefined ? next.gapFillEnd : next.end;
+        }
         if (mergedWords.length) {
           current.words = mergedWords;
         }
@@ -1969,6 +1985,7 @@
     parseWhisperxJsonText: parseWhisperxJsonText,
     formatSrtEntries: formatSrtEntries,
     applySubtitleDisplayTiming: applySubtitleDisplayTiming,
+    applySubtitleGapFill: applySubtitleGapFill,
     reflowSubtitleEntries: reflowSubtitleEntries,
     reflowSrtText: reflowSrtText,
     reflowWhisperxJsonText: reflowWhisperxJsonText,

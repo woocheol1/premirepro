@@ -1,0 +1,18 @@
+✔ Given timeline captions When source or refresh is pressed Then import runs without an SRT dialog (10.306ms)
+✔ Given no subtitle result When review opens Then result-only controls stay hidden until captions load (8.8513ms)
+✔ Given the subtitle review stage When it renders Then generated and timeline sources are distinct (1.7984ms)
+✔ Given timeline captions When they load Then selected track is cached without reflow or history persistence (7.5895ms)
+✔ Given source controls When they are wired Then source switching and track selection reuse the current editor (10.5697ms)
+✔ Given a timeline review result When correction completes Then generated history is not overwritten (5.4446ms)
+✔ Given an edited timeline caption source When it is applied Then the source fingerprint is rechecked and a named copy is created (7.0659ms)
+✔ Given subtitle text edit mode When text is selected Then partial formatting controls are available (9.2484ms)
+✔ Given styled subtitle text When rows split or merge Then style ranges move with their text (7.8013ms)
+✔ Given partial subtitle styles When delivery opens Then styled graphics can be applied separately (8.231ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.857

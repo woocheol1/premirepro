@@ -1,0 +1,121 @@
+✔ no explicit selection never falls back to playhead (9.3682ms)
+✔ inspection creates no effect and exposes identity Transform baseline (5.0509ms)
+✔ apply creates Transform once and preserves every intrinsic Motion property (5.3038ms)
+✔ existing static Transform is reused with centered anchor and compensated visual center (4.5151ms)
+✔ centered static intrinsic scaling is preserved and position compensation is applied (4.1435ms)
+✔ margin prevention defaults on and accounts for preserved Motion scale (3.2221ms)
+✔ explicit margin toggle off permits fifty percent (3.5289ms)
+✔ animated Motion or Transform are rejected without writes or key removal (5.942ms)
+✔ 4K source in HD sequence is inspected without requiring nesting (3.9289ms)
+✔ matching portrait source and sequence inspect correctly (3.0358ms)
+✔ stale selected identity or trim rejects before effect creation (9.2688ms)
+✔ trimmed seek clamps to last included absolute sequence frame even offgrid (3.8281ms)
+✔ setter failure restores earlier Transform values without modifying Motion (4.0284ms)
+✔ preflight missing setter leaves existing Transform untouched (3.0959ms)
+✔ multiple Transform and skewed Transform reject instead of overwrite (6.1593ms)
+✔ multiple selected videos reject even on separate tracks (3.1034ms)
+✔ invalid or uncoverable scale creates no Transform (2.9023ms)
+✔ sequence format changes invalidate cached placement and seeking (2.5548ms)
+✔ numeric boolean uniform scale readback is accepted (2.7543ms)
+✔ normal Premiere intrinsic Opacity and Time Remapping prefixes do not block Transform (3.8484ms)
+✔ Transform separate Scale Height and Scale Width both receive uniform percentage (3.348ms)
+✔ failed Position write restores both Transform scale dimensions (3.3691ms)
+✔ landscape pixel Motion and Transform coordinates preserve centered anchor (2.6485ms)
+✔ portrait pixel Motion and Transform coordinates normalize to sequence display (3.3772ms)
+✔ offcenter pixel Transform anchor compensates without changing visual center (2.9646ms)
+✔ normalized offscreen Position uses center Anchor units even beyond two (4.6065ms)
+✔ Motion scale compensation exceeding two remains normalized after apply (3.217ms)
+✔ pixel Position at zero retains Anchor pixel units when recentering (5.5027ms)
+✔ source 2560x1440 maps to sequence 1920x1080 (3.9514ms)
+✔ source 3840x2160 maps to sequence 1920x1080 (3.2379ms)
+✔ source 1920x1080 maps to sequence 3840x2160 (2.9111ms)
+✔ source 1280x720 maps to sequence 1920x1080 (3.1613ms)
+✔ source 1920x1080 maps to sequence 1080x1920 (2.7796ms)
+✔ QHD pixels use source anchor but sequence Motion position units (5.3765ms)
+✔ QHD source fitted by existing seventy-five percent Motion retains that Motion (3.7897ms)
+✔ native QHD coverage permits seventy-five percent with default gap guard (3.2688ms)
+✔ static existing Motion placement is compensated without changing it (3.1196ms)
+✔ anamorphic source pixel aspect affects horizontal coverage only (3.1658ms)
+✔ missing source metadata reports missing dimensions, not a size mismatch (5.1463ms)
+✔ Premiere RDF attribute VideoInfo accepts comma-separated QHD dimensions (3.4699ms)
+✔ project columns provide source dimensions when private XML omits VideoInfo (2.714ms)
+✔ XMP frame size supplies missing project dimensions without guessing sequence size (6.9291ms)
+✔ different-resolution pixel Transform returns from offscreen to source center (4.6575ms)
+✔ all SD HD QHD 4K 8K landscape and portrait directions preserve geometry and gap limits (3381.7946ms)
+✔ pixel aspect ratio conversion works in both directions without assuming square pixels (20.1734ms)
+✖ default intrinsic variants do not count as unsupported user effects (2.9516ms)
+✖ color and custom effects remain untouched when Transform is added (2.6548ms)
+✖ third-party Transform names cannot be mistaken for the built-in Transform (3.1152ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 45
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3683.547
+
+✖ failing tests:
+
+test at tests\utility-zoom-host.test.js:279:1
+✖ default intrinsic variants do not count as unsupported user effects (2.9516ms)
+  AssertionError [ERR_ASSERTION]: Error: 다른 효과가 있는 클립은 정확한 Transform 배치를 계산할 수 없습니다. 클립을 중첩한 뒤 다시 사용해 주세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:286:38)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:289:1
+✖ color and custom effects remain untouched when Transform is added (2.6548ms)
+  AssertionError [ERR_ASSERTION]: Error: 시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:296:32)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\utility-zoom-host.test.js:299:1
+✖ third-party Transform names cannot be mistaken for the built-in Transform (3.1152ms)
+  AssertionError [ERR_ASSERTION]: Error: 시퀀스 또는 선택 클립이 변경되었습니다. 시퀀스 사용으로 다시 불러오세요.
+  
+  false !== true
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\utility-zoom-host.test.js:305:34)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

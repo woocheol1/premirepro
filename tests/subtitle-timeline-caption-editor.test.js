@@ -14,6 +14,8 @@ function read(relativePath) {
 test("Given the subtitle review stage When it renders Then generated and timeline sources are distinct", () => {
   // Given
   const html = read("client/index.html");
+  assert.match(html, /subtitle-project-captions/);
+  assert.doesNotMatch(html, /id="subtitleTimelineSrtModal"/);
 
   // When
   const review = html.slice(
@@ -23,18 +25,12 @@ test("Given the subtitle review stage When it renders Then generated and timelin
 
   // Then
   assert.match(html, /subtitle-source-model\.js/);
-  assert.match(html, /subtitle-managed-srt\.js/);
+  assert.match(html, /subtitle-timeline-import\.js/);
   assert.match(review, /id="subtitleReviewSourceSwitch"/);
   assert.match(review, /data-subtitle-review-source="generated"[\s\S]*?분석 생성 자막/);
   assert.match(review, /data-subtitle-review-source="timeline"[\s\S]*?타임라인 캡션/);
   assert.match(review, /id="subtitleTimelineTrackSelect"/);
-  assert.match(review, /id="refreshTimelineCaptionsButton"/);
   assert.match(review, /data-subtitle-subtab="preview"[^>]*>자막 미리보기</);
-  assert.match(html, /id="subtitleTimelineSrtModal"/);
-  assert.match(html, /id="subtitleTimelineSrtPath"/);
-  assert.match(html, /id="loadExistingSubtitleTimelineSrtButton"/);
-  assert.match(html, /id="waitSubtitleTimelineSrtButton"/);
-  assert.match(html, /id="cancelSubtitleTimelineSrtWaitButton"/);
   assert.doesNotMatch(review, /subtitleHistoryTab|subtitleHistoryPanel|data-subtitle-subtab="history"/);
   assert.doesNotMatch(html, /id="recognizeSequenceCaptionsButton"/);
 });
@@ -48,11 +44,10 @@ test("Given timeline captions When they load Then selected track is cached witho
 
   // Then
   assert.ok(load, "timeline caption source loader is missing");
-  assert.match(load[1], /formatSubtitleTimelineSrtTime\(snapshot\.signature\.mtimeMs\)/);
-  assert.match(load[1], /resolveSubtitleTimelineManagedSnapshot/);
-  assert.match(load[1], /node\.fs\.readFileSync/);
-  assert.match(load[1], /subtitleManagedSrt\.normalizeSrtText/);
-  assert.match(load[1], /subtitleNgModel\.parseSrtEntries/);
+  assert.match(load[1], /readTimelineCaptionSnapshot/);
+  assert.match(load[1], /version !== state.subtitleTimelineLoadVersion/);
+  assert.match(load[1], /data.tracks.filter/);
+  assert.match(load[1], /snapshot.context/);
   assert.match(load[1], /captionResultFromSequence/);
   assert.match(load[1], /rememberTimeline/);
   assert.doesNotMatch(load[1], /readSequenceCaptions|applySubtitleReflowToResult|saveSubtitleHistoryRecord/);
@@ -61,23 +56,12 @@ test("Given timeline captions When they load Then selected track is cached witho
 test("Given source controls When they are wired Then source switching and track selection reuse the current editor", () => {
   // Given
   const js = read("client/index.js");
-  assert.match(js, /function formatSubtitleTimelineSrtElapsed\(startedAt\)/);
-  assert.match(js, /setInterval\(renderSubtitleTimelineSrtModal,\s*1000\)/);
-  assert.match(js, /formatSubtitleTimelineSrtTime\(snapshot\.signature && snapshot\.signature\.mtimeMs\)/);
   const css = read("client/styles.css");
 
-  assert.match(js, /function openSubtitleTimelineSrtModal\(snapshot\)/);
-  assert.match(js, /function startSubtitleTimelineSrtWait\(snapshot\)/);
-  assert.match(js, /function cancelSubtitleTimelineSrtWait\(/);
   // When / Then
   assert.match(js, /function activateSubtitleReviewSource\(source/);
   assert.match(js, /on\(els\.subtitleReviewSourceSwitch,\s*"click",\s*handleSubtitleReviewSourceClick\)/);
   assert.match(js, /on\(els\.subtitleTimelineTrackSelect,\s*"change",\s*handleTimelineCaptionTrackChange\)/);
-  assert.match(js, /on\(els\.refreshTimelineCaptionsButton,\s*"click",\s*refreshTimelineCaptionsImmediately\)/);
-  assert.match(js, /setAttribute\("inert",\s*""\)/);
-  assert.match(js, /event\.key !== "Tab"/);
-  assert.match(js, /event\.shiftKey/);
-  assert.match(js, /last\.focus\(\)/);
   assert.match(js, /renderSubtitlePreviewForSelectedVariant\(\)/);
   assert.match(css, /\.subtitle-review-source-panel\s*\{/);
   assert.match(css, /\.subtitle-review-source-switch button\.active\s*\{/);
@@ -106,10 +90,9 @@ test("Given an edited timeline caption source When it is applied Then the source
 
   // Then
   assert.ok(verify, "timeline caption fingerprint verifier is missing");
-  assert.match(verify[1], /node\.fs\.statSync/);
-  assert.match(verify[1], /subtitleManagedSrt\.fileSignature/);
-  assert.match(verify[1], /subtitleManagedSrt\.signatureChanged/);
-  assert.match(verify[1], /관리 SRT가 변경/);
+  assert.match(verify[1], /readTimelineCaptionSnapshot/);
+  assert.match(verify[1], /track.fingerprint !== source.fingerprint/);
+  assert.match(verify[1], /타임라인 캡션이 변경/);
   assert.doesNotMatch(verify[1], /readSequenceCaptions/);
   assert.match(js, /await verifyTimelineCaptionSourceUnchanged\(result\)/);
   assert.ok(name, "caption track naming helper is missing");

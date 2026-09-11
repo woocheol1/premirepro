@@ -516,8 +516,8 @@ test("60 fps silence cuts probe QE timecodes and restore the timeline playhead",
   assert.equal(response.ok, true, response.error);
   assert.deepEqual(
     razorCalls.map((call) => call.timecode),
-    ["00:03:55:01", "00:03:53:56"],
-    "QE razor must receive the sequence-frame timecodes Premiere reports at the requested boundaries"
+    ["00:03:55:01", "00:03:53:57"],
+    "QE razor must receive inward-rounded sequence-frame timecodes without consuming preserved audio"
   );
   assert.equal(playerPositionWrites.length, 4, "each QE timecode probe must seek and then restore the staging playhead");
   assert.equal(sequence.getPlayerPosition().ticks, originalTicks, "silence removal must restore the user's playhead");
@@ -1970,4 +1970,61 @@ test("client silence coordinator keeps the committed sequence and completion res
     /if \(!select\.value && list\.length && !state\.silenceSequenceListBusy\)/,
     "a stale sequence list must not replace the committed active sequence while refresh is loading"
   );
+});
+
+for (const fps of [24, 30, 60]) {
+  test("silence cuts stay inside preserved speech padding at " + fps + " fps", () => {
+    // Given: both deletion edges fall between frames, outside the nearest-frame midpoint.
+    const { sandbox, qeRemoved } = createStaleDomHost({ qeRemove: true, timecodeRate: fps, frameDurationSeconds: 1 / fps });
+    const start = 2 + 0.2 / fps;
+    const end = 3 + 0.8 / fps;
+    // When: the production host razors and removes the candidate.
+    const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+      options: { ripple: true },
+      targets: [{ id: "target-1", audioTrackIndex: 0, timelineStart: 0, timelineEnd: 10 }],
+      ranges: [{ start, end, targetId: "target-1" }]
+    })));
+    // Then: frame quantization never expands the deletion into either preserved edge.
+    assert.equal(response.ok, true, response.error);
+    assert.equal(response.data.removedRanges, 1);
+    assert.equal(qeRemoved.length, 1);
+    assert.ok(qeRemoved[0].start >= start - 1e-7, "cut start must not eat the preceding word padding");
+    assert.ok(qeRemoved[0].end <= end + 1e-7, "cut end must not eat the next word lead-in");
+  });
+}
+
+test("silence removal preserves a short following clip outside the deletion range", () => {
+  // Given: the surviving word onset is a two-frame fragment at 60 fps.
+  const { sandbox, qeRemoved } = createStaleDomHost({ qeRemove: true, timelineEnd: 3 + 2 / 60 });
+  // When: silence immediately before that fragment is removed.
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{ id: "target-1", audioTrackIndex: 0, timelineStart: 0, timelineEnd: 3 + 2 / 60 }],
+    ranges: [{ start: 2, end: 3, targetId: "target-1" }]
+  })));
+  // Then: the 40 ms matching tolerance must never select the following fragment for deletion.
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.removedRanges, 1);
+  assert.equal(qeRemoved.length, 1, "the adjacent speech fragment must survive");
+  assert.equal(qeRemoved[0].end, 3);
+});
+
+test("regular DOM deletion preserves the adjacent short speech fragment", () => {
+  // Given: Premiere exposes the split silent clip and a 20 ms following speech fragment.
+  const { sandbox, audioTrack } = createStaleDomHost();
+  const removed = [];
+  audioTrack.clips = [
+    { name: "silence", start: { seconds: 2 }, end: { seconds: 3 }, remove() { removed.push("silence"); } },
+    { name: "speech", start: { seconds: 3 }, end: { seconds: 3.02 }, remove() { removed.push("speech"); } }
+  ];
+  // When: the existing cut is removed through the regular DOM path.
+  const response = JSON.parse(sandbox.PremiereAgent.applySilenceRanges(JSON.stringify({
+    options: { ripple: true },
+    targets: [{ id: "target-1", audioTrackIndex: 0, timelineStart: 0, timelineEnd: 10 }],
+    ranges: [{ start: 2, end: 3, targetId: "target-1" }]
+  })));
+  // Then: only the silent segment is selected for deletion.
+  assert.equal(response.ok, true, response.error);
+  assert.equal(response.data.removedRanges, 1);
+  assert.deepEqual(removed, ["silence"]);
 });

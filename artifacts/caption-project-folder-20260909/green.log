@@ -1,0 +1,36 @@
+✔ snapshot exports the selected sequence without saving the original, accepting numeric zero success (9.1864ms)
+✔ snapshot rejects unmatched sequence key "" (1.298ms)
+✔ snapshot rejects unmatched sequence key "id:other-sequence" (1.0092ms)
+✔ snapshot rejects unmatched sequence key " id:caption-sequence" (0.6116ms)
+✔ snapshot rejects no active sequence before export (0.6599ms)
+✔ snapshot rejects existing output before export (0.6854ms)
+✔ snapshot rejects unsupported export before export (0.6152ms)
+✔ snapshot rejects unsafe destination "D:/PROJECTS/ORIGINAL.prproj" (0.6599ms)
+✔ snapshot rejects unsafe destination "D:/projects/sub/../original.prproj" (0.615ms)
+✔ snapshot rejects unsafe destination "D:/runs/captions.srt" (0.6336ms)
+✔ snapshot rejects unsafe destination "" (0.5829ms)
+✔ snapshot rejects false return even when a file exists (0.6743ms)
+✔ snapshot rejects missing file (1.359ms)
+✔ snapshot rejects empty file (0.5081ms)
+✔ snapshot rejects export exception (0.5076ms)
+✔ snapshot rejects changed project (0.6459ms)
+✔ snapshot rejects changed project identity (0.5429ms)
+✔ snapshot rejects changed sequence (0.5218ms)
+✔ snapshot rejects closed sequence (0.5595ms)
+✔ unsaved project reports save guidance without export (0.6819ms)
+✔ Given a live sequence When imported Then a fresh snapshot is read and removed without SRT export (7.4788ms)
+✔ Given a changed sequence When import starts Then no snapshot is exported (1.2964ms)
+✔ Given a sequence switched during export When import finishes Then stale data is rejected and cleaned (3.4868ms)
+✔ Given malformed caption data When parsing fails Then the snapshot is still removed (2.6287ms)
+✔ Given an existing snapshot path When loading Then its contents are never overwritten (2.34ms)
+✔ Given Premiere context without sequenceKey When imported Then identity is derived from sequenceID (4.7558ms)
+✔ Given an unsaved project When importing Then save guidance appears before creating files (1.7934ms)
+✔ Given a saved project When importing Then work files belong to its folder (3.2622ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.4718

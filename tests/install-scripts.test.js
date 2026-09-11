@@ -36,7 +36,11 @@ test("installer scripts are saved without a UTF-8 BOM", () => {
 test("standalone uninstall scripts are consolidated into the installer", () => {
   const psText = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.ps1"), "utf8");
 
-  assert.equal(fs.existsSync(path.join(repoRoot, "install-premiere-agent.cmd")), false);
+  const launcher = fs.readFileSync(path.join(repoRoot, "install-premiere-agent.cmd"), "utf8");
+  assert.match(launcher, /chcp 65001/);
+  assert.ok(launcher.includes('-File "%~dp0install-premiere-agent.ps1" -Mode Copy -SkipTtsSetup'));
+  assert.ok(launcher.includes("exit /b %installExitCode%"));
+  assert.match(launcher, /설치에 실패했습니다/);
 
   assert.equal(fs.existsSync(path.join(repoRoot, "uninstall-premiere-agent.cmd")), false);
   assert.equal(fs.existsSync(path.join(repoRoot, "uninstall-premiere-agent.ps1")), false);

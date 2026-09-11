@@ -1,0 +1,1263 @@
+✔ Premiere host script is saved without a UTF-8 BOM (3.5682ms)
+✔ Premiere host script has valid JavaScript syntax (8.3928ms)
+✔ tool sidebar labels wrap fully inside content-height tabs (3.0845ms)
+✔ tool sidebar tabs stack icon above text and use the wider default rail (2.2513ms)
+✔ short panels reduce left tool tabs to compact text-only rows (1.8993ms)
+✔ left tool tabs expose unclipped hover and keyboard tooltips (8.332ms)
+✔ left tool tooltip shows a titled two-line message and closes when a tab is selected (7.3788ms)
+✖ audio tool is moved into utility subtabs and exposes speed pitch controls (7.7439ms)
+✔ cutout follows audio in utility and exposes the complete alpha workflow (7.2736ms)
+✔ utility tab does not expose the removed anchor point subtab (15.5703ms)
+✔ subtitle Codex runner uses the shared portable CLI discovery policy (11.8662ms)
+✔ Given the settings panel, When it opens, Then Codex CLI is included in the unified installation status (9.0188ms)
+✔ Given a narrow localized settings header, When the close label is rendered, Then it stays on one line (2.0207ms)
+✔ legacy bridge Codex batch runners avoid injectable cmd command strings (0.5016ms)
+✔ multicam tool tab exposes speaker mapping, analysis review, and apply workflow (12.4172ms)
+✔ multicam track refresh uses active sequence tracks for speaker mapping (8.4973ms)
+✔ multicam renders non-empty cut candidates without leaking segment metadata scope (9.5689ms)
+✔ multicam starts with an explicit sequence recognition stage (5.865ms)
+✔ multicam requires an explicitly applied project sequence before showing workflow controls (8.4632ms)
+✔ multicam rechecks a late audio model and shares the subtitle stepper treatment (7.7165ms)
+✔ multicam RMS analysis reads decoded PCM instead of ffmpeg text metadata (4.3025ms)
+✔ multicam workflow compares mapped microphone loudness and keeps diarization unavailable (9.2537ms)
+✔ multicam track and speaker mapping rows stay readable in narrow panels (1.9612ms)
+✔ utility tool tab exposes folder organization preview before apply (11.8797ms)
+✔ paste sidebar action opens image selection modal before timeline insert (16.8094ms)
+✔ library timeline add moves to the next empty placement instead of failing at the playhead (8.1724ms)
+✔ paste image selection modal collects recent screenshots only and inserts selected candidate (11.5861ms)
+✔ paste images do not register the paste cache as a library source folder (4.6516ms)
+✔ utility folder organization host plans non-destructive Project panel moves (5.565ms)
+✔ utility folder apply does not re-disable the panel with an immediate rescan (4.4871ms)
+✔ utility chapter marker stays disabled while its source remains archived (9.619ms)
+✔ utility chapter marker host stays unevaluated while its implementation remains archived (2.6007ms)
+✔ archived utility Codex and subtitle removal jobs retain their process caps (4.881ms)
+✔ audio speed pitch utility applies the calculated values to selected clips (5.4749ms)
+✔ audio utility starts with a collapsed pitch guide and synchronized speed presets (9.5182ms)
+✔ audio pitch value guide renders with speed controls on the same utility audio screen (8.8822ms)
+✔ audio tab summarizes selected clips without repeated detail rows (10.8642ms)
+✔ Premiere host exposes audio speed pitch action without fake success or duplicate pitch effects (7.7047ms)
+✔ Premiere host converts the requested Pitch Shifter display ratio to its normalized parameter value (2.0662ms)
+✔ Premiere host exposes multicam sequence, seek, and safe cut application functions (3.4116ms)
+✔ Premiere host rejects invalid multicam tracks and duplicate microphones while allowing shared cameras (2.1641ms)
+✔ panel removes generic Codex chat and local bridge workspace UI (2.3786ms)
+✔ panel startup no longer connects to Codex bridge or chat APIs (13.4273ms)
+✔ subtitle tab exposes compact Codex correction and translation controls (9.2559ms)
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (6.9517ms)
+✔ subtitle review actions and delivery controls live in separate stage panels (10.6284ms)
+✔ subtitle Codex adapter is scoped to subtitles and runs prompts through stdin (12.2077ms)
+✔ subtitle Codex controls use grouped layout and expose actionable failure messages (7.5087ms)
+✔ subtitle tab groups creation preview and postprocessing in workflow order (2.341ms)
+✔ subtitle review keeps one generation action and a compact viewport-aware preview toolbar (2.5072ms)
+✔ subtitle tab combines creation and separates review from delivery in three workflow steps (6.3779ms)
+✔ subtitle review provides a direct move to the delivery caption action (6.1516ms)
+✔ subtitle delivery caption controls use a compact responsive command row (1.3448ms)
+✔ subtitle insights analyze the current result and Frame AI has no nested tabs (9.078ms)
+✔ subtitle insights fall back to the current subtitle result when Premiere caption APIs are unavailable (5.7501ms)
+✔ subtitle insight panel exposes platform-ready social copy sections (8.8385ms)
+✔ subtitle result workbench keeps preview and actions compact and responsive (11.4114ms)
+✔ subtitle correction and translation keep original, corrected, and translated states separated (6.9114ms)
+✔ subtitle preview exposes version tabs and correction diff modal controls (9.8104ms)
+✔ subtitle status details live in the status modal instead of the persistent sequence controller (7.6501ms)
+✔ subtitle history persists Codex variants and correction diff metadata (6.9613ms)
+✔ subtitle import payload supports Korean, translated, bilingual, and split-track modes (8.8085ms)
+✔ translated preview keeps quick caption apply bilingual and preserves the original (6.5677ms)
+✔ chat and bridge CSS is removed from the feature-only panel (4.4469ms)
+✔ library tab keeps the catalog command bar without a bottom detail panel (8.589ms)
+✔ library status shares the path row and command buttons never wrap (2.8225ms)
+✔ library selection stays in the catalog without opening a short-viewport detail area (7.554ms)
+✔ library selection stays in the catalog without restoring the removed project import toolbar action (7.5375ms)
+✔ library toolbar pins the current folder as a reusable source folder (8.7802ms)
+✔ library sidebar omits favorites and project organize controls (11.3626ms)
+✔ library source sidebar switches between source folders and filesystem drives (11.9768ms)
+✔ library toolbar dropdown controls are not clipped in narrow panels (1.8127ms)
+✔ library preview media plays with audio enabled after user playback (5.188ms)
+✔ library video cards preview immediately on hover without a play control (7.6105ms)
+✔ library MOV hover previews transcode an H264 proxy when Chromium cannot decode the source (5.1333ms)
+✔ library files without previews use extension-specific document icons (11.6995ms)
+✔ library audio cards use a waveform icon without striped thumbnail backgrounds (6.5542ms)
+✔ library asset info actions add to the timeline or reveal the source file without covering the preview (9.5543ms)
+✔ Given a library asset card, When it is hovered, Then no native filename or path tooltip covers the preview (4.4234ms)
+✔ library location action passes the exact source path as a separate Windows Explorer select argument (4.3575ms)
+✔ library project imports preserve source bins while timeline adds use TFagent extension bins (7.3527ms)
+✔ library browse mode is fixed to a hidden folder view (6.2167ms)
+✔ library compact catalog never reserves space for a selection dock (6.7954ms)
+✔ library size control and bottom view switch support card and list views (14.7564ms)
+✔ library catalog keeps the asset browser usable in narrow and short windows (1.3046ms)
+✔ library folder cards connect as sources when dropped on the source list (6.4603ms)
+✔ library source folders can be reordered by drag and persist their order (5.6915ms)
+✔ library GIF video and MOGRT assets expose AEVIEWER-style hover previews (6.223ms)
+✔ library source folders activate before scanning and refresh after chooser busy state clears (4.7454ms)
+✔ vault opens its automatic folder and library prefers the CEP picker (4.6643ms)
+✔ library design asset previews use safe SVG inspection and metadata fallbacks (6.1438ms)
+✔ library PSD, PDF, and PDF-compatible AI cards hydrate real cached thumbnails automatically (7.4541ms)
+✔ library SVG uses a timeline proxy, AI keeps its original path, and PDF remains preview-only (11.5941ms)
+✔ library timeline availability gates the card hover action without a bottom status panel (6.7732ms)
+✔ library timeline add targets empty tracks instead of existing clips (6.0997ms)
+✔ library search state survives tool tab switches during the Premiere session (4.2606ms)
+✔ library search scope exposes one trigger with two exclusive menu choices (0.9264ms)
+✔ library search scope defaults to descendants and persists across panel restarts (4.4293ms)
+✔ library search scope uses descendant results only for an active recursive query (4.9087ms)
+✔ library asset selection does not rerender the whole asset page (4.3662ms)
+✔ silence workflow combines settings and scan into three guided stages (8.5346ms)
+✔ silence settings stay compact and command dock uses buttons above progress (2.5198ms)
+✔ silence workflow refreshes timeline ranges inside the analysis panel and clears stale sequence state (12.4394ms)
+✔ silence tab uses the subtitle-style sequence controller without retired work-mode cards (16.4081ms)
+✔ silence review panels can be resized horizontally (7.2361ms)
+✔ silence review exposes expanded list controls and subtitle context toggles (7.3674ms)
+✖ detected silence review starts collapsed after sequence or clip selection (6.4037ms)
+✔ silence threshold settings reset closed for each sequence or linked clip selection (5.1272ms)
+✖ completed silence scan expands review and clicked rows keep arrow-key navigation (6.6478ms)
+✔ silence review keeps context defaults hidden and uses compact three-column details (8.6706ms)
+✖ silence range rows use processed subtitle entries for previous and next context (7ms)
+✔ silence subtitle context rendering follows before and after display options (4.1321ms)
+✔ silence range and target lists keep content-sized height (1.6509ms)
+✔ silence removal shows every scanned clip group and applies all checked ranges (21.2732ms)
+✔ silence target row click toggles its checkbox before a scan (4.4852ms)
+✔ silence target list collapses split source fragments and scans each original source once (11.9656ms)
+✔ silence target list preserves a captured current clip on tab activation (11.6104ms)
+✔ silence removal keeps the legacy A1 workflow even when other audio tracks exist (2.2323ms)
+✔ silence scan skips missing-path split clips and shows progress (8.3746ms)
+✔ silence scan timeouts allow multi-hour source media (4.3462ms)
+✔ silence scan exposes cancel button and stops ffmpeg process (7.1613ms)
+✔ silence cancellation invalidates late scan callbacks and returns the UI to idle (4.7993ms)
+✔ silence undo host fallback remains available but is no longer exposed in the panel (6.371ms)
+✔ silence scan seeks bounded source ranges for split clips (4.7124ms)
+✔ silence scan does not merge across audible fragments (6.6896ms)
+✔ silence scan keeps long-video ranges instead of truncating to the first 180 detections (5.14ms)
+✔ silence host sorts all ranges before applying limits and fails closed on overflow (2.4472ms)
+✔ leading silence removal skips the start razor only at the real timeline origin (2.0751ms)
+✖ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (2.9059ms)
+✔ silence apply rejects stale sequence targets before deleting timeline items (6.4375ms)
+✔ silence seek and apply preserve checked target identity (6.1361ms)
+✔ silence apply validates target intersection and frame duration before cutting (1.8333ms)
+✔ silence razor fallback timecode avoids rounded-fps drift on long non-integer sequences (1.4755ms)
+✔ silence range navigation supports timeline focus and arrow-key range stepping (6.6902ms)
+✔ silence settings changes immediately invalidate scanned ranges and show padding (10.1776ms)
+✔ subtitle tool is presented before silence removal while zoom remains hidden (0.9408ms)
+✔ subtitle models are limited to large-v3-turbo and medium (6.9113ms)
+✔ subtitle engine is wired to WhisperX (6.8025ms)
+✔ WhisperX installer exposes staged progress and a usable cancel action (5.6361ms)
+✔ WhisperX installer output maps to deterministic user-facing stages (5.747ms)
+✔ WhisperX detection falls back to a healthy legacy managed venv during runtime migration (4.5306ms)
+✔ WhisperX installer unlocks after exit even when close never arrives (270.2824ms)
+✔ WhisperX transcription is GPU-only (5.5643ms)
+✔ subtitle engine status uses async GPU probing to avoid blocking tab switches (6.0996ms)
+✔ subtitle generation exposes WhisperX language selection and defaults to Korean (6.8362ms)
+✔ subtitle workflow removes the NG candidate finder (5.3017ms)
+✔ subtitle workflow keeps NG analysis internal without exposing an NG tab (15.4001ms)
+✔ subtitle controls keep source refresh usable while engine status is checked (6.0665ms)
+✔ subtitle sequence binding follows the active Premiere timeline and keeps explicit alternate apply (14.2024ms)
+✔ subtitle generation stays gated while sequence sources are refreshing (7.8834ms)
+✔ subtitle generation accepts the selected refreshed range instead of requiring In Out (6.2789ms)
+✔ subtitle current clip control explains its fixed snapshot behavior inline (2.3873ms)
+✔ subtitle command dock stays status-only and hides after caption delivery (5.1725ms)
+✔ subtitle source keeps range choices in rows with a fixed current clip snapshot (10.0037ms)
+✔ subtitle target refresh fails closed before generation or caption recognition (15.5338ms)
+✔ subtitle split settings are available before generation and can reflow existing results (9.012ms)
+✔ subtitle split UI conditionally reveals settings and supports gap filling (7.0872ms)
+✔ subtitle max character input does not overwrite direct typing before change (5.7133ms)
+✔ subtitle workflow no longer exposes NG detection helpers in the panel (5.3402ms)
+✔ subtitle NG candidates recalculate after preview edits without automatic timeline changes (4.6818ms)
+✖ caption payload uses processed subtitle entries without NG filtering (6.9707ms)
+✔ subtitle backups can be exported as JSON and imported back into the caption workflow (6.8405ms)
+✔ subtitle review hides project history controls while preserving internal history (7.0475ms)
+✔ subtitle history rows show sequence identity, duration, and a read-only preview action (6.6418ms)
+✔ subtitle history preview modal opens without import or filesystem side effects (7.5409ms)
+✔ subtitle NG candidate rows wrap content instead of clipping fixed-height rows (5.7319ms)
+✔ subtitle history is keyed by saved Premiere project path and isolated per project (5.65ms)
+✔ subtitle generation prepares a unique run while sequence storage keeps one successful slot (6.5325ms)
+✔ subtitle history requires explicit loading and keeps corrupt records from crashing the panel (7.568ms)
+✔ explicit subtitle loading clears stale sequence state and rechecks the Premiere sequence (6.6527ms)
+✔ restored subtitle history is immediately usable for preview, caption import, and SRT export (6.166ms)
+✔ unsaved Premiere projects show that project subtitle history is limited until the project is saved (4.9271ms)
+✔ subtitle export writes an SRT file through a save dialog rooted at the Premiere project folder (7.1978ms)
+✔ subtitle backup import validates JSON shape and reports Korean errors (9.1529ms)
+✔ subtitle tab exposes a compact word list subtab (11.7631ms)
+✔ subtitle preview renders scrollable timecode and caption rows instead of plain text (9.8177ms)
+✔ subtitle preview rows are editable and route Enter split and Shift Enter merge into processed captions (11.246ms)
+✔ subtitle preview applies normal, text-edit, and split-merge as one global mode (7.4959ms)
+✔ subtitle preview persistence fails closed and requires caption reapply after an edit (4.4892ms)
+✔ subtitle preview edits are the caption import source of truth (7.4034ms)
+✔ subtitle preview row click seeks the timeline using range offset (7.0607ms)
+✔ subtitle noun chips seek the first occurrence on the active timeline (6.637ms)
+✔ subtitle range resolution refreshes live selected clip bounds after a trim (5.6095ms)
+✔ delivery caption apply exposes the supported delivery modes (10.9221ms)
+✔ caption action builder executes Korean, translated, and bilingual outputs (8.8674ms)
+✔ subtitle preview split keeps focus on the split row and merge avoids unconditional spacing (9.3691ms)
+✔ subtitle preview arrow keys move editing focus between caption rows (9.7996ms)
+✔ subtitle preview follows the viewport without restoring the oversized empty review area (2.6058ms)
+✔ subtitle word list can be filtered by repeated word count (8.1783ms)
+✔ subtitle generation uses timeline ranges instead of individual audio clips (15.1409ms)
+✔ subtitle range resolve uses the selected payload range without relisting the sequence (12.1817ms)
+✔ subtitle targets carry sequence identity and stale sequence ranges require explicit sequence refresh (20.1812ms)
+✖ subtitle creation and timeline-caption loading require a validated selected sequence (8.5358ms)
+✔ subtitle resolve and caption import reject sequence-mismatched timing targets (8.9531ms)
+✖ subtitle sequence ranges normalize Premiere tick-string times before building targets (3.9622ms)
+✔ subtitle caption import keeps SRT times relative and offsets the track by timeline start (8.9789ms)
+✖ subtitle tab can load a managed SRT exported beside the Premiere project (7.2739ms)
+✔ WhisperX worker keeps ASR and CPU alignment models warm between short clips (6.7035ms)
+✔ subtitle audio extraction preserves timeline gaps before WhisperX creates timecodes (7.0795ms)
+✔ subtitle audio extraction exports the active Premiere timeline mix before falling back to source media slices (7.8346ms)
+✔ subtitle generation uses the managed WhisperX runner instead of global Python PATH installs (5.6399ms)
+✔ subtitle WhisperX child process forces UTF-8 output for Japanese transcription (4.6552ms)
+✔ subtitle generation reads WhisperX JSON word timings for preview and captions (6.3664ms)
+✔ subtitle generation exposes progress feedback while WhisperX is running (8.6136ms)
+✔ subtitle generation tracks WhisperX pipeline stages separately from Codex postprocessing (7.8838ms)
+✔ subtitle Codex busy state does not block default generation controls (5.4443ms)
+✔ subtitle generation enters busy state before async preparation and always clears it (5.49ms)
+✔ subtitle generation fails closed for missing or unparsable WhisperX output (6.4699ms)
+✔ subtitle process progress uses a simple sequential bar and cleans up stale child processes (8.1217ms)
+✔ subtitle generation exposes a cancel action that stops active process trees and restores the UI (8.7835ms)
+✔ design template tab and save/apply workflow are removed from the panel (15.1474ms)
+✔ panel search fields preserve Korean IME composition (5.5696ms)
+✔ Premiere CEP panel uses the IMM32 input path for Korean IME composition (0.5174ms)
+✔ photo media tool is present with search types and provider controls (6.988ms)
+✔ photo media type buttons stay compact so results have vertical space (3.7192ms)
+✔ photo media results persist card and list layouts with a shared size slider (6.8394ms)
+✔ photo media keeps display controls visible while only results scroll (2.1433ms)
+✔ photo media video and GIF cards play seekable previews on hover and keyboard focus (5.866ms)
+✔ media search keeps per-project tab snapshots and exposes a global archive (7.0179ms)
+✔ settings panel omits silence defaults and exposes masked provider API key controls (5.4279ms)
+✔ media search code does not hard-code provider API keys and reuses Premiere library flow (6.5715ms)
+✔ photo media imports use a dedicated bin and empty-track playhead insertion (5.9903ms)
+✔ TTS tool exposes GPU voice controls and generated result list (6.634ms)
+✔ TTS workflow exposes progress, auto breath normalization without a duplicate preview, scrollable script input, and subtabs (8.4348ms)
+✔ TTS restores existing generated results into the visible results tab on first open (4.2125ms)
+✔ panel boot error handler does not reference scan-local cancel tokens (3.9131ms)
+✔ TTS voice tab uses card selection with compact independent preview controls (9.1153ms)
+✔ TTS voices use Korean labels separated from engine voice ids (4.5425ms)
+✔ TTS voice preview samples use one fixed Korean sample sentence (7.8527ms)
+✔ TTS generation is GPU-only and does not provide a CPU fallback path (6.6199ms)
+✔ TTS generation separates soft timeout from hard cap and recovers completed wav output (7.9934ms)
+✔ TTS managed GPU cold-start probe allows slow computers without delaying fallback runtimes (5.047ms)
+✔ TTS engine status uses async probing instead of blocking tab entry (6.0204ms)
+✔ TTS speed and quality are adjustable with inline values in UI, payload, and adapter (6.6708ms)
+✔ TTS result list action buttons keep readable widths in narrow panels (1.3525ms)
+✔ TTS generated results can be deleted without removing unmanaged files (6.4512ms)
+✔ TTS voice samples use fixed generated files at natural phrase length and do not enter the result list (9.6824ms)
+✔ TTS timeline payload inserts each result at the playhead into an empty audio track (6.2295ms)
+✔ TTS result list presents clearer file identity and primary actions (6.7273ms)
+✔ subtitle, local TTS, and cloud TTS use one shared managed Python runtime (5.917ms)
+✔ subtitle and TTS generation auto-provision missing engines on first use (6.9526ms)
+✔ TTS host functions import into a dedicated Premiere Bin (2.1419ms)
+✔ text highlight feature is removed from panel and host surfaces (8.7381ms)
+✔ sequence-scoped subtitle history loads its model and writes a version 2 atomic index (5.1447ms)
+✔ generated subtitle replacement persists history while timeline captions stay outside generated history (6.0477ms)
+✔ loaded subtitle downstream actions require exact selected and active sequence ownership (7.4975ms)
+✔ shared primary actions use a dark high-contrast surface across tabs (1.7633ms)
+✔ project media metadata cells stay inert and use a bounded responsive row (6.3562ms)
+✖ project media explorer exposes an ordered accessible host-backed inventory (23.9781ms)
+✔ Project Media Premiere reveal helper is safe for Windows PowerShell 5.1 script decoding (0.4879ms)
+✔ project media rows show one representative usage per sequence and navigate to it (12.2718ms)
+✔ does not repeat the last timeline caption across unrelated later silence ranges (0.7272ms)
+✔ applies the generated clip offset once and selects different nearby captions (0.1627ms)
+✔ captions covering either silence boundary are valid before and after context (0.0824ms)
+✔ a caption spanning the entire silence legitimately supplies both boundaries (0.07ms)
+✔ empty or invalid caption entries cannot claim available context (0.0975ms)
+✔ nearby context is bounded to five seconds at each silence boundary (0.0657ms)
+✔ timeline context is independent of subtitle review source and keeps absolute seconds (1.0689ms)
+✔ unrelated timeline and generated results are never displayed (0.146ms)
+✔ refresh deduplicates in-flight work and uses fresh captions without mutating source UI (0.2585ms)
+✔ failed refresh suppresses stale cache and subsequent refresh can retry (0.3345ms)
+✔ preview, sequence, active and busy changes discard pending responses (0.2208ms)
+✔ invalidating cancels acceptance while a new request can finish independently (0.1398ms)
+✔ a fresh empty timeline can use matching generated subtitles instead of old timeline cache (0.1283ms)
+✔ out-of-coverage screenshot ranges display no nearby caption rather than the last line (0.1088ms)
+✔ snapshot identity mismatch fails without installing its captions (0.1229ms)
+✔ returning to the same sequence after leaving permits a fresh request (0.1349ms)
+✔ track-only cached snapshots are read without modifying their caption arrays (0.1296ms)
+✔ Given timeline captions When the source card is pressed Then it imports without a refresh button or SRT dialog (11.6167ms)
+✔ Given no subtitle result When review opens Then result-only controls stay hidden until captions load (7.9422ms)
+✔ Given the subtitle review stage When it renders Then generated and timeline sources are distinct (2.3475ms)
+✔ Given timeline captions When they load Then selected track is cached without reflow or history persistence (8.1186ms)
+✔ Given source controls When they are wired Then source switching and track selection reuse the current editor (10.2253ms)
+✔ Given a timeline review result When correction completes Then generated history is not overwritten (5.5985ms)
+✔ Given an edited timeline caption source When it is applied Then the source fingerprint is rechecked and a named copy is created (8.2087ms)
+✔ Given subtitle text edit mode When text is selected Then partial formatting controls are available (8.9756ms)
+✔ Given styled subtitle text When rows split or merge Then style ranges move with their text (8.146ms)
+✔ Given partial subtitle styles When delivery opens Then styled graphics can be applied separately (10.1955ms)
+ℹ tests 278
+ℹ suites 0
+ℹ pass 267
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2137.5562
+
+✖ failing tests:
+
+test at tests\panel-regressions.test.js:125:1
+✖ audio tool is moved into utility subtabs and exposes speed pitch controls (7.7439ms)
+  AssertionError [ERR_ASSERTION]: library tab should follow TTS
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:141:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:1474:1
+✖ subtitle correction language selection drives Codex prompt and corrected metadata (6.9517ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/. Input:
+  
+  '\r\n' +
+    '    try { await window.TFAgentLicenseFeatureGuard.authorize(); }\r\n' +
+    '    catch (_) { return null; }\r\n' +
+    '    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n' +
+    '    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n' +
+    '    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n' +
+    '    var entries;\r\n' +
+    '    var prompt;\r\n' +
+    '    var referenceContext;\r\n' +
+    '    var output;\r\n' +
+    '    var validation;\r\n' +
+    '    var userMessage;\r\n' +
+    '    var correctionDiff;\r\n' +
+    '    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n' +
+    '      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    entries = subtitleCodexPromptEntries(false);\r\n' +
+    '    if (!entries.length) {\r\n' +
+    '      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n' +
+    '      return;\r\n' +
+    '    }\r\n' +
+    '    referenceContext = subtitleCodexReferenceContextForCorrection();\r\n' +
+    '    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\r\n' +
+    '    setSubtitleCodexBusy(true);\r\n' +
+    '    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n' +
+    '    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n' +
+    '    try {\r\n' +
+    '      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n' +
+    '      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n' +
+    '        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n' +
+    '        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n' +
+    '      });\r\n' +
+    '      if (!validation.ok) {\r\n' +
+    '        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n' +
+    '      }\r\n' +
+    '      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n' +
+    '      applySubtitleCodexVariant("corrected", validation.entries, {\r\n' +
+    '        srt: validation.srt,\r\n' +
+    '        source: "codex",\r\n' +
+    '        language: language.id,\r\n' +
+    '        languageLabel: language.label,\r\n' +
+    '        preferredTerms: preferredTerms,\r\n' +
+    '        cleanupFillers: cleanupFillers,\r\n' +
+    '        correctionDiff: correctionDiff\r\n' +
+    '      });\r\n' +
+    '      persistCurrentSubtitleHistoryRecord();\r\n' +
+    '      showSubtitleCorrectionDiffModal();\r\n' +
+    '      setSubtitleCodexStage("corrected", "보정 완료");\r\n' +
+    '      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n' +
+    '    } catch (error) {\r\n' +
+    '      userMessage = subtitleCodexErrorMessage(error);\r\n' +
+    '      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n' +
+    '      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n' +
+    '    } finally {\r\n' +
+    '      setSubtitleCodexBusy(false);\r\n' +
+    '    }\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:1496:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\r\n    try { await window.TFAgentLicenseFeatureGuard.authorize(); }\r\n    catch (_) { return null; }\r\n    var language = subtitleCorrectionLanguageMeta(state.subtitleCorrectionLanguage);\r\n    var preferredTerms = subtitleCodexModel.normalizeCorrectionTerms(state.subtitlePreferredTerms);\r\n    var cleanupFillers = !!state.subtitleCleanupFillers;\r\n    var entries;\r\n    var prompt;\r\n    var referenceContext;\r\n    var output;\r\n    var validation;\r\n    var userMessage;\r\n    var correctionDiff;\r\n    if (state.subtitleBusy || state.subtitleCodexBusy) {\r\n      return;\r\n    }\r\n    if (!state.subtitleResult || !state.subtitleResult.srtPath) {\r\n      setSubtitleStatus("먼저 WhisperX 자막을 생성하세요.", true);\r\n      return;\r\n    }\r\n    entries = subtitleCodexPromptEntries(false);\r\n    if (!entries.length) {\r\n      setSubtitleStatus("보정할 자막 내용이 없습니다.", true);\r\n      return;\r\n    }\r\n    referenceContext = subtitleCodexReferenceContextForCorrection();\r\n    prompt = subtitleCodexModel.buildSubtitleCorrectionPrompt(entries, { language: language.id, preferredTerms: preferredTerms, cleanupFillers: cleanupFillers, referenceContext: referenceContext });\r\n    setSubtitleCodexBusy(true);\r\n    setSubtitleCodexStage("correcting", "문맥 보정 중");\r\n    setSubtitleStatus("Codex CLI로 " + language.label + " 자막 문맥 보정을 진행 중입니다.");\r\n    try {\r\n      output = await runSubtitleCodexTask(prompt, "문맥 보정 중");\r\n      validation = subtitleCodexModel.validateSubtitleCodexOutput(entries, output, {\r\n        parseSrtEntries: subtitleNgModel.parseSrtEntries,\r\n        formatSrtEntries: subtitleNgModel.formatSrtEntries\r\n      });\r\n      if (!validation.ok) {\r\n        throw new Error(validation.error || "Codex 보정 결과를 적용하지 못했습니다.");\r\n      }\r\n      correctionDiff = buildSubtitleCorrectionDiff(entries, validation.entries);\r\n      applySubtitleCodexVariant("corrected", validation.entries, {\r\n        srt: validation.srt,\r\n        source: "codex",\r\n        language: language.id,\r\n        languageLabel: language.label,\r\n        preferredTerms: preferredTerms,\r\n        cleanupFillers: cleanupFillers,\r\n        correctionDiff: correctionDiff\r\n      });\r\n      persistCurrentSubtitleHistoryRecord();\r\n      showSubtitleCorrectionDiffModal();\r\n      setSubtitleCodexStage("corrected", "보정 완료");\r\n      setSubtitleStatus("문맥 보정 완료. 보정본 탭과 보정 내용 보기를 사용할 수 있습니다.");\r\n    } catch (error) {\r\n      userMessage = subtitleCodexErrorMessage(error);\r\n      setSubtitleCodexStage("failed", "문맥 보정 실패 · " + userMessage, true);\r\n      setSubtitleStatus("문맥 보정 실패: " + userMessage, true);\r\n    } finally {\r\n      setSubtitleCodexBusy(false);\r\n    }\r\n  }\r\n\r',
+    expected: /buildSubtitleCorrectionPrompt\(entries,\s*\{\s*language:\s*language\.id,\s*preferredTerms:\s*preferredTerms,\s*cleanupFillers:\s*cleanupFillers\s*\}\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3184:1
+✖ detected silence review starts collapsed after sequence or clip selection (6.4037ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /id="toggleSilenceReviewCollapsedButton"[^>]*aria-expanded="false"[^>]*aria-controls="silenceTargetInfo silenceRangeList"[^>]*>펼치기<\/button>/. Input:
+  
+  '<!doctype html>\r\n' +
+    '<html lang="ko">\r\n' +
+    '  <head>\r\n' +
+    '    <meta charset="utf-8" />\r\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n' +
+    '    <title>TF agent</title>\r\n' +
+    '    <link rel="stylesheet" href="./styles.css" />\r\n' +
+    '    <link rel="stylesheet" href="./settings-layout.css" />\r\n' +
+    '    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />\r\n' +
+    '    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />\r\n' +
+    '    <script src="./lib/CSInterface.js"></script>\r\n' +
+    '    <script defer src="./i18n.js"></script>\r\n' +
+    '    <script defer src="./silence-ui-model.js"></script>\n' +
+    '    <script defer src="./silence-caption-context.js"></script>\n' +
+    '    <script defer src="./silence-caption-source.js"></script>\n' +
+    '    <script defer src="./silence-review-workspace.js"></script>\n' +
+    '    <link rel="stylesheet" href="./silence-review-workspace.css" />\r\n' +
+    '    <script defer src="./silence-range-keep-model.js"></script>\r\n' +
+    '    <script defer src="./silence-range-keep-controller.js"></script>\r\n' +
+    '    <link rel="stylesheet" href="./silence-range-keep.css" />\r\n' +
+    '    <script defer src="./media-search-model.js"></script>\r\n' +
+    '    <script defer src="./sentence-clip-virtual-list.js"></script>\r\n' +
+    '    <script defer src="./subtitle-ng-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-codex-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-history-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-project-captions.js"></script>\r\n' +
+    '    <script defer src="./subtitle-timeline-import.js"></script>\r\n' +
+    '    <script defer src="./subtitle-source-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-rich-text-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-rich-text-renderer.js"></script>\r\n' +
+    '    <script defer src="./subtitle-preview-workspace.js"></script>\r\n' +
+    '    <script defer src="./tts-text-model.js"></script>\r\n' +
+    '    <script defer src="./tts-project-model.js"></script>\r\n' +
+    '    <script defer src="./tts-voice-catalog-model.js"></script>\r\n' +
+    '    <script defer src="./tts-provider-api.js"></script>\r\n' +
+    '    <script defer src="./tts-credential-settings.js"></script>\r\n' +
+    '    <script defer src="./audio-tool-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-audio-model.js"></script>\r\n' +
+    '    <script defer src="./project-media-model.js"></script>\r\n' +
+    '    <script defer src="./timeline-inventory-model.js"></script>\r\n' +
+    '    <script defer src="./sequence-vault-model.js"></script>\r\n' +
+    '    <script defer src="./sequence-vault-controller.js"></script>\r\n' +
+    '    <script defer src="./file-dialogs.js"></script>\r\n' +
+    '    <script defer src="./lib/pdf.min.js"></script>\r\n' +
+    '    <script defer src="./lib/pdf.worker.min.js"></script>\r\n' +
+    '    <script defer src="./library-design-preview-model.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-model.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-runtime.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-controller.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-model.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-view.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-controller.js"></script>\r\n' +
+    '    <script defer src="./codex-adapter.js"></script>\r\n' +
+    '    <script defer src="./cutout-model.js"></script>\r\n' +
+    '    <script defer src="./cutout-runtime.js?v=20260823-1"></script>\r\n' +
+    '    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>\r\n' +
+    '    <script defer src="./cutout-edge-refiner.js"></script>\r\n' +
+    '    <script defer src="./cutout-controller.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-model.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-planner.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-transaction.js"></script>\r\n' +
+    '    <script defer src="./subtitle-reference-model.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-project.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-xml.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-path.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-parser.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-homography.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-model.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-workflow.js"></script>\r\n' +
+    '    <script defer src="./zoom-in-model.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-model.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-view.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-ui.js"></script>\r\n' +
+    '    <script defer src="./license-bridge-client.js"></script>\r\n' +
+    '    <script defer src="./license-feature-guard.js"></script>\r\n' +
+    '    <script defer src="./license-access-screen.js"></script>\r\n' +
+    '    <script defer src="./license-settings.js"></script>\r\n' +
+    '    <script defer src="./index.js"></script>\r\n' +
+    '  </head>\r\n' +
+    '  <body data-license-access="locked">\r\n' +
+    '    <section id="licenseAccessScreen" class="license-access-screen" aria-labelledby="licenseAccessTitle">\r\n' +
+    '      <div class="license-access-content">\r\n' +
+    '        <header class="license-access-heading">\r\n' +
+    '          <h1 id="licenseAccessTitle" tabindex="-1">TF agent 계정 연결</h1>\r\n' +
+    '          <p>사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>\r\n' +
+    '        </header>\r\n' +
+    '        <button id="licenseStopTasksButton" type="button" hidden>진행 중인 작업 중지</button>\r\n' +
+    '        <div id="licenseAccessFormHost">\r\n' +
+    '          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="on" aria-busy="true">\r\n' +
+    '            <div class="license-settings-heading">\r\n' +
+    '              <div>\r\n' +
+    '                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>\r\n' +
+    '                <p class="settings-section-intro" data-i18n="settings.license.intro">최초 사용 시 인터넷 연결이 필요합니다. 사이트에서 만든 10분용 연결 코드로 현재 PC를 연결하세요. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>\r\n' +
+    '              </div>\r\n' +
+    '              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>\r\n' +
+    '            </div>\r\n' +
+    '\r\n' +
+    '            <div class="license-settings-card" tabindex="-1">\r\n' +
+    '              <div class="license-state-copy">\r\n' +
+    '                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>\r\n' +
+    '                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>\r\n' +
+    '              </div>\r\n' +
+    '\r\n' +
+    '              <form id="licensePairingForm" class="license-pairing-form" novalidate>\r\n' +
+    '                <label for="licensePairingCodeInput" class="field license-pairing-code-field">\r\n' +
+    '                  <span data-i18n="settings.license.pairingCode">연결 코드</span>\r\n' +
+    '                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />\r\n' +
+    '                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>\r\n' +
+    '                </label>\r\n' +
+    '                <label for="licenseDeviceNameInput" class="field license-device-name-field">\r\n' +
+    '                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>\r\n' +
+    '                  <input id="licenseDeviceNameInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />\r\n' +
+    '                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>\r\n' +
+    '                </label>\r\n' +
+    '                <div class="license-settings-actions">\r\n' +
+    '                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>\r\n' +
+    '                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>\r\n' +
+    '                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>\r\n' +
+    '                </div>\r\n' +
+    '              </form>\r\n' +
+    '\r\n' +
+    '              <dl id="licenseMetadata" class="license-metadata" hidden>\r\n' +
+    '                <div>\r\n' +
+    '                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>\r\n' +
+    '                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>\r\n' +
+    '                </div>\r\n' +
+    '                <div>\r\n' +
+    '                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>\r\n' +
+    '                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>\r\n' +
+    '                </div>\r\n' +
+    '                <div>\r\n' +
+    '                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>\r\n' +
+    '                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>\r\n' +
+    '                </div>\r\n' +
+    '              </dl>\r\n' +
+    '\r\n' +
+    '              <div class="license-web-actions">\r\n' +
+    '                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount">연결 코드 발급 · 기기 관리</button>\r\n' +
+    '              </div>\r\n' +
+    '            </div>\r\n' +
+    '\r\n' +
+    '            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>라이선스 확인이 유료 기능 실행에 적용됩니다.</p>\r\n' +
+    '          </div>\r\n' +
+    '        </div>\r\n' +
+    '      </div>\r\n' +
+    '    </section>\r\n' +
+    '    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n' +
+    '      <div class="boot-card">\r\n' +
+    '        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n' +
+    '        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n' +
+    '      </div>\r\n' +
+    '    </div>\r\n' +
+    '\r\n' +
+    '    <main class="shell">\r\n' +
+    '      <section id="toolsView" class="workspace-view tools-view active">\r\n' +
+    '        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n' +
+    '          <div class="tool-sidebar-scroll">\r\n' +
+    '            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n' +
+    '          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\r\n' +
+    '            <span class="too'... 224474 more characters
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3191:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<!doctype html>\r\n<html lang="ko">\r\n  <head>\r\n    <meta charset="utf-8" />\r\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n    <title>TF agent</title>\r\n    <link rel="stylesheet" href="./styles.css" />\r\n    <link rel="stylesheet" href="./settings-layout.css" />\r\n    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />\r\n    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />\r\n    <script src="./lib/CSInterface.js"></script>\r\n    <script defer src="./i18n.js"></script>\r\n    <script defer src="./silence-ui-model.js"></script>\n    <script defer src="./silence-caption-context.js"></script>\n    <script defer src="./silence-caption-source.js"></script>\n    <script defer src="./silence-review-workspace.js"></script>\n    <link rel="stylesheet" href="./silence-review-workspace.css" />\r\n    <script defer src="./silence-range-keep-model.js"></script>\r\n    <script defer src="./silence-range-keep-controller.js"></script>\r\n    <link rel="stylesheet" href="./silence-range-keep.css" />\r\n    <script defer src="./media-search-model.js"></script>\r\n    <script defer src="./sentence-clip-virtual-list.js"></script>\r\n    <script defer src="./subtitle-ng-model.js"></script>\r\n    <script defer src="./subtitle-codex-model.js"></script>\r\n    <script defer src="./subtitle-history-model.js"></script>\r\n    <script defer src="./subtitle-project-captions.js"></script>\r\n    <script defer src="./subtitle-timeline-import.js"></script>\r\n    <script defer src="./subtitle-source-model.js"></script>\r\n    <script defer src="./subtitle-rich-text-model.js"></script>\r\n    <script defer src="./subtitle-rich-text-renderer.js"></script>\r\n    <script defer src="./subtitle-preview-workspace.js"></script>\r\n    <script defer src="./tts-text-model.js"></script>\r\n    <script defer src="./tts-project-model.js"></script>\r\n    <script defer src="./tts-voice-catalog-model.js"></script>\r\n    <script defer src="./tts-provider-api.js"></script>\r\n    <script defer src="./tts-credential-settings.js"></script>\r\n    <script defer src="./audio-tool-model.js"></script>\r\n    <script defer src="./multicam-model.js"></script>\r\n    <script defer src="./multicam-audio-model.js"></script>\r\n    <script defer src="./project-media-model.js"></script>\r\n    <script defer src="./timeline-inventory-model.js"></script>\r\n    <script defer src="./sequence-vault-model.js"></script>\r\n    <script defer src="./sequence-vault-controller.js"></script>\r\n    <script defer src="./file-dialogs.js"></script>\r\n    <script defer src="./lib/pdf.min.js"></script>\r\n    <script defer src="./lib/pdf.worker.min.js"></script>\r\n    <script defer src="./library-design-preview-model.js"></script>\r\n    <script defer src="./video-analysis-model.js"></script>\r\n    <script defer src="./video-analysis-runtime.js"></script>\r\n    <script defer src="./video-analysis-controller.js"></script>\r\n    <script defer src="./video-scene-split-model.js"></script>\r\n    <script defer src="./video-scene-split-view.js"></script>\r\n    <script defer src="./video-scene-split-controller.js"></script>\r\n    <script defer src="./codex-adapter.js"></script>\r\n    <script defer src="./cutout-model.js"></script>\r\n    <script defer src="./cutout-runtime.js?v=20260823-1"></script>\r\n    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>\r\n    <script defer src="./cutout-edge-refiner.js"></script>\r\n    <script defer src="./cutout-controller.js"></script>\r\n    <script defer src="./auto-edit-model.js"></script>\r\n    <script defer src="./auto-edit-planner.js"></script>\r\n    <script defer src="./auto-edit-transaction.js"></script>\r\n    <script defer src="./subtitle-reference-model.js"></script>\r\n    <script defer src="./mask-to-motion-project.js"></script>\r\n    <script defer src="./mask-to-motion-xml.js"></script>\r\n    <script defer src="./mask-to-motion-path.js"></script>\r\n    <script defer src="./mask-to-motion-parser.js"></script>\r\n    <script defer src="./mask-to-motion-homography.js"></script>\r\n    <script defer src="./mask-to-motion-model.js"></script>\r\n    <script defer src="./mask-to-motion-workflow.js"></script>\r\n    <script defer src="./zoom-in-model.js"></script>\r\n    <script defer src="./zoom-template-model.js"></script>\r\n    <script defer src="./zoom-template-view.js"></script>\r\n    <script defer src="./zoom-template-ui.js"></script>\r\n    <script defer src="./license-bridge-client.js"></script>\r\n    <script defer src="./license-feature-guard.js"></script>\r\n    <script defer src="./license-access-screen.js"></script>\r\n    <script defer src="./license-settings.js"></script>\r\n    <script defer src="./index.js"></script>\r\n  </head>\r\n  <body data-license-access="locked">\r\n    <section id="licenseAccessScreen" class="license-access-screen" aria-labelledby="licenseAccessTitle">\r\n      <div class="license-access-content">\r\n        <header class="license-access-heading">\r\n          <h1 id="licenseAccessTitle" tabindex="-1">TF agent 계정 연결</h1>\r\n          <p>사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>\r\n        </header>\r\n        <button id="licenseStopTasksButton" type="button" hidden>진행 중인 작업 중지</button>\r\n        <div id="licenseAccessFormHost">\r\n          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="on" aria-busy="true">\r\n            <div class="license-settings-heading">\r\n              <div>\r\n                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>\r\n                <p class="settings-section-intro" data-i18n="settings.license.intro">최초 사용 시 인터넷 연결이 필요합니다. 사이트에서 만든 10분용 연결 코드로 현재 PC를 연결하세요. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>\r\n              </div>\r\n              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>\r\n            </div>\r\n\r\n            <div class="license-settings-card" tabindex="-1">\r\n              <div class="license-state-copy">\r\n                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>\r\n                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>\r\n              </div>\r\n\r\n              <form id="licensePairingForm" class="license-pairing-form" novalidate>\r\n                <label for="licensePairingCodeInput" class="field license-pairing-code-field">\r\n                  <span data-i18n="settings.license.pairingCode">연결 코드</span>\r\n                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />\r\n                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>\r\n                </label>\r\n                <label for="licenseDeviceNameInput" class="field license-device-name-field">\r\n                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>\r\n                  <input id="licenseDeviceNameInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />\r\n                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>\r\n                </label>\r\n                <div class="license-settings-actions">\r\n                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>\r\n                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>\r\n                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>\r\n                </div>\r\n              </form>\r\n\r\n              <dl id="licenseMetadata" class="license-metadata" hidden>\r\n                <div>\r\n                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>\r\n                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>\r\n                </div>\r\n                <div>\r\n                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>\r\n                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>\r\n                </div>\r\n                <div>\r\n                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>\r\n                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>\r\n                </div>\r\n              </dl>\r\n\r\n              <div class="license-web-actions">\r\n                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount">연결 코드 발급 · 기기 관리</button>\r\n              </div>\r\n            </div>\r\n\r\n            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>라이선스 확인이 유료 기능 실행에 적용됩니다.</p>\r\n          </div>\r\n        </div>\r\n      </div>\r\n    </section>\r\n    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n      <div class="boot-card">\r\n        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n      </div>\r\n    </div>\r\n\r\n    <main class="shell">\r\n      <section id="toolsView" class="workspace-view tools-view active">\r\n        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n          <div class="tool-sidebar-scroll">\r\n            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\r\n            <span class="too'... 224474 more characters,
+    expected: /id="toggleSilenceReviewCollapsedButton"[^>]*aria-expanded="false"[^>]*aria-controls="silenceTargetInfo silenceRangeList"[^>]*>펼치기<\/button>/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3226:1
+✖ completed silence scan expands review and clicked rows keep arrow-key navigation (6.6478ms)
+  AssertionError [ERR_ASSERTION]: silence range keyboard handler is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3236:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3269:1
+✖ silence range rows use processed subtitle entries for previous and next context (7ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /state\.subtitleResult/. Input:
+  
+  '\r\n' +
+    '    return silenceCaptionSource ? silenceCaptionSource.forRange(range) : { hasSubtitles: false, previous: null, next: null };\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function refreshSilenceRangeCaptionRows() {\r\n' +
+    '    Array.prototype.forEach.call(silenceRangeRows(), function (row) {\r\n' +
+    '      var range = silenceRangeById(row.getAttribute("data-silence-range-row-id"));\r\n' +
+    '      var main = row.querySelector(".silence-row-main");\r\n' +
+    '      var previous = main && main.querySelector(".silence-row-context");\r\n' +
+    '      if (!range || !main) return;\r\n' +
+    '      if (previous) main.removeChild(previous);\r\n' +
+    '      appendSilenceSubtitleContext(main, range);\r\n' +
+    '    });\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3276:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\r\n    return silenceCaptionSource ? silenceCaptionSource.forRange(range) : { hasSubtitles: false, previous: null, next: null };\r\n  }\r\n\r\n  function refreshSilenceRangeCaptionRows() {\r\n    Array.prototype.forEach.call(silenceRangeRows(), function (row) {\r\n      var range = silenceRangeById(row.getAttribute("data-silence-range-row-id"));\r\n      var main = row.querySelector(".silence-row-main");\r\n      var previous = main && main.querySelector(".silence-row-context");\r\n      if (!range || !main) return;\r\n      if (previous) main.removeChild(previous);\r\n      appendSilenceSubtitleContext(main, range);\r\n    });\r\n  }\r\n\r',
+    expected: /state\.subtitleResult/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:3651:1
+✖ silence removal closes gaps with Premiere ripple removal instead of manual clip shifting (2.9059ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /start = snapSecondsToFrame\(sequence,\s*range\.start\)/. Input:
+  
+  '\r\n' +
+    '    var sequence = requireActiveSequence();\r\n' +
+    '    var transaction = silenceTransaction(payload || {}, false);\r\n' +
+    '    var frameDuration = sequenceFrameDurationSeconds(sequence);\r\n' +
+    '    var options = payload && payload.options ? payload.options : payload || {};\r\n' +
+    '    var maxRanges = integerNumber(options.maxRanges, 5000, 1, 10000);\r\n' +
+    '    if (silencePayloadRangeCount(payload || {}) > maxRanges) {\r\n' +
+    '      throw new Error("Too many silence ranges to remove safely (" + silencePayloadRangeCount(payload || {}) + "/" + maxRanges + "). Increase minimum silence length or lower the dB threshold and scan again.");\r\n' +
+    '    }\r\n' +
+    '    if (payload && payload.transactionId) {\r\n' +
+    '      if (!transaction) {\r\n' +
+    '        throw new Error("Silence removal transaction was not found: " + String(payload.transactionId));\r\n' +
+    '      }\r\n' +
+    '      if (transaction.stagedSequenceKey === transaction.originalSequenceKey) {\r\n' +
+    '        throw new Error("The silence staging sequence identity is not ready.");\r\n' +
+    '      }\r\n' +
+    '      if (sequenceIdentity(sequence).sequenceKey !== transaction.stagedSequenceKey) {\r\n' +
+    '        throw new Error("The silence staging sequence is no longer active.");\r\n' +
+    '      }\r\n' +
+    '    }\r\n' +
+    '    var ranges = normalizeSilenceRanges(payload || {}, maxRanges);\r\n' +
+    '    var ripple = booleanValue(options.ripple, true);\r\n' +
+    '    var stats = {\r\n' +
+    '      thresholdDb: clampNumber(options.thresholdDb, -35, -70, -10),\r\n' +
+    '      minDuration: clampNumber(options.minDuration, 0.3, 0.05, 10),\r\n' +
+    '      padding: clampNumber(options.padding, 0.08, 0, 3),\r\n' +
+    '      detectedRanges: numeric(payload && payload.detectedRanges, ranges.length),\r\n' +
+    '      removedRanges: 0,\r\n' +
+    '      removedDuration: 0,\r\n' +
+    '      clipsTouched: 0,\r\n' +
+    '      layersTouched: 0,\r\n' +
+    '      shiftedClips: 0,\r\n' +
+    '      gapFixes: 0,\r\n' +
+    '      razoredRanges: 0,\r\n' +
+    '      resumedCutRanges: 0,\r\n' +
+    '      domRefreshMisses: 0,\r\n' +
+    '      qeFallbackRanges: 0,\r\n' +
+    '      retryDiagnostics: [],\r\n' +
+    '      domRefreshRetryRanges: [],\r\n' +
+    '      failedRanges: [],\r\n' +
+    '      needsDomRefreshRetry: false,\r\n' +
+    '      cancelled: false,\r\n' +
+    '      processingOrder: "back-to-front",\r\n' +
+    '      sourceClip: payload && payload.targets && payload.targets.length\r\n' +
+    '        ? String(payload.targets.length) + " clips"\r\n' +
+    '        : (payload && payload.target ? String(payload.target.clipName || "") : ""),\r\n' +
+    '      mediaPath: payload && payload.target ? String(payload.target.mediaPath || "") : "",\r\n' +
+    '      keptRanges: numeric(payload && payload.keptRanges, 0),\r\n' +
+    '      truncated: !!(payload && payload.truncated),\r\n' +
+    '      errors: []\r\n' +
+    '    };\r\n' +
+    '    var targetMap = targetMapFromPayload(payload || {});\r\n' +
+    '    var i;\r\n' +
+    '    var range;\r\n' +
+    '    var duration;\r\n' +
+    '    var items;\r\n' +
+    '    var start;\r\n' +
+    '    var end;\r\n' +
+    '    var removedItems;\r\n' +
+    '    var endCutFailed;\r\n' +
+    '    var startCutSkipped;\r\n' +
+    '    var razorHits;\r\n' +
+    '    var razorZeroPoint = transaction ? transaction.originalZeroPointSeconds : undefined;\r\n' +
+    '    var expectedKeys;\r\n' +
+    '    var deferRemovals = false;\r\n' +
+    '    function appendRangeSuffix(target, startIndex) {\r\n' +
+    '      var suffixIndex;\r\n' +
+    '      for (suffixIndex = startIndex; suffixIndex < ranges.length; suffixIndex += 1) {\r\n' +
+    '        target.push(ranges[suffixIndex]);\r\n' +
+    '      }\r\n' +
+    '    }\r\n' +
+    '    if (!ranges.length) {\r\n' +
+    '      return stats;\r\n' +
+    '    }\r\n' +
+    '    if (silenceRemovalCancelled(payload)) {\r\n' +
+    '      stats.cancelled = true;\r\n' +
+    '      return stats;\r\n' +
+    '    }\r\n' +
+    '    if (!transaction) {\r\n' +
+    '      ensureSilencePayloadMatchesSequence(sequence, payload);\r\n' +
+    '    }\r\n' +
+    '    for (i = 0; i < ranges.length; i += 1) {\r\n' +
+    '      range = ranges[i];\r\n' +
+    '      if (silenceRemovalCancelled(payload)) {\r\n' +
+    '        stats.cancelled = true;\r\n' +
+    '        break;\r\n' +
+    '      }\r\n' +
+    '      start = Math.max(0, Math.ceil(range.start / frameDuration - 0.0000001) * frameDuration);\r\n' +
+    '      end = Math.max(0, Math.floor(range.end / frameDuration + 0.0000001) * frameDuration);\r\n' +
+    '      duration = end - start;\r\n' +
+    '      if (duration <= 0) {\r\n' +
+    '        continue;\r\n' +
+    '      }\r\n' +
+    '      try {\r\n' +
+    '        ensureSilenceRangeCanDelete(range, targetMap, start, end, frameDuration);\r\n' +
+    '      } catch (rangeError) {\r\n' +
+    '        stats.errors.push(String(rangeError));\r\n' +
+    '        appendRangeSuffix(stats.failedRanges, i);\r\n' +
+    '        break;\r\n' +
+    '      }\r\n' +
+    '      expectedKeys = expectedTargetTrackKeys(sequence, range, targetMap);\r\n' +
+    '      items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);\r\n' +
+    '      if (targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {\r\n' +
+    '        stats.resumedCutRanges += 1;\r\n' +
+    '      } else {\r\n' +
+    '        items = [];\r\n' +
+    '      }\r\n' +
+    '      endCutFailed = false;\r\n' +
+    '      startCutSkipped = false;\r\n' +
+    '      razorHits = 0;\r\n' +
+    '      if (!items.length) {\r\n' +
+    '        try {\r\n' +
+    '          try {\r\n' +
+    '            razorHits += razorTargetTracks(sequence, range, end, targetMap, razorZeroPoint);\r\n' +
+    '          } catch (endRazorError) {\r\n' +
+    '            endCutFailed = true;\r\n' +
+    '            throw endRazorError;\r\n' +
+    '          }\r\n' +
+    '          if (start > 0.001) {\r\n' +
+    '            razorHits += razorTargetTracks(sequence, range, start, targetMap, razorZeroPoint);\r\n' +
+    '          } else {\r\n' +
+    '            startCutSkipped = true;\r\n' +
+    '          }\r\n' +
+    '        } catch (razorError) {\r\n' +
+    '          stats.errors.push("razor " + start + "-" + end + ": " + String(razorError));\r\n' +
+    '          appendRangeSuffix(stats.failedRanges, i);\r\n' +
+    '          break;\r\n' +
+    '        }\r\n' +
+    '        if (razorHits > 0) {\r\n' +
+    '          stats.razoredRanges += 1;\r\n' +
+    '        }\r\n' +
+    '        if (silenceRemovalCancelled(payload)) {\r\n' +
+    '          stats.cancelled = true;\r\n' +
+    '          break;\r\n' +
+    '        }\r\n' +
+    '        items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);\r\n' +
+    '        if (!items.length && startCutSkipped) {\r\n' +
+    '          items = collectTargetTrackItems(sequence, range, start - 0.25, end, "inside", targetMap);\r\n' +
+    '        }\r\n' +
+    '        if (!items.length && range.touchesTimelineEnd && endCutFailed) {\r\n' +
+    '          items = collectTargetTrackItems(sequence, range, start, end + 0.25, "inside", targetMap);\r\n' +
+    '        }\r\n' +
+    '        if (!targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {\r\n' +
+    '          items = [];\r\n' +
+    '        }\r\n' +
+    '      }\r\n' +
+    '      if (!items.length) {\r\n' +
+    '        items = collectQeTargetTrackItems(sequence, range, start, end, "inside", targetMap);\r\n' +
+    '        if (targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {\r\n' +
+    '          stats.qeFallbackRanges += 1;\r\n' +
+    '        } else {\r\n' +
+    '          items = [];\r\n' +
+    '        }\r\n' +
+    '      }\r\n' +
+    '      if (!items.length) {\r\n' +
+    '        stats.domRefreshMisses += 1;\r\n' +
+    '        stats.retryDiagnostics.push("No timeline items found inside " + start + "-" + end + ". " +\r\n' +
+    '          qeTargetTrackDiagnostics(sequence, range, targetMap));\r\n' +
+    '        stats.domRefreshRetryRanges.push(range);\r\n' +
+    '        deferRemovals = true;\r\n' +
+    '        continue;\r\n' +
+    '      }\r\n' +
+    '      if (deferRemovals) {\r\n' +
+    '        stats.domRefreshRetryRanges.push(range);\r\n' +
+    '        continue;\r\n' +
+    '      }\r\n' +
+    '      if (silenceRemovalCancelled(payload)) {\r\n' +
+    '        stats.cancelled = true;\r\n' +
+    '        break;\r\n' +
+    '      }\r\n' +
+    '      removedItems = removeItems(items, stats, ripple);\r\n' +
+    '      if (removedItems !== items.length) {\r\n' +
+    '        stats.errors.push("Only " + removedItems + " of " + items.length + " linked timeline items were removed for " + start + "-" + end + ".");\r\n' +
+    '        appendRangeSuffix(stats.failedRanges, i);\r\n' +
+    '        break;\r\n' +
+    '      }\r\n' +
+    '      if (ripple) {\r\n' +
+    '        stats.gapFixes += 1;\r\n' +
+    '      }\r\n' +
+    '      stats.removedRanges += 1;\r\n' +
+    '      stats.removedDuration += duration;\r\n' +
+    '      if (transaction) {\r\n' +
+    '        transaction.appliedRangeIds[silenceRangeLedgerKey(range)] = true;\r\n' +
+    '      }\r\n' +
+    '    }\r\n' +
+    '    stats.layersTouched = stats.clipsTouched;\r\n' +
+    '    stats.removedDuration = Math.round(stats.removedDuration * 1000) / 1000;\r\n' +
+    '    stats.needsDomRefreshRetry = stats.domRefreshRetryRanges.length > 0 &&\r\n' +
+    '      stats.failedRanges.length === 0 &&\r\n' +
+    '      stats.removedRanges + stats.domRefreshRetryRanges.length === ranges.length;\r\n' +
+    '    if (stats.razoredRanges || stats.resumedCutRanges || stats.removedRanges) {\r\n' +
+    '      relinkTargetTrackItems(sequence, targetMap, frameDuration);\r\n' +
+    '    }\r\n' +
+    '    return stats;\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:3663:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\r\n    var sequence = requireActiveSequence();\r\n    var transaction = silenceTransaction(payload || {}, false);\r\n    var frameDuration = sequenceFrameDurationSeconds(sequence);\r\n    var options = payload && payload.options ? payload.options : payload || {};\r\n    var maxRanges = integerNumber(options.maxRanges, 5000, 1, 10000);\r\n    if (silencePayloadRangeCount(payload || {}) > maxRanges) {\r\n      throw new Error("Too many silence ranges to remove safely (" + silencePayloadRangeCount(payload || {}) + "/" + maxRanges + "). Increase minimum silence length or lower the dB threshold and scan again.");\r\n    }\r\n    if (payload && payload.transactionId) {\r\n      if (!transaction) {\r\n        throw new Error("Silence removal transaction was not found: " + String(payload.transactionId));\r\n      }\r\n      if (transaction.stagedSequenceKey === transaction.originalSequenceKey) {\r\n        throw new Error("The silence staging sequence identity is not ready.");\r\n      }\r\n      if (sequenceIdentity(sequence).sequenceKey !== transaction.stagedSequenceKey) {\r\n        throw new Error("The silence staging sequence is no longer active.");\r\n      }\r\n    }\r\n    var ranges = normalizeSilenceRanges(payload || {}, maxRanges);\r\n    var ripple = booleanValue(options.ripple, true);\r\n    var stats = {\r\n      thresholdDb: clampNumber(options.thresholdDb, -35, -70, -10),\r\n      minDuration: clampNumber(options.minDuration, 0.3, 0.05, 10),\r\n      padding: clampNumber(options.padding, 0.08, 0, 3),\r\n      detectedRanges: numeric(payload && payload.detectedRanges, ranges.length),\r\n      removedRanges: 0,\r\n      removedDuration: 0,\r\n      clipsTouched: 0,\r\n      layersTouched: 0,\r\n      shiftedClips: 0,\r\n      gapFixes: 0,\r\n      razoredRanges: 0,\r\n      resumedCutRanges: 0,\r\n      domRefreshMisses: 0,\r\n      qeFallbackRanges: 0,\r\n      retryDiagnostics: [],\r\n      domRefreshRetryRanges: [],\r\n      failedRanges: [],\r\n      needsDomRefreshRetry: false,\r\n      cancelled: false,\r\n      processingOrder: "back-to-front",\r\n      sourceClip: payload && payload.targets && payload.targets.length\r\n        ? String(payload.targets.length) + " clips"\r\n        : (payload && payload.target ? String(payload.target.clipName || "") : ""),\r\n      mediaPath: payload && payload.target ? String(payload.target.mediaPath || "") : "",\r\n      keptRanges: numeric(payload && payload.keptRanges, 0),\r\n      truncated: !!(payload && payload.truncated),\r\n      errors: []\r\n    };\r\n    var targetMap = targetMapFromPayload(payload || {});\r\n    var i;\r\n    var range;\r\n    var duration;\r\n    var items;\r\n    var start;\r\n    var end;\r\n    var removedItems;\r\n    var endCutFailed;\r\n    var startCutSkipped;\r\n    var razorHits;\r\n    var razorZeroPoint = transaction ? transaction.originalZeroPointSeconds : undefined;\r\n    var expectedKeys;\r\n    var deferRemovals = false;\r\n    function appendRangeSuffix(target, startIndex) {\r\n      var suffixIndex;\r\n      for (suffixIndex = startIndex; suffixIndex < ranges.length; suffixIndex += 1) {\r\n        target.push(ranges[suffixIndex]);\r\n      }\r\n    }\r\n    if (!ranges.length) {\r\n      return stats;\r\n    }\r\n    if (silenceRemovalCancelled(payload)) {\r\n      stats.cancelled = true;\r\n      return stats;\r\n    }\r\n    if (!transaction) {\r\n      ensureSilencePayloadMatchesSequence(sequence, payload);\r\n    }\r\n    for (i = 0; i < ranges.length; i += 1) {\r\n      range = ranges[i];\r\n      if (silenceRemovalCancelled(payload)) {\r\n        stats.cancelled = true;\r\n        break;\r\n      }\r\n      start = Math.max(0, Math.ceil(range.start / frameDuration - 0.0000001) * frameDuration);\r\n      end = Math.max(0, Math.floor(range.end / frameDuration + 0.0000001) * frameDuration);\r\n      duration = end - start;\r\n      if (duration <= 0) {\r\n        continue;\r\n      }\r\n      try {\r\n        ensureSilenceRangeCanDelete(range, targetMap, start, end, frameDuration);\r\n      } catch (rangeError) {\r\n        stats.errors.push(String(rangeError));\r\n        appendRangeSuffix(stats.failedRanges, i);\r\n        break;\r\n      }\r\n      expectedKeys = expectedTargetTrackKeys(sequence, range, targetMap);\r\n      items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);\r\n      if (targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {\r\n        stats.resumedCutRanges += 1;\r\n      } else {\r\n        items = [];\r\n      }\r\n      endCutFailed = false;\r\n      startCutSkipped = false;\r\n      razorHits = 0;\r\n      if (!items.length) {\r\n        try {\r\n          try {\r\n            razorHits += razorTargetTracks(sequence, range, end, targetMap, razorZeroPoint);\r\n          } catch (endRazorError) {\r\n            endCutFailed = true;\r\n            throw endRazorError;\r\n          }\r\n          if (start > 0.001) {\r\n            razorHits += razorTargetTracks(sequence, range, start, targetMap, razorZeroPoint);\r\n          } else {\r\n            startCutSkipped = true;\r\n          }\r\n        } catch (razorError) {\r\n          stats.errors.push("razor " + start + "-" + end + ": " + String(razorError));\r\n          appendRangeSuffix(stats.failedRanges, i);\r\n          break;\r\n        }\r\n        if (razorHits > 0) {\r\n          stats.razoredRanges += 1;\r\n        }\r\n        if (silenceRemovalCancelled(payload)) {\r\n          stats.cancelled = true;\r\n          break;\r\n        }\r\n        items = collectTargetTrackItems(sequence, range, start, end, "inside", targetMap);\r\n        if (!items.length && startCutSkipped) {\r\n          items = collectTargetTrackItems(sequence, range, start - 0.25, end, "inside", targetMap);\r\n        }\r\n        if (!items.length && range.touchesTimelineEnd && endCutFailed) {\r\n          items = collectTargetTrackItems(sequence, range, start, end + 0.25, "inside", targetMap);\r\n        }\r\n        if (!targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {\r\n          items = [];\r\n        }\r\n      }\r\n      if (!items.length) {\r\n        items = collectQeTargetTrackItems(sequence, range, start, end, "inside", targetMap);\r\n        if (targetItemsCoverRange(items, expectedKeys, start, end, frameDuration * 1.5)) {\r\n          stats.qeFallbackRanges += 1;\r\n        } else {\r\n          items = [];\r\n        }\r\n      }\r\n      if (!items.length) {\r\n        stats.domRefreshMisses += 1;\r\n        stats.retryDiagnostics.push("No timeline items found inside " + start + "-" + end + ". " +\r\n          qeTargetTrackDiagnostics(sequence, range, targetMap));\r\n        stats.domRefreshRetryRanges.push(range);\r\n        deferRemovals = true;\r\n        continue;\r\n      }\r\n      if (deferRemovals) {\r\n        stats.domRefreshRetryRanges.push(range);\r\n        continue;\r\n      }\r\n      if (silenceRemovalCancelled(payload)) {\r\n        stats.cancelled = true;\r\n        break;\r\n      }\r\n      removedItems = removeItems(items, stats, ripple);\r\n      if (removedItems !== items.length) {\r\n        stats.errors.push("Only " + removedItems + " of " + items.length + " linked timeline items were removed for " + start + "-" + end + ".");\r\n        appendRangeSuffix(stats.failedRanges, i);\r\n        break;\r\n      }\r\n      if (ripple) {\r\n        stats.gapFixes += 1;\r\n      }\r\n      stats.removedRanges += 1;\r\n      stats.removedDuration += duration;\r\n      if (transaction) {\r\n        transaction.appliedRangeIds[silenceRangeLedgerKey(range)] = true;\r\n      }\r\n    }\r\n    stats.layersTouched = stats.clipsTouched;\r\n    stats.removedDuration = Math.round(stats.removedDuration * 1000) / 1000;\r\n    stats.needsDomRefreshRetry = stats.domRefreshRetryRanges.length > 0 &&\r\n      stats.failedRanges.length === 0 &&\r\n      stats.removedRanges + stats.domRefreshRetryRanges.length === ranges.length;\r\n    if (stats.razoredRanges || stats.resumedCutRanges || stats.removedRanges) {\r\n      relinkTargetTrackItems(sequence, targetMap, frameDuration);\r\n    }\r\n    return stats;\r\n  }\r\n\r',
+    expected: /start = snapSecondsToFrame\(sequence,\s*range\.start\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:4374:1
+✖ caption payload uses processed subtitle entries without NG filtering (6.9707ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /\.filter\(/. Input:
+  
+  '\r\n' +
+    '    var entries = subtitleEntriesForVariant(result, subtitlePreferredKoreanVariant(result));\r\n' +
+    '    return entries.map(function (entry) {\r\n' +
+    '      return {\r\n' +
+    '        start: Number(entry.start || 0),\r\n' +
+    '        end: Number(entry.end || 0),\r\n' +
+    '        text: entry.text\r\n' +
+    '      };\r\n' +
+    '    });\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function translatedCaptionEntriesForImport(result) {\r\n' +
+    '    var variants = ensureSubtitleVariants(result);\r\n' +
+    '    if (!subtitleVariantHasEntries(variants.translated)) {\r\n' +
+    '      throw new Error("번역본 자막이 없습니다. 먼저 번역을 실행하세요.");\r\n' +
+    '    }\r\n' +
+    '    return subtitleEntriesForVariant(result, "translated").map(function (entry) {\r\n' +
+    '      return {\r\n' +
+    '        start: Number(entry.start || 0),\r\n' +
+    '        end: Number(entry.end || 0),\r\n' +
+    '        text: entry.text\r\n' +
+    '      };\r\n' +
+    '    });\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function assertParallelCaptionEntries(korean, translated) {\r\n' +
+    '    var i;\r\n' +
+    '    if (!korean.length || !translated.length) {\r\n' +
+    '      throw new Error("한국어와 번역본 자막이 모두 필요합니다.");\r\n' +
+    '    }\r\n' +
+    '    if (korean.length !== translated.length) {\r\n' +
+    '      throw new Error("한국어와 번역본 자막 개수가 달라 캡션을 함께 만들 수 없습니다.");\r\n' +
+    '    }\r\n' +
+    '    for (i = 0; i < korean.length; i += 1) {\r\n' +
+    '      if (Math.abs(Number(korean[i].start || 0) - Number(translated[i].start || 0)) > 0.015 ||\r\n' +
+    '          Math.abs(Number(korean[i].end || 0) - Number(translated[i].end || 0)) > 0.015) {\r\n' +
+    '        throw new Error("한국어와 번역본 타임코드가 달라 캡션을 함께 만들 수 없습니다.");\r\n' +
+    '      }\r\n' +
+    '    }\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function bilingualCaptionEntriesForImport(result) {\r\n' +
+    '    var korean = captionEntriesForImport(result);\r\n' +
+    '    var translated = translatedCaptionEntriesForImport(result);\r\n' +
+    '    var merged = [];\r\n' +
+    '    var i;\r\n' +
+    '    assertParallelCaptionEntries(korean, translated);\r\n' +
+    '    for (i = 0; i < korean.length; i += 1) {\r\n' +
+    '      merged.push({\r\n' +
+    '        start: korean[i].start,\r\n' +
+    '        end: korean[i].end,\r\n' +
+    '        text: korean[i].text + "\\n" + translated[i].text\r\n' +
+    '      });\r\n' +
+    '    }\r\n' +
+    '    return merged;\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function captionActionsForImport(result) {\r\n' +
+    '    var target = result && result.target ? result.target : {};\r\n' +
+    '    var startAtTime = Number(target && target.timelineStart ? target.timelineStart : 0);\r\n' +
+    '    var mode = normalizeSubtitleCaptionMode(state.subtitleCaptionMode);\r\n' +
+    '    var koreanEntries = captionEntriesForImport(result);\r\n' +
+    '    if (mode !== "korean" && !subtitleVariantHasEntries(ensureSubtitleVariants(result).translated)) {\r\n' +
+    '      throw new Error("번역본 자막이 없습니다. 먼저 번역을 실행하세요.");\r\n' +
+    '    }\r\n' +
+    '    if (mode === "translated") {\r\n' +
+    '      return [{\r\n' +
+    '        type: "createCaptionTrack",\r\n' +
+    '        sequenceKey: target.sequenceKey,\r\n' +
+    '        captions: translatedCaptionEntriesForImport(result),\r\n' +
+    '        startAtTime: startAtTime,\r\n' +
+    '        name: subtitleCaptionTrackName(result, "translated")\r\n' +
+    '      }];\r\n' +
+    '    }\r\n' +
+    '    if (mode === "bilingual") {\r\n' +
+    '      return [{\r\n' +
+    '        type: "createCaptionTrack",\r\n' +
+    '        sequenceKey: target.sequenceKey,\r\n' +
+    '        captions: bilingualCaptionEntriesForImport(result),\r\n' +
+    '        startAtTime: startAtTime,\r\n' +
+    '        name: subtitleCaptionTrackName(result, "bilingual")\r\n' +
+    '      }];\r\n' +
+    '    }\r\n' +
+    '    return [{\r\n' +
+    '      type: "createCaptionTrack",\r\n' +
+    '        sequenceKey: target.sequenceKey,\r\n' +
+    '      captions: koreanEntries,\r\n' +
+    '      startAtTime: startAtTime,\r\n' +
+    '      name: subtitleCaptionTrackName(result, "korean")\r\n' +
+    '    }];\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function subtitleCaptionTrackName(result, mode) {\r\n' +
+    '    var variants = ensureSubtitleVariants(result);\r\n' +
+    '    var captionMode = normalizeSubtitleCaptionMode(mode || state.subtitleCaptionMode);\r\n' +
+    '    var timelineSource = result && result.timelineCaptionSource ? result.timelineCaptionSource : null;\r\n' +
+    '    var koreanVariant = subtitlePreferredKoreanVariant(result);\r\n' +
+    '    var korean = variants[koreanVariant] || variants.processed || {};\r\n' +
+    '    var translated = variants.translated || {};\r\n' +
+    '    var timelineName;\r\n' +
+    '    if (timelineSource) {\r\n' +
+    '      timelineName = trimText(timelineSource.trackName) || ("Caption " + String(Number(timelineSource.trackIndex) + 1));\r\n' +
+    '      if (captionMode === "translated") {\r\n' +
+    '        return timelineName + " 수정본 · " + subtitleCodexModel.subtitleVariantLabel("translated", translated.language || state.subtitleTranslationLanguage);\r\n' +
+    '      }\r\n' +
+    '      if (captionMode === "bilingual") {\r\n' +
+    '        return timelineName + " 수정본 · 한국어+번역";\r\n' +
+    '      }\r\n' +
+    '      return timelineName + " 수정본";\r\n' +
+    '    }\r\n' +
+    '    if (captionMode === "translated") {\r\n' +
+    '      return "TF agent Captions - " + subtitleCodexModel.subtitleVariantLabel("translated", translated.language || state.subtitleTranslationLanguage);\r\n' +
+    '    }\r\n' +
+    '    if (captionMode === "bilingual") {\r\n' +
+    '      return "TF agent Captions - 한국어+번역";\r\n' +
+    '    }\r\n' +
+    '    return "TF agent Captions - " + subtitleCodexModel.subtitleVariantLabel(koreanVariant, korean.language || state.subtitleTranslationLanguage);\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  async function ensureLoadedSubtitleMatchesCurrentSequence(actionLabel, result) {\r\n' +
+    '    var subtitle = result || state.subtitleResult;\r\n' +
+    '    var label = trimText(actionLabel || "자막 작업");\r\n' +
+    '    var recordOwnerKey = subtitleHistoryModel.recordSequenceOwnerKey(subtitle);\r\n' +
+    '    var selected = {\r\n' +
+    '      sequenceID: state.subtitleSelectedSequenceID,\r\n' +
+    '      sequenceKey: state.subtitleSelectedSequenceKey\r\n' +
+    '    };\r\n' +
+    '    var selectedOwnerKey = subtitleHistoryModel.sequenceOwnerKey(selected);\r\n' +
+    '    var context;\r\n' +
+    '    var activeSequence;\r\n' +
+    '    if (!subtitle || !recordOwnerKey) {\r\n' +
+    '      throw new Error(label + "에 사용할 자막의 시퀀스 식별자를 확인하지 못했습니다. 현재 시퀀스에서 자막을 새로 생성하세요.");\r\n' +
+    '    }\r\n' +
+    '    if (!selectedOwnerKey || !subtitleHistoryModel.recordMatchesSequence(subtitle, selected)) {\r\n' +
+    '      throw new Error(label + " 대상 자막과 선택한 시퀀스가 다릅니다. 자막 목록에서 현재 시퀀스의 자막을 불러오세요.");\r\n' +
+    '    }\r\n' +
+    '    context = await fetchSubtitleProjectContext();\r\n' +
+    '    activeSequence = context && context.activeSequence ? context.activeSequence : null;\r\n' +
+    '    state.subtitleProjectContext = context;\r\n' +
+    '    state.subtitleProjectKey = subtitleProjectKeyFromContext(context);\r\n' +
+    '    setSubtitleCurrentSequenceFromData(activeSequence);\r\n' +
+    '    if (!subtitleHistoryModel.recordMatchesSequence(subtitle, activeSequence)) {\r\n' +
+    '      throw new Error(label + " 대상 자막과 현재 Premiere 시퀀스가 다릅니다. 선택 시퀀스 적용 후 해당 자막을 다시 불러오세요.");\r\n' +
+    '    }\r\n' +
+    '    return context;\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  async function ensureSubtitleResultMatchesCurrentSequence(result) {\r\n' +
+    '    return ensureLoadedSubtitleMatchesCurrentSequence("캡션 트랙 생성", result);\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  async function verifyTimelineCaptionSourceUnchanged(result) {\r\n' +
+    '    var source = result && result.timelineCaptionSource;\r\n' +
+    '    if (!source || source.kind !== "project-snapshot") return null;\r\n' +
+    '    var snapshot = await readTimelineCaptionSnapshot();\r\n' +
+    '    var track = snapshot.data.tracks.filter(function (item) { return Number(item.index) === source.trackIndex; })[0];\r\n' +
+    '    if (snapshot.data.sequenceKey !== source.sequenceKey || !track || track.fingerprint !== source.fingerprint) {\r\n' +
+    '      throw new Error("타임라인 캡션이 변경되었습니다. 다시 가져온 뒤 수정 내용을 확인하세요.");\r\n' +
+    '    }\r\n' +
+    '    return track;\r\n' +
+    '  }\r\n' +
+    '\r'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:4385:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\r\n    var entries = subtitleEntriesForVariant(result, subtitlePreferredKoreanVariant(result));\r\n    return entries.map(function (entry) {\r\n      return {\r\n        start: Number(entry.start || 0),\r\n        end: Number(entry.end || 0),\r\n        text: entry.text\r\n      };\r\n    });\r\n  }\r\n\r\n  function translatedCaptionEntriesForImport(result) {\r\n    var variants = ensureSubtitleVariants(result);\r\n    if (!subtitleVariantHasEntries(variants.translated)) {\r\n      throw new Error("번역본 자막이 없습니다. 먼저 번역을 실행하세요.");\r\n    }\r\n    return subtitleEntriesForVariant(result, "translated").map(function (entry) {\r\n      return {\r\n        start: Number(entry.start || 0),\r\n        end: Number(entry.end || 0),\r\n        text: entry.text\r\n      };\r\n    });\r\n  }\r\n\r\n  function assertParallelCaptionEntries(korean, translated) {\r\n    var i;\r\n    if (!korean.length || !translated.length) {\r\n      throw new Error("한국어와 번역본 자막이 모두 필요합니다.");\r\n    }\r\n    if (korean.length !== translated.length) {\r\n      throw new Error("한국어와 번역본 자막 개수가 달라 캡션을 함께 만들 수 없습니다.");\r\n    }\r\n    for (i = 0; i < korean.length; i += 1) {\r\n      if (Math.abs(Number(korean[i].start || 0) - Number(translated[i].start || 0)) > 0.015 ||\r\n          Math.abs(Number(korean[i].end || 0) - Number(translated[i].end || 0)) > 0.015) {\r\n        throw new Error("한국어와 번역본 타임코드가 달라 캡션을 함께 만들 수 없습니다.");\r\n      }\r\n    }\r\n  }\r\n\r\n  function bilingualCaptionEntriesForImport(result) {\r\n    var korean = captionEntriesForImport(result);\r\n    var translated = translatedCaptionEntriesForImport(result);\r\n    var merged = [];\r\n    var i;\r\n    assertParallelCaptionEntries(korean, translated);\r\n    for (i = 0; i < korean.length; i += 1) {\r\n      merged.push({\r\n        start: korean[i].start,\r\n        end: korean[i].end,\r\n        text: korean[i].text + "\\n" + translated[i].text\r\n      });\r\n    }\r\n    return merged;\r\n  }\r\n\r\n  function captionActionsForImport(result) {\r\n    var target = result && result.target ? result.target : {};\r\n    var startAtTime = Number(target && target.timelineStart ? target.timelineStart : 0);\r\n    var mode = normalizeSubtitleCaptionMode(state.subtitleCaptionMode);\r\n    var koreanEntries = captionEntriesForImport(result);\r\n    if (mode !== "korean" && !subtitleVariantHasEntries(ensureSubtitleVariants(result).translated)) {\r\n      throw new Error("번역본 자막이 없습니다. 먼저 번역을 실행하세요.");\r\n    }\r\n    if (mode === "translated") {\r\n      return [{\r\n        type: "createCaptionTrack",\r\n        sequenceKey: target.sequenceKey,\r\n        captions: translatedCaptionEntriesForImport(result),\r\n        startAtTime: startAtTime,\r\n        name: subtitleCaptionTrackName(result, "translated")\r\n      }];\r\n    }\r\n    if (mode === "bilingual") {\r\n      return [{\r\n        type: "createCaptionTrack",\r\n        sequenceKey: target.sequenceKey,\r\n        captions: bilingualCaptionEntriesForImport(result),\r\n        startAtTime: startAtTime,\r\n        name: subtitleCaptionTrackName(result, "bilingual")\r\n      }];\r\n    }\r\n    return [{\r\n      type: "createCaptionTrack",\r\n        sequenceKey: target.sequenceKey,\r\n      captions: koreanEntries,\r\n      startAtTime: startAtTime,\r\n      name: subtitleCaptionTrackName(result, "korean")\r\n    }];\r\n  }\r\n\r\n  function subtitleCaptionTrackName(result, mode) {\r\n    var variants = ensureSubtitleVariants(result);\r\n    var captionMode = normalizeSubtitleCaptionMode(mode || state.subtitleCaptionMode);\r\n    var timelineSource = result && result.timelineCaptionSource ? result.timelineCaptionSource : null;\r\n    var koreanVariant = subtitlePreferredKoreanVariant(result);\r\n    var korean = variants[koreanVariant] || variants.processed || {};\r\n    var translated = variants.translated || {};\r\n    var timelineName;\r\n    if (timelineSource) {\r\n      timelineName = trimText(timelineSource.trackName) || ("Caption " + String(Number(timelineSource.trackIndex) + 1));\r\n      if (captionMode === "translated") {\r\n        return timelineName + " 수정본 · " + subtitleCodexModel.subtitleVariantLabel("translated", translated.language || state.subtitleTranslationLanguage);\r\n      }\r\n      if (captionMode === "bilingual") {\r\n        return timelineName + " 수정본 · 한국어+번역";\r\n      }\r\n      return timelineName + " 수정본";\r\n    }\r\n    if (captionMode === "translated") {\r\n      return "TF agent Captions - " + subtitleCodexModel.subtitleVariantLabel("translated", translated.language || state.subtitleTranslationLanguage);\r\n    }\r\n    if (captionMode === "bilingual") {\r\n      return "TF agent Captions - 한국어+번역";\r\n    }\r\n    return "TF agent Captions - " + subtitleCodexModel.subtitleVariantLabel(koreanVariant, korean.language || state.subtitleTranslationLanguage);\r\n  }\r\n\r\n  async function ensureLoadedSubtitleMatchesCurrentSequence(actionLabel, result) {\r\n    var subtitle = result || state.subtitleResult;\r\n    var label = trimText(actionLabel || "자막 작업");\r\n    var recordOwnerKey = subtitleHistoryModel.recordSequenceOwnerKey(subtitle);\r\n    var selected = {\r\n      sequenceID: state.subtitleSelectedSequenceID,\r\n      sequenceKey: state.subtitleSelectedSequenceKey\r\n    };\r\n    var selectedOwnerKey = subtitleHistoryModel.sequenceOwnerKey(selected);\r\n    var context;\r\n    var activeSequence;\r\n    if (!subtitle || !recordOwnerKey) {\r\n      throw new Error(label + "에 사용할 자막의 시퀀스 식별자를 확인하지 못했습니다. 현재 시퀀스에서 자막을 새로 생성하세요.");\r\n    }\r\n    if (!selectedOwnerKey || !subtitleHistoryModel.recordMatchesSequence(subtitle, selected)) {\r\n      throw new Error(label + " 대상 자막과 선택한 시퀀스가 다릅니다. 자막 목록에서 현재 시퀀스의 자막을 불러오세요.");\r\n    }\r\n    context = await fetchSubtitleProjectContext();\r\n    activeSequence = context && context.activeSequence ? context.activeSequence : null;\r\n    state.subtitleProjectContext = context;\r\n    state.subtitleProjectKey = subtitleProjectKeyFromContext(context);\r\n    setSubtitleCurrentSequenceFromData(activeSequence);\r\n    if (!subtitleHistoryModel.recordMatchesSequence(subtitle, activeSequence)) {\r\n      throw new Error(label + " 대상 자막과 현재 Premiere 시퀀스가 다릅니다. 선택 시퀀스 적용 후 해당 자막을 다시 불러오세요.");\r\n    }\r\n    return context;\r\n  }\r\n\r\n  async function ensureSubtitleResultMatchesCurrentSequence(result) {\r\n    return ensureLoadedSubtitleMatchesCurrentSequence("캡션 트랙 생성", result);\r\n  }\r\n\r\n  async function verifyTimelineCaptionSourceUnchanged(result) {\r\n    var source = result && result.timelineCaptionSource;\r\n    if (!source || source.kind !== "project-snapshot") return null;\r\n    var snapshot = await readTimelineCaptionSnapshot();\r\n    var track = snapshot.data.tracks.filter(function (item) { return Number(item.index) === source.trackIndex; })[0];\r\n    if (snapshot.data.sequenceKey !== source.sequenceKey || !track || track.fingerprint !== source.fingerprint) {\r\n      throw new Error("타임라인 캡션이 변경되었습니다. 다시 가져온 뒤 수정 내용을 확인하세요.");\r\n    }\r\n    return track;\r\n  }\r\n\r',
+    expected: /\.filter\(/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:5077:1
+✖ subtitle creation and timeline-caption loading require a validated selected sequence (8.5358ms)
+  AssertionError [ERR_ASSERTION]: resolveSubtitleTimelineManagedSnapshot is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:5088:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:5133:1
+✖ subtitle sequence ranges normalize Premiere tick-string times before building targets (3.9622ms)
+  AssertionError [ERR_ASSERTION]: Premiere numeric time helper is missing
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:5150:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:5183:1
+✖ subtitle tab can load a managed SRT exported beside the Premiere project (7.2739ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /id="subtitleTimelineSrtModal"/. Input:
+  
+  '<!doctype html>\r\n' +
+    '<html lang="ko">\r\n' +
+    '  <head>\r\n' +
+    '    <meta charset="utf-8" />\r\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n' +
+    '    <title>TF agent</title>\r\n' +
+    '    <link rel="stylesheet" href="./styles.css" />\r\n' +
+    '    <link rel="stylesheet" href="./settings-layout.css" />\r\n' +
+    '    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />\r\n' +
+    '    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />\r\n' +
+    '    <script src="./lib/CSInterface.js"></script>\r\n' +
+    '    <script defer src="./i18n.js"></script>\r\n' +
+    '    <script defer src="./silence-ui-model.js"></script>\n' +
+    '    <script defer src="./silence-caption-context.js"></script>\n' +
+    '    <script defer src="./silence-caption-source.js"></script>\n' +
+    '    <script defer src="./silence-review-workspace.js"></script>\n' +
+    '    <link rel="stylesheet" href="./silence-review-workspace.css" />\r\n' +
+    '    <script defer src="./silence-range-keep-model.js"></script>\r\n' +
+    '    <script defer src="./silence-range-keep-controller.js"></script>\r\n' +
+    '    <link rel="stylesheet" href="./silence-range-keep.css" />\r\n' +
+    '    <script defer src="./media-search-model.js"></script>\r\n' +
+    '    <script defer src="./sentence-clip-virtual-list.js"></script>\r\n' +
+    '    <script defer src="./subtitle-ng-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-codex-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-history-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-project-captions.js"></script>\r\n' +
+    '    <script defer src="./subtitle-timeline-import.js"></script>\r\n' +
+    '    <script defer src="./subtitle-source-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-rich-text-model.js"></script>\r\n' +
+    '    <script defer src="./subtitle-rich-text-renderer.js"></script>\r\n' +
+    '    <script defer src="./subtitle-preview-workspace.js"></script>\r\n' +
+    '    <script defer src="./tts-text-model.js"></script>\r\n' +
+    '    <script defer src="./tts-project-model.js"></script>\r\n' +
+    '    <script defer src="./tts-voice-catalog-model.js"></script>\r\n' +
+    '    <script defer src="./tts-provider-api.js"></script>\r\n' +
+    '    <script defer src="./tts-credential-settings.js"></script>\r\n' +
+    '    <script defer src="./audio-tool-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-model.js"></script>\r\n' +
+    '    <script defer src="./multicam-audio-model.js"></script>\r\n' +
+    '    <script defer src="./project-media-model.js"></script>\r\n' +
+    '    <script defer src="./timeline-inventory-model.js"></script>\r\n' +
+    '    <script defer src="./sequence-vault-model.js"></script>\r\n' +
+    '    <script defer src="./sequence-vault-controller.js"></script>\r\n' +
+    '    <script defer src="./file-dialogs.js"></script>\r\n' +
+    '    <script defer src="./lib/pdf.min.js"></script>\r\n' +
+    '    <script defer src="./lib/pdf.worker.min.js"></script>\r\n' +
+    '    <script defer src="./library-design-preview-model.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-model.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-runtime.js"></script>\r\n' +
+    '    <script defer src="./video-analysis-controller.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-model.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-view.js"></script>\r\n' +
+    '    <script defer src="./video-scene-split-controller.js"></script>\r\n' +
+    '    <script defer src="./codex-adapter.js"></script>\r\n' +
+    '    <script defer src="./cutout-model.js"></script>\r\n' +
+    '    <script defer src="./cutout-runtime.js?v=20260823-1"></script>\r\n' +
+    '    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>\r\n' +
+    '    <script defer src="./cutout-edge-refiner.js"></script>\r\n' +
+    '    <script defer src="./cutout-controller.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-model.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-planner.js"></script>\r\n' +
+    '    <script defer src="./auto-edit-transaction.js"></script>\r\n' +
+    '    <script defer src="./subtitle-reference-model.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-project.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-xml.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-path.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-parser.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-homography.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-model.js"></script>\r\n' +
+    '    <script defer src="./mask-to-motion-workflow.js"></script>\r\n' +
+    '    <script defer src="./zoom-in-model.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-model.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-view.js"></script>\r\n' +
+    '    <script defer src="./zoom-template-ui.js"></script>\r\n' +
+    '    <script defer src="./license-bridge-client.js"></script>\r\n' +
+    '    <script defer src="./license-feature-guard.js"></script>\r\n' +
+    '    <script defer src="./license-access-screen.js"></script>\r\n' +
+    '    <script defer src="./license-settings.js"></script>\r\n' +
+    '    <script defer src="./index.js"></script>\r\n' +
+    '  </head>\r\n' +
+    '  <body data-license-access="locked">\r\n' +
+    '    <section id="licenseAccessScreen" class="license-access-screen" aria-labelledby="licenseAccessTitle">\r\n' +
+    '      <div class="license-access-content">\r\n' +
+    '        <header class="license-access-heading">\r\n' +
+    '          <h1 id="licenseAccessTitle" tabindex="-1">TF agent 계정 연결</h1>\r\n' +
+    '          <p>사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>\r\n' +
+    '        </header>\r\n' +
+    '        <button id="licenseStopTasksButton" type="button" hidden>진행 중인 작업 중지</button>\r\n' +
+    '        <div id="licenseAccessFormHost">\r\n' +
+    '          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="on" aria-busy="true">\r\n' +
+    '            <div class="license-settings-heading">\r\n' +
+    '              <div>\r\n' +
+    '                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>\r\n' +
+    '                <p class="settings-section-intro" data-i18n="settings.license.intro">최초 사용 시 인터넷 연결이 필요합니다. 사이트에서 만든 10분용 연결 코드로 현재 PC를 연결하세요. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>\r\n' +
+    '              </div>\r\n' +
+    '              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>\r\n' +
+    '            </div>\r\n' +
+    '\r\n' +
+    '            <div class="license-settings-card" tabindex="-1">\r\n' +
+    '              <div class="license-state-copy">\r\n' +
+    '                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>\r\n' +
+    '                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>\r\n' +
+    '              </div>\r\n' +
+    '\r\n' +
+    '              <form id="licensePairingForm" class="license-pairing-form" novalidate>\r\n' +
+    '                <label for="licensePairingCodeInput" class="field license-pairing-code-field">\r\n' +
+    '                  <span data-i18n="settings.license.pairingCode">연결 코드</span>\r\n' +
+    '                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />\r\n' +
+    '                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>\r\n' +
+    '                </label>\r\n' +
+    '                <label for="licenseDeviceNameInput" class="field license-device-name-field">\r\n' +
+    '                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>\r\n' +
+    '                  <input id="licenseDeviceNameInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />\r\n' +
+    '                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>\r\n' +
+    '                </label>\r\n' +
+    '                <div class="license-settings-actions">\r\n' +
+    '                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>\r\n' +
+    '                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>\r\n' +
+    '                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>\r\n' +
+    '                </div>\r\n' +
+    '              </form>\r\n' +
+    '\r\n' +
+    '              <dl id="licenseMetadata" class="license-metadata" hidden>\r\n' +
+    '                <div>\r\n' +
+    '                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>\r\n' +
+    '                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>\r\n' +
+    '                </div>\r\n' +
+    '                <div>\r\n' +
+    '                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>\r\n' +
+    '                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>\r\n' +
+    '                </div>\r\n' +
+    '                <div>\r\n' +
+    '                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>\r\n' +
+    '                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>\r\n' +
+    '                </div>\r\n' +
+    '              </dl>\r\n' +
+    '\r\n' +
+    '              <div class="license-web-actions">\r\n' +
+    '                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount">연결 코드 발급 · 기기 관리</button>\r\n' +
+    '              </div>\r\n' +
+    '            </div>\r\n' +
+    '\r\n' +
+    '            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>라이선스 확인이 유료 기능 실행에 적용됩니다.</p>\r\n' +
+    '          </div>\r\n' +
+    '        </div>\r\n' +
+    '      </div>\r\n' +
+    '    </section>\r\n' +
+    '    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n' +
+    '      <div class="boot-card">\r\n' +
+    '        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n' +
+    '        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n' +
+    '      </div>\r\n' +
+    '    </div>\r\n' +
+    '\r\n' +
+    '    <main class="shell">\r\n' +
+    '      <section id="toolsView" class="workspace-view tools-view active">\r\n' +
+    '        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n' +
+    '          <div class="tool-sidebar-scroll">\r\n' +
+    '            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n' +
+    '          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\r\n' +
+    '            <span class="too'... 224474 more characters
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:5192:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<!doctype html>\r\n<html lang="ko">\r\n  <head>\r\n    <meta charset="utf-8" />\r\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n    <title>TF agent</title>\r\n    <link rel="stylesheet" href="./styles.css" />\r\n    <link rel="stylesheet" href="./settings-layout.css" />\r\n    <link rel="stylesheet" href="./cutout.css?v=20260823-1" />\r\n    <link rel="stylesheet" href="./button-system.css?v=20260823-1" />\r\n    <script src="./lib/CSInterface.js"></script>\r\n    <script defer src="./i18n.js"></script>\r\n    <script defer src="./silence-ui-model.js"></script>\n    <script defer src="./silence-caption-context.js"></script>\n    <script defer src="./silence-caption-source.js"></script>\n    <script defer src="./silence-review-workspace.js"></script>\n    <link rel="stylesheet" href="./silence-review-workspace.css" />\r\n    <script defer src="./silence-range-keep-model.js"></script>\r\n    <script defer src="./silence-range-keep-controller.js"></script>\r\n    <link rel="stylesheet" href="./silence-range-keep.css" />\r\n    <script defer src="./media-search-model.js"></script>\r\n    <script defer src="./sentence-clip-virtual-list.js"></script>\r\n    <script defer src="./subtitle-ng-model.js"></script>\r\n    <script defer src="./subtitle-codex-model.js"></script>\r\n    <script defer src="./subtitle-history-model.js"></script>\r\n    <script defer src="./subtitle-project-captions.js"></script>\r\n    <script defer src="./subtitle-timeline-import.js"></script>\r\n    <script defer src="./subtitle-source-model.js"></script>\r\n    <script defer src="./subtitle-rich-text-model.js"></script>\r\n    <script defer src="./subtitle-rich-text-renderer.js"></script>\r\n    <script defer src="./subtitle-preview-workspace.js"></script>\r\n    <script defer src="./tts-text-model.js"></script>\r\n    <script defer src="./tts-project-model.js"></script>\r\n    <script defer src="./tts-voice-catalog-model.js"></script>\r\n    <script defer src="./tts-provider-api.js"></script>\r\n    <script defer src="./tts-credential-settings.js"></script>\r\n    <script defer src="./audio-tool-model.js"></script>\r\n    <script defer src="./multicam-model.js"></script>\r\n    <script defer src="./multicam-audio-model.js"></script>\r\n    <script defer src="./project-media-model.js"></script>\r\n    <script defer src="./timeline-inventory-model.js"></script>\r\n    <script defer src="./sequence-vault-model.js"></script>\r\n    <script defer src="./sequence-vault-controller.js"></script>\r\n    <script defer src="./file-dialogs.js"></script>\r\n    <script defer src="./lib/pdf.min.js"></script>\r\n    <script defer src="./lib/pdf.worker.min.js"></script>\r\n    <script defer src="./library-design-preview-model.js"></script>\r\n    <script defer src="./video-analysis-model.js"></script>\r\n    <script defer src="./video-analysis-runtime.js"></script>\r\n    <script defer src="./video-analysis-controller.js"></script>\r\n    <script defer src="./video-scene-split-model.js"></script>\r\n    <script defer src="./video-scene-split-view.js"></script>\r\n    <script defer src="./video-scene-split-controller.js"></script>\r\n    <script defer src="./codex-adapter.js"></script>\r\n    <script defer src="./cutout-model.js"></script>\r\n    <script defer src="./cutout-runtime.js?v=20260823-1"></script>\r\n    <script defer src="./cutout-mask-editor.js?v=20260823-1"></script>\r\n    <script defer src="./cutout-edge-refiner.js"></script>\r\n    <script defer src="./cutout-controller.js"></script>\r\n    <script defer src="./auto-edit-model.js"></script>\r\n    <script defer src="./auto-edit-planner.js"></script>\r\n    <script defer src="./auto-edit-transaction.js"></script>\r\n    <script defer src="./subtitle-reference-model.js"></script>\r\n    <script defer src="./mask-to-motion-project.js"></script>\r\n    <script defer src="./mask-to-motion-xml.js"></script>\r\n    <script defer src="./mask-to-motion-path.js"></script>\r\n    <script defer src="./mask-to-motion-parser.js"></script>\r\n    <script defer src="./mask-to-motion-homography.js"></script>\r\n    <script defer src="./mask-to-motion-model.js"></script>\r\n    <script defer src="./mask-to-motion-workflow.js"></script>\r\n    <script defer src="./zoom-in-model.js"></script>\r\n    <script defer src="./zoom-template-model.js"></script>\r\n    <script defer src="./zoom-template-view.js"></script>\r\n    <script defer src="./zoom-template-ui.js"></script>\r\n    <script defer src="./license-bridge-client.js"></script>\r\n    <script defer src="./license-feature-guard.js"></script>\r\n    <script defer src="./license-access-screen.js"></script>\r\n    <script defer src="./license-settings.js"></script>\r\n    <script defer src="./index.js"></script>\r\n  </head>\r\n  <body data-license-access="locked">\r\n    <section id="licenseAccessScreen" class="license-access-screen" aria-labelledby="licenseAccessTitle">\r\n      <div class="license-access-content">\r\n        <header class="license-access-heading">\r\n          <h1 id="licenseAccessTitle" tabindex="-1">TF agent 계정 연결</h1>\r\n          <p>사이트에서 로그인한 뒤 이 PC를 인증하면 편집 도구를 사용할 수 있습니다.</p>\r\n        </header>\r\n        <button id="licenseStopTasksButton" type="button" hidden>진행 중인 작업 중지</button>\r\n        <div id="licenseAccessFormHost">\r\n          <div id="licenseSettingsRoot" class="settings-section license-settings-section" data-state="BOOTING" data-enforcement="on" aria-busy="true">\r\n            <div class="license-settings-heading">\r\n              <div>\r\n                <h3 data-i18n="settings.license.heading">Trend Finder 계정</h3>\r\n                <p class="settings-section-intro" data-i18n="settings.license.intro">최초 사용 시 인터넷 연결이 필요합니다. 사이트에서 만든 10분용 연결 코드로 현재 PC를 연결하세요. 이메일과 비밀번호는 플러그인에 입력하지 않습니다.</p>\r\n              </div>\r\n              <strong id="licenseStateBadge" class="license-state-badge" data-state="BOOTING" role="status" aria-live="polite" data-i18n-dynamic>확인 중</strong>\r\n            </div>\r\n\r\n            <div class="license-settings-card" tabindex="-1">\r\n              <div class="license-state-copy">\r\n                <strong id="licenseStateTitle" data-i18n-dynamic>확인 중</strong>\r\n                <p id="licenseStateMessage" data-i18n-dynamic>저장된 라이선스 상태를 확인하고 있습니다.</p>\r\n              </div>\r\n\r\n              <form id="licensePairingForm" class="license-pairing-form" novalidate>\r\n                <label for="licensePairingCodeInput" class="field license-pairing-code-field">\r\n                  <span data-i18n="settings.license.pairingCode">연결 코드</span>\r\n                  <input id="licensePairingCodeInput" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="사이트에서 발급한 연결 코드" data-i18n-placeholder="settings.license.pairingPlaceholder" />\r\n                  <small data-i18n="settings.license.pairingHelp">연결 코드는 10분 동안 한 번만 사용할 수 있으며 제출 후 입력창에서 즉시 지워집니다.</small>\r\n                </label>\r\n                <label for="licenseDeviceNameInput" class="field license-device-name-field">\r\n                  <span data-i18n="settings.license.deviceName">현재 PC 이름</span>\r\n                  <input id="licenseDeviceNameInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="예: 회사 편집실" data-i18n-placeholder="settings.license.devicePlaceholder" />\r\n                  <small data-i18n="settings.license.deviceHelp">사이트의 기기 관리 화면에서 알아볼 수 있는 이름을 사용하세요.</small>\r\n                </label>\r\n                <div class="license-settings-actions">\r\n                  <button id="licensePairButton" class="primary-action" type="submit" data-i18n="settings.license.pair">현재 PC 연결</button>\r\n                  <button id="licenseRefreshButton" type="button" data-i18n="settings.license.refresh" hidden>지금 다시 확인</button>\r\n                  <button id="licenseDisconnectButton" class="license-disconnect-button" type="button" data-i18n="settings.license.disconnect" hidden>연결 해제</button>\r\n                </div>\r\n              </form>\r\n\r\n              <dl id="licenseMetadata" class="license-metadata" hidden>\r\n                <div>\r\n                  <dt data-i18n="settings.license.expiresAt">이용 만료</dt>\r\n                  <dd id="licenseExpiresAt" data-i18n-dynamic>-</dd>\r\n                </div>\r\n                <div>\r\n                  <dt data-i18n="settings.license.lastVerifiedAt">마지막 온라인 확인</dt>\r\n                  <dd id="licenseLastVerifiedAt" data-i18n-dynamic>-</dd>\r\n                </div>\r\n                <div>\r\n                  <dt data-i18n="settings.license.offlineGraceEndsAt">오프라인 사용 종료</dt>\r\n                  <dd id="licenseOfflineGraceEndsAt" data-i18n-dynamic>-</dd>\r\n                </div>\r\n              </dl>\r\n\r\n              <div class="license-web-actions">\r\n                <button id="licenseOpenAccountButton" type="button" data-i18n="settings.license.openAccount">연결 코드 발급 · 기기 관리</button>\r\n              </div>\r\n            </div>\r\n\r\n            <p id="licenseSettingsStatus" class="panel-status license-settings-status" role="status" aria-live="polite" data-i18n-dynamic>라이선스 확인이 유료 기능 실행에 적용됩니다.</p>\r\n          </div>\r\n        </div>\r\n      </div>\r\n    </section>\r\n    <div id="bootFallback" class="boot-fallback" role="status" aria-live="polite">\r\n      <div class="boot-card">\r\n        <strong id="bootFallbackTitle" data-i18n-dynamic>TF agent 로딩 중</strong>\r\n        <span id="bootFallbackMessage" data-i18n-dynamic>패널 UI를 초기화하고 있습니다.</span>\r\n      </div>\r\n    </div>\r\n\r\n    <main class="shell">\r\n      <section id="toolsView" class="workspace-view tools-view active">\r\n        <aside class="tool-sidebar" aria-label="기능 목록" data-i18n-aria-label="nav.aria">\r\n          <div class="tool-sidebar-scroll">\r\n            <button id="toggleToolSidebarButton" class="tool-sidebar-toggle" type="button" aria-expanded="true" aria-label="기능 메뉴 접기" data-i18n-aria-label="nav.collapse">&lt;</button>\r\n          <button id="frameAiToolButton" class="tool-nav-button" type="button" aria-pressed="false" data-codex-required="true" data-tool-description="현재 프레임을 AI 이미지로 생성해 프로젝트와 타임라인에 추가합니다." data-i18n-description="nav.frameAi.description">\r\n            <span class="too'... 224474 more characters,
+    expected: /id="subtitleTimelineSrtModal"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\panel-regressions.test.js:6342:1
+✖ project media explorer exposes an ordered accessible host-backed inventory (23.9781ms)
+  AssertionError [ERR_ASSERTION]: missing Project Media contract:
+  - extension filter never creates horizontal panel scrolling
+  + actual - expected
+  
+  + [
+  +   'extension filter never creates horizontal panel scrolling'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\panel-regressions.test.js:6475:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'extension filter never creates horizontal panel scrolling' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

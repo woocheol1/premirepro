@@ -1,0 +1,92 @@
+.silence-review-fullscreen-open {
+  overflow: hidden;
+}
+
+.silence-review-fullscreen {
+  --silence-fullview-gap: 8px;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  gap: var(--silence-fullview-gap);
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.silence-review-fullscreen[hidden] {
+  display: none;
+}
+
+.silence-review-fullscreen-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  gap: var(--silence-fullview-gap);
+  font-size: 13px;
+}
+
+.silence-review-fullscreen-heading button {
+  flex-shrink: 0;
+}
+
+.silence-review-fullscreen .silence-review-block {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--silence-fullview-gap);
+  overflow: auto;
+}
+
+.silence-review-fullscreen .silence-review-block > :not(.range-list) {
+  flex: 0 0 auto;
+}
+
+.silence-review-fullscreen .silence-review-block .range-list {
+  flex: 1 0 120px;
+  min-height: 120px;
+  max-height: none;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.silence-review-fullscreen .silence-command-dock {
+  position: static;
+  flex: 0 0 auto;
+  max-height: 35%;
+  overflow-y: auto;
+}
+
+.silence-review-fullscreen #toggleSilenceReviewCollapsedButton,
+.silence-review-fullscreen #toggleSilenceListExpandedButton,
+.silence-review-fullscreen [aria-controls="silenceReviewFullscreen"] {
+  display: none;
+}
+
+.silence-review-fullscreen .section-heading,
+.silence-review-fullscreen .section-heading span {
+  white-space: normal;
+}
+
+@media (max-width: 620px) {
+  .silence-review-fullscreen {
+    padding: 8px;
+  }
+
+  .silence-review-fullscreen .section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .silence-review-fullscreen .silence-range-row .silence-row-main {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .silence-review-fullscreen .silence-range-row .silence-row-context {
+    grid-column: 1 / -1;
+  }
+}

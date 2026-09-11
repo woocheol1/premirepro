@@ -1,0 +1,1 @@
+"1"개의 인수가 있는 "OpenRead"을(를) 호출하는 동안 예외가 발생했습니다. "'C:\Users\PC\AppData\Roaming\Adobe\CEP\extensions\com.dnal.premiereagent\client\cutout-worker.py' 경로에 대한 액세스가 거부되었습니다."

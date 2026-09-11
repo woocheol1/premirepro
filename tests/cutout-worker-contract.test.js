@@ -70,6 +70,8 @@ test("Codex workspace includes the managed model, environment, and output roots"
   assert.match(controller, /cwd: options\.localRoot,/);
   assert.match(controller, /fsRef\.copyFileSync\(sourcePath, outputs\.sourceCopyPath\)/);
   assert.match(controller, /inputPath: outputs\.sourceCopyPath/);
+  assert.ok(controller.includes("runtime.prepareWorker(paths.worker, outputs.directory)"));
+  assert.ok(controller.includes("workerPath: workerPath"));
   assert.match(controller, /additionalDirectories: \[\]/);
   assert.doesNotMatch(controller, /additionalDirectories: \[[^\]]*dirname\(sourcePath\)/);
   assert.doesNotMatch(controller, /additionalDirectories: \[[^\]]*dirname\(paths\.worker\)/);

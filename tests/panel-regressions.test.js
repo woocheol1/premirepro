@@ -1536,8 +1536,8 @@ test("subtitle review actions and delivery controls live in separate stage panel
 
   assert.ok(nextActionsIndex >= 0, "subtitle review actions should be present");
   assert.doesNotMatch(reviewPanel, /id="subtitleHistoryPanel"|data-subtitle-subtab="history"/);
-  assert.match(html, /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview"/);
-  assert.doesNotMatch(html, /data-subtitle-subtab="actions"/);
+  assert.match(html, /id="subtitleActionsPanel"[^>]*data-subtitle-panel="actions"/);
+  assert.match(html, /data-subtitle-subtab="actions"/);
   assert.match(reviewPanel, /class="subtitle-next-action-grid subtitle-review-action-grid"/);
   assert.match(reviewPanel, />검수·보정</);
   assert.doesNotMatch(reviewPanel, /id="subtitleCaptionModeInput"|id="applySubtitleCaptionButton"|id="exportSubtitleSrtButton"/);
@@ -1714,7 +1714,7 @@ test("subtitle review keeps one generation action and a compact viewport-aware p
   assert.match(html, /class="subtitle-preview-toolbar"/);
   assert.match(html, /class="subtitle-preview-control-group"[\s\S]*?>표시본<\/span>/);
   assert.match(html, /class="subtitle-preview-control-group"[\s\S]*?>편집<\/span>/);
-  assert.match(css, /--subtitle-preview-height:\s*clamp\(144px,\s*18vh,\s*200px\);/);
+  assert.match(css, /--subtitle-preview-height:\s*clamp\(280px,\s*42vh,\s*560px\);/);
   assert.match(css, /\.subtitle-preview-toolbar\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
   assert.doesNotMatch(css, /\.subtitle-preview\s*\{[^}]*min-height:\s*320px;/);
 });
@@ -1759,9 +1759,9 @@ test("subtitle tab combines creation and separates review from delivery in three
   assert.match(reviewPanel, /data-subtitle-subtab="words"/);
   assert.match(reviewPanel, /data-subtitle-subtab="insights"/);
   assert.doesNotMatch(reviewPanel, /data-subtitle-subtab="history"|id="subtitleHistoryPanel"/);
-  assert.doesNotMatch(reviewPanel, /data-subtitle-subtab="actions"/);
+  assert.match(reviewPanel, /data-subtitle-subtab="actions"/);
   assert.doesNotMatch(reviewPanel, /data-subtitle-subtab="ngCandidates"/);
-  assert.match(reviewPanel, /id="subtitleActionsPanel"[^>]*data-subtitle-panel="preview"/);
+  assert.match(reviewPanel, /id="subtitleActionsPanel"[^>]*data-subtitle-panel="actions"/);
   assert.match(reviewPanel, /id="correctSubtitleButton"/);
   assert.match(reviewPanel, /id="translateSubtitleButton"/);
   assert.match(reviewPanel, /id="openSubtitleDeliveryButton"/);
@@ -1933,7 +1933,7 @@ test("subtitle result workbench keeps preview and actions compact and responsive
   assert.match(workbenchRule[1], /max-height:\s*none;/);
   assert.match(workbenchRule[1], /overflow:\s*visible;/);
   assert.match(resultRule[1], /grid-template-columns:\s*minmax\(0,\s*1fr\);/);
-  assert.match(resultRule[1], /grid-template-rows:\s*repeat\(5,\s*auto\);/);
+  assert.match(resultRule[1], /grid-template-rows:\s*repeat\(4,\s*auto\);/);
   assert.match(resultRule[1], /align-content:\s*start;/);
   assert.match(resultRule[1], /min-height:\s*0;/);
   assert.match(resultRule[1], /max-height:\s*none;/);
@@ -1941,7 +1941,7 @@ test("subtitle result workbench keeps preview and actions compact and responsive
   assert.match(nextActionsRule[1], /max-height:\s*none;/);
   assert.match(nextActionsRule[1], /overflow-y:\s*visible;/);
   assert.match(actionPanelRule[1], /grid-column:\s*1\s*\/\s*-1;/);
-  assert.match(actionPanelRule[1], /grid-row:\s*5;/);
+  assert.match(actionPanelRule[1], /grid-row:\s*4;/);
   assert.match(panelRule[1], /grid-row:\s*4;/);
   assert.match(panelRule[1], /grid-template-rows:\s*none;/);
   assert.match(panelRule[1], /min-height:\s*0;/);
@@ -1950,7 +1950,7 @@ test("subtitle result workbench keeps preview and actions compact and responsive
   assert.match(previewRule[1], /min-height:\s*0;/);
   assert.match(previewRule[1], /max-height:\s*none;/);
   assert.match(previewRule[1], /overflow-y:\s*auto;/);
-  assert.match(css, /@media \(max-width: 1180px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\);[\s\S]*\.subtitle-actions-panel\s*\{[\s\S]*grid-row:\s*5;/);
+  assert.match(css, /@media \(max-width: 1180px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\);[\s\S]*\.subtitle-actions-panel\s*\{[\s\S]*grid-row:\s*4;/);
   assert.match(css, /\.subtitle-refine-command-row\s*\{[\s\S]*?grid-template-columns:\s*minmax\(148px,\s*1fr\)\s+minmax\(148px,\s*1fr\)\s+minmax\(76px,\s*auto\)\s+minmax\(76px,\s*auto\)\s+minmax\(104px,\s*auto\);/);
   assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.subtitle-current-result\s*\{[\s\S]*max-height:\s*none;/);
   assert.match(css, /@media \(max-width: 980px\)[\s\S]*\.subtitle-next-action-grid\s*\{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
@@ -3227,7 +3227,7 @@ test("completed silence scan expands review and clicked rows keep arrow-key navi
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const scan = js.match(/async function scanSilenceRemoval\(\) \{([\s\S]*?)\n  function rangeSourceLabel/);
   const render = js.match(/function renderSilenceRanges\(ranges\) \{([\s\S]*?)\n  function appendRangeMetric/);
-  const keyboard = js.match(/function handleSilenceRangeListKeydown\(event\) \{([\s\S]*?)\n  function subtitleContextEntryText/);
+  const keyboard = js.match(/function handleSilenceRangeListKeydown\(event\) \{([\s\S]*?)\n  function silenceSubtitleContextForRange/);
 
   assert.ok(scan, "silence scan function is missing");
   assert.match(scan[1], /setSilenceReviewCollapsed\(false\);/);
@@ -3266,21 +3266,18 @@ test("silence review keeps context defaults hidden and uses compact three-column
   assert.doesNotMatch(js, /meta\.textContent\s*=\s*[^;]*행 클릭 시 이동/);
 });
 
-test("silence range rows use processed subtitle entries for previous and next context", () => {
+test("silence range rows use sequence-owned nearby caption context", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const helperMatch = js.match(/function silenceSubtitleContextForRange\(range\) \{([\s\S]*?)\n  function appendSilenceSubtitleContext/);
   const renderMatch = js.match(/function renderSilenceRanges\(ranges\) \{([\s\S]*?)\n  function appendRangeMetric/);
 
   assert.ok(helperMatch, "silenceSubtitleContextForRange is missing");
+  assert.match(helperMatch[1], /silenceCaptionSource.forRange/);
+  assert.match(js, /getTimelineData/);
+  assert.match(js, /getGeneratedResult/);
   assert.ok(renderMatch, "renderSilenceRanges is missing");
-  assert.match(helperMatch[1], /state\.subtitleResult/);
-  assert.match(helperMatch[1], /processedEntries/);
-  assert.match(helperMatch[1], /target\.timelineStart/);
-  assert.match(helperMatch[1], /entryEnd <= rangeStart/);
-  assert.match(helperMatch[1], /entryStart >= rangeEnd/);
   assert.match(js, /function appendSilenceSubtitleContext\(parent, range\)/);
   assert.match(renderMatch[1], /appendSilenceSubtitleContext\(main,\s*range\)/);
-  assert.match(js, /자막 생성 후 맥락 표시 가능/);
 });
 
 test("silence subtitle context rendering follows before and after display options", () => {
@@ -4824,18 +4821,21 @@ test("subtitle preview row click seeks the timeline using range offset", () => {
   assert.match(seekMatch[1], /time:\s*subtitlePreviewEntryTimelineTime\(entry\)/);
 });
 
-test("subtitle noun chips seek the first occurrence on the active timeline", () => {
+test("subtitle noun chips cycle occurrences on the active timeline", () => {
   const js = fs.readFileSync(path.join(repoRoot, "client", "index.js"), "utf8");
   const renderMatch = js.match(/function renderSubtitleWordList\(\) \{([\s\S]*?)\n  function refreshSubtitleNgCandidates/);
   const seekMatch = js.match(/async function seekSubtitleWord\(word\) \{([\s\S]*?)\n  function refreshSubtitleNgCandidates/);
 
   assert.ok(renderMatch, "renderSubtitleWordList is missing");
   assert.ok(seekMatch, "seekSubtitleWord is missing");
+  assert.match(seekMatch[1], /subtitleWordNavigation.next/);
+  assert.match(seekMatch[1], /subtitleWordNavigation.commit/);
+  assert.match(seekMatch[1], /subtitleWordSeekQueue/);
   assert.match(renderMatch[1], /chip\.type\s*=\s*"button"/);
   assert.match(renderMatch[1], /data-subtitle-word/);
   assert.match(renderMatch[1], /seekSubtitleWord\(word\)/);
   assert.match(seekMatch[1], /hostJsonCall\("seekTimeline"/);
-  assert.match(seekMatch[1], /time:\s*subtitleWordTimelineTime\(word\)/);
+  assert.match(seekMatch[1], /time:\s*subtitleWordTimelineTime\(hit\)/);
 });
 
 test("subtitle range resolution refreshes live selected clip bounds after a trim", () => {
@@ -4969,7 +4969,7 @@ test("subtitle preview follows the viewport without restoring the oversized empt
   assert.ok(ngListMatch, "subtitle NG list CSS is missing");
   assert.ok(ngItemMatch, "subtitle NG item CSS is missing");
   assert.ok(ngTextMatch, "subtitle NG text CSS is missing");
-  assert.match(css, /--subtitle-preview-height:\s*clamp\(144px,\s*18vh,\s*200px\)/);
+  assert.match(css, /--subtitle-preview-height:\s*clamp\(280px,\s*42vh,\s*560px\)/);
   assert.match(previewMatch[1], /height:\s*var\(--subtitle-preview-height\)/);
   assert.match(previewMatch[1], /min-height:\s*0/);
   assert.match(previewMatch[1], /max-height:\s*none/);

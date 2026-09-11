@@ -1,0 +1,51 @@
+✔ Given a live sequence When imported Then a fresh snapshot is read and removed without SRT export (4.7284ms)
+✔ Given a changed sequence When import starts Then no snapshot is exported (0.9333ms)
+✔ Given a sequence switched during export When import finishes Then stale data is rejected and cleaned (1.9808ms)
+✔ Given malformed caption data When parsing fails Then the snapshot is still removed (1.5832ms)
+✔ Given an existing snapshot path When loading Then its contents are never overwritten (1.6089ms)
+✔ Given Premiere context without sequenceKey When imported Then identity is derived from sequenceID (2.1051ms)
+✖ Given an unsaved project When importing Then save guidance appears before creating files (2.3695ms)
+✖ Given a saved project When importing Then work files belong to its folder (2.7831ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.3375
+
+✖ failing tests:
+
+test at tests\subtitle-timeline-import.test.js:82:1
+✖ Given an unsaved project When importing Then save guidance appears before creating files (2.3695ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-timeline-import.test.js:85:3)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /먼저 Premiere 프로젝트를 저장/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at tests\subtitle-timeline-import.test.js:90:1
+✖ Given a saved project When importing Then work files belong to its folder (2.7831ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'C:\\Users\\PC\\AppData\\Local'
+  - 'C:\\Users\\PC\\AppData\\Local\\Temp\\caption-import-NZKS3i\\.tf-agent'
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\subtitle-timeline-import.test.js:93:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'C:\\Users\\PC\\AppData\\Local',
+    expected: 'C:\\Users\\PC\\AppData\\Local\\Temp\\caption-import-NZKS3i\\.tf-agent',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

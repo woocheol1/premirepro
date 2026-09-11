@@ -1,0 +1,121 @@
+✖ does not repeat the last timeline caption across unrelated later silence ranges (1.3761ms)
+✔ applies the generated clip offset once and selects different nearby captions (0.1403ms)
+✖ captions covering either silence boundary are valid before and after context (0.1049ms)
+✖ a caption spanning the entire silence legitimately supplies both boundaries (0.0767ms)
+✖ empty or invalid caption entries cannot claim available context (0.1812ms)
+✖ nearby context is bounded to five seconds at each silence boundary (0.6531ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66.0454
+
+✖ failing tests:
+
+test at tests\silence-caption-context.test.js:9:1
+✖ does not repeat the last timeline caption across unrelated later silence ranges (1.3761ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   entry: {
+  +     end: 85.8667,
+  +     start: 84.2833,
+  +     text: '이제 이거를 사용하면 됩니다.'
+  +   },
+  +   text: '이제 이거를 사용하면 됩니다.',
+  +   timelineEnd: 85.8667,
+  +   timelineStart: 84.2833
+  + }
+  - null
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-caption-context.test.js:16:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.start (node:internal/test_runner/test:1191:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { entry: { start: 84.2833, end: 85.8667, text: '이제 이거를 사용하면 됩니다.' }, text: '이제 이거를 사용하면 됩니다.', timelineStart: 84.2833, timelineEnd: 85.8667 },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\silence-caption-context.test.js:37:1
+✖ captions covering either silence boundary are valid before and after context (0.1049ms)
+  TypeError: Cannot read properties of null (reading 'text')
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-caption-context.test.js:43:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at tests\silence-caption-context.test.js:47:1
+✖ a caption spanning the entire silence legitimately supplies both boundaries (0.0767ms)
+  TypeError: Cannot read properties of null (reading 'text')
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-caption-context.test.js:50:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7)
+
+test at tests\silence-caption-context.test.js:54:1
+✖ empty or invalid caption entries cannot claim available context (0.1812ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-caption-context.test.js:59:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\silence-caption-context.test.js:62:1
+✖ nearby context is bounded to five seconds at each silence boundary (0.6531ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   entry: {
+  +     end: 1,
+  +     start: 0,
+  +     text: '너무 먼 앞 자막'
+  +   },
+  +   text: '너무 먼 앞 자막',
+  +   timelineEnd: 1,
+  +   timelineStart: 0
+  + }
+  - null
+  
+      at TestContext.<anonymous> (F:\CursorDevelopment\app\premirepro\tests\silence-caption-context.test.js:67:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1325:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:911:18)
+      at Test.postRun (node:internal/test_runner/test:1465:19)
+      at Test.run (node:internal/test_runner/test:1390:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { entry: { start: 0, end: 1, text: '너무 먼 앞 자막' }, text: '너무 먼 앞 자막', timelineStart: 0, timelineEnd: 1 },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

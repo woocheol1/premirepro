@@ -1,0 +1,37 @@
+{
+  "boundary": "Mocked Premiere snapshot; real Chrome UI, source model and SRT preparation",
+  "scenarios": [
+    "source card imports immediately; no managed SRT modal; single track chooser hidden",
+    "refresh updates content; generated and timeline results survive source switches",
+    "source verification rereads snapshot; unchanged fingerprint accepted and changed text rejected without apply",
+    "failed refresh retains prior captions and shows error",
+    "multiple tracks selectable",
+    "loading disables refresh and track control; source switch discards stale completion",
+    "sequence selection change discards stale completion",
+    "rapid timeline-generated-timeline reentry starts a fresh import after stale request settles",
+    "empty timeline reports no captions"
+  ],
+  "screenshots": [
+    {
+      "width": 375,
+      "scrollWidth": 203,
+      "clientWidth": 203,
+      "left": 136,
+      "right": 339
+    },
+    {
+      "width": 768,
+      "scrollWidth": 560,
+      "clientWidth": 560,
+      "left": 168,
+      "right": 728
+    },
+    {
+      "width": 1280,
+      "scrollWidth": 1072,
+      "clientWidth": 1072,
+      "left": 168,
+      "right": 1240
+    }
+  ]
+}

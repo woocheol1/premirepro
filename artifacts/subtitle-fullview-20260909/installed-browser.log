@@ -1,0 +1,2 @@
+[{"width": 533, "height": 820, "standard": 344.390625, "expanded": 593.65625}, {"width": 375, "height": 640, "standard": 280, "expanded": 400.15625}, {"width": 980, "height": 820, "standard": 344.390625, "expanded": 673.65625}, {"width": 1280, "height": 900, "standard": 378, "expanded": 753.65625}]
+PASS: four widths, three modes, edit/split/merge, tabs, focus and Escape

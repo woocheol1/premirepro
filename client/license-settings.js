@@ -80,6 +80,7 @@
         "licenseDeviceNameInput",
         "licensePairButton",
         "licenseRefreshButton",
+        "licenseRefreshFeedback",
         "licenseDisconnectButton",
         "licenseMetadata",
         "licenseExpiresAt",
@@ -200,13 +201,33 @@
       }
     }
 
-    async function verify() {
+    function showRefreshFeedback(message, tone) {
+      var feedback = elements.licenseRefreshFeedback;
+      if (!feedback) { return; }
+      feedback.textContent = message;
+      feedback.dataset.tone = tone;
+      feedback.hidden = false;
+    }
+
+    async function verify(options) {
       if (busy) { return currentStatus; }
       setBusy(true);
+      var feedback = options && options.feedback;
+      if (feedback) { showRefreshFeedback(translate("settings.license.checking", "확인 중…"), "busy"); }
       try {
         var response = await request("/api/license/verify", { method: "POST" });
-        return render(response.status);
-      } catch (error) { return render(statusFromError(error)); }
+        var status = render(response.status);
+        if (feedback) {
+          showRefreshFeedback(status.state === "ACTIVE_ONLINE"
+            ? translate("settings.license.checked", "확인 완료됨")
+            : stateLabel(status.state), status.state === "ACTIVE_ONLINE" ? "success" : "warning");
+        }
+        return status;
+      } catch (error) {
+        var failedStatus = render(statusFromError(error));
+        if (feedback) { showRefreshFeedback(stateLabel(failedStatus.state) + (failedStatus.message ? ": " + failedStatus.message : ""), "error"); }
+        return failedStatus;
+      }
       finally { setBusy(false); }
     }
 
@@ -235,7 +256,7 @@
           if (event && event.preventDefault) { event.preventDefault(); }
           void pair();
         });
-        bind(elements.licenseRefreshButton, "click", function () { void verify(); });
+        bind(elements.licenseRefreshButton, "click", function () { void verify({ feedback: true }); });
         bind(elements.licenseDisconnectButton, "click", function () { void disconnect(); });
         bind(elements.licenseOpenAccountButton, "click", function () {
           openExternal(ACCOUNT_URL);

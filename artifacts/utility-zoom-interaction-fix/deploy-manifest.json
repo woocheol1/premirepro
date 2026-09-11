@@ -1,0 +1,32 @@
+[
+  {
+    "path": "host/index.jsx",
+    "before": "1d5ad0cbd22ddb6b57b86c3ff0e62f02d7d9f2b8b29489479aaad8349d6b4eb1",
+    "after": "4da29c7312434c4a9d83ee4b6d50b6bdb1ff820d377e2eac2e31b5e2b5dbf0b0"
+  },
+  {
+    "path": "client/index.html",
+    "before": "8130bba94e684cd5d14c678be3c25e9131e7c26f94576795d941d7414355f58c",
+    "after": "4a746554d0291e55b849d143fc3a661fe1efc60cab657db1cf49da3a389c178f"
+  },
+  {
+    "path": "client/utility-zoom.css",
+    "before": "dd39b65d02538368aa865c7d0c8a6e7498ab21647bd4b8c47900fa602e78516c",
+    "after": "48c97a6f77f7f5d033c216a2cbc6cbd1182a2313983d2daebf4a7eb8f1e0324a"
+  },
+  {
+    "path": "client/utility-zoom-model.js",
+    "before": "d632e36033feb807f83ffff2c7c067266f23b81f34da6d12e8722491c4ee2ff9",
+    "after": "b6d6fa3f03fb748735adf9efc57dd258d10f4a987c107cd8ba4b1b73cf0125de"
+  },
+  {
+    "path": "client/utility-zoom-view.js",
+    "before": "58a9ffbd1683aedf3710e51a601f8f3585e9eece3b844c4108aff8dfc1c68974",
+    "after": "5d2fff826501daa946e5b8c4f8ec5a27185f95af045e798e82b8def7730f86c6"
+  },
+  {
+    "path": "client/utility-zoom-controller.js",
+    "before": "1ae8dcbb1682e80cc7fed6fea9acb3c03f5e46d2cd8c1d2dbd9f92168adc1355",
+    "after": "7908107af9a764013c273206cc9f18d246ce8e602a8549311d97686418df1c02"
+  }
+]
