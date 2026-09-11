@@ -212,3 +212,243 @@
     createCache: createCache
   };
 });
+
+// Library audio assets may play automatically when the pointer hovers a card.
+// This small UI controller adds a persistent, bottom-right opt-out without
+// changing click/keyboard initiated previews.
+(function (root) {
+  "use strict";
+
+  var STORAGE_KEY = "premiereAgent.libraryHoverAudioMuted";
+  var CONTROL_ID = "libraryHoverAudioMuteCheck";
+  var STYLE_ID = "libraryHoverAudioMuteStyle";
+  var interactionMode = "outside";
+  var hoverAudioMuted = true;
+  var lastLibraryAudio = null;
+  var originalMediaPlay = null;
+
+  if (!root || !root.document) {
+    return;
+  }
+
+  function readPreference() {
+    var stored;
+    try {
+      stored = root.localStorage.getItem(STORAGE_KEY);
+      return stored === null ? true : stored === "true";
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function writePreference(value) {
+    try {
+      root.localStorage.setItem(STORAGE_KEY, value ? "true" : "false");
+    } catch (_) {}
+  }
+
+  function isAudioElement(media) {
+    return !!media && String(media.tagName || "").toLowerCase() === "audio";
+  }
+
+  function stopAudio(media) {
+    if (!isAudioElement(media)) {
+      return;
+    }
+    try {
+      media.pause();
+    } catch (_) {}
+    try {
+      media.currentTime = 0;
+    } catch (_) {}
+  }
+
+  function stopLibraryAudio() {
+    var audioElements;
+    var i;
+    stopAudio(lastLibraryAudio);
+    try {
+      audioElements = root.document.querySelectorAll("#libraryDetail audio");
+      for (i = 0; i < audioElements.length; i += 1) {
+        stopAudio(audioElements[i]);
+      }
+    } catch (_) {}
+  }
+
+  function resolvedPlayResult() {
+    if (root.Promise && typeof root.Promise.resolve === "function") {
+      return root.Promise.resolve();
+    }
+    return undefined;
+  }
+
+  function shouldBlockHoverAudio(media) {
+    return hoverAudioMuted && interactionMode === "hover" && isAudioElement(media);
+  }
+
+  function installPlayGuard() {
+    var prototype;
+    if (root.__tfLibraryHoverAudioGuardInstalled || !root.HTMLMediaElement) {
+      return;
+    }
+    prototype = root.HTMLMediaElement.prototype;
+    if (!prototype || typeof prototype.play !== "function") {
+      return;
+    }
+    originalMediaPlay = prototype.play;
+    prototype.play = function () {
+      if (interactionMode === "hover" && isAudioElement(this)) {
+        lastLibraryAudio = this;
+      }
+      if (shouldBlockHoverAudio(this)) {
+        stopAudio(this);
+        return resolvedPlayResult();
+      }
+      return originalMediaPlay.apply(this, arguments);
+    };
+    root.__tfLibraryHoverAudioGuardInstalled = true;
+  }
+
+  function ensureStyle() {
+    var style;
+    if (root.document.getElementById(STYLE_ID)) {
+      return;
+    }
+    style = root.document.createElement("style");
+    style.id = STYLE_ID;
+    style.type = "text/css";
+    style.textContent = [
+      "#libraryDetail .library-hover-audio-mute-field {",
+      "  order: 999;",
+      "  display: inline-flex;",
+      "  align-items: center;",
+      "  justify-self: end;",
+      "  gap: 5px;",
+      "  min-height: 28px;",
+      "  margin-left: auto;",
+      "  padding: 4px 7px;",
+      "  border: 1px solid var(--line);",
+      "  border-radius: 6px;",
+      "  background: var(--surface-2);",
+      "  color: var(--muted);",
+      "  font-size: 10.5px;",
+      "  font-weight: 800;",
+      "  line-height: 1.2;",
+      "  white-space: nowrap;",
+      "  cursor: pointer;",
+      "}",
+      "#libraryDetail .library-hover-audio-mute-field:hover {",
+      "  border-color: var(--line-strong);",
+      "  color: var(--text);",
+      "}",
+      "#libraryDetail .library-hover-audio-mute-field input {",
+      "  width: 14px;",
+      "  height: 14px;",
+      "  margin: 0;",
+      "  accent-color: var(--accent);",
+      "}",
+      "#libraryDetail .library-hover-audio-mute-field input:checked + span {",
+      "  color: var(--accent);",
+      "}"
+    ].join("\n");
+    (root.document.head || root.document.documentElement).appendChild(style);
+  }
+
+  function bindLibraryInteraction(grid) {
+    function markHover() {
+      interactionMode = "hover";
+    }
+
+    function markManual(event) {
+      var key;
+      if (event && event.type === "keydown") {
+        key = String(event.key || event.keyCode || "");
+        if (key !== "Enter" && key !== " " && key !== "Spacebar" && key !== "13" && key !== "32") {
+          return;
+        }
+      }
+      interactionMode = "manual";
+    }
+
+    grid.addEventListener("mouseover", markHover, true);
+    grid.addEventListener("mouseenter", markHover, true);
+    grid.addEventListener("mousemove", markHover, true);
+    grid.addEventListener("mousedown", markManual, true);
+    grid.addEventListener("pointerdown", markManual, true);
+    grid.addEventListener("keydown", markManual, true);
+    grid.addEventListener("mouseleave", function () {
+      interactionMode = "outside";
+    }, true);
+
+    root.document.addEventListener("mousedown", function (event) {
+      if (!grid.contains(event.target)) {
+        interactionMode = "outside";
+      }
+    }, true);
+
+    root.document.addEventListener("play", function (event) {
+      var media = event && event.target;
+      if (interactionMode === "hover" && isAudioElement(media)) {
+        lastLibraryAudio = media;
+      }
+      if (shouldBlockHoverAudio(media)) {
+        stopAudio(media);
+      }
+    }, true);
+
+    if (typeof root.addEventListener === "function") {
+      root.addEventListener("blur", function () {
+        interactionMode = "outside";
+      });
+    }
+  }
+
+  function createControl(pager) {
+    var label = root.document.createElement("label");
+    var input = root.document.createElement("input");
+    var text = root.document.createElement("span");
+
+    label.className = "checkbox-field inline-check library-hover-audio-mute-field";
+    label.title = "체크하면 라이브러리 음성 파일의 마우스 호버 자동재생 소리를 끕니다. 클릭 미리듣기는 사용할 수 있습니다.";
+
+    input.id = CONTROL_ID;
+    input.type = "checkbox";
+    input.checked = hoverAudioMuted;
+    input.setAttribute("aria-label", "라이브러리 호버 음성 자동재생 끄기");
+
+    text.textContent = "호버 음성 끄기";
+
+    label.appendChild(input);
+    label.appendChild(text);
+    pager.appendChild(label);
+
+    input.addEventListener("change", function () {
+      hoverAudioMuted = !!input.checked;
+      writePreference(hoverAudioMuted);
+      if (hoverAudioMuted) {
+        stopLibraryAudio();
+      }
+    });
+  }
+
+  function init() {
+    var libraryGrid = root.document.getElementById("libraryAssetGrid");
+    var libraryPager = root.document.querySelector("#libraryDetail .library-pager");
+
+    if (!libraryGrid || !libraryPager || root.document.getElementById(CONTROL_ID)) {
+      return;
+    }
+
+    hoverAudioMuted = readPreference();
+    ensureStyle();
+    installPlayGuard();
+    bindLibraryInteraction(libraryGrid);
+    createControl(libraryPager);
+  }
+
+  if (root.document.readyState === "loading") {
+    root.document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})(typeof window !== "undefined" ? window : this);
