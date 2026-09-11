@@ -226,6 +226,7 @@
   var hoverAudioMuted = true;
   var lastLibraryAudio = null;
   var originalMediaPlay = null;
+  var manualPreviewUntil = 0;
 
   if (!root || !root.document) {
     return;
@@ -283,7 +284,7 @@
   }
 
   function shouldBlockHoverAudio(media) {
-    return hoverAudioMuted && interactionMode === "hover" && isAudioElement(media);
+    return hoverAudioMuted && interactionMode === "hover" && Date.now() >= manualPreviewUntil && isAudioElement(media);
   }
 
   function installPlayGuard() {
@@ -368,6 +369,7 @@
         }
       }
       interactionMode = "manual";
+      manualPreviewUntil = Date.now() + 1500;
     }
 
     grid.addEventListener("mouseover", markHover, true);
@@ -378,11 +380,13 @@
     grid.addEventListener("keydown", markManual, true);
     grid.addEventListener("mouseleave", function () {
       interactionMode = "outside";
+      manualPreviewUntil = 0;
     }, true);
 
     root.document.addEventListener("mousedown", function (event) {
       if (!grid.contains(event.target)) {
         interactionMode = "outside";
+        manualPreviewUntil = 0;
       }
     }, true);
 
@@ -399,6 +403,7 @@
     if (typeof root.addEventListener === "function") {
       root.addEventListener("blur", function () {
         interactionMode = "outside";
+        manualPreviewUntil = 0;
       });
     }
   }
